@@ -181,3 +181,22 @@ void ppu_render(soc_t *s)
 		}
 	}
 }
+
+/* debugging: print sprite i's pixel values (hex digits, '.' = transparent) */
+void ppu_debug_sprite(soc_t *s, int i, FILE *o)
+{
+	const uint16_t *sp = &s->spram[0][i * 4];
+	uint16_t num = sp[0], a0 = sp[3];
+	uint32_t seg = IO(R_SEG_SP) | ((uint32_t)IO(R_SEG_SPH) << 16);
+	int bpp = bpp_of(a0 & 3);
+	int w = 8 << ((a0 >> 4) & 3), h = 8 << ((a0 >> 6) & 3), pal = (a0 >> 8) & 15;
+	uint32_t base = seg + (uint32_t)num * ((uint32_t)w * h * bpp / 16);
+	fprintf(o, "sprite %d: seg %06X char base %06X\n", i, seg, base);
+	for (int y = 0; y < h; y++) {
+		for (int x = 0; x < w; x++) {
+			unsigned pix = fetch_bits(s, base, (uint32_t)(y * w + x) * bpp, bpp);
+			fputc(lookup(s, pal_index(pix, bpp, pal)) < 0 ? '.' : "0123456789ABCDEF"[pix & 15], o);
+		}
+		fputc('\n', o);
+	}
+}

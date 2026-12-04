@@ -86,6 +86,18 @@ static void update_irqs(soc_t *s)
 static void note_io(soc_t *s, uint32_t a, int write, uint16_t v)
 {
 	int bit = write ? 2 : 1;
+	/* GPIO ports: log every distinct reading location, not just the first */
+	if (s->trace_io && !write && a >= 0x7860 && a < 0x7890 && s->log) {
+		static uint32_t seen[256];
+		static int nseen;
+		uint32_t key = ((a & 0xff) << 22) | s->cpu.last_pc;
+		int k;
+		for (k = 0; k < nseen; k++) if (seen[k] == key) break;
+		if (k == nseen && nseen < 256) {
+			seen[nseen++] = key;
+			fprintf(s->log, "port R %04X = %04X  pc=%06X\n", a, v, s->cpu.last_pc);
+		}
+	}
 	if (s->trace_io && !(s->io_seen[a - 0x7000] & bit) && s->log)
 		fprintf(s->log, "io %s %04X = %04X  pc=%06X\n", write ? "W" : "R", a, v,
 			s->cpu.last_pc);
@@ -109,6 +121,7 @@ static void do_dma(soc_t *s)
 	uint32_t len = ((uint32_t)IO(R_DMA_LEN_HI) << 16) | IO(R_DMA_LEN);
 	if (s->log && s->trace_io > 1)
 		fprintf(s->log, "dma %06X -> %06X len %X ctrl %04X\n", src, dst, len, IO(R_DMA_CTRL));
+	if (src == s->dma_break) s->cpu.halted = 2;
 	for (uint32_t i = 0; i < len; i++)
 		soc_write(s, (dst + i) & 0x3fffff, soc_read(s, (src + i) & 0x3fffff));
 	IO(R_DMA_STATUS) |= 1;
@@ -203,7 +216,13 @@ uint16_t soc_read(void *ctx, uint32_t a)
 void soc_write(void *ctx, uint32_t a, uint16_t v)
 {
 	soc_t *s = ctx;
-	if (a < 0x7000) { s->ram[a] = v; return; }
+	if (a < 0x7000) {
+		if (a == s->watch && s->log)
+			fprintf(s->log, "watch %04X = %04X  pc=%06X frame=%llu\n", a, v, s->cpu.last_pc,
+				(unsigned long long)s->frame);
+		s->ram[a] = v;
+		return;
+	}
 	if (a < 0x8000) { io_write(s, a, v); return; }
 	if (s->log && s->trace_io)
 		fprintf(s->log, "write to ROM %06X = %04X pc=%06X\n", a, v, s->cpu.last_pc);

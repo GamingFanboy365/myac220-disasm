@@ -55,6 +55,8 @@ typedef struct soc {
 	int trace_io;
 	FILE *log;
 	uint8_t io_seen[0x1000];   /* bit0 read, bit1 written           */
+	uint32_t watch;            /* RAM address to log writes to       */
+	uint32_t dma_break;        /* stop when a DMA reads from here    */
 } soc_t;
 
 int  soc_load_rom(soc_t *s, const char *path);
@@ -70,5 +72,6 @@ void soc_write(void *ctx, uint32_t addr, uint16_t data);
 uint16_t soc_ppu_read(soc_t *s, uint32_t addr);
 
 void ppu_render(soc_t *s);
+void ppu_debug_sprite(soc_t *s, int i, FILE *o);
 
 #endif

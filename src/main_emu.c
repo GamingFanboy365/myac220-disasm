@@ -11,6 +11,14 @@
  *     -p N          pixel bit order (0 = low byte first, 1 = word MSB first)
  *     -i P:MASK:F0:F1  hold bits MASK low on port P (A-D) from frame F0 to F1
  *     -x FILE       instruction trace (every executed PC + disassembly)
+ *     -L            simulate a low battery (port B bit 5 high)
+ *
+ *   Debug environment variables (hex values):
+ *     MYAC_WATCH=ADDR        log every write to RAM word ADDR
+ *     MYAC_BREAK_PC=ADDR     stop and dump state when PC reaches ADDR
+ *     MYAC_BREAK_SKIP=N      ...but let the first N hits pass (decimal)
+ *     MYAC_DMA_BREAK=SRC     stop when a DMA starts reading at SRC
+ *     MYAC_DUMP_SPRITES=1    print palette and sprite RAM at exit
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -30,10 +38,14 @@ static uint32_t hist[HIST];
 static int hist_pos;
 static FILE *xtrace;
 
+static uint32_t break_pc = 0xffffffff;
+static long break_skip;
+
 static int hook(cpu_t *c, uint32_t pc, void *ctx)
 {
 	(void)c;
 	hist[hist_pos++ % HIST] = pc;
+	if (pc == break_pc && break_skip-- <= 0) return 1;
 	if (xtrace) {
 		soc_t *s = ctx;
 		uint16_t w[3] = { soc_read(s, pc), soc_read(s, pc + 1), soc_read(s, pc + 2) };
@@ -52,7 +64,10 @@ static void dump_state(soc_t *s)
 	fprintf(stderr, "frame %llu line %d bank %d\n", (unsigned long long)s->frame, s->line, s->bank);
 	fprintf(stderr, "SP=%04X R1=%04X R2=%04X R3=%04X R4=%04X BP=%04X SR=%04X PC=%04X FR=%04X\n",
 		c->r[0], c->r[1], c->r[2], c->r[3], c->r[4], c->r[5], c->r[6], c->r[7], c->fr);
-	fprintf(stderr, "recent PCs:\n");
+	fprintf(stderr, "stack:");
+	for (int i = 1; i <= 48 && c->r[0] + i < 0x7000; i++)
+		fprintf(stderr, "%s%04X", (i - 1) % 16 ? " " : "\n  ", s->ram[c->r[0] + i]);
+	fprintf(stderr, "\nrecent PCs:\n");
 	for (int i = 0; i < HIST; i++) {
 		uint32_t pc = hist[(hist_pos + i) % HIST];
 		uint16_t w[3] = { soc_read(s, pc), soc_read(s, pc + 1), soc_read(s, pc + 2) };
@@ -69,7 +84,7 @@ int main(int argc, char **argv)
 	static soc_t s;
 	const char *rom = NULL, *outdir = NULL;
 	long frames = 600, every = 60;
-	int bank = 0;
+	int bank = 0, low_battery = 0;
 	press_t presses[64];
 	int npress = 0;
 
@@ -83,6 +98,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "-p") && i + 1 < argc) s.pix_order = strtol(argv[++i], 0, 0);
 		else if (!strcmp(a, "-t")) s.trace_io = 1;
 		else if (!strcmp(a, "-T")) s.trace_io = 2;
+		else if (!strcmp(a, "-L")) low_battery = 1;
 		else if (!strcmp(a, "-x") && i + 1 < argc) xtrace = fopen(argv[++i], "w");
 		else if (!strcmp(a, "-i") && i + 1 < argc && npress < 64) {
 			char p; unsigned m; long f0, f1;
@@ -96,7 +112,7 @@ int main(int argc, char **argv)
 		else { fprintf(stderr, "unknown option %s\n", a); return 1; }
 	}
 	if (!rom) {
-		fprintf(stderr, "usage: myac220emu ROM [-f frames] [-o dir] [-e every] [-b bank] [-t] [-p order] [-i P:MASK:F0:F1] [-x trace]\n");
+		fprintf(stderr, "usage: myac220emu ROM [-f frames] [-o dir] [-e every] [-b bank] [-t] [-p order] [-i P:MASK:F0:F1] [-x trace] [-L]\n");
 		return 1;
 	}
 	if (soc_load_rom(&s, rom)) { fprintf(stderr, "cannot read %s\n", rom); return 1; }
@@ -104,12 +120,20 @@ int main(int argc, char **argv)
 	s.cpu.hook = hook;
 	s.bank = bank;
 	soc_reset(&s);
+	if (getenv("MYAC_WATCH")) s.watch = strtoul(getenv("MYAC_WATCH"), 0, 16);
+	else s.watch = 0xffffffff;
+	if (getenv("MYAC_BREAK_PC")) break_pc = strtoul(getenv("MYAC_BREAK_PC"), 0, 16);
+	if (getenv("MYAC_BREAK_SKIP")) break_skip = strtol(getenv("MYAC_BREAK_SKIP"), 0, 0);
+	s.dma_break = getenv("MYAC_DMA_BREAK") ? strtoul(getenv("MYAC_DMA_BREAK"), 0, 16) : 0xffffffff;
 
 	for (long f = 0; f < frames; f++) {
 		for (int p = 0; p < 4; p++) s.port_in[p] = 0xffff;
 		/* port B bit 6 is a power/standby sense line: high = shut down
 		   (see the check at 0x0A5F97 in bank 0) */
 		s.port_in[1] &= ~0x0040;
+		/* port B bit 5 is the low-battery detect line: high = battery low
+		   (sampled by 0x09FF04 in bank 0; see docs/hardware.md) */
+		if (!low_battery) s.port_in[1] &= ~0x0020;
 		for (int k = 0; k < npress; k++)
 			if (f >= presses[k].f0 && f <= presses[k].f1)
 				s.port_in[presses[k].port] &= ~presses[k].mask;
@@ -124,6 +148,18 @@ int main(int argc, char **argv)
 				s.cpu.halted == 1 ? "invalid opcode" : "hook", s.cpu.last_pc);
 			dump_state(&s);
 			return 2;
+		}
+	}
+	if (getenv("MYAC_DUMP_SPRITES")) {
+		fprintf(stderr, "sprite buffer at %04X  707E=%04X 703A=%04X 7042=%04X\n", s.ram[0x1FEA],
+			s.io[0x7E], s.io[0x3A], s.io[0x42]);
+		for (int i = 0; i < 256; i++)
+			fprintf(stderr, "%04X%c", s.io[0x300 + i], (i & 15) == 15 ? '\n' : ' ');
+		for (int i = 0; i < 256; i++) {
+			const uint16_t *sp = &s.spram[0][i * 4];
+			if (!sp[0]) continue;
+			if (i >= 251 && i <= 252) ppu_debug_sprite(&s, i, stderr);
+			fprintf(stderr, "spr %3d num=%04X x=%04X y=%04X a0=%04X  a1=%04X\n", i, sp[0], sp[1], sp[2], sp[3], s.spram[1][i * 4]);
 		}
 	}
 	fprintf(stderr, "ran %ld frames, %llu cycles, pc=%06X\n", frames,

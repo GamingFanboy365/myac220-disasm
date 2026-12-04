@@ -1,0 +1,32 @@
+# Symbols for flash bank 0 (the menu).  Format: see src/dasm.c.
+# Addresses are 22-bit CPU word addresses.
+
+# --- runtime helpers ---
+0A55B6 dma_copy
+0A55B6 ; dma_copy(dst, src32, len32): blocking copy through the DMA engine (0x7A80-0x7A86)
+0A757D div_or_mod_s16
+0A757D ; (guess) signed 16-bit divide/modulo helper; used as counter % 90 by the battery blink
+089527 sprite_clear_range
+089527 ; (guess) zeroes RAM sprite-buffer slots first..last (called with 0xFB, 0xFF)
+0895A5 draw_sprite_pair
+0895A5 ; draw_sprite_pair(table_sel, index, x, y, slot): copies an 8-word two-sprite
+0895A5 ; record from a ROM table into the RAM sprite buffer at `slot`
+
+# --- battery ---
+09FE9E battery_reset
+09FF04 battery_sample
+09FF04 ; reads port B bit 5 (1 = low battery) -> fake voltage 0xF7/0xFD in [0x2042],
+09FF04 ; buckets against thresholds at 0x8B07..0x8B0A, every 3 samples picks the
+09FF04 ; most frequent bucket into [0x203F]  (see docs/hardware.md)
+008B07 @data 4
+0A40DD menu_draw_battery
+0A40DD ; switch on battery state [0x203F] via jump table 0x83D9; blinks with a
+0A40DD ; frame counter mod 90 (hidden when > 60)
+0083D9 @data 4
+0A4100 @code
+0A4104 @code
+0A410C @code
+0A4114 @code
+
+# --- power ---
+0A5F97 ; port B bit 6 high -> power down (0x780E = 0xA00A)
