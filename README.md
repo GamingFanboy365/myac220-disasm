@@ -1,0 +1,16 @@
+# myac220-disasm
+
+A clean-room disassembly and in-house emulator for the **My Arcade Go Gamer
+Portable (Family Sport 220-in-1)**, a GeneralPlus GPL16250-family (u'nSP 2.0)
+handheld.
+
+Everything in this repository is original work released under **CC0 1.0**
+(see `LICENSE`).  No code from MAME or any other emulator is used.  Hardware
+behaviour is taken from GeneralPlus' public documentation and from studying
+the ROM itself.
+
+**No ROM data is included.**  Supply your own dump
+(`myarcadegogamerportable.bin`, 134,217,728 bytes,
+SHA1 `e99007ccc45a268267b4ea0efaf22e3117f5a6bd`).
+
+Work in progress — see the progress section once it is generated.

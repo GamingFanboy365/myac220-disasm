@@ -1,0 +1,10 @@
+# Never commit ROM images or anything extracted from them.
+*.bin
+*.zip
+*.7z
+roms/
+build/
+out/
+*.o
+/myac220emu
+/myac220dasm
