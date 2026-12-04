@@ -1,0 +1,74 @@
+/*
+ * soc.h - GPL16250-family system-on-chip model for the My Arcade Go
+ * Gamer Portable.  CC0 1.0.
+ *
+ * Memory map as seen by the CPU (22-bit word addresses), worked out
+ * from the ROM (see docs/memory-map.md):
+ *
+ *   000000-006FFF  internal SRAM
+ *   007000-007FFF  peripheral registers (PPU 70xx-77xx, system 78xx,
+ *                  DMA 7Axx, SPU 7Bxx...)
+ *   008000-01FFFF  boot window: ROM words 008000-01FFFF of the current
+ *                  bank (holds the vector table at 00FFF5 and the
+ *                  start-up code)
+ *   020000-3FFFFF  chip-select 0: ROM word (addr - 0x20000) of the
+ *                  current 16 MiB bank
+ *
+ * The 128 MiB flash holds eight 16 MiB program images; port D selects
+ * which one the CPU sees.
+ */
+#ifndef SOC_H
+#define SOC_H
+
+#include <stdint.h>
+#include <stdio.h>
+#include "cpu.h"
+
+#define SCREEN_W 320
+#define SCREEN_H 240
+
+#define BANK_WORDS (0x800000u)   /* 16 MiB = 8M words per bank */
+
+typedef struct soc {
+	cpu_t cpu;
+
+	uint16_t *rom;          /* whole flash, host order           */
+	uint32_t rom_words;
+	int bank;
+
+	uint16_t ram[0x7000];
+	uint16_t io[0x1000];    /* 0x7000-0x7FFF raw register file   */
+	uint16_t spram[2][0x400]; /* sprite RAM, two halves (0x707E) */
+
+	/* inputs: value read back from each port's data register;
+	   active-low buttons */
+	uint16_t port_in[4];
+	uint16_t port_out[4];
+
+	/* video */
+	int line;
+	uint64_t frame;
+	uint32_t fb[SCREEN_W * SCREEN_H];   /* 0x00RRGGBB */
+	int pix_order;          /* 0 = low byte first, 1 = MSB of word first */
+
+	/* debugging */
+	int trace_io;
+	FILE *log;
+	uint8_t io_seen[0x1000];   /* bit0 read, bit1 written           */
+} soc_t;
+
+int  soc_load_rom(soc_t *s, const char *path);
+void soc_init(soc_t *s);
+void soc_reset(soc_t *s);
+/* run one video frame (CPU + vblank interrupt + render) */
+void soc_run_frame(soc_t *s);
+
+uint16_t soc_read(void *ctx, uint32_t addr);
+void soc_write(void *ctx, uint32_t addr, uint16_t data);
+
+/* PPU-side memory read (word address in the chip-select space) */
+uint16_t soc_ppu_read(soc_t *s, uint32_t addr);
+
+void ppu_render(soc_t *s);
+
+#endif
