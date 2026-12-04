@@ -157,6 +157,10 @@ static void io_write(soc_t *s, uint32_t a, uint16_t v)
 		return;
 	}
 	switch (a) {
+	case R_IOD_DATA + 2:   /* port D direction: re-evaluate driven pins */
+		IO(a) = v;
+		set_bank_from_portd(s, s->port_out[3] & v);
+		return;
 	case R_PPU_IRQ_ST:
 		IO(a) &= ~v;
 		update_irqs(s);
@@ -180,7 +184,7 @@ static void io_write(soc_t *s, uint32_t a, uint16_t v)
 		int p = (a - R_IOA_DATA) >> 3;
 		s->port_out[p] = v;
 		IO(a) = v;
-		if (p == 3) set_bank_from_portd(s, v);
+		if (p == 3) set_bank_from_portd(s, v & IO(R_IOD_DATA + 2));
 		return;
 	}
 	}
