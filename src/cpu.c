@@ -1,0 +1,595 @@
+/*
+ * cpu.c - u'nSP 2.0 interpreter.  CC0 1.0.
+ *
+ * Behaviour follows GeneralPlus' "u'nSP Instruction Set Summary" and
+ * "unSP Programmer's Guide".  Points the documents leave open are
+ * marked "ASSUMPTION" and listed in docs/unsp-isa.md.
+ */
+#include <stdio.h>
+#include <string.h>
+#include "cpu.h"
+
+#define SR   (c->r[R_SR])
+#define PC   (c->r[R_PC])
+
+static inline uint16_t rd(cpu_t *c, uint32_t a) { return c->read(c->ctx, a & 0x3fffff); }
+static inline void wr(cpu_t *c, uint32_t a, uint16_t v) { c->write(c->ctx, a & 0x3fffff, v); }
+
+static inline uint32_t ds_page(cpu_t *c) { return (uint32_t)(SR >> SR_DS_SHIFT) << 16; }
+static inline void set_ds(cpu_t *c, unsigned v) { SR = (SR & 0x03ff) | ((v & 0x3f) << SR_DS_SHIFT); }
+static inline void set_pc22(cpu_t *c, uint32_t a)
+{
+	PC = a & 0xffff;
+	SR = (SR & ~SR_CS_MASK) | ((a >> 16) & SR_CS_MASK);
+}
+
+static inline unsigned get_sb(cpu_t *c) { return (c->fr >> FR_SB_SHIFT) & 15; }
+static inline void set_sb(cpu_t *c, unsigned v)
+{
+	c->fr = (c->fr & ~FR_SB_MASK) | ((v & 15) << FR_SB_SHIFT);
+}
+
+static inline void set_nz(cpu_t *c, uint16_t r)
+{
+	SR &= ~(SR_N | SR_Z);
+	if (r & 0x8000) SR |= SR_N;
+	if (!r) SR |= SR_Z;
+}
+
+static void push(cpu_t *c, int sp, uint16_t v)
+{
+	wr(c, c->r[sp], v);
+	c->r[sp]--;
+}
+static uint16_t pop(cpu_t *c, int sp)
+{
+	c->r[sp]++;
+	return rd(c, c->r[sp]);
+}
+
+void cpu_reset(cpu_t *c)
+{
+	memset(c->r, 0, sizeof(c->r));
+	memset(c->shadow, 0, sizeof(c->shadow));
+	c->fr = 0x0008;        /* PRI = 4'b1000 after reset */
+	c->depth = 0;
+	c->in_fiq = 0;
+	c->halted = 0;
+	c->irq_lines = 0;
+	c->fiq_line = 0;
+	SR = 0;
+	PC = rd(c, 0xfff7);    /* reset vector, CS = 0 */
+}
+
+/* ---------------------------------------------------------------- */
+/* barrel shifter used by the "Rs SFT n" operand (works on SB too)  */
+
+static uint16_t barrel(cpu_t *c, uint16_t v, int kind, int n)
+{
+	uint32_t sb = get_sb(c), x;
+	switch (kind) {
+	case SFT_ASR:   /* 20-bit {v,SB} arithmetic shift right */
+		x = ((uint32_t)(int32_t)(int16_t)v << 4) | sb;
+		x = (uint32_t)((int32_t)(x << 8) >> (8 + n));
+		set_sb(c, x & 15);
+		return (x >> 4) & 0xffff;
+	case SFT_LSR:
+		x = ((uint32_t)v << 4) | sb;
+		x >>= n;
+		set_sb(c, x & 15);
+		return (x >> 4) & 0xffff;
+	case SFT_LSL:   /* bits shifted out of the top enter SB from below */
+		set_sb(c, ((sb << n) | (v >> (16 - n))) & 15);
+		return (uint16_t)(v << n);
+	case SFT_ROL:   /* 20-bit rotate of {v,SB} */
+		x = ((uint32_t)v << 4) | sb;
+		x = ((x << n) | (x >> (20 - n))) & 0xfffff;
+		set_sb(c, x & 15);
+		return (x >> 4) & 0xffff;
+	case SFT_ROR:
+		x = ((uint32_t)v << 4) | sb;
+		x = ((x >> n) | (x << (20 - n))) & 0xfffff;
+		set_sb(c, x & 15);
+		return (x >> 4) & 0xffff;
+	}
+	return v;
+}
+
+/* ---------------------------------------------------------------- */
+/* ALU                                                              */
+
+/* returns result; *wb set to 1 if the result should be written back */
+static uint16_t alu(cpu_t *c, int op, uint16_t a, uint16_t b, int *wb)
+{
+	uint32_t res, bb, cin;
+	int32_t sres;
+	*wb = 1;
+	switch (op) {
+	case OP_ADD: case OP_ADC: case OP_SUB: case OP_SBC: case OP_CMP:
+		if (op == OP_ADD || op == OP_ADC) bb = b;
+		else bb = (~b) & 0xffff;
+		if (op == OP_ADD) cin = 0;
+		else if (op == OP_SUB || op == OP_CMP) cin = 1;
+		else cin = (SR & SR_C) ? 1 : 0;
+		res = (uint32_t)a + bb + cin;
+		sres = (int32_t)(int16_t)a + (int32_t)(int16_t)bb + (int32_t)cin;
+		SR &= ~(SR_N | SR_Z | SR_S | SR_C);
+		if (res & 0x8000) SR |= SR_N;
+		if (!(res & 0xffff)) SR |= SR_Z;
+		if (res > 0xffff) SR |= SR_C;
+		if (sres < 0) SR |= SR_S;
+		if (op == OP_CMP) *wb = 0;
+		return res & 0xffff;
+	case OP_NEG: res = (-(uint32_t)b) & 0xffff; set_nz(c, res); return res;
+	case OP_XOR: res = a ^ b; set_nz(c, res); return res;
+	case OP_LD:  res = b; set_nz(c, res); return res;
+	case OP_OR:  res = a | b; set_nz(c, res); return res;
+	case OP_AND: res = a & b; set_nz(c, res); return res;
+	case OP_TEST: res = a & b; set_nz(c, res); *wb = 0; return res;
+	}
+	*wb = 0;
+	return 0;
+}
+
+/* write a register as the destination of a data op */
+static void write_reg(cpu_t *c, int r, uint16_t v)
+{
+	c->r[r] = v;
+}
+
+/* compute the effective address of an indirect operand, applying the
+   pointer side effects */
+static uint32_t ind_addr(cpu_t *c, int rs, int ind, int dsflag)
+{
+	uint32_t page = dsflag ? ds_page(c) : 0;
+	uint16_t p = c->r[rs];
+	uint32_t ea;
+	switch (ind) {
+	case IND_PLAIN:
+		return page | p;
+	case IND_POSTDEC:
+		ea = page | p;
+		c->r[rs] = p - 1;
+		if (dsflag && p == 0x0000) set_ds(c, (SR >> SR_DS_SHIFT) - 1);
+		return ea;
+	case IND_POSTINC:
+		ea = page | p;
+		c->r[rs] = p + 1;
+		if (dsflag && p == 0xffff) set_ds(c, (SR >> SR_DS_SHIFT) + 1);
+		return ea;
+	case IND_PREINC:
+		c->r[rs] = p + 1;
+		if (dsflag && p == 0xffff) set_ds(c, (SR >> SR_DS_SHIFT) + 1);
+		return (dsflag ? ds_page(c) : 0) | c->r[rs];
+	}
+	return 0;
+}
+
+static void exec_data(cpu_t *c, const unsp_insn *d)
+{
+	int op = d->op, wb;
+	uint16_t a = c->r[d->rA], b = 0, res;
+	uint32_t ea = 0;
+	int mem_dst = 0;
+
+	switch (d->mode) {
+	case M_BP6:
+		ea = (uint16_t)(c->r[R_BP] + d->imm);
+		mem_dst = 1;
+		if (op != OP_ST) b = rd(c, ea);
+		break;
+	case M_IMM6:
+		b = d->imm;
+		break;
+	case M_IND:
+		ea = ind_addr(c, d->rB, d->ind, d->ds);
+		mem_dst = 1;
+		if (op != OP_ST) b = rd(c, ea);
+		/* if rA was the pointer register itself, use the old value? the
+		   compiler never does this; use the current one */
+		a = c->r[d->rA];
+		break;
+	case M_REG:
+		b = c->r[d->rB];
+		break;
+	case M_IMM16:
+		a = c->r[d->rB];
+		b = d->imm;
+		break;
+	case M_A16_R:
+		a = c->r[d->rB];
+		ea = d->imm;
+		if (op == OP_ST) { wr(c, ea, c->r[d->rB]); return; }   /* ASSUMPTION */
+		b = rd(c, ea);
+		break;
+	case M_A16_W:
+		/* [A16] = rB op rA */
+		ea = d->imm;
+		if (op == OP_ST || op == OP_LD) {
+			if (op == OP_LD) set_nz(c, c->r[d->rA]);
+			wr(c, ea, c->r[d->rA]);
+			return;
+		}
+		res = alu(c, op, c->r[d->rB], c->r[d->rA], &wb);
+		if (wb) wr(c, ea, res);
+		return;
+	case M_SFT:
+		b = barrel(c, c->r[d->rB], d->sft, d->nsft);
+		break;
+	case M_DIR6:
+		ea = d->imm;
+		mem_dst = 1;
+		if (op != OP_ST) b = rd(c, ea);
+		break;
+	}
+
+	if (op == OP_ST) {
+		if (mem_dst) wr(c, ea, c->r[d->rA]);
+		return;
+	}
+	res = alu(c, op, a, b, &wb);
+	if (wb) write_reg(c, d->rA, res);
+}
+
+/* ---------------------------------------------------------------- */
+
+static void do_mul(cpu_t *c, uint16_t x, uint16_t y, int sign)
+{
+	/* x is the Rd operand, y the Rs operand.  us: Rd unsigned, Rs signed */
+	int64_t a = (sign == MUL_SS) ? (int16_t)x : (int64_t)x;
+	int64_t b = (sign == MUL_UU) ? (int64_t)y : (int16_t)y;
+	uint32_t r = (uint32_t)(a * b);
+	if (c->fr & FR_FRA) r <<= 1;
+	c->r[R_R3] = r & 0xffff;
+	c->r[R_R4] = r >> 16;
+}
+
+static void do_muls(cpu_t *c, const unsp_insn *d)
+{
+	/* multiply-accumulate over n pairs; pointers advance.  FIR_MOV
+	   (data move) is not modelled.  ASSUMPTION: 36-bit accumulator with
+	   the guard bits in SB. */
+	int64_t acc = ((int64_t)(int32_t)(((uint32_t)c->r[R_R4] << 16) | c->r[R_R3]));
+	for (int i = 0; i < d->count; i++) {
+		uint16_t x = rd(c, c->r[d->rA]);
+		uint16_t y = rd(c, c->r[d->rB]);
+		int64_t a = (d->sub == MUL_SS) ? (int16_t)x : (int64_t)x;
+		int64_t b = (d->sub == MUL_UU) ? (int64_t)y : (int16_t)y;
+		int64_t p = a * b;
+		if (c->fr & FR_FRA) p <<= 1;
+		acc += p;
+		c->r[d->rA]++;
+		c->r[d->rB]++;
+	}
+	c->r[R_R3] = acc & 0xffff;
+	c->r[R_R4] = (acc >> 16) & 0xffff;
+	set_sb(c, (acc >> 32) & 15);
+}
+
+static void do_shift16(cpu_t *c, const unsp_insn *d)
+{
+	uint16_t v = c->r[d->rA];
+	unsigned n = c->r[d->rB] & 31;
+	uint32_t x;
+	switch (d->sub) {
+	case LSFT_ASR:
+		v = (n >= 16) ? (((int16_t)v < 0) ? 0xffff : 0) : (uint16_t)((int16_t)v >> n);
+		c->r[d->rA] = v; set_nz(c, v); break;
+	case LSFT_LSL:
+		v = (n >= 16) ? 0 : (uint16_t)(v << n);
+		c->r[d->rA] = v; set_nz(c, v); break;
+	case LSFT_LSR:
+		v = (n >= 16) ? 0 : (uint16_t)(v >> n);
+		c->r[d->rA] = v; set_nz(c, v); break;
+	case LSFT_LSLOR:   /* MR |= Rd LSL n, Rd is the low word */
+		x = (n >= 32) ? 0 : ((uint32_t)v << n);
+		c->r[R_R3] = x & 0xffff;
+		c->r[R_R4] |= x >> 16;
+		set_nz(c, c->r[R_R4]);
+		break;
+	case LSFT_LSROR:   /* MR |= Rd LSR n, Rd is the high word */
+		x = (n >= 32) ? 0 : (((uint32_t)v << 16) >> n);
+		c->r[R_R4] = x >> 16;
+		c->r[R_R3] |= x & 0xffff;
+		set_nz(c, c->r[R_R4]);
+		break;
+	case LSFT_ASROR:
+		x = (n >= 32) ? (((int16_t)v < 0) ? 0xffffffffu : 0)
+			      : (uint32_t)((int32_t)((uint32_t)v << 16) >> n);
+		c->r[R_R4] = x >> 16;
+		c->r[R_R3] |= x & 0xffff;
+		set_nz(c, c->r[R_R4]);
+		break;
+	case LSFT_ROL: { /* 17-bit rotate through carry */
+		uint32_t cy = (SR & SR_C) ? 1 : 0;
+		uint32_t y = ((uint32_t)v << 1) | cy;  /* placeholder for n==0 */
+		n &= 15;
+		y = ((uint32_t)cy << 16) | v;
+		for (unsigned i = 0; i < n; i++)
+			y = ((y << 1) | (y >> 16)) & 0x1ffff;
+		c->r[d->rA] = y & 0xffff;
+		SR = (y & 0x10000) ? (SR | SR_C) : (SR & ~SR_C);
+		set_nz(c, c->r[d->rA]);
+		break;
+	}
+	case LSFT_ROR: {
+		uint32_t cy = (SR & SR_C) ? 1 : 0;
+		uint32_t y = ((uint32_t)cy << 16) | v;
+		n &= 15;
+		for (unsigned i = 0; i < n; i++)
+			y = ((y >> 1) | ((y & 1) << 16)) & 0x1ffff;
+		c->r[d->rA] = y & 0xffff;
+		SR = (y & 0x10000) ? (SR | SR_C) : (SR & ~SR_C);
+		set_nz(c, c->r[d->rA]);
+		break;
+	}
+	}
+}
+
+static uint16_t bitop(cpu_t *c, uint16_t v, int op, int bit)
+{
+	uint16_t m = 1u << (bit & 15);
+	if (v & m) SR &= ~SR_Z; else SR |= SR_Z;
+	switch (op) {
+	case BIT_SETB: v |= m; break;
+	case BIT_CLRB: v &= ~m; break;
+	case BIT_INVB: v ^= m; break;
+	}
+	return v;
+}
+
+/* non-restoring division step, as described for DIVS/DIVQ.  MR holds
+   the 32-bit dividend/partial remainder (R4 high, R3 low), R2 the
+   divisor, FR.AQ the running sign. */
+static void do_divs(cpu_t *c)
+{
+	uint16_t hi = c->r[R_R4], dv = c->r[R_R2];
+	int aq = ((hi ^ dv) & 0x8000) ? 1 : 0;
+	c->fr = aq ? (c->fr | FR_AQ) : (c->fr & ~FR_AQ);
+	uint32_t mr = ((uint32_t)hi << 16) | c->r[R_R3];
+	mr = (mr << 1) | aq;
+	c->r[R_R4] = mr >> 16;
+	c->r[R_R3] = mr & 0xffff;
+}
+
+static void do_divq(cpu_t *c)
+{
+	uint16_t hi = c->r[R_R4], dv = c->r[R_R2];
+	int aq = (c->fr & FR_AQ) ? 1 : 0;
+	uint16_t nh = aq ? (uint16_t)(hi + dv) : (uint16_t)(hi - dv);
+	int naq = ((nh ^ dv) & 0x8000) ? 1 : 0;
+	uint32_t mr = ((uint32_t)nh << 16) | c->r[R_R3];
+	mr = (mr << 1) | (naq ? 0 : 1);
+	c->r[R_R4] = mr >> 16;
+	c->r[R_R3] = mr & 0xffff;
+	c->fr = naq ? (c->fr | FR_AQ) : (c->fr & ~FR_AQ);
+}
+
+static void set_bank(cpu_t *c, int on)
+{
+	int cur = (c->fr & FR_BNK) ? 1 : 0;
+	if (cur == on) return;
+	for (int i = 1; i <= 4; i++) {
+		uint16_t t = c->r[i]; c->r[i] = c->shadow[i]; c->shadow[i] = t;
+	}
+	c->fr = on ? (c->fr | FR_BNK) : (c->fr & ~FR_BNK);
+}
+
+/* ---------------------------------------------------------------- */
+
+static int take_interrupt(cpu_t *c)
+{
+	int vec = -1, irqn = -1;
+
+	if (c->fiq_line && (c->fr & FR_FIQ) && !c->in_fiq) {
+		vec = 0xfff6;
+	} else if (c->irq_lines && (c->fr & FR_IRQ)) {
+		for (int n = 0; n < 8; n++) if (c->irq_lines & (1 << n)) { irqn = n; break; }
+		if (c->fr & FR_INE) {
+			/* nest mode: only IRQs with priority above PRI */
+			int pri = c->fr & FR_PRI_MASK;
+			if (irqn >= pri) irqn = -1;
+		}
+		if (irqn >= 0) vec = 0xfff8 + irqn;
+	}
+	if (vec < 0) return 0;
+
+	/* frame: FR, PC, SR (RETI pops SR, PC, FR) */
+	push(c, R_SP, c->fr);
+	push(c, R_SP, PC);
+	push(c, R_SP, SR);
+	c->depth++;
+	if (vec == 0xfff6) {
+		c->in_fiq = 1;
+		c->fr &= ~(FR_FIQ | FR_IRQ);
+	} else {
+		c->fr &= ~FR_IRQ;
+		if (c->fr & FR_INE) c->fr = (c->fr & ~FR_PRI_MASK) | irqn;
+	}
+	SR &= ~SR_CS_MASK;
+	PC = rd(c, vec);
+	c->cycles += 10;
+	return 1;
+}
+
+int cpu_step(cpu_t *c)
+{
+	uint32_t pc = cpu_pc22(c);
+	uint16_t w[3];
+	unsp_insn d;
+
+	if (c->halted) return 0;
+	if (take_interrupt(c)) return 1;
+
+	if (c->hook && c->hook(c, pc, c->ctx)) { c->halted = 2; return 0; }
+
+	w[0] = rd(c, pc);
+	w[1] = rd(c, pc + 1);
+	w[2] = rd(c, pc + 2);
+	unsp_decode(pc, w, &d);
+	c->last_pc = pc;
+	set_pc22(c, pc + d.len);
+	c->cycles += 2 + d.len;
+
+	switch (d.kind) {
+	case K_INVALID:
+		c->unknown_ops++;
+		c->halted = 1;
+		set_pc22(c, pc);
+		return 0;
+	case K_ALU:
+	case K_EXT:
+		exec_data(c, &d);
+		break;
+	case K_BRANCH: {
+		int take = 0;
+		uint16_t s = SR;
+		int C = !!(s & SR_C), Z = !!(s & SR_Z), S = !!(s & SR_S), N = !!(s & SR_N);
+		switch (d.op) {
+		case 0: take = !C; break;
+		case 1: take = C; break;
+		case 2: take = !S; break;
+		case 3: take = S; break;
+		case 4: take = !Z; break;
+		case 5: take = Z; break;
+		case 6: take = !N; break;
+		case 7: take = N; break;
+		case 8: take = !( !Z && C); break;
+		case 9: take = !Z && C; break;
+		case 10: take = !( !Z && !S); break;
+		case 11: take = !Z && !S; break;
+		case 12: take = (N == S); break;
+		case 13: take = (N != S); break;
+		case 14: take = 1; break;
+		}
+		if (take) { set_pc22(c, d.target); c->cycles += 2; }
+		break;
+	}
+	case K_PUSH: {
+		int sp = d.rB;
+		int hi = d.rA, lo = d.rA - d.count + 1;
+		for (int r = hi; r >= lo; r--) push(c, sp, c->r[r]);
+		break;
+	}
+	case K_POP: {
+		int sp = d.rB;
+		if (!d.ext && d.rA == R_BP && d.count == 3) {
+			/* RETI */
+			SR = pop(c, sp);
+			PC = pop(c, sp);
+			if (c->depth > 0) {
+				c->fr = pop(c, sp);
+				c->depth--;
+				if (c->in_fiq) c->in_fiq = 0;
+			}
+			break;
+		}
+		int lo = d.rA + 1, hi = d.rA + d.count;
+		for (int r = lo; r <= hi; r++) c->r[r] = pop(c, sp);
+		if (!(lo <= R_SR && hi >= R_SR)) set_nz(c, c->r[hi]);
+		break;
+	}
+	case K_MUL:
+		do_mul(c, c->r[d.rA], c->r[d.rB], d.sub);
+		break;
+	case K_MULS:
+		do_muls(c, &d);
+		break;
+	case K_CALL:
+		push(c, R_SP, PC);
+		push(c, R_SP, SR);
+		set_pc22(c, d.target);
+		break;
+	case K_GOTO:
+		set_pc22(c, d.target);
+		break;
+	case K_GOTO_MR:
+		set_pc22(c, ((uint32_t)c->r[R_R4] << 16) | c->r[R_R3]);
+		break;
+	case K_CALL_MR:
+		push(c, R_SP, PC);
+		push(c, R_SP, SR);
+		set_pc22(c, ((uint32_t)c->r[R_R4] << 16) | c->r[R_R3]);
+		break;
+	case K_DS_IMM:
+		set_ds(c, d.imm);
+		break;
+	case K_DS_ACC:
+		if (d.sub) set_ds(c, c->r[d.rB]);
+		else c->r[d.rB] = SR >> SR_DS_SHIFT;
+		break;
+	case K_FR_ACC:
+		if (d.sub) {
+			uint16_t v = c->r[d.rB];
+			set_bank(c, (v & FR_BNK) ? 1 : 0);
+			c->fr = v;
+		} else c->r[d.rB] = c->fr;
+		break;
+	case K_FLAGSET:
+		switch (d.sub) {
+		case FS_INT:
+			c->fr &= ~(FR_FIQ | FR_IRQ);
+			if (d.arg & 1) c->fr |= FR_IRQ;
+			if (d.arg & 2) c->fr |= FR_FIQ;
+			break;
+		case FS_FIRMOV:   c->fr = d.arg ? (c->fr & ~FR_FIR) : (c->fr | FR_FIR); break;
+		case FS_FRACTION: c->fr = d.arg ? (c->fr | FR_FRA) : (c->fr & ~FR_FRA); break;
+		case FS_IRQ:      c->fr = d.arg ? (c->fr | FR_IRQ) : (c->fr & ~FR_IRQ); break;
+		case FS_FIQ:      c->fr = d.arg ? (c->fr | FR_FIQ) : (c->fr & ~FR_FIQ); break;
+		case FS_IRQNEST:  c->fr = d.arg ? (c->fr | FR_INE) : (c->fr & ~FR_INE); break;
+		case FS_SECBANK:  set_bank(c, d.arg); break;
+		}
+		break;
+	case K_BREAK:
+		push(c, R_SP, PC);
+		push(c, R_SP, SR);
+		SR &= ~SR_CS_MASK;
+		PC = rd(c, 0xfff5);
+		break;
+	case K_DIVS: do_divs(c); break;
+	case K_DIVQ: do_divq(c); break;
+	case K_EXP: {
+		uint16_t v = c->r[R_R4];
+		int n = 0;
+		uint16_t s = v & 0x8000;
+		for (int i = 14; i >= 0; i--) {
+			if (((v >> i) & 1) == (s >> 15)) n++; else break;
+		}
+		c->r[R_R2] = n;
+		break;
+	}
+	case K_NOP:
+		break;
+	case K_BITOP_RR:
+		c->r[d.rA] = bitop(c, c->r[d.rA], d.sub, c->r[d.rB]);
+		break;
+	case K_BITOP_RI:
+		c->r[d.rA] = bitop(c, c->r[d.rA], d.sub, d.imm);
+		break;
+	case K_BITOP_MR:
+	case K_BITOP_MI: {
+		uint32_t ea = (d.ds ? ds_page(c) : 0) | c->r[d.rA];
+		int bit = (d.kind == K_BITOP_MR) ? c->r[d.rB] : d.imm;
+		uint16_t v = bitop(c, rd(c, ea), d.sub, bit);
+		if (d.sub != BIT_TSTB) wr(c, ea, v);
+		break;
+	}
+	case K_BITOP_AI: {
+		uint32_t ea = (d.ds ? ds_page(c) : 0) | d.imm;
+		uint16_t v = bitop(c, rd(c, ea), d.sub, d.arg);
+		if (d.sub != BIT_TSTB) wr(c, ea, v);
+		break;
+	}
+	case K_SHIFT16:
+		do_shift16(c, &d);
+		break;
+	}
+	return 1;
+}
+
+void cpu_run(cpu_t *c, uint64_t cycles)
+{
+	uint64_t end = c->cycles + cycles;
+	while (c->cycles < end && !c->halted)
+		cpu_step(c);
+}
