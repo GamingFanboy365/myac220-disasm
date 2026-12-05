@@ -1,0 +1,58 @@
+# Progress checklist
+
+This file feeds the progress figure in the README. `tools/progress.py` reads it,
+adds the disassembly measurement and writes the README block.
+
+How the total is computed:
+
+- Each area has a weight in its heading; the weights add up to 100%.
+- **Disassembly** is measured, not ticked: routines found by `myac220dasm` in all
+  8 flash banks that have a name in `symbols/bankN.sym`, divided by all routines
+  found. See the docstring of `tools/progress.py` for the exact rule. Better
+  tracing finds more routines, so this figure can go down as well as up.
+- The other areas are checklists. `[x]` = 1, `[~]` = 0.5 (partly done),
+  `[ ]` = 0, `[n/m]` = n/m of one item. Area score = sum / number of items.
+- Total = sum of weight x area score.
+
+Tick an item only when it works (emulator) or is written and committed (docs).
+
+## Disassembly (weight 40%)
+
+Measured by `tools/progress.py --rom ROM`; nothing to tick here.
+
+## Emulator (weight 30%)
+
+- [x] CPU core: every u'nSP 2.0 instruction the ROM uses
+- [x] Boots to the menu title screen
+- [x] Input (port C buttons)
+- [x] PPU text layers
+- [x] PPU sprites
+- [x] Palette and fades
+- [x] DMA
+- [x] Flash bank switching and game launch
+- [x] Low-battery and power-sense GPIO
+- [x] All 21 main-menu entries launch
+- [ ] All mini-game list entries launch (being checked)
+- [ ] SPU audio
+- [ ] Timers
+- [ ] IRQ sources other than vblank (IRQ4 etc.)
+- [ ] I2C / EEPROM save data
+- [ ] SDL / interactive frontend
+- [ ] Cycle-accurate timing
+- [ ] Savestates
+
+## Documentation and tools (weight 30%)
+
+- [x] docs/ppu.md
+- [x] docs/hardware.md
+- [x] docs/menu.md (catalog table and game launch)
+- [ ] docs/memory-map.md
+- [ ] docs/unsp-isa.md
+- [ ] docs/spu.md
+- [ ] docs/game-list.md
+- [0/220] One wiki article per game (220 advertised titles)
+- [~] Unused-content write-ups (menu started: wiki/menu/unused-content.md)
+- [ ] BYOR asset dumper (extracts from your own dump, writes nothing to the repo)
+- [ ] Meta-sprite compiler
+
+<!-- disasm-cache: date=2026-12-05 bank0=11/153 bank1=0/128 bank2=0/128 bank3=0/128 bank4=0/128 bank5=0/913 bank6=0/342 bank7=0/495 -->

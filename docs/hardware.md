@@ -30,10 +30,13 @@ The battery level is just this one input pin, not an ADC reading, so it has two 
 | 10  | 0x400 | B |
 | 11  | 0x800 | game key code 0x08 (probably Menu/Back) |
 
-### Port D: flash bank select (provisional)
+### Port D: flash bank select
 
-Bits 15, 1 and 2 appear to drive the flash's top address lines and so select one of the
-eight 16 MiB program images. This is still to be confirmed against the menu's game-launch code.
+Port D bits 15, 1 and 2 drive the flash's top address lines and select one of the eight
+16 MiB program images: bank bit 0 = port D bit 15,
+bank bit 1 = port D bit 1, bank bit 2 = port D bit 2. The menu's launcher (see
+[menu.md](menu.md)) builds exactly this from a program ID (`bank = id >> 4`) and also makes
+bit 3 an output. Confirmed by launching games in all seven game banks from the menu.
 
 ## Battery indicator (menu)
 

@@ -19,4 +19,16 @@ dump on your own machine. Wiki pages describe assets by flash address and
 in words only. Some assets appear to be taken from other companies' games;
 those stay out of the repository like everything else in the ROM.
 
-Work in progress — see the progress section once it is generated.
+<!-- progress:start -->
+## Progress
+
+**Overall: 26%** `[#####---------------]`
+
+| Area | Weight | Done | What is measured |
+|------|-------:|-----:|------------------|
+| Disassembly | 40% | 0.5% | routines found by `myac220dasm` in all 8 banks that have a name in `symbols/bankN.sym` (11 / 2415 routines named) |
+| Emulator | 30% | 56% | checklist in [PROGRESS.md](PROGRESS.md#emulator-weight-30) (10 / 18 items) |
+| Documentation and tools | 30% | 32% | checklist in [PROGRESS.md](PROGRESS.md#documentation-and-tools-weight-30) (3.5 / 11 items) |
+
+Measured with `tools/progress.py` on 2026-12-05; run it yourself with your own ROM dump (`tools/progress.py --rom ROM`).
+<!-- progress:end -->
