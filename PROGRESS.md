@@ -48,7 +48,7 @@ Measured by `tools/progress.py --rom ROM`; nothing to tick here.
 - [x] docs/menu.md (catalog table and game launch)
 - [ ] docs/memory-map.md
 - [ ] docs/unsp-isa.md
-- [ ] docs/spu.md
+- [x] docs/spu.md (spec from vendor docs; no audio code yet)
 - [ ] docs/game-list.md
 - [0/220] One wiki article per game (220 advertised titles)
 - [~] Unused-content write-ups (menu started: wiki/menu/unused-content.md)
