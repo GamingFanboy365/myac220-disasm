@@ -279,6 +279,39 @@ void soc_preset_game(soc_t *s, uint16_t bcd_id)
 	s->ram[0x0602] = bcd_id;
 }
 
+/* The block the menu writes before launching a game (bank 0: 0x0A6621
+   writes the signature, 0x07FE16 the parameters; see docs/menu.md).
+   Games check the "CHIP" signature at 0x0400 before they read the
+   catalog number at 0x0412; without it they fall back to catalog 0 and
+   relaunch the menu.  0x0410/0x0411 (menu RAM 0x2044/0x2045) are left
+   at 0.  0x041C is the menu's 0x214A setting (0x3F when the menu is
+   left at its defaults); ASSUMPTION: it is the sound volume. */
+void soc_preset_handoff(soc_t *s, uint16_t catalog)
+{
+	s->ram[0x0400] = 'C';
+	s->ram[0x0401] = 'H';
+	s->ram[0x0402] = 'I';
+	s->ram[0x0403] = 'P';
+	s->ram[0x0412] = catalog;
+	s->ram[0x041C] = 0x3F;
+	/* The menu leaves P_PPU_Enable (0x707F) with bits 5 and 6 set, and
+	   games test bit 6 to choose how they program the sprite segment
+	   (e.g. 0x0B5924 in bank 3); without it City Battle draws garbage
+	   sprites.  Registers survive the bank switch on real hardware. */
+	IO(0x707F) |= 0x0060;
+}
+
+/* The menu's catalog -> program table: 600 words at CPU 0x1ED1EE in
+   bank 0 (flash word 0x1CD1EE); 0xFFFF = no game.  See docs/menu.md. */
+int soc_catalog_program(soc_t *s, int catalog)
+{
+	uint32_t i = 0x1CD1EE + (uint32_t)catalog;
+	uint16_t v;
+	if (catalog < 0 || catalog >= 600 || i >= s->rom_words) return -1;
+	v = s->rom[i];
+	return v == 0xFFFF ? -1 : v;
+}
+
 void soc_reset(soc_t *s)
 {
 	memset(s->ram, 0, sizeof(s->ram));

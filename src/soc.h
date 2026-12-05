@@ -106,6 +106,10 @@ void soc_reset(soc_t *s);
 void soc_preset_bank(soc_t *s, int bank);
 /* warm-boot hand-off: start game with this BCD ID (e.g. 0x042) */
 void soc_preset_game(soc_t *s, uint16_t bcd_id);
+/* the parameter block the menu leaves at RAM 0x0400 for a game */
+void soc_preset_handoff(soc_t *s, uint16_t catalog);
+/* program ID for a catalog number, from the menu's table; -1 = none */
+int  soc_catalog_program(soc_t *s, int catalog);
 /* run one video frame (CPU + vblank interrupt + render) */
 void soc_run_frame(soc_t *s);
 

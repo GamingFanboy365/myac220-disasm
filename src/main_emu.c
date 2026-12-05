@@ -13,6 +13,11 @@
  *     -x FILE       instruction trace (every executed PC + disassembly)
  *     -g ID         start game ID (3 hex/BCD digits, e.g. 042) as if the
  *                   menu had launched it; use with -b
+ *     -c N          start catalog game N (decimal 0-599) as if the menu had
+ *                   launched it: looks up its program in the menu's
+ *                   catalog table and sets bank, program ID and the
+ *                   hand-off block at 0x0400; with -g, that program is
+ *                   used instead of the table's
  *     -L            simulate a low battery (port B bit 5 high)
  *     -a FILE       write the SPU output to FILE as a 48 kHz stereo WAV
  *                   (extracted from your own ROM: keep it out of the repo)
@@ -29,6 +34,7 @@
  *     MYAC_DUMP_SPRITES=1    print palette and sprite RAM at exit
  *     MYAC_RWATCH=LO[-HI]    log CPU reads of addresses LO..HI
  *     MYAC_RAMDUMP=FILE      on a stop, write RAM 0000-6FFF (host-order words)
+ *     MYAC_IODUMP=FILE       on a stop, write registers 7000-7FFF the same way
  *     MYAC_SPU_TRACE=1|2     log SPU channel starts/stops (2: every SPU write)
  */
 #include <stdio.h>
@@ -79,6 +85,10 @@ static void dump_state(soc_t *s)
 		FILE *rf = fopen(getenv("MYAC_RAMDUMP"), "wb");
 		if (rf) { fwrite(s->ram, 2, 0x7000, rf); fclose(rf); }
 	}
+	if (getenv("MYAC_IODUMP")) {
+		FILE *rf = fopen(getenv("MYAC_IODUMP"), "wb");
+		if (rf) { fwrite(s->io, 2, 0x1000, rf); fclose(rf); }
+	}
 	fprintf(stderr, "stack:");
 	for (int i = 1; i <= 48 && c->r[0] + i < 0x7000; i++)
 		fprintf(stderr, "%s%04X", (i - 1) % 16 ? " " : "\n  ", s->ram[c->r[0] + i]);
@@ -102,6 +112,7 @@ int main(int argc, char **argv)
 	int bank = 0, low_battery = 0;
 	long game = -1;
 	const char *wavpath = NULL;
+	long catalog = -1;
 	press_t presses[64];
 	int npress = 0;
 
@@ -119,6 +130,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "-H") && i + 1 < argc) s.harvest_dir = argv[++i];
 		else if (!strcmp(a, "-a") && i + 1 < argc) wavpath = argv[++i];
 		else if (!strcmp(a, "-g") && i + 1 < argc) game = strtol(argv[++i], 0, 16);
+		else if (!strcmp(a, "-c") && i + 1 < argc) catalog = strtol(argv[++i], 0, 10);
 		else if (!strcmp(a, "-x") && i + 1 < argc) xtrace = fopen(argv[++i], "w");
 		else if (!strcmp(a, "-i") && i + 1 < argc && npress < 64) {
 			char p; unsigned m; long f0, f1;
@@ -132,7 +144,7 @@ int main(int argc, char **argv)
 		else { fprintf(stderr, "unknown option %s\n", a); return 1; }
 	}
 	if (!rom) {
-		fprintf(stderr, "usage: myac220emu ROM [-f frames] [-o dir] [-e every] [-b bank] [-t] [-p order] [-i P:MASK:F0:F1] [-x trace] [-g id] [-L] [-H dir] [-a out.wav]\n");
+		fprintf(stderr, "usage: myac220emu ROM [-f frames] [-o dir] [-e every] [-b bank] [-t] [-p order] [-i P:MASK:F0:F1] [-x trace] [-g id] [-c catalog] [-L] [-H dir] [-a out.wav]\n");
 		return 1;
 	}
 	if (soc_load_rom(&s, rom)) { fprintf(stderr, "cannot read %s\n", rom); return 1; }
@@ -149,8 +161,18 @@ int main(int argc, char **argv)
 	if (getenv("MYAC_SPU_TRACE")) s.trace_spu = atoi(getenv("MYAC_SPU_TRACE"));
 	if (wavpath && spu_open_wav(&s, wavpath)) { fprintf(stderr, "cannot write %s\n", wavpath); return 1; }
 	soc_reset(&s);
+	if (catalog >= 0) {
+		/* -g given as well: force that program (for catalog numbers the
+		   table leaves empty) */
+		int prog = game >= 0 ? (int)game : soc_catalog_program(&s, (int)catalog);
+		if (prog < 0) { fprintf(stderr, "catalog %ld has no game (force one with -g)\n", catalog); return 1; }
+		fprintf(stderr, "catalog %ld -> program %02X (bank %d)\n", catalog, prog, prog >> 4);
+		bank = prog >> 4;
+		game = prog;
+	}
 	soc_preset_bank(&s, bank);
 	if (game >= 0) soc_preset_game(&s, (uint16_t)game);
+	if (catalog >= 0) soc_preset_handoff(&s, (uint16_t)catalog);
 	if (getenv("MYAC_WATCH")) s.watch = strtoul(getenv("MYAC_WATCH"), 0, 16);
 	else s.watch = 0xffffffff;
 	if (getenv("MYAC_BREAK_PC")) break_pc = strtoul(getenv("MYAC_BREAK_PC"), 0, 16);

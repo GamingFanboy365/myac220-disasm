@@ -32,7 +32,7 @@ Measured by `tools/progress.py --rom ROM`; nothing to tick here.
 - [x] Flash bank switching and game launch
 - [x] Low-battery and power-sense GPIO
 - [x] All 21 main-menu entries launch
-- [ ] All mini-game list entries launch (being checked)
+- [x] All 220 menu entries launch (`-c N` sweep: each stays in its program; 24 checked by eye)
 - [~] SPU audio (`src/spu.c`: PCM, ADPCM, envelopes, beat IRQ, WAV output; ADPCM36 and the exact compressor still to do)
 - [ ] Timers
 - [~] IRQ sources other than vblank (IRQ4 SPU beat done; timers not yet)
@@ -49,9 +49,9 @@ Measured by `tools/progress.py --rom ROM`; nothing to tick here.
 - [ ] docs/memory-map.md
 - [ ] docs/unsp-isa.md
 - [x] docs/spu.md (spec from vendor docs, plus emulator status)
-- [ ] docs/game-list.md
+- [x] docs/game-list.md (all 220 menu entries with catalog numbers and program IDs, plus docs/game-list.csv)
 - [0/220] One wiki article per game (220 advertised titles)
-- [~] Unused-content write-ups (menu started: wiki/menu/unused-content.md)
+- [~] Unused-content write-ups (menu done: hidden games, test mode, name-only titles, battery icons, developer lists; games to do)
 - [~] BYOR asset dumper (extracts from your own dump, writes nothing to the repo): `myac220emu -H DIR` harvests what the game draws; static dumper still to do
 - [~] Meta-sprite compiler: `-H` composes the sprite-record blocks the game DMAs from ROM (menu verified); games that build sprites with CPU writes still to do
 

@@ -22,13 +22,31 @@ those stay out of the repository like everything else in the ROM.
 <!-- progress:start -->
 ## Progress
 
-**Overall: 34%** `[#######-------------]`
+**Overall: 38%** `[########------------]`
 
 | Area | Weight | Done | What is measured |
 |------|-------:|-----:|------------------|
 | Disassembly | 40% | 0.5% | routines found by `myac220dasm` in all 8 banks that have a name in `symbols/bankN.sym` (11 / 2415 routines named) |
-| Emulator | 30% | 61% | checklist in [PROGRESS.md](PROGRESS.md#emulator-weight-30) (11 / 18 items) |
-| Documentation and tools | 30% | 50% | checklist in [PROGRESS.md](PROGRESS.md#documentation-and-tools-weight-30) (5.5 / 11 items) |
+| Emulator | 30% | 67% | checklist in [PROGRESS.md](PROGRESS.md#emulator-weight-30) (12 / 18 items) |
+| Documentation and tools | 30% | 59% | checklist in [PROGRESS.md](PROGRESS.md#documentation-and-tools-weight-30) (6.5 / 11 items) |
 
 Measured with `tools/progress.py` on 2026-12-05; run it yourself with your own ROM dump (`tools/progress.py --rom ROM`).
 <!-- progress:end -->
+
+## Usage
+
+```
+make
+build/myac220emu ROM -f 600 -o frames/          # boot to the menu, PNG every 60 frames
+build/myac220emu ROM -c 34 -f 900 -o frames/    # start catalog game 34 directly
+build/myac220emu ROM -a out.wav -f 900          # also record the sound
+build/myac220emu ROM -H harvest/ -f 3000        # harvest sprites, layers and meta-sprites
+build/myac220dasm ROM -b 0 -o bank0.asm         # disassemble a bank
+```
+
+Catalog numbers for every game are in [docs/game-list.md](docs/game-list.md). The full option list
+is at the top of `src/main_emu.c`. Keep everything these commands write outside the repository.
+
+Start here: [docs/menu.md](docs/menu.md) (how games are listed and launched),
+[docs/ppu.md](docs/ppu.md), [docs/spu.md](docs/spu.md), [docs/hardware.md](docs/hardware.md), and
+[the menu's unused content](wiki/menu/unused-content.md) (five hidden games and a test mode).

@@ -450,6 +450,13 @@ Enable bit n arms source n. Status bits read 1 when the event has occurred; **wr
 | 14  | FB_SEL | |
 | 15  | SAVE_ROM | ROM-saving: line doubling, CharSize halved |
 
+OBSERVED on this ROM: the menu leaves 0x707F with bits 5 and 6 set (it writes the register bit by
+bit from a settings record, 0x0A50A8), and games test **bit 6** before they program the sprite
+segment 0x7022 (bank 3: 0x0B5924 and 0x082C80 test `[0x707F] & 0x40`). A game started without
+bit 6 picks the other branch and its sprites come out as garbage in the emulator. The
+documents give no name for bit 6. UNKNOWN: what the hardware does with it. INFERRED: it selects a
+sprite-addressing mode that the renderer here already assumes.
+
 Bits 16+ (TFT_SIZE, LB, YUV_TYPE, CM_EN, TFTLB, DEFEN) are 32-bit only. [H] has separate TFT
 registers at 0x7050.
 INFERRED: when the PPU is off, sprite RAM is ordinary RAM ([G] p.167).

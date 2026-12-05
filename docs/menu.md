@@ -25,7 +25,7 @@ Shape of the table, computed from the dump:
 - The table is three pairs of hundreds (000–099 and 100–199, 200–299 and 300–399, 400–499 and
   500–599). Each pair is almost identical, so most games have two catalog numbers. Where the
   pairs differ, the copy in 1xx (or 3xx) maps to program 0x01. That happens at 10–12, 20–24,
-  27–30 and 253–254. What the second numbering is for is **unknown**; see the open questions below.
+  27–30 and 253–254, which are the sports games with a settings screen (below).
 
 Program IDs, the banks they live in, and how many catalog slots point to each:
 
@@ -39,6 +39,24 @@ Program IDs, the banks they live in, and how many catalog slots point to each:
 | 5 | 0x51 (10), 0x52 (13), 0x53 (3) |
 | 6 | 0x61 (2), 0x62 (11), 0x63 (6) |
 | 7 | 0x71 (8), 0x72 (7), 0x73 (10) |
+
+### What the slots hold
+
+The full list of the 220 menu entries with their catalog numbers is in
+[game-list.md](game-list.md). Against that list (*confirmed* by launching every slot with
+`myac220emu -c N`):
+
+| Slots | Holds |
+|-------|-------|
+| 0–9 | Menu screens, not games. Program 0x00 or 0x01. 0 = main menu, 1 = title screen, **2 = a hidden test mode** (below), 3 = Mini Game category screen, 4 = a category list, 5–9 = main menu again. |
+| 220 list entries | The games of [game-list.md](game-list.md). |
+| 34, 60, 217, 257, 290 | **Five complete games that no menu list shows**. See [the menu's unused content](../wiki/menu/unused-content.md#five-hidden-games). |
+| 480 | A menu screen (program 0x01). The menu writes 480 while the Education menu is shown. |
+| 1xx, 3xx, 5xx | A twin of slot N−100. 206 twins equal their partner. The other 14 (110–112, 120–124, 127–130, 353, 354) are the twins of the 14 carousel sports games that have a settings screen, and they point at program 0x01, the menu itself: **slot 100 + N is "the settings screen of game N"**. The menu writes 100 + N to 0x214F while a settings screen is shown and N when the game starts. |
+
+Every other slot is empty. In particular there are no slots for the 28 other menu name strings that
+no list shows (the Code Lyoko and Bob titles among them); see
+[game-list.md](game-list.md#name-strings-not-in-any-menu-list).
 
 Main-carousel entries that leave program 0x01 (*confirmed* by launching them):
 
@@ -57,24 +75,70 @@ Main-carousel entries that leave program 0x01 (*confirmed* by launching them):
 2. `launch_program` (0x0A76EF) builds the port D bank bits in RAM 0x0600 as
    `((id & 0x10) << 11) | ((id & 0x60) >> 4)`. ID bit 4 goes to port D bit 15, and ID bits 5–6
    go to port D bits 1–2. In other words, **bank = id >> 4**. It also copies 0x215C to 0x0602.
-3. It copies a 128-word stub from flash (CPU 0x0A76C2) to RAM 0x0500 and jumps to it. The stub:
+3. Before that, the menu fills a **hand-off block** in RAM (0x07FE16 and 0x0A6621):
+
+   | RAM | Value |
+   |-----|-------|
+   | 0x0400–0x0403 | signature `C`, `H`, `I`, `P` (0x43 0x48 0x49 0x50) |
+   | 0x0410, 0x0411 | menu RAM 0x2044, 0x2045 (seen: 0x0348 for both) |
+   | 0x0412 | **catalog number** (menu RAM 0x214F), binary |
+   | 0x0413 | menu RAM 0x2151 |
+   | 0x0416 | menu RAM 0x215B |
+   | 0x041B | menu RAM 0x215D |
+   | 0x041C | menu setting 0x214A (getter 0x09E4A4), 0x3F by default |
+
+   A game checks the signature first (bank 3: 0x0B6DF5 compares 0x0400 with 0x43). Without it
+   the game uses catalog 0 and so relaunches the menu (*confirmed*).
+4. It copies a 128-word stub from flash (CPU 0x0A76C2) to RAM 0x0500 and jumps to it. The stub:
    - clears 0x7840 down to bit 0 and 0x7841 down to its low byte (this clears the cold-boot flag; see below);
    - sets port D direction and attributes to output on bits 15, 3, 2 and 1, then writes the bank
      bits to port D data;
    - busy-waits 255 loops, then jumps through the new bank's reset vector (word 0xFFF7).
-4. The new bank's start-up code reads **0x7841**. On a cold boot it reads 0x01FF. Otherwise the
+5. The new bank's start-up code reads **0x7841**. On a cold boot it reads 0x01FF. Otherwise the
    bank takes its program ID from RAM 0x0602 into 0x215C (0x0A6543 in bank 0, 0x0CABC3 in bank 1)
    and the catalog number from 0x0412. RAM is not cleared across the jump.
-5. When a game exits, it calls the same kind of routine with the menu's program ID. Bank 1's copy
+6. Inside the game, the catalog number picks the game. In bank 3 (traced, 0x0B5A0E–0x0B5A85)
+   the program reads a program ID for it from flash with a one-word DMA, compares it with its
+   own (0x0B6D89), and launches that program if it differs. With no valid hand-off this sends
+   it back to the menu (*confirmed*). A cold boot (0x7841 = 0x01FF) in a game bank also
+   launches the menu (*confirmed*).
+7. When a game exits, it calls the same kind of routine with the menu's program ID. Bank 1's copy
    is at 0x0CABFC.
 
-The emulator's `-b BANK -g ID` options set up the state in steps 3–4 directly.
+Registers survive the jump too. Games rely on at least one: bit 6 of P_PPU_Enable (0x707F),
+which the menu sets and which games test before they program the sprite segment (see
+[ppu.md](ppu.md)).
+
+The emulator's `-c N` option sets all of this up directly: it looks up catalog N in the table,
+selects the bank, writes 0x0602, the hand-off block and 0x707F bits 5–6, and clears the
+cold-boot flag. `-b BANK -g ID` sets only the bank and program ID; with `-c`, `-g` forces a
+program for an empty slot.
+
+## Test mode (hidden)
+
+Screen 2 is a factory test mode titled "TEST MODE" with five items: Memory Test, Button Test,
+Video Test, Sound Test and Exit, and the line "Date:2018-03-20 Version:1905".
+
+The menu's start-up code enters it (0x0A14F9–0x0A1563) when the title screen is starting and one of
+these pairs of key codes is held. The key states are in the array at RAM 0x201D, read by
+`sub_0A4499(code)`:
+
+| Key codes | Buttons (*confirmed* by holding them from power-on in the emulator) |
+|-----------|---------|
+| 0 and 2 | Up + Left |
+| 4 and 5 | A + B |
+| 4 and 0x0C | A + the port C bit 11 key |
+| 0x1C and 0x1D | not found; no single port C bit 5–11 pair triggers it |
+
+On a real unit this should mean: hold Up + Left (or A + B) while switching on. That is inferred
+from the code and the emulator, not tried on hardware. The Memory Test item ends with
+"ROM Test: PASS" on a good dump.
 
 ## Developer number list (unused)
 
-When a game bank starts **without** a launch request, it shows a plain screen of three-digit
-numbers instead of a game. "Without a launch request" means the 0x7841 cold-boot value, or
-program ID 0 in 0x0602. The numbers are the catalog numbers of the games in that bank, and
+When a game bank starts on a warm boot with program ID 0 in 0x0602, it shows a plain screen of
+three-digit numbers instead of a game. (A cold boot in a game bank goes back to the menu
+instead.) The numbers are the catalog numbers of the games in that bank, and
 they match the table above: for example, bank 2 lists 046, 047 and 054.
 
 On the retail unit power-on always selects bank 0, so these screens should be unreachable.
@@ -82,10 +146,8 @@ They look like a developer test selector. See [the menu's unused content](../wik
 
 ## Open questions
 
-- What the duplicate 1xx/3xx/5xx numbering is for. Candidates are a second product
-  configuration, a two-player variant or a language variant. It needs the code that picks
-  between the two numbers.
-- Which catalog numbers no menu list can reach, especially any holding the five Code
-  Lyoko-named games whose name strings are in the menu's text data. This needs the full
-  menu list with catalog numbers (in progress).
+- What the 206 identical 1xx/3xx/5xx twins are for. The 14 that differ are settings screens;
+  the rest may just be the same rule (100 + N) applied to every game.
+- Key codes 0x1C and 0x1D of the test-mode check: which inputs they are.
+- The meaning of the hand-off words 0x0410, 0x0411, 0x0413, 0x0416, 0x041B and 0x041C.
 - 0x7840's role. The stub keeps only its bit 0.
