@@ -152,6 +152,15 @@ static uint64_t fnv(uint64_t h, uint32_t v)
 	return h;
 }
 
+static int hv_has(uint64_t key)
+{
+	if (!key) key = 1;
+	for (uint32_t i = (uint32_t)(key ^ (key >> 32)) & (HARVEST_SET - 1);; i = (i + 1) & (HARVEST_SET - 1)) {
+		if (hv_set[i] == key) return 1;
+		if (!hv_set[i]) return 0;
+	}
+}
+
 /* returns 1 the first time a key is seen */
 static int hv_new(uint64_t key)
 {
@@ -279,6 +288,116 @@ static uint64_t banks_key(uint16_t mask)
 	return h;
 }
 
+/* ---------- meta-sprites ----------
+   Games build their sprite lists by DMA-copying blocks of 4-word sprite
+   records (char, x, y, attr0) from ROM tables into the RAM buffer that the
+   sprite DMA later sends to sprite RAM.  The x/y in those records are
+   offsets from an anchor the code adds afterwards.  Each distinct ROM block
+   is therefore a meta-sprite exactly as the game defines it; compose it
+   with the records' own offsets. */
+
+#define META_PENDING 512
+#define META_SETTLE 30                    /* consecutive frames on screen */
+typedef struct { uint32_t src, len; int bank; uint64_t frame; uint64_t key; int run; } meta_t;
+static meta_t meta_q[META_PENDING];      /* candidate blocks being watched */
+static int meta_n;
+
+static int in_sprite_buffer(soc_t *s, uint32_t dst)
+{
+	for (int i = 0; i < 2; i++) {
+		uint32_t b = s->spdma_src[i];
+		if (b && dst >= b && dst < b + 0x400) return 1;
+	}
+	return 0;
+}
+
+void harvest_note_dma(soc_t *s, uint32_t src, uint32_t dst, uint32_t len)
+{
+	if (src < 0x8000 || len == 0 || (len & 3) || len > 256 || !in_sprite_buffer(s, dst)) return;
+	uint64_t key = fnv(fnv(fnv(0xcbf29ce484222325ull, src), len), (uint32_t)s->bank | 0x300);
+	if (hv_has(key)) return;                      /* already written */
+	for (int i = 0; i < meta_n; i++)
+		if (meta_q[i].key == key) {
+			if (meta_q[i].frame + 1 == s->frame) meta_q[i].run++;
+			else if (meta_q[i].frame != s->frame) meta_q[i].run = 1;
+			meta_q[i].frame = s->frame;
+			return;
+		}
+	if (meta_n < META_PENDING)
+		meta_q[meta_n++] = (meta_t){ src, len, s->bank, s->frame, key, 1 };
+}
+
+/* try to write one queued meta-sprite; returns 1 if done (written or dropped) */
+static int meta_emit(soc_t *s, const meta_t *m)
+{
+	uint16_t ctl = IO(R_SP_CTRL);
+	uint32_t seg = IO(R_SEG_SP) | ((uint32_t)IO(R_SEG_SPH) << 16);
+	int n = (int)m->len / 4;
+	int x0 = 1 << 30, y0 = 1 << 30, x1 = -(1 << 30), y1 = -(1 << 30);
+	uint16_t mask = 0;
+	if (m->bank != s->bank) return 1;
+	for (int i = 0; i < n; i++) {
+		uint16_t num = soc_ppu_read(s, m->src + i * 4), a0 = soc_ppu_read(s, m->src + i * 4 + 3);
+		if (!num) continue;
+		int w = 8 << ((a0 >> 4) & 3), h = 8 << ((a0 >> 6) & 3);
+		int x = (int16_t)soc_ppu_read(s, m->src + i * 4 + 1), y = (int16_t)soc_ppu_read(s, m->src + i * 4 + 2);
+		int l = (ctl & 2) ? x : x - w / 2, t = (ctl & 2) ? y : -y - h / 2;
+		if (l < x0) x0 = l;
+		if (t < y0) y0 = t;
+		if (l + w > x1) x1 = l + w;
+		if (t + h > y1) y1 = t + h;
+		mask |= banks_used(bpp_of(a0 & 3), (a0 >> 8) & 15);
+	}
+	if (x1 <= x0 || x1 - x0 > 1024 || y1 - y0 > 1024) return 1;
+	if (!banks_stable(mask)) return 0;
+	int W = x1 - x0, H = y1 - y0;
+	uint32_t *img = calloc((size_t)W * H, sizeof(uint32_t));
+	for (int d = 0; d < 4; d++)
+		for (int i = 0; i < n; i++) {
+			uint16_t num = soc_ppu_read(s, m->src + i * 4), a0 = soc_ppu_read(s, m->src + i * 4 + 3);
+			if (!num || ((a0 >> 12) & 3) != d) continue;
+			int bpp = bpp_of(a0 & 3), pal = (a0 >> 8) & 15, flip = (a0 >> 2) & 3;
+			int w = 8 << ((a0 >> 4) & 3), h = 8 << ((a0 >> 6) & 3);
+			int x = (int16_t)soc_ppu_read(s, m->src + i * 4 + 1), y = (int16_t)soc_ppu_read(s, m->src + i * 4 + 2);
+			int l = ((ctl & 2) ? x : x - w / 2) - x0, t = ((ctl & 2) ? y : -y - h / 2) - y0;
+			uint32_t base = seg + (uint32_t)num * ((uint32_t)w * h * bpp / 16);
+			for (int py = 0; py < h; py++)
+				for (int px = 0; px < w; px++) {
+					int tx = (flip & 1) ? w - 1 - px : px, ty = (flip & 2) ? h - 1 - py : py;
+					unsigned pix = fetch_bits(s, base, (uint32_t)(ty * w + tx) * bpp, bpp);
+					int32_t c = lookup(s, pal_index(pix, bpp, pal));
+					if (c >= 0) img[(t + py) * W + l + px] = argb(c);
+				}
+		}
+	char path[1024];
+	snprintf(path, sizeof path, "%s/metasprites/b%d_%06X_n%d.png", s->harvest_dir, m->bank, m->src, n);
+	if (!png_write_rgba(path, img, W, H)) {
+		hv_files++;
+		if (s->harvest_index)
+			fprintf(s->harvest_index, "metasprite,%s,%d,%llu,src=%06X,sprites=%d,origin=%d:%d,mode=%s\n",
+				path, m->bank, (unsigned long long)m->frame, m->src, n, -x0, -y0,
+				(ctl & 2) ? "topleft" : "centre");
+	}
+	free(img);
+	return 1;
+}
+
+/* at vblank: compose blocks the game has copied on each of the last
+   META_SETTLE frames (so they are on screen with their own palette), once
+   the palette banks they use are stable */
+static void meta_flush(soc_t *s)
+{
+	int k = 0;
+	for (int i = 0; i < meta_n; i++) {
+		meta_t *m = &meta_q[i];
+		if (m->frame + 2 < s->frame) continue;            /* no longer drawn */
+		if (m->frame + 1 >= s->frame && m->run >= META_SETTLE && hv_files < HARVEST_MAX &&
+		    meta_emit(s, m)) { hv_new(m->key); continue; }
+		meta_q[k++] = *m;
+	}
+	meta_n = k;
+}
+
 static void draw_sprites(soc_t *s, int depth, uint32_t *out)
 {
 	uint16_t ctl = IO(R_SP_CTRL);
@@ -324,7 +443,7 @@ void ppu_render(soc_t *s)
 	uint32_t *fb = s->fb;
 	memset(fb, 0, sizeof(s->fb));
 	track_palette(s);
-	if (s->harvest_dir) harvest_layers(s);
+	if (s->harvest_dir) { harvest_layers(s); meta_flush(s); }
 
 	for (int d = 0; d < 4; d++) {
 		for (int l = 0; l < 3; l++) {

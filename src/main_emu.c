@@ -16,7 +16,7 @@
  *     -L            simulate a low battery (port B bit 5 high)
  *     -H DIR        harvest assets: write every unique sprite character and
  *                   TEXT layer the game draws as PNG under DIR (sprites/,
- *                   layers/, index.csv).  Use a directory outside the repo:
+ *                   layers/, metasprites/, index.csv).  Use a directory outside the repo:
  *                   these are extracted from your own ROM dump.
  *
  *   Debug environment variables (hex values):
@@ -134,7 +134,7 @@ int main(int argc, char **argv)
 	s.log = stderr;
 	if (s.harvest_dir) {
 		char p[1024];
-		snprintf(p, sizeof p, "mkdir -p '%s/sprites' '%s/layers'", s.harvest_dir, s.harvest_dir);
+		snprintf(p, sizeof p, "mkdir -p '%s/sprites' '%s/layers' '%s/metasprites'", s.harvest_dir, s.harvest_dir, s.harvest_dir);
 		if (system(p) != 0) { fprintf(stderr, "cannot create %s\n", s.harvest_dir); return 1; }
 		snprintf(p, sizeof p, "%s/index.csv", s.harvest_dir);
 		s.harvest_index = fopen(p, "w");

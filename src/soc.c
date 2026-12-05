@@ -134,6 +134,7 @@ static void do_dma(soc_t *s)
 		else if (s->log && s->trace_io)
 			fprintf(s->log, "dma write to %06X ignored\n", d);
 	}
+	if (s->harvest_dir) harvest_note_dma(s, src, dst, len);
 	IO(R_DMA_STATUS) |= 1;
 	IO(R_DMA_CTRL) &= ~1;
 }
@@ -144,6 +145,7 @@ static void do_sprite_dma(soc_t *s, uint16_t num)
 	   page 0, target is a 0x7xxx PPU RAM address. */
 	uint32_t src = IO(R_SPDMA_SRC);
 	uint32_t dst = IO(R_SPDMA_DST);
+	if (src != s->spdma_src[0]) { s->spdma_src[1] = s->spdma_src[0]; s->spdma_src[0] = (uint16_t)src; }
 	for (uint32_t i = 0; i <= num; i++)
 		soc_write(s, (dst + i) & 0xffff, soc_read(s, (src + i) & 0xffff));
 	IO(R_SPDMA_NUM) = 0;

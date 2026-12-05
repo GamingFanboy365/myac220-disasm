@@ -56,7 +56,8 @@ typedef struct soc {
 	const char *harvest_dir;
 	FILE *harvest_index;
 	uint32_t pal_hash;
-	int pal_stable;            /* frames the palette has stayed unchanged */
+	int pal_stable;            /* (unused) */
+	uint16_t spdma_src[2];     /* last two sprite-DMA source addresses */
 
 	/* debugging */
 	int trace_io;
@@ -84,6 +85,8 @@ void soc_write(void *ctx, uint32_t addr, uint16_t data);
 uint16_t soc_ppu_read(soc_t *s, uint32_t addr);
 
 void ppu_render(soc_t *s);
+/* asset harvest: a DMA copied len words from src to dst (RAM) */
+void harvest_note_dma(soc_t *s, uint32_t src, uint32_t dst, uint32_t len);
 void ppu_debug_sprite(soc_t *s, int i, FILE *o);
 
 #endif
