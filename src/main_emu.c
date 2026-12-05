@@ -14,6 +14,8 @@
  *     -g ID         start game ID (3 hex/BCD digits, e.g. 042) as if the
  *                   menu had launched it; use with -b
  *     -L            simulate a low battery (port B bit 5 high)
+ *     -a FILE       write the SPU output to FILE as a 48 kHz stereo WAV
+ *                   (extracted from your own ROM: keep it out of the repo)
  *     -H DIR        harvest assets: write every unique sprite character and
  *                   TEXT layer the game draws as PNG under DIR (sprites/,
  *                   layers/, metasprites/, index.csv).  Use a directory outside the repo:
@@ -27,6 +29,7 @@
  *     MYAC_DUMP_SPRITES=1    print palette and sprite RAM at exit
  *     MYAC_RWATCH=LO[-HI]    log CPU reads of addresses LO..HI
  *     MYAC_RAMDUMP=FILE      on a stop, write RAM 0000-6FFF (host-order words)
+ *     MYAC_SPU_TRACE=1|2     log SPU channel starts/stops (2: every SPU write)
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -98,6 +101,7 @@ int main(int argc, char **argv)
 	long frames = 600, every = 60;
 	int bank = 0, low_battery = 0;
 	long game = -1;
+	const char *wavpath = NULL;
 	press_t presses[64];
 	int npress = 0;
 
@@ -113,6 +117,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "-T")) s.trace_io = 2;
 		else if (!strcmp(a, "-L")) low_battery = 1;
 		else if (!strcmp(a, "-H") && i + 1 < argc) s.harvest_dir = argv[++i];
+		else if (!strcmp(a, "-a") && i + 1 < argc) wavpath = argv[++i];
 		else if (!strcmp(a, "-g") && i + 1 < argc) game = strtol(argv[++i], 0, 16);
 		else if (!strcmp(a, "-x") && i + 1 < argc) xtrace = fopen(argv[++i], "w");
 		else if (!strcmp(a, "-i") && i + 1 < argc && npress < 64) {
@@ -127,7 +132,7 @@ int main(int argc, char **argv)
 		else { fprintf(stderr, "unknown option %s\n", a); return 1; }
 	}
 	if (!rom) {
-		fprintf(stderr, "usage: myac220emu ROM [-f frames] [-o dir] [-e every] [-b bank] [-t] [-p order] [-i P:MASK:F0:F1] [-x trace] [-g id] [-L] [-H dir]\n");
+		fprintf(stderr, "usage: myac220emu ROM [-f frames] [-o dir] [-e every] [-b bank] [-t] [-p order] [-i P:MASK:F0:F1] [-x trace] [-g id] [-L] [-H dir] [-a out.wav]\n");
 		return 1;
 	}
 	if (soc_load_rom(&s, rom)) { fprintf(stderr, "cannot read %s\n", rom); return 1; }
@@ -141,6 +146,8 @@ int main(int argc, char **argv)
 		if (s.harvest_index) fprintf(s.harvest_index, "kind,file,bank,frame,params...\n");
 	}
 	s.cpu.hook = hook;
+	if (getenv("MYAC_SPU_TRACE")) s.trace_spu = atoi(getenv("MYAC_SPU_TRACE"));
+	if (wavpath && spu_open_wav(&s, wavpath)) { fprintf(stderr, "cannot write %s\n", wavpath); return 1; }
 	soc_reset(&s);
 	soc_preset_bank(&s, bank);
 	if (game >= 0) soc_preset_game(&s, (uint16_t)game);
@@ -177,6 +184,7 @@ int main(int argc, char **argv)
 			fprintf(stderr, "CPU halted (%s) at %06X\n",
 				s.cpu.halted == 1 ? "invalid opcode" : "hook", s.cpu.last_pc);
 			dump_state(&s);
+			spu_close_wav(&s);
 			return 2;
 		}
 	}
@@ -195,5 +203,6 @@ int main(int argc, char **argv)
 	fprintf(stderr, "ran %ld frames, %llu cycles, pc=%06X\n", frames,
 		(unsigned long long)s.cpu.cycles, cpu_pc22(&s.cpu));
 	if (xtrace) fclose(xtrace);
+	spu_close_wav(&s);
 	return 0;
 }

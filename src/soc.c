@@ -80,6 +80,7 @@ static void update_irqs(soc_t *s)
 {
 	uint16_t lines = 0;
 	if (IO(R_PPU_IRQ_EN) & IO(R_PPU_IRQ_ST)) lines |= 1 << 5;   /* IRQ5 = PPU */
+	if (spu_irq(s)) lines |= 1 << 4;                            /* IRQ4 = SPU beat */
 	s->cpu.irq_lines = lines;
 }
 
@@ -158,6 +159,7 @@ static uint16_t io_read(soc_t *s, uint32_t a)
 	uint16_t v;
 	if (a >= 0x7400 && a < 0x7800)
 		return s->spram[IO(R_PPU_RAMBANK) & 1][a - 0x7400];
+	if (spu_io_read(s, a, &v)) { note_io(s, a, 0, v); return v; }
 
 	switch (a) {
 	case R_STATE: v = 0x0002; break;                    /* PLL stable */
@@ -179,6 +181,10 @@ static void io_write(soc_t *s, uint32_t a, uint16_t v)
 	note_io(s, a, 1, v);
 	if (a >= 0x7400 && a < 0x7800) {
 		s->spram[IO(R_PPU_RAMBANK) & 1][a - 0x7400] = v;
+		return;
+	}
+	if (spu_io_write(s, a, v)) {
+		if (s->spu.irq_changed) { s->spu.irq_changed = 0; update_irqs(s); }
 		return;
 	}
 	switch (a) {
@@ -283,6 +289,7 @@ void soc_reset(soc_t *s)
 	   in bank 1); the menu's launcher clears bit 8 before jumping to a game
 	   bank's reset vector, and the game then reads its ID from RAM 0x0602. */
 	IO(0x7841) = 0x01FF;
+	spu_reset(s);
 	s->line = 0;
 	cpu_reset(&s->cpu);
 }
@@ -296,6 +303,8 @@ void soc_run_frame(soc_t *s)
 			update_irqs(s);
 		}
 		cpu_run(&s->cpu, CYCLES_PER_LINE);
+		spu_run(s, FPS * LINES);
+		if (s->spu.irq_changed) { s->spu.irq_changed = 0; update_irqs(s); }
 		if (s->cpu.halted) break;
 	}
 	s->frame++;

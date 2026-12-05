@@ -29,6 +29,34 @@
 
 #define BANK_WORDS (0x800000u)   /* 16 MiB = 8M words per bank */
 
+/* hidden SPU state (registers themselves are in soc_t.io) */
+typedef struct spu_ch {
+	int playing;
+	uint32_t pos;           /* next wave word to fetch              */
+	int sub;                /* byte / nibble within that word       */
+	uint32_t acc;           /* phase accumulator, 19 bits           */
+	int pred, idx;          /* ADPCM predictor and step index       */
+	int env_off;            /* word offset into the envelope table  */
+	int rep;                /* envelope repeats left, -1 = not set  */
+	uint32_t pb_phase;
+} spu_ch_t;
+
+typedef struct spu {
+	spu_ch_t ch[32];
+	uint32_t stop;          /* stop status, 1 = stopped             */
+	uint32_t frac;          /* time accumulator                     */
+	uint64_t count;         /* SPU frames since reset               */
+	uint32_t beat_base, beat_div;
+	int irq_changed;
+	/* output */
+	uint32_t ofrac;
+	int64_t accl, accr;
+	int nacc;
+	float comp_env;
+	FILE *wav;
+	uint32_t wav_frames;
+} spu_t;
+
 typedef struct soc {
 	cpu_t cpu;
 
@@ -59,8 +87,11 @@ typedef struct soc {
 	int pal_stable;            /* (unused) */
 	uint16_t spdma_src[2];     /* last two sprite-DMA source addresses */
 
+	spu_t spu;
+
 	/* debugging */
 	int trace_io;
+	int trace_spu;             /* 1 = channel start/stop, 2 = every write */
 	FILE *log;
 	uint8_t io_seen[0x1000];   /* bit0 read, bit1 written           */
 	uint32_t watch;            /* RAM address to log writes to       */
@@ -85,6 +116,15 @@ void soc_write(void *ctx, uint32_t addr, uint16_t data);
 uint16_t soc_ppu_read(soc_t *s, uint32_t addr);
 
 void ppu_render(soc_t *s);
+
+/* SPU (spu.c) */
+void spu_reset(soc_t *s);
+int  spu_io_read(soc_t *s, uint32_t a, uint16_t *v);
+int  spu_io_write(soc_t *s, uint32_t a, uint16_t v);
+int  spu_irq(soc_t *s);
+void spu_run(soc_t *s, uint32_t slices_per_sec);
+int  spu_open_wav(soc_t *s, const char *path);
+void spu_close_wav(soc_t *s);
 /* asset harvest: a DMA copied len words from src to dst (RAM) */
 void harvest_note_dma(soc_t *s, uint32_t src, uint32_t dst, uint32_t len);
 void ppu_debug_sprite(soc_t *s, int i, FILE *o);

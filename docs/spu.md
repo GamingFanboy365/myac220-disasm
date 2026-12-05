@@ -429,3 +429,30 @@ Other observations on the channel-start sequences (OBSERVED):
   it; no audio device is needed.
 - Test against the §2.7 oracle (ADPCM attack continues into the PCM loop) and with a register-write
   log like the scratch one.
+
+---
+
+## 7. Emulator status (`src/spu.c`)
+
+The plan in §6 is implemented. What runs, and what is still a guess:
+
+| Part | Status |
+|------|--------|
+| Register file, stop/start rule (§4), ChSts/StopSts reads | done |
+| Beat counter and IRQ4 | done. The menu music plays: 266 channel starts in the first 15 s of the title screen |
+| 8-bit PCM, 16-bit PCM, plain ADPCM (IMA, §2.7), auto-end and auto-repeat, ADPCM→PCM loop switch | done |
+| Automatic envelope (EnvClk, EnvCnt/EnvLoad, table fetch) | done. Table advance and repeat word are ASSUMPTIONS (§5 item 6) |
+| Ramp-down (note-off) | done, with the [G] p.598 step periods: 13·4^(n+2) frames, 110 and 111 both 13·8192·4 |
+| Pitch bend | done, untested (the ROM never enables it) |
+| Pan, volume, VolSel, MainVol | done, as in §2.5 |
+| Compressor | ASSUMED model: peak/RMS detector, one-pole attack/release, the ratio and threshold from 0x7B8E. With the ROM's settings (threshold 2/128, ratio 1/7, release ≈ 24 s) the output is quiet, peaking near −22 dBFS on the menu |
+| Interpolation | linear between WDD0 and WDD (ASSUMPTION) |
+| Output | box-filter decimation from 281.25 kHz to 48 kHz stereo. `myac220emu ROM -a out.wav` writes it |
+| ADPCM36, DVB/DAM (LFO), envelope IRQ, FIQ, post-wave | not done (unused by the runs checked so far) |
+| 0x7810 P_BankSwitch | not done (§2.6) |
+
+`MYAC_SPU_TRACE=1` logs channel starts and stops with their wave, loop and envelope addresses;
+`MYAC_SPU_TRACE=2` also logs every SPU register write.
+
+The WAV file is extracted from your own dump. Keep it out of the repository (`.gitignore`
+already excludes `*.wav`).

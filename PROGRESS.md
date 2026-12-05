@@ -33,9 +33,9 @@ Measured by `tools/progress.py --rom ROM`; nothing to tick here.
 - [x] Low-battery and power-sense GPIO
 - [x] All 21 main-menu entries launch
 - [ ] All mini-game list entries launch (being checked)
-- [ ] SPU audio
+- [~] SPU audio (`src/spu.c`: PCM, ADPCM, envelopes, beat IRQ, WAV output; ADPCM36 and the exact compressor still to do)
 - [ ] Timers
-- [ ] IRQ sources other than vblank (IRQ4 etc.)
+- [~] IRQ sources other than vblank (IRQ4 SPU beat done; timers not yet)
 - [ ] I2C / EEPROM save data
 - [ ] SDL / interactive frontend
 - [ ] Cycle-accurate timing
@@ -48,7 +48,7 @@ Measured by `tools/progress.py --rom ROM`; nothing to tick here.
 - [x] docs/menu.md (catalog table and game launch)
 - [ ] docs/memory-map.md
 - [ ] docs/unsp-isa.md
-- [x] docs/spu.md (spec from vendor docs; no audio code yet)
+- [x] docs/spu.md (spec from vendor docs, plus emulator status)
 - [ ] docs/game-list.md
 - [0/220] One wiki article per game (220 advertised titles)
 - [~] Unused-content write-ups (menu started: wiki/menu/unused-content.md)
