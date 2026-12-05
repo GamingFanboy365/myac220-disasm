@@ -14,6 +14,9 @@ struct cpu {
 	uint16_t fr;         /* flag register                              */
 	uint16_t shadow[5];  /* second register bank for R1..R4 (1..4)     */
 	int depth;           /* interrupt nesting depth (for RETI)         */
+	/* per nesting level: bit 0 = FR was pushed, bit 1 = FIQ, bits 8+ =
+	   FIQ/IRQ enable bits to restore when FR was not pushed */
+	uint16_t frame_info[32];
 	int in_fiq;
 	uint64_t cycles;
 	int halted;          /* stopped on an invalid opcode / break       */

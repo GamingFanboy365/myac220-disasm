@@ -394,11 +394,22 @@ static int take_interrupt(cpu_t *c)
 	}
 	if (vec < 0) return 0;
 
-	/* frame: FR, PC, SR (RETI pops SR, PC, FR) */
-	push(c, R_SP, c->fr);
-	push(c, R_SP, PC);
-	push(c, R_SP, SR);
-	c->depth++;
+	/* Frame: [FR,] PC, SR.  FR is saved only for an IRQ taken with IRQ
+	   nesting on; RETI then restores it.  Other interrupts save only PC
+	   and SR (unSP Programmer's Guide V1.0: RETI cycle notes and the
+	   "RETI (IRQ, FIQ, BRK)" vs "RETI (Nested IRQ ON)" timing rows, which
+	   differ by one stack read).  The bank-0 sound IRQ at 0x084653 relies
+	   on this: it leaves through a hand-built PC/SR frame. */
+	{
+		int save_fr = (vec != 0xfff6) && (c->fr & FR_INE);
+		uint16_t info = (uint16_t)((save_fr ? 1 : 0) | (vec == 0xfff6 ? 2 : 0) |
+		                           ((c->fr & (FR_FIQ | FR_IRQ)) << 8));
+		if (save_fr) push(c, R_SP, c->fr);
+		push(c, R_SP, PC);
+		push(c, R_SP, SR);
+		if (c->depth < 32) c->frame_info[c->depth] = info;
+		c->depth++;
+	}
 	if (vec == 0xfff6) {
 		c->in_fiq = 1;
 		c->fr &= ~(FR_FIQ | FR_IRQ);
@@ -478,9 +489,11 @@ int cpu_step(cpu_t *c)
 			SR = pop(c, sp);
 			PC = pop(c, sp);
 			if (c->depth > 0) {
-				c->fr = pop(c, sp);
+				uint16_t info = c->depth <= 32 ? c->frame_info[c->depth - 1] : 1;
 				c->depth--;
-				if (c->in_fiq) c->in_fiq = 0;
+				if (info & 1) c->fr = pop(c, sp);
+				else c->fr = (c->fr & ~(FR_FIQ | FR_IRQ)) | ((info >> 8) & (FR_FIQ | FR_IRQ));
+				if (info & 2) c->in_fiq = 0;
 			}
 			break;
 		}
