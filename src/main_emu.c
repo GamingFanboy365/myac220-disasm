@@ -11,6 +11,8 @@
  *     -p N          pixel bit order (0 = low byte first, 1 = word MSB first)
  *     -i P:MASK:F0:F1  hold bits MASK low on port P (A-D) from frame F0 to F1
  *     -x FILE       instruction trace (every executed PC + disassembly)
+ *     -g ID         start game ID (3 hex/BCD digits, e.g. 042) as if the
+ *                   menu had launched it; use with -b
  *     -L            simulate a low battery (port B bit 5 high)
  *
  *   Debug environment variables (hex values):
@@ -85,6 +87,7 @@ int main(int argc, char **argv)
 	const char *rom = NULL, *outdir = NULL;
 	long frames = 600, every = 60;
 	int bank = 0, low_battery = 0;
+	long game = -1;
 	press_t presses[64];
 	int npress = 0;
 
@@ -99,6 +102,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "-t")) s.trace_io = 1;
 		else if (!strcmp(a, "-T")) s.trace_io = 2;
 		else if (!strcmp(a, "-L")) low_battery = 1;
+		else if (!strcmp(a, "-g") && i + 1 < argc) game = strtol(argv[++i], 0, 16);
 		else if (!strcmp(a, "-x") && i + 1 < argc) xtrace = fopen(argv[++i], "w");
 		else if (!strcmp(a, "-i") && i + 1 < argc && npress < 64) {
 			char p; unsigned m; long f0, f1;
@@ -112,14 +116,15 @@ int main(int argc, char **argv)
 		else { fprintf(stderr, "unknown option %s\n", a); return 1; }
 	}
 	if (!rom) {
-		fprintf(stderr, "usage: myac220emu ROM [-f frames] [-o dir] [-e every] [-b bank] [-t] [-p order] [-i P:MASK:F0:F1] [-x trace] [-L]\n");
+		fprintf(stderr, "usage: myac220emu ROM [-f frames] [-o dir] [-e every] [-b bank] [-t] [-p order] [-i P:MASK:F0:F1] [-x trace] [-g id] [-L]\n");
 		return 1;
 	}
 	if (soc_load_rom(&s, rom)) { fprintf(stderr, "cannot read %s\n", rom); return 1; }
 	s.log = stderr;
 	s.cpu.hook = hook;
-	s.bank = bank;
 	soc_reset(&s);
+	soc_preset_bank(&s, bank);
+	if (game >= 0) soc_preset_game(&s, (uint16_t)game);
 	if (getenv("MYAC_WATCH")) s.watch = strtoul(getenv("MYAC_WATCH"), 0, 16);
 	else s.watch = 0xffffffff;
 	if (getenv("MYAC_BREAK_PC")) break_pc = strtoul(getenv("MYAC_BREAK_PC"), 0, 16);

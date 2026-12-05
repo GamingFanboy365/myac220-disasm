@@ -109,8 +109,9 @@ static void set_bank_from_portd(soc_t *s, uint16_t v)
 	/* ASSUMPTION (to be confirmed in the menu's game-launch code): port D
 	   bits 15, 1 and 2 drive the flash's top address lines. */
 	int b = ((v >> 15) & 1) | (v & 2) | (v & 4);
-	if (b != s->bank && s->log)
-		fprintf(s->log, "bank %d -> %d (portd=%04X pc=%06X)\n", s->bank, b, v, s->cpu.last_pc);
+	if ((b != s->bank || s->cpu.last_pc < 0x7000) && s->log)
+		fprintf(s->log, "bank %d -> %d (portd=%04X pc=%06X game=%04X frame=%llu)\n", s->bank, b, v,
+			s->cpu.last_pc, s->ram[0x0602], (unsigned long long)s->frame);
 	s->bank = b;
 }
 
@@ -122,8 +123,17 @@ static void do_dma(soc_t *s)
 	if (s->log && s->trace_io > 1)
 		fprintf(s->log, "dma %06X -> %06X len %X ctrl %04X\n", src, dst, len, IO(R_DMA_CTRL));
 	if (src == s->dma_break) s->cpu.halted = 2;
-	for (uint32_t i = 0; i < len; i++)
-		soc_write(s, (dst + i) & 0x3fffff, soc_read(s, (src + i) & 0x3fffff));
+	/* The DMA engine's addresses are wider than the CPU's 22 bits: games
+	   copy from flash words past 0x3DFFFF of their bank (e.g. source
+	   0x447D80 in bank 3), so reads above 0x8000 go through the same
+	   extended mapping the PPU uses. */
+	for (uint32_t i = 0; i < len; i++) {
+		uint32_t a = src + i, d = dst + i;
+		uint16_t v = (a < 0x8000) ? soc_read(s, a) : soc_ppu_read(s, a);
+		if (d < 0x8000) soc_write(s, d, v);
+		else if (s->log && s->trace_io)
+			fprintf(s->log, "dma write to %06X ignored\n", d);
+	}
 	IO(R_DMA_STATUS) |= 1;
 	IO(R_DMA_CTRL) &= ~1;
 }
@@ -237,11 +247,37 @@ void soc_init(soc_t *s)
 	for (int i = 0; i < 4; i++) s->port_in[i] = 0xffff;
 }
 
+/* Put port D in the state the menu's launcher (0x0A76C2 in bank 0) leaves
+   it in before jumping to a bank's reset vector: pins 15, 3, 2, 1 driven,
+   carrying the bank number. */
+void soc_preset_bank(soc_t *s, int b)
+{
+	uint16_t v = ((b & 1) ? 0x8000 : 0) | (b & 2) | (b & 4);
+	IO(R_IOD_DATA + 2) |= 0x800E;
+	IO(R_IOD_DATA + 3) |= 0x800E;
+	s->port_out[3] = (s->port_out[3] & 0x7FF1) | v;
+	IO(R_IOD_DATA) = s->port_out[3];
+	s->bank = b;
+}
+
+/* Set up the hand-off the menu's launcher leaves for a game bank:
+   warm-boot flag in 0x7841 and the game's BCD ID in RAM 0x0602. */
+void soc_preset_game(soc_t *s, uint16_t bcd_id)
+{
+	IO(0x7841) &= 0x00FF;
+	s->ram[0x0602] = bcd_id;
+}
+
 void soc_reset(soc_t *s)
 {
 	memset(s->ram, 0, sizeof(s->ram));
 	memset(s->io, 0, sizeof(s->io));
 	memset(s->spram, 0, sizeof(s->spram));
+	/* ASSUMPTION: 0x7841 reads 0x01FF after power-on.  Every bank's start-up
+	   code treats 0x1FF as "cold boot" (e.g. 0x0A6559 in bank 0, 0x0CABD9
+	   in bank 1); the menu's launcher clears bit 8 before jumping to a game
+	   bank's reset vector, and the game then reads its ID from RAM 0x0602. */
+	IO(0x7841) = 0x01FF;
 	s->line = 0;
 	cpu_reset(&s->cpu);
 }

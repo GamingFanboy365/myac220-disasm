@@ -62,6 +62,10 @@ typedef struct soc {
 int  soc_load_rom(soc_t *s, const char *path);
 void soc_init(soc_t *s);
 void soc_reset(soc_t *s);
+/* drive the port D bank pins as the menu's game launcher does */
+void soc_preset_bank(soc_t *s, int bank);
+/* warm-boot hand-off: start game with this BCD ID (e.g. 0x042) */
+void soc_preset_game(soc_t *s, uint16_t bcd_id);
 /* run one video frame (CPU + vblank interrupt + render) */
 void soc_run_frame(soc_t *s);
 
