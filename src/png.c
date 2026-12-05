@@ -40,8 +40,9 @@ static void chunk(FILE *f, const char *type, const uint8_t *data, uint32_t len)
 	fwrite(hdr, 1, 4, f);
 }
 
-int png_write_rgb(const char *path, const uint32_t *px, int w, int h)
+static int png_write(const char *path, const uint32_t *px, int w, int h, int alpha)
 {
+	int ch = alpha ? 4 : 3;
 	FILE *f = fopen(path, "wb");
 	if (!f) return -1;
 	crc_init();
@@ -49,10 +50,10 @@ int png_write_rgb(const char *path, const uint32_t *px, int w, int h)
 	fwrite(sig, 1, 8, f);
 	uint8_t ihdr[13];
 	be32(ihdr, w); be32(ihdr + 4, h);
-	ihdr[8] = 8; ihdr[9] = 2; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
+	ihdr[8] = 8; ihdr[9] = alpha ? 6 : 2; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
 	chunk(f, "IHDR", ihdr, 13);
 
-	size_t raw_len = (size_t)h * (1 + 3 * (size_t)w);
+	size_t raw_len = (size_t)h * (1 + ch * (size_t)w);
 	uint8_t *raw = malloc(raw_len);
 	size_t o = 0;
 	for (int y = 0; y < h; y++) {
@@ -60,6 +61,7 @@ int png_write_rgb(const char *path, const uint32_t *px, int w, int h)
 		for (int x = 0; x < w; x++) {
 			uint32_t c = px[y * w + x];
 			raw[o++] = c >> 16; raw[o++] = c >> 8; raw[o++] = c;
+			if (alpha) raw[o++] = c >> 24;
 		}
 	}
 	/* zlib stream with stored blocks */
@@ -83,4 +85,14 @@ int png_write_rgb(const char *path, const uint32_t *px, int w, int h)
 	free(raw); free(z);
 	fclose(f);
 	return 0;
+}
+
+int png_write_rgb(const char *path, const uint32_t *px, int w, int h)
+{
+	return png_write(path, px, w, h, 0);
+}
+
+int png_write_rgba(const char *path, const uint32_t *px, int w, int h)
+{
+	return png_write(path, px, w, h, 1);
 }

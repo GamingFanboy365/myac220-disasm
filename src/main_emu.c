@@ -14,6 +14,10 @@
  *     -g ID         start game ID (3 hex/BCD digits, e.g. 042) as if the
  *                   menu had launched it; use with -b
  *     -L            simulate a low battery (port B bit 5 high)
+ *     -H DIR        harvest assets: write every unique sprite character and
+ *                   TEXT layer the game draws as PNG under DIR (sprites/,
+ *                   layers/, index.csv).  Use a directory outside the repo:
+ *                   these are extracted from your own ROM dump.
  *
  *   Debug environment variables (hex values):
  *     MYAC_WATCH=ADDR        log every write to RAM word ADDR
@@ -108,6 +112,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "-t")) s.trace_io = 1;
 		else if (!strcmp(a, "-T")) s.trace_io = 2;
 		else if (!strcmp(a, "-L")) low_battery = 1;
+		else if (!strcmp(a, "-H") && i + 1 < argc) s.harvest_dir = argv[++i];
 		else if (!strcmp(a, "-g") && i + 1 < argc) game = strtol(argv[++i], 0, 16);
 		else if (!strcmp(a, "-x") && i + 1 < argc) xtrace = fopen(argv[++i], "w");
 		else if (!strcmp(a, "-i") && i + 1 < argc && npress < 64) {
@@ -122,11 +127,19 @@ int main(int argc, char **argv)
 		else { fprintf(stderr, "unknown option %s\n", a); return 1; }
 	}
 	if (!rom) {
-		fprintf(stderr, "usage: myac220emu ROM [-f frames] [-o dir] [-e every] [-b bank] [-t] [-p order] [-i P:MASK:F0:F1] [-x trace] [-g id] [-L]\n");
+		fprintf(stderr, "usage: myac220emu ROM [-f frames] [-o dir] [-e every] [-b bank] [-t] [-p order] [-i P:MASK:F0:F1] [-x trace] [-g id] [-L] [-H dir]\n");
 		return 1;
 	}
 	if (soc_load_rom(&s, rom)) { fprintf(stderr, "cannot read %s\n", rom); return 1; }
 	s.log = stderr;
+	if (s.harvest_dir) {
+		char p[1024];
+		snprintf(p, sizeof p, "mkdir -p '%s/sprites' '%s/layers'", s.harvest_dir, s.harvest_dir);
+		if (system(p) != 0) { fprintf(stderr, "cannot create %s\n", s.harvest_dir); return 1; }
+		snprintf(p, sizeof p, "%s/index.csv", s.harvest_dir);
+		s.harvest_index = fopen(p, "w");
+		if (s.harvest_index) fprintf(s.harvest_index, "kind,file,bank,frame,params...\n");
+	}
 	s.cpu.hook = hook;
 	soc_reset(&s);
 	soc_preset_bank(&s, bank);

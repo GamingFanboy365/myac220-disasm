@@ -6,7 +6,9 @@
  * words).  Whole-frame renderer, run at the start of vertical blank.
  */
 #include <string.h>
+#include <stdlib.h>
 #include "soc.h"
+#include "png.h"
 
 #define IO(a) (s->io[(a) - 0x7000])
 
@@ -64,58 +66,217 @@ static int32_t lookup(soc_t *s, unsigned idx)
 	return (int32_t)(((r << 3 | r >> 2) << 16) | ((g << 3 | g >> 2) << 8) | (b << 3 | b >> 2));
 }
 
-static void draw_text(soc_t *s, int layer, uint32_t *out)
+/* decoded state of one TEXT layer */
+typedef struct {
+	uint16_t xpos, ypos, attr, ctrl;
+	uint32_t nptr, aptr, seg, csize;
+	int bpp, tw, th, W, H, cols, regm, wall, ch0blk;
+} layer_t;
+
+/* returns 0 if the layer is off or in a mode we do not draw */
+static int layer_setup(soc_t *s, int layer, layer_t *L)
 {
 	static const uint16_t base_reg[3] = { R_TX1_BASE, R_TX2_BASE, R_TX3_BASE };
 	static const uint16_t seg_reg[3]  = { R_SEG_TX1, R_SEG_TX2, R_SEG_TX3 };
 	static const uint16_t segh_reg[3] = { R_SEG_TX1H, R_SEG_TX2H, R_SEG_TX3H };
 	static const uint16_t nh_reg[3]   = { R_NPTRH_TX1, R_NPTRH_TX2, R_NPTRH_TX3 };
 	static const uint16_t ah_reg[3]   = { R_APTRH_TX1, R_APTRH_TX2, R_APTRH_TX3 };
+	static const int mw[4] = { 512, 512, 1024, 1024 }, mh[4] = { 256, 512, 512, 1024 };
 	uint16_t b = base_reg[layer];
 	/* Tx3 has two extra offset registers before attribute/control */
 	int k = (layer == 2) ? 2 : 0;
-	uint16_t xpos = IO(b + 0), ypos = IO(b + 1);
-	uint16_t attr = IO(b + 2 + k), ctrl = IO(b + 3 + k);
-	uint32_t nptr = IO(b + 4 + k) | ((uint32_t)IO(nh_reg[layer]) << 16);
-	uint32_t aptr = IO(b + 5 + k) | ((uint32_t)IO(ah_reg[layer]) << 16);
-	uint32_t seg = IO(seg_reg[layer]) | ((uint32_t)IO(segh_reg[layer]) << 16);
+	L->xpos = IO(b + 0); L->ypos = IO(b + 1);
+	L->attr = IO(b + 2 + k); L->ctrl = IO(b + 3 + k);
+	L->nptr = IO(b + 4 + k) | ((uint32_t)IO(nh_reg[layer]) << 16);
+	L->aptr = IO(b + 5 + k) | ((uint32_t)IO(ah_reg[layer]) << 16);
+	L->seg = IO(seg_reg[layer]) | ((uint32_t)IO(segh_reg[layer]) << 16);
+	if (!(L->ctrl & 0x0008)) return 0;          /* TXN_EN */
+	if (L->ctrl & 0x0001) return 0;             /* bitmap mode: not yet */
+	L->bpp = bpp_of(L->attr & 3);
+	L->tw = 8 << ((L->attr >> 4) & 3); L->th = 8 << ((L->attr >> 6) & 3);
+	L->W = mw[(L->attr >> 14) & 3]; L->H = mh[(L->attr >> 14) & 3];
+	L->cols = L->W / L->tw;
+	L->csize = (uint32_t)L->tw * L->th * L->bpp / 16;
+	L->regm = L->ctrl & 0x0002; L->wall = L->ctrl & 0x0004;
+	L->ch0blk = IO(R_PPU_EN) & 0x0002;
+	return 1;
+}
 
-	if (!(ctrl & 0x0008)) return;          /* TXN_EN */
-	if (ctrl & 0x0001) return;             /* bitmap mode: not yet */
+/* colour of layer pixel (lx, ly) in map coordinates, or -1 if transparent */
+static int32_t layer_pixel(soc_t *s, const layer_t *L, int lx, int ly)
+{
+	uint32_t t = L->wall ? 0 : (uint32_t)(ly / L->th) * L->cols + lx / L->tw;
+	uint16_t num = soc_ppu_read(s, L->nptr + t);
+	int flip, pal;
+	if (num == 0 && L->ch0blk) return -1;
+	if (L->regm) { flip = (L->attr >> 2) & 3; pal = (L->attr >> 8) & 15; }
+	else {
+		uint16_t aw = soc_ppu_read(s, L->aptr + t / 2);
+		unsigned ab = (t & 1) ? (aw >> 8) : (aw & 0xff);
+		pal = ab & 15; flip = (ab >> 4) & 3;
+	}
+	int px = lx % L->tw, py = ly % L->th;
+	if (flip & 1) px = L->tw - 1 - px;
+	if (flip & 2) py = L->th - 1 - py;
+	unsigned pix = fetch_bits(s, L->seg + num * L->csize, (uint32_t)(py * L->tw + px) * L->bpp, L->bpp);
+	return lookup(s, pal_index(pix, L->bpp, pal));
+}
 
-	int bpp = bpp_of(attr & 3);
-	int tw = 8 << ((attr >> 4) & 3), th = 8 << ((attr >> 6) & 3);
-	static const int mw[4] = { 512, 512, 1024, 1024 }, mh[4] = { 256, 512, 512, 1024 };
-	int W = mw[(attr >> 14) & 3], H = mh[(attr >> 14) & 3];
-	int cols = W / tw;
-	uint32_t csize = (uint32_t)tw * th * bpp / 16;
-	int regm = ctrl & 0x0002, wall = ctrl & 0x0004;
-	int ch0blk = IO(R_PPU_EN) & 0x0002;
-
+static void draw_text(soc_t *s, int layer, uint32_t *out)
+{
+	layer_t L;
+	if (!layer_setup(s, layer, &L)) return;
 	for (int sy = 0; sy < SCREEN_H; sy++) {
-		int ly = (ypos + sy) % H;
-		int rowx = xpos;
-		if (ctrl & 0x0010) rowx += s->io[0x100 + sy] & 0x3ff;   /* per-line offset */
+		int ly = (L.ypos + sy) % L.H;
+		int rowx = L.xpos;
+		if (L.ctrl & 0x0010) rowx += s->io[0x100 + sy] & 0x3ff;   /* per-line offset */
 		for (int sx = 0; sx < SCREEN_W; sx++) {
-			int lx = (rowx + sx) % W;
-			uint32_t t = wall ? 0 : (uint32_t)(ly / th) * cols + lx / tw;
-			uint16_t num = soc_ppu_read(s, nptr + t);
-			if (num == 0 && ch0blk) continue;
-			int flip, pal;
-			if (regm) { flip = (attr >> 2) & 3; pal = (attr >> 8) & 15; }
-			else {
-				uint16_t aw = soc_ppu_read(s, aptr + t / 2);
-				unsigned ab = (t & 1) ? (aw >> 8) : (aw & 0xff);
-				pal = ab & 15; flip = (ab >> 4) & 3;
-			}
-			int px = lx % tw, py = ly % th;
-			if (flip & 1) px = tw - 1 - px;
-			if (flip & 2) py = th - 1 - py;
-			unsigned pix = fetch_bits(s, seg + num * csize, (uint32_t)(py * tw + px) * bpp, bpp);
-			int32_t c = lookup(s, pal_index(pix, bpp, pal));
+			int32_t c = layer_pixel(s, &L, (rowx + sx) % L.W, ly);
 			if (c >= 0) out[sy * SCREEN_W + sx] = (uint32_t)c;
 		}
 	}
+}
+
+/* ---------- asset harvest ---------- */
+
+#define HARVEST_SET   (1u << 16)
+#define HARVEST_MAX   20000         /* files per run */
+#define PAL_STABLE_MIN 20           /* frames */
+
+static uint64_t hv_set[HARVEST_SET];
+static unsigned hv_files;
+
+static uint64_t fnv(uint64_t h, uint32_t v)
+{
+	for (int i = 0; i < 4; i++) { h ^= (v >> (8 * i)) & 0xff; h *= 0x100000001b3ull; }
+	return h;
+}
+
+/* returns 1 the first time a key is seen */
+static int hv_new(uint64_t key)
+{
+	if (!key) key = 1;
+	for (uint32_t i = (uint32_t)(key ^ (key >> 32)) & (HARVEST_SET - 1);; i = (i + 1) & (HARVEST_SET - 1)) {
+		if (hv_set[i] == key) return 0;
+		if (!hv_set[i]) { hv_set[i] = key; return 1; }
+	}
+}
+
+static int hv_ready(soc_t *s)
+{
+	return s->harvest_dir && hv_files < HARVEST_MAX;
+}
+
+static uint16_t banks_used(int bpp, int pal);
+static int banks_stable(uint16_t mask);
+static uint64_t banks_key(uint16_t mask);
+
+static uint32_t argb(int32_t c) { return c < 0 ? 0 : 0xff000000u | (uint32_t)c; }
+
+static void harvest_sprite(soc_t *s, uint32_t base, int w, int h, int bpp, int pal)
+{
+	uint16_t m = banks_used(bpp, pal);
+	if (!hv_ready(s) || !banks_stable(m)) return;
+	uint64_t key = fnv(fnv(fnv(0xcbf29ce484222325ull, base), (uint32_t)(w | h << 8 | bpp << 16 | pal << 20)),
+	                   (uint32_t)s->bank << 28 | 1);
+	if (!hv_new(key)) return;
+	uint32_t *img = malloc(sizeof(uint32_t) * w * h);
+	for (int y = 0; y < h; y++)
+		for (int x = 0; x < w; x++) {
+			unsigned pix = fetch_bits(s, base, (uint32_t)(y * w + x) * bpp, bpp);
+			img[y * w + x] = argb(lookup(s, pal_index(pix, bpp, pal)));
+		}
+	char path[1024];
+	snprintf(path, sizeof path, "%s/sprites/b%d_%06X_%dx%d_%dbpp_p%X.png", s->harvest_dir, s->bank,
+		base, w, h, bpp, pal);
+	if (!png_write_rgba(path, img, w, h)) {
+		hv_files++;
+		if (s->harvest_index)
+			fprintf(s->harvest_index, "sprite,%s,%d,%llu,%06X,%d,%d,%d,%X\n", path, s->bank,
+				(unsigned long long)s->frame, base, w, h, bpp, pal);
+	}
+	free(img);
+}
+
+static void harvest_layers(soc_t *s)
+{
+	if (!hv_ready(s)) return;
+	for (int l = 0; l < 3; l++) {
+		layer_t L;
+		if (!layer_setup(s, l, &L)) continue;
+		/* key: everything that decides the layer's look */
+		uint64_t h = 0xcbf29ce484222325ull;
+		h = fnv(h, L.attr | (uint32_t)L.ctrl << 16);
+		h = fnv(h, L.seg); h = fnv(h, (uint32_t)s->bank);
+		uint32_t ntiles = L.wall ? 1 : (uint32_t)L.cols * (L.H / L.th);
+		uint16_t m = 0;
+		for (uint32_t t = 0; t < ntiles; t++) h = fnv(h, soc_ppu_read(s, L.nptr + t));
+		if (!L.regm) {
+			for (uint32_t t = 0; t < (ntiles + 1) / 2; t++) {
+				uint16_t aw = soc_ppu_read(s, L.aptr + t);
+				h = fnv(h, aw);
+				m |= banks_used(L.bpp, aw & 15) | banks_used(L.bpp, (aw >> 8) & 15);
+			}
+		} else m = banks_used(L.bpp, (L.attr >> 8) & 15);
+		if (!banks_stable(m)) continue;
+		h = fnv(h, (uint32_t)banks_key(m));
+		if (!hv_new(h ^ 2)) continue;
+		uint32_t *img = malloc(sizeof(uint32_t) * L.W * L.H);
+		for (int y = 0; y < L.H; y++)
+			for (int x = 0; x < L.W; x++) img[y * L.W + x] = argb(layer_pixel(s, &L, x, y));
+		char path[1024];
+		snprintf(path, sizeof path, "%s/layers/b%d_f%06llu_L%d_%016llX.png", s->harvest_dir, s->bank,
+			(unsigned long long)s->frame, l + 1, (unsigned long long)h);
+		if (!png_write_rgba(path, img, L.W, L.H)) {
+			hv_files++;
+			if (s->harvest_index)
+				fprintf(s->harvest_index, "layer,%s,%d,%llu,TX%d,seg=%06X,attr=%04X,ctrl=%04X\n", path,
+					s->bank, (unsigned long long)s->frame, l + 1, L.seg, L.attr, L.ctrl);
+		}
+		free(img);
+	}
+}
+
+/* per 16-colour bank: hash and how many frames it has stayed unchanged */
+static uint32_t bank_hash[16];
+static int bank_stable[16];
+
+static void track_palette(soc_t *s)
+{
+	uint64_t all = 0xcbf29ce484222325ull;
+	for (int b = 0; b < 16; b++) {
+		uint64_t h = 0xcbf29ce484222325ull;
+		for (int i = 0; i < 16; i++) h = fnv(h, IO(R_PALETTE + b * 16 + i));
+		uint32_t h32 = (uint32_t)(h ^ (h >> 32));
+		if (h32 == bank_hash[b]) bank_stable[b]++;
+		else { bank_hash[b] = h32; bank_stable[b] = 0; }
+		all = fnv(all, h32);
+	}
+	s->pal_hash = (uint32_t)(all ^ (all >> 32));
+}
+
+/* palette banks (bit mask) that a graphic with this depth and palette uses */
+static uint16_t banks_used(int bpp, int pal)
+{
+	switch (bpp) {
+	case 2: case 4: return (uint16_t)(1u << pal);
+	case 6: return (uint16_t)(0xfu << ((pal >> 2) * 4));
+	default: return 0xffff;
+	}
+}
+
+static int banks_stable(uint16_t mask)
+{
+	for (int b = 0; b < 16; b++)
+		if ((mask >> b & 1) && bank_stable[b] < PAL_STABLE_MIN) return 0;
+	return 1;
+}
+
+static uint64_t banks_key(uint16_t mask)
+{
+	uint64_t h = 0xcbf29ce484222325ull;
+	for (int b = 0; b < 16; b++) if (mask >> b & 1) h = fnv(h, bank_hash[b]);
+	return h;
 }
 
 static void draw_sprites(soc_t *s, int depth, uint32_t *out)
@@ -141,6 +302,7 @@ static void draw_sprites(soc_t *s, int depth, uint32_t *out)
 		if (ctl & 2) { left = x; top = y; }
 		else { left = SCREEN_W / 2 + x - w / 2; top = SCREEN_H / 2 + 8 - y - h / 2; }
 		uint32_t base = seg + (uint32_t)num * ((uint32_t)w * h * bpp / 16);
+		if (s->harvest_dir) harvest_sprite(s, base, w, h, bpp, pal);
 		for (int py = 0; py < h; py++) {
 			int sy = top + py;
 			if (sy < 0 || sy >= SCREEN_H) continue;
@@ -161,6 +323,8 @@ void ppu_render(soc_t *s)
 {
 	uint32_t *fb = s->fb;
 	memset(fb, 0, sizeof(s->fb));
+	track_palette(s);
+	if (s->harvest_dir) harvest_layers(s);
 
 	for (int d = 0; d < 4; d++) {
 		for (int l = 0; l < 3; l++) {

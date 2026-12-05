@@ -52,7 +52,7 @@ Measured by `tools/progress.py --rom ROM`; nothing to tick here.
 - [ ] docs/game-list.md
 - [0/220] One wiki article per game (220 advertised titles)
 - [~] Unused-content write-ups (menu started: wiki/menu/unused-content.md)
-- [ ] BYOR asset dumper (extracts from your own dump, writes nothing to the repo)
+- [~] BYOR asset dumper (extracts from your own dump, writes nothing to the repo): `myac220emu -H DIR` harvests what the game draws; static dumper still to do
 - [ ] Meta-sprite compiler
 
 <!-- disasm-cache: date=2026-12-05 bank0=11/153 bank1=0/128 bank2=0/128 bank3=0/128 bank4=0/128 bank5=0/913 bank6=0/342 bank7=0/495 -->

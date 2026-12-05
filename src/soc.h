@@ -51,6 +51,13 @@ typedef struct soc {
 	uint32_t fb[SCREEN_W * SCREEN_H];   /* 0x00RRGGBB */
 	int pix_order;          /* 0 = low byte first, 1 = MSB of word first */
 
+	/* asset harvest (BYOR): when set, every unique sprite character and
+	   TEXT layer the game draws is written as a PNG under this directory */
+	const char *harvest_dir;
+	FILE *harvest_index;
+	uint32_t pal_hash;
+	int pal_stable;            /* frames the palette has stayed unchanged */
+
 	/* debugging */
 	int trace_io;
 	FILE *log;
