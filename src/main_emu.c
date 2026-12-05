@@ -21,6 +21,8 @@
  *     MYAC_BREAK_SKIP=N      ...but let the first N hits pass (decimal)
  *     MYAC_DMA_BREAK=SRC     stop when a DMA starts reading at SRC
  *     MYAC_DUMP_SPRITES=1    print palette and sprite RAM at exit
+ *     MYAC_RWATCH=LO[-HI]    log CPU reads of addresses LO..HI
+ *     MYAC_RAMDUMP=FILE      on a stop, write RAM 0000-6FFF (host-order words)
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -66,6 +68,10 @@ static void dump_state(soc_t *s)
 	fprintf(stderr, "frame %llu line %d bank %d\n", (unsigned long long)s->frame, s->line, s->bank);
 	fprintf(stderr, "SP=%04X R1=%04X R2=%04X R3=%04X R4=%04X BP=%04X SR=%04X PC=%04X FR=%04X\n",
 		c->r[0], c->r[1], c->r[2], c->r[3], c->r[4], c->r[5], c->r[6], c->r[7], c->fr);
+	if (getenv("MYAC_RAMDUMP")) {
+		FILE *rf = fopen(getenv("MYAC_RAMDUMP"), "wb");
+		if (rf) { fwrite(s->ram, 2, 0x7000, rf); fclose(rf); }
+	}
 	fprintf(stderr, "stack:");
 	for (int i = 1; i <= 48 && c->r[0] + i < 0x7000; i++)
 		fprintf(stderr, "%s%04X", (i - 1) % 16 ? " " : "\n  ", s->ram[c->r[0] + i]);
@@ -129,6 +135,12 @@ int main(int argc, char **argv)
 	else s.watch = 0xffffffff;
 	if (getenv("MYAC_BREAK_PC")) break_pc = strtoul(getenv("MYAC_BREAK_PC"), 0, 16);
 	if (getenv("MYAC_BREAK_SKIP")) break_skip = strtol(getenv("MYAC_BREAK_SKIP"), 0, 0);
+	s.rwatch_lo = 1; s.rwatch_hi = 0;
+	if (getenv("MYAC_RWATCH")) {
+		char *e;
+		s.rwatch_lo = s.rwatch_hi = strtoul(getenv("MYAC_RWATCH"), &e, 16);
+		if (*e == '-') s.rwatch_hi = strtoul(e + 1, 0, 16);
+	}
 	s.dma_break = getenv("MYAC_DMA_BREAK") ? strtoul(getenv("MYAC_DMA_BREAK"), 0, 16) : 0xffffffff;
 
 	for (long f = 0; f < frames; f++) {

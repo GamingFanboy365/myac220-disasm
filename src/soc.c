@@ -217,6 +217,9 @@ static void io_write(soc_t *s, uint32_t a, uint16_t v)
 uint16_t soc_read(void *ctx, uint32_t a)
 {
 	soc_t *s = ctx;
+	if (a >= s->rwatch_lo && a <= s->rwatch_hi && s->log)
+		fprintf(s->log, "rwatch %06X  pc=%06X frame=%llu\n", a, s->cpu.last_pc,
+			(unsigned long long)s->frame);
 	if (a < 0x7000) return s->ram[a];
 	if (a < 0x8000) return io_read(s, a);
 	if (a < 0x20000) return rom_word(s, a);

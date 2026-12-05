@@ -30,3 +30,14 @@
 
 # --- power ---
 0A5F97 ; port B bit 6 high -> power down (0x780E = 0xA00A)
+
+# --- game launch (see docs/menu.md) ---
+0A6543 boot_read_program_id
+0A6543 ; 0x7841 == 0x1FF -> cold boot (0x215C = 0); else 0x215C = [0x0602]
+0A652D boot_relaunch
+0A657C menu_launch
+0A657C ; menu_launch(program_id): if it differs from [0x215C], store it and launch_program()
+0A76EF launch_program
+0A76EF ; bank bits -> [0x0600], program id -> [0x0602], copy stub 0A76C2 to RAM 0500 and jump there
+0A76C2 @data 0x2D
+0A76C2 ; launch stub (runs from RAM 0x0500): port D bank select, then jump via [0xFFF7]

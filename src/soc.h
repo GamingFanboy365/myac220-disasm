@@ -56,6 +56,7 @@ typedef struct soc {
 	FILE *log;
 	uint8_t io_seen[0x1000];   /* bit0 read, bit1 written           */
 	uint32_t watch;            /* RAM address to log writes to       */
+	uint32_t rwatch_lo, rwatch_hi; /* log CPU reads in this range    */
 	uint32_t dma_break;        /* stop when a DMA reads from here    */
 } soc_t;
 

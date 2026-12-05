@@ -24,3 +24,17 @@ How it works in detail: [docs/hardware.md § Battery indicator](../../docs/hardw
 | 2, white shell | **never** |
 | 3, green shell | **never** |
 | 4, red shell | yes, blinking, when the battery is low |
+
+## Developer number lists in every game bank
+
+Each of the seven game banks (1–7) has a plain list screen of three-digit numbers, white text
+on black. It appears when the bank starts without a launch request from the menu. The numbers
+are the catalog numbers of the games that bank holds, for example bank 2: 031, 032, 033, 036,
+046… This looks like a developer selector for testing a bank on its own.
+
+On a retail unit the menu always passes a program ID (see [docs/menu.md](../../docs/menu.md)),
+and power-on selects bank 0. **The screen should therefore never be seen.** To view it in the
+emulator, run `myac220emu ROM -b N` with N from 1 to 7 and no `-g`.
+
+Not yet checked: whether the list can be navigated to launch games. If so, it may give access to
+catalog entries that no menu list reaches.
