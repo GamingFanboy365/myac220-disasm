@@ -8,3 +8,13 @@ out/
 *.o
 /myac220emu
 /myac220dasm
+
+# ROM-derived output never goes in the repo (BYOR): extracted audio,
+# asset dumps, emulator frame captures
+*.wav
+*.ogg
+*.mp3
+*.flac
+dump/
+dumps/
+frames/

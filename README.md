@@ -13,4 +13,10 @@ the ROM itself.
 (`myarcadegogamerportable.bin`, 134,217,728 bytes,
 SHA1 `e99007ccc45a268267b4ea0efaf22e3117f5a6bd`).
 
+**Nothing extracted from the ROM is committed either**: no graphics, audio,
+screenshots or text dumps. The tools here extract assets from *your own*
+dump on your own machine. Wiki pages describe assets by flash address and
+in words only. Some assets appear to be taken from other companies' games;
+those stay out of the repository like everything else in the ROM.
+
 Work in progress — see the progress section once it is generated.
