@@ -18,3 +18,7 @@ out/
 dump/
 dumps/
 frames/
+
+# Python caches
+__pycache__/
+*.pyc
