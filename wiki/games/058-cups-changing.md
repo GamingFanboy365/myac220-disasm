@@ -35,12 +35,17 @@ Code entry points *(code, bank 1)*: case 58 of the program's main switch, at 0x0
   chip slides under one, and the cups come down. They then swap places for a few moves (two
   cups pass each other in front of and behind the third).
 - A white glove pointer then appears and can be moved freely. A over a cup lifts it.
-- Picking an empty cup cost half a heart. In two runs (2 000 and 600 frames after the wrong pick)
-  the empty cup then stayed lifted and nothing more happened: no new round, no reveal, and A, B
-  and the D-pad had no further effect. The same stall was seen again with the emulator build that
-  fixes the sound timing. Whether the game waits for something not tried or the emulator is at
-  fault was not determined.
-- A correct pick was not achieved, so scoring and level progress were not seen.
+- A wrong pick costs half a heart (from 6) and leaves that cup lifted; the round goes on and the
+  player picks again until the chip is found *(observed; code 0x08E994, bank 1)*. An earlier
+  report of a "stall" here was this wait: the test script simply sent no more input.
+- A only lifts a cup whose state is 0 and only when the pointer is within about ±21 px of the
+  cup's centre horizontally (hit box cupX−22 < x < cupX+22, cupY−33 < y < cupY+10)
+  *(code 0x08E829; cups are objects at 0x17F0 + i·0x29, pointer at 0x165A/0x165C)*. A over a
+  cup that is already lifted, or beside a cup, does nothing.
+- Finding the chip shows LEVEL COMPLETED, then LEVEL 2, where the three cups stand in a triangle;
+  hearts carry over *(observed)*. The correct cup is object [0x161E] *(code 0x08E978)*.
+- Losing the last half heart sets state 0x1600 = 2, 0x1601 = 4 (game over) *(code 0x08E9A8; not
+  seen)*.
 
 ## Controls
 
@@ -48,12 +53,13 @@ Code entry points *(code, bank 1)*: case 58 of the program's main switch, at 0x0
 |--------|--------|
 | D-pad | move the glove pointer anywhere on the table *(observed)* |
 | A | lift the cup under the pointer *(observed; one press with the pointer just left of the left cup did nothing)* |
-| B | no effect seen *(observed)* |
+| B | ignored while picking *(code 0x08F99C)* |
 | Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
 
 ## Screens and modes
 
-LEVEL 1 → hide → shuffle → pick *(observed)*. No game-over or level-clear screen was reached.
+LEVEL 1 → hide → shuffle → pick (repeat until found) → LEVEL COMPLETED → LEVEL 2 *(observed)*.
+The game-over screen was not reached.
 
 ## Graphics
 
@@ -80,7 +86,4 @@ None found. The meaning of the chip icons on the rim was not determined.
 
 ## Open questions
 
-- What happens after a wrong pick? Is the stall an emulator defect?
-  Repro: `myac220emu ROM -c 58 -f 1500 -e 50 -i C:0x200:100:104 -i C:0x80:700:760
-  -i C:0x200:780:784 -i C:0x100:1000:1100 -i C:0x200:1120:1124` (the wrong pick is at frame 1 120).
 - What do the ×2 and other chip icons do? How many levels are there, and does shuffling speed up?

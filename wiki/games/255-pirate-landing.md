@@ -39,11 +39,15 @@ Code entry points *(code, bank 2)*: case 255 of the program's main switch, at 0x
   better-looking; a yellow arrow cursor; **CONTINUE** at the bottom.
 - In the scripted run the totals rose to DISTANCE 12 and 6 gold over the first days and then
   stayed there; no item was bought.
-- **Oddity:** the day counter went DAY 1 → 2 → 3 → 4 → 5 → 6 between frames 125 and 2 250, but the
-  next day after the shop (frame 2 625) was labelled **DAY 4** again *(observed; cause not
-  determined: a restart, a game bug or an emulator fault)*. Repro: `myac220emu ROM -c 255 -f 3000
-  -e 125` with the "explore" input script used for these articles (A every 60 frames up to 600,
-  then repeating Right, A, Left, A, Up, B, Down, A, A every 400 frames).
+- **The day number** is RAM 0x160D + 1. 0x160D only ever rises by 1, when CONTINUE is chosen in
+  the shop *(code 0x053980, its only writer; observed 0 → 7 over 3 000 frames)*.
+- **The font's 7 looks like a 4.** Day 7 (frame 2 625 in the explore run) reads "DAY 4": the
+  game draws sprite character 0x1C + 7 = 0x23, an open-topped glyph that reads as a 4 at 1×
+  *(observed in a sprite dump; the digit routine 0x06A185 computes 7 correctly)*. Probably the
+  same on real hardware *(inferred)*.
+- **Days 10 and up lose their tens digit** (10 shows "0", 11 "1"): the tens digit goes into
+  sprite slot 91, which the map's route marker also uses every frame *(observed on a 5 000-frame
+  run)*. A game bug, probably also on real hardware *(inferred)*.
 - With no input the game reached the shop and stayed there.
 
 ## Controls
@@ -84,4 +88,4 @@ None found.
 ## Open questions
 
 - How launch power and angle are set (the gauge), what each upgrade does, and their prices.
-- Why the day counter dropped from 6 to 4.
+- Is there a last day? Day counts above 12 were not tried.
