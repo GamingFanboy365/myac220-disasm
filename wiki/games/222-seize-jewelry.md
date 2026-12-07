@@ -1,0 +1,83 @@
+# Seize Jewelry
+
+Markers used below: *(observed)* = seen in `myac220emu` with the user's own dump; *(code)* = read
+from the disassembly, with CPU addresses in the bank named; *(inferred)* = a conclusion not
+checked directly.
+
+## Overview
+
+| | |
+|---|---|
+| Catalog number | 222 |
+| Program ID | 0x41 |
+| Flash bank | 4 |
+| Menu path | Mini Game → ACTION, entry 12 of 32 ([docs/game-list.md](../../docs/game-list.md)) |
+| Settings screen | none |
+| Start the game directly | `myac220emu ROM -c 222` |
+
+A climbing game on sloping stone ramps joined by wooden ladders: round boulders roll down the
+ramps while the hero climbs towards the top *(observed)*.
+
+Program 0x41 is shared with 16 other games: Cake Party, Cartoon Puzzle, Good Fisherman, Jumping Eggs, [Motocross](220-motocross.md), Open Gold Box, Super Brick, X Training, Super Porter, Gas Station, Super Pizza, [Dodgeball](228-dodgeball.md), [Greedy Girl](229-greedy-girl.md), Panda Labyrinth, [Beach Volleyball](231-beach-volleyball.md), Cake Store. Games in one program share
+its code and library routines *(code: one `main` dispatches all of them)*.
+
+Code entry points *(code, bank 4)*:
+
+- `main` case 222 at 0x08E3E1 calls **`seizejewelry_main` (0x043800)**, then `menu_draw_battery`, sets
+  0x1FEE (commit flags, [docs/memory-map.md](../../docs/memory-map.md)) and calls `wait_frames` (0x03FFB8) with argument 2: game logic runs every second frame (30 times a second).
+- The twin case 322 at 0x08E3EF runs no game; it reads the return catalog from [0x215B] and calls
+  `exit_to_catalog` ([docs/menu.md](../../docs/menu.md)).
+
+## Gameplay
+
+*(observed)*
+
+- HUD: **BONUS 3000** with a blue diamond icon at the top left, **SCORE 00000** at the top right,
+  a lives counter with the hero's red-haired head at the bottom left (starting at **8**), and
+  **L=01** (level) at the bottom right.
+- Three or four sloping ramps of grey stone with grass and pebbles at the bottom, connected by
+  ladders; a stone ledge at the top. Boulders appear at the top and roll down the slopes, falling
+  from ramp to ramp.
+- The bonus counts down by 100 about every 100 frames (3000 at frame 200, 2300 at frame 1000)
+  and goes back to 3000 after a life is lost.
+- A boulder hit costs a life: 8 → 7 at about frame 1050, 7 → 6 at about frame 1900.
+- The top was not reached, so the jewel and the level end were not seen.
+
+the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives Left/Right to move and A to jump, and describes dodging the rolling stones thrown
+by a villain at the top while climbing to the top level.
+
+## Controls
+
+| Button | Action |
+|--------|--------|
+| Left / Right | walk along a ramp *(observed)* |
+| Up | climb a ladder *(inferred)* |
+| A | jump *(from the Denver overview; not isolated in the emulator)* |
+| Back | the shared "paused" box *(observed)* |
+
+## Screens and modes
+
+Play starts at once *(observed)*. No level clear or game over was reached.
+
+## Graphics
+
+*(observed)* A bright blue sky with clouds and a waterfall, stone-block ramps with grassy edges,
+light wooden ladders, brown-and-orange rolling boulders.
+
+## Sound
+
+*(observed with `MYAC_SPU_TRACE=1`)* 94–121 sample starts per 300 frames to frame 2100, then 58
+and 4. Most started waves: 0x16F781, 0x1914CF, 0x16FA85.
+
+## Unused content
+
+None found; not searched.
+
+## Notes for ports
+
+- Logic every second frame (wait argument 2).
+- The bonus value restarts with each life.
+
+## Open questions
+
+- Is the remaining bonus added to the score at the top? Are there points for jumping boulders?

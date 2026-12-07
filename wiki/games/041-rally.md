@@ -1,0 +1,86 @@
+# Rally
+
+Markers used below: *(observed)* = seen in `myac220emu` with the user's own dump; *(code)* = read
+from the disassembly, with CPU addresses in the bank named; *(inferred)* = a conclusion not
+checked directly.
+
+## Overview
+
+| | |
+|---|---|
+| Catalog number | 41 |
+| Program ID | 0x11 |
+| Flash bank | 1 |
+| Menu path | Mini Game → SPORT, entry 1 of 19 ([docs/game-list.md](../../docs/game-list.md)) |
+| Settings screen | none |
+| Start the game directly | `myac220emu ROM -c 41` |
+
+A pseudo-3D rally race seen from behind a green off-road car on a dirt road through farmland,
+against seven computer cars *(observed)*.
+
+Program 0x11 is shared with 10 other games: [GT Racing](042-gt-racing.md), Pair Match, [Jumping Mary](044-jumping-mary.md), Brick Blaster, [Gather Eggs](052-gather-eggs.md), Herculean Guy, [Elvish Boy](250-elvish-boy.md), [Forest Adventure](251-forest-adventure.md), [Japanese Sumo](260-japanese-sumo.md), Paper Planes. Games in one program share
+its code and library routines *(code: one `main` dispatches all of them)*.
+
+Code entry points *(code, bank 1)*:
+
+- `main` case 41 at 0x0C3A0E calls **`rally_main` (0x0CBDA8)**, then `menu_draw_battery`, sets
+  0x1FED and 0x1FEE and 0x1FEF (commit flags, [docs/memory-map.md](../../docs/memory-map.md)) and calls `wait_frames` (0x0CB886) with argument 1: game logic runs every frame.
+- The twin case 141 at 0x0C3A22 runs no game; it reads the return catalog from [0x215B] and calls
+  `exit_to_catalog` ([docs/menu.md](../../docs/menu.md)).
+
+## Gameplay
+
+*(observed)*
+
+- "ROUND 1", "Leg 1", then a count **3, 2, 1** over the grid (the player's car starts last).
+- HUD: **BEST TIME** (preset **01'16"80**) and **LEG TIME** at the top left, **POS. 8 TH / 8**
+  at the top right with a small course map below it, and at the bottom left a rev counter with a
+  gear number and a **km/h** readout.
+- Holding A from the start: 008 km/h at frame 400, 110 at 560, 240 at 800, up to about 293 km/h;
+  the gear number went 0 → 8. Road signs (bend arrows, animal crossing) stand at the roadside.
+- The LEG TIME runs at about real time (00'00"32 at frame 400, 00'37" at frame 2700).
+- In 2 700 frames without much acceleration the car stayed 8th; the end of a leg was not
+  reached.
+
+the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives Left/Right to steer, A as the throttle and B as the brake, and describes a long
+endurance race.
+
+## Controls
+
+| Button | Action |
+|--------|--------|
+| A | accelerate *(observed)* |
+| Left / Right | steer *(observed: the car turned and slid during a Right hold)* |
+| B | brake *(observed: speed fell from 293 to 166 km/h during a B hold at frames 1100–1160)* |
+| Up | no visible effect *(observed)* |
+| Back | the shared "paused" box *(observed)* |
+
+## Screens and modes
+
+ROUND 1 / Leg 1 → count → race *(observed)*. The leg result and later rounds were not reached.
+
+## Graphics
+
+*(observed)* A brown dirt road in perspective with darker bands, green striped fields, trees and
+farm buildings on the horizon, a bright sky; roadside signs scale as they approach.
+
+## Sound
+
+*(observed with `MYAC_SPU_TRACE=1`)* 172–204 sample starts per 300 frames throughout (engine and
+music). Wave 0x1B3235 started most often (504 times in 2 700 frames).
+
+## Unused content
+
+None found; not searched.
+
+## Notes for ports
+
+- Logic every frame (wait argument 1); the `main` case also sets the palette commit flag.
+- Twin case 141 differs from the usual twins: if the previous catalog was 41 it exits onward,
+  otherwise it stops the music and starts Rally *(code, 0x0C3A22, bank 1)*. Its purpose was not
+  determined ([docs/menu.md](../../docs/menu.md)).
+
+## Open questions
+
+- How many legs and rounds, and what happens at the end of a leg?
+- Is BEST TIME saved?

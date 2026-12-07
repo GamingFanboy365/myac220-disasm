@@ -1,0 +1,86 @@
+# Super Memory (SUPER MEMORY)
+
+Markers used below: *(observed)* = seen in `myac220emu` with the user's own dump; *(code)* = read
+from the disassembly, with CPU addresses in the bank named; *(inferred)* = a conclusion not
+checked directly.
+
+## Overview
+
+| | |
+|---|---|
+| Catalog number | 16 |
+| Program ID | 0x03 |
+| Flash bank | 0 (the menu bank) |
+| Menu path | Mini Game → VENTURE, entry 1 of 21 ([docs/game-list.md](../../docs/game-list.md#mini-game--venture)) |
+| Start it | `myac220emu ROM -c 16` |
+
+A card-memory game: a small grid of picture cards is shown face up for a few seconds, turned
+face down, and the player then has to find matching cards. Program 0x03 also runs Baseball,
+Bowling, Table Tennis, Darts, Basketball, Color Stone, Gobang, Sub Warfare, Up Stairs and the
+hidden [FreeCell](034-freecell.md); they share the program's support code, not the game logic
+*(inferred)*.
+
+Code entry points *(code, bank 0)*: the menu's screen dispatcher sends screen 16 to 0x0A16E2,
+which calls **`supermemory_main` (0x04C441)**, then the battery icon routine, then the frame wait
+0x0A6E50 with argument 1 (call at 0x0A16EE).
+
+## Gameplay
+
+*(observed)*
+
+- "LEVEL 1" banner, then six cards (two rows of three) are shown face up while a count in the
+  bottom-right corner runs down from 03. Then the cards are turned over: the top row shows
+  pink backs, the bottom row teal backs.
+- A white cursor frame sits on the bottom row. Cards on the top row turn over one at a time; when
+  a pick was right, the pair of columns disappeared and the grid shrank (3×2 → 2×2).
+- The HUD shows "LEVEL 01" and six hearts (three red, three blue). In the scripted run the red
+  hearts emptied half a heart at a time while A was being pressed on the same card, and "GAME
+  OVER" followed when all were gone (about frame 1 600). With no input after the start, the hearts
+  did not change in 3 000 frames, so they are not a timer: they are probably lost on wrong picks
+  *(inferred)*.
+- After "GAME OVER" the game returned to the main menu carousel (frame 1 727 in the log).
+
+The exact matching rule (top card against bottom card, or any two equal cards) was not
+determined.
+
+## Controls
+
+| Button | Action |
+|--------|--------|
+| Left / Right | move the cursor along the bottom row *(observed)* |
+| A | pick the card under the cursor *(observed)* |
+| B, Up, Down | no effect seen *(observed)* |
+| Back (port C bit 11) | pause box "paused" with **resume** / **exit**. Resume continues; exit returns to the main menu (frame 1 078 in the log) *(observed)* |
+
+## Screens and modes
+
+LEVEL 1 banner → memorise (count 03) → play → GAME OVER → main menu *(observed)*. Level 2 was not
+reached.
+
+## Graphics
+
+*(observed)* A green felt background with a faint swirl pattern and the outline of a cartoon
+figure, inside a gold and grey frame with green gems on the sides. The card faces are cartoon
+heads (a boy with a blue cap, a purple helmet, an orange face with goggles, and others).
+
+## Sound
+
+*(observed with `MYAC_SPU_TRACE=1`)* Sample starts all through play (55–108 per 500 frames, 48
+distinct waves in the 3 000-frame run), so there is probably background music plus effects
+*(inferred)*.
+
+## Unused content
+
+None found.
+
+## Notes for ports
+
+- Logic paced by the shared frame wait with argument 1 *(code)*.
+- When started with `-c`, both "GAME OVER" and the pause box's exit go to the main menu carousel,
+  not back to the VENTURE list *(observed)*. Whether the real menu path returns to the list was
+  not checked.
+
+## Open questions
+
+- The exact matching rule and how many hearts a wrong pick costs.
+- How many levels there are and how the grid grows.

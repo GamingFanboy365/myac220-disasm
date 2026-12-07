@@ -1,0 +1,88 @@
+# Balloon Boy
+
+Markers used below: *(observed)* = seen in `myac220emu` with the user's own dump; *(code)* = read
+from the disassembly, with CPU addresses in the bank named; *(inferred)* = a conclusion not
+checked directly.
+
+## Overview
+
+| | |
+|---|---|
+| Catalog number | 70 |
+| Program ID | 0x42 |
+| Flash bank | 4 |
+| Menu path | Mini Game → ACTION, entry 5 of 32 ([docs/game-list.md](../../docs/game-list.md)) |
+| Settings screen | none |
+| Start the game directly | `myac220emu ROM -c 70` |
+
+A balloon flying game: a boy hangs from a bunch of coloured balloons over the sea, collects
+coins and dodges or pops the balloons of teddy bears that float up from a pump *(observed)*.
+
+Program 0x42 is shared with 10 other games: [Swim](024-swim.md), [Crazy Fighter](071-crazy-fighter.md), Build Road, Castle Smasher, Escape The Trap, [Jumping Boy](075-jumping-boy.md), [Motorboat](076-motorboat.md), Puzzle Connection, [Rescue Pets](078-rescue-pets.md), Transmover. Games in one program share
+its code and library routines *(code: one `main` dispatches all of them)*.
+
+Code entry points *(code, bank 4)*:
+
+- `main` case 70 at 0x08E25F calls **`balloonboy_main` (0x04A1E1)**, then `menu_draw_battery`, sets
+  0x1FEE (commit flags, [docs/memory-map.md](../../docs/memory-map.md)) and calls `wait_frames` (0x03FFB8) with argument 1: game logic runs every frame.
+- The twin case 170 at 0x08E26D runs no game; it reads the return catalog from [0x215B] and calls
+  `exit_to_catalog` ([docs/menu.md](../../docs/menu.md)).
+
+## Gameplay
+
+*(observed)*
+
+- "LEVEL 1". HUD: the boy's head with **×03** lives at the top left, **SCORE 00000** in the
+  middle and a coin counter **00/30** at the top right.
+- Two brick platforms stand in the water, one at each side. The boy starts on the right one. On
+  the left one a hand pump inflates a balloon, and a yellow teddy bear floats up holding it.
+- Coins hang in the air in rows.
+- Releasing A lets the boy sink. If he reaches the water he loses a life (×03 → ×02 at about
+  frame 432 in one run) and a new boy floats down from the top.
+- The score rose to 200 at about frame 1400 when a bear disappeared, and to 300 later, so
+  removing a bear is worth points (100 each, *inferred* from the steps). How the bears were
+  removed was not seen clearly.
+- No coins were collected in the scripted runs; the coin target **30** is probably the level
+  goal *(inferred from the counter)*.
+
+the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) describes picking up all the coins in a scene to go on, avoiding obstacles, and
+treading on the little monsters' balloons to burst them.
+
+## Controls
+
+| Button | Action |
+|--------|--------|
+| A (held) | rise *(observed: holding A from frame 420 to 520 lifted the boy from the platform to the top)* |
+| A (tapped every 10 frames) | not enough to stay up: the boy sank into the water *(observed)* |
+| Left / Right | move sideways *(inferred; the boy drifted while they were held but this was not measured)* |
+| Up | no lift *(observed)* |
+| Back | the shared "paused" box *(observed)* |
+
+## Screens and modes
+
+LEVEL 1 → play *(observed)*. Level clear and game over were not reached.
+
+## Graphics
+
+*(observed)* A bright sky with clouds over green hills and a sea at the bottom, two large pink
+balloons as background decoration, brick-and-tile platforms; small sprites for the boy, bears,
+coins and the pump.
+
+## Sound
+
+*(observed with `MYAC_SPU_TRACE=1`)* 116–161 sample starts per 300 frames to frame 2400. Most
+started waves: 0x176729, 0x176209, 0x18DE2D.
+
+## Unused content
+
+None found; not searched.
+
+## Notes for ports
+
+- Logic every frame (wait argument 1).
+- Lift depends on how long A is held, not on how often it is pressed.
+
+## Open questions
+
+- Exactly how bears are defeated (landing on their balloon from above?).
+- What happens when 30 coins are collected?

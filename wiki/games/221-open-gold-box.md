@@ -1,0 +1,81 @@
+# Open Gold Box (OPEN GOLD BOX)
+
+Markers used below: *(observed)* = seen in `myac220emu` with the user's own dump; *(code)* = read
+from the disassembly, with CPU addresses in the bank named; *(inferred)* = a conclusion not
+checked directly.
+
+## Overview
+
+| | |
+|---|---|
+| Catalog number | 221 |
+| Program ID | 0x41 |
+| Flash bank | 4 |
+| Menu path | Mini Game → VENTURE, entry 10 of 21 ([docs/game-list.md](../../docs/game-list.md#mini-game--venture)) |
+| Start it | `myac220emu ROM -c 221` |
+
+A four-player chest-opening game (one human, three computer players) with a Stone Age theme.
+The rules were not worked out. Program 0x41 also runs [Good Fisherman](218-good-fisherman.md),
+[Gas Station](226-gas-station.md), [Cake Store](232-cake-store.md),
+[Cake Party](215-cake-party.md), [Super Porter](225-super-porter.md), the hidden
+[Gold Miner](217-gold-miner.md) and other Mini Games.
+
+Code entry points *(code, bank 4)*: case 221 of the program's main switch, at 0x08E3CB, calls
+**`opengoldbox_main` (0x073BA5)**, then the frame wait with argument 2 (call at 0x08E3D4).
+
+## Gameplay
+
+*(observed)*
+
+- **SELECT PLAYER**: four cave children in a wooden frame (red hair, orange, green, brown), the
+  chosen one circled in pink and marked "P1". A confirms.
+- Then "LEVEL 1" scrolls across and "START" appears. Eight closed treasure chests stand in two rows
+  of four. Along the bottom stand the four children, labelled **P1**, **COM 1**, **COM 2** and
+  **COM 3**, each above a stone score box showing 000.
+- A white glove pointer sweeps left and right across the screen by itself. Up and Down moved it
+  to a higher or lower line, where it went on sweeping.
+- A and B presses did not open a chest in any run, and no score changed in 3 000 frames. The
+  computer players did nothing visible either.
+
+How a chest is opened, what is inside, and how the computer players take turns were not
+determined.
+
+## Controls
+
+| Button | Action |
+|--------|--------|
+| Left / Right | choose a character on SELECT PLAYER *(observed)* |
+| A | confirm the character *(observed)*; in play no effect seen |
+| Up / Down | move the sweeping pointer's line up or down *(observed)* |
+| B | no effect seen *(observed)* |
+| Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
+
+## Screens and modes
+
+SELECT PLAYER → LEVEL 1 → START → play *(observed)*. No result screen was reached.
+
+## Graphics
+
+*(observed)* A jungle clearing framed by grey stone blocks and ferns; wooden chests with gold
+locks; chibi cave children with bones in their hair; dark stone score boxes with green digits.
+
+## Sound
+
+*(observed with `MYAC_SPU_TRACE=1`)* About 140–155 sample starts per 500 frames, then nothing
+at all from frame 2 000 on, in both the scripted and the idle run (the recorded audio is silent
+from there). This is the emulator's known sound-stop issue *(inferred)*. Repro:
+`MYAC_SPU_TRACE=1 myac220emu ROM -c 221 -f 3000 -a out.wav`.
+
+## Unused content
+
+None found.
+
+## Notes for ports
+
+- Frame wait argument 2 *(code)*.
+- The pointer moves without input *(observed)*.
+
+## Open questions
+
+- The basic rule: what opens a chest (timing of A against the sweep, or something else)?
+- What the chests contain and how the four players score.

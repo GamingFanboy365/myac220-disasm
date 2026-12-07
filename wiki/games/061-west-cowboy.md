@@ -1,0 +1,87 @@
+# West Cowboy
+
+Markers used below: *(observed)* = seen in `myac220emu` with the user's own dump; *(code)* = read
+from the disassembly, with CPU addresses in the bank named; *(inferred)* = a conclusion not
+checked directly.
+
+## Overview
+
+| | |
+|---|---|
+| Catalog number | 61 |
+| Program ID | 0x12 |
+| Flash bank | 1 |
+| Menu path | Mini Game → ACTION, entry 4 of 32 ([docs/game-list.md](../../docs/game-list.md)) |
+| Settings screen | none |
+| Start the game directly | `myac220emu ROM -c 61` |
+
+A Wild West gunfight seen from above at an angle: the player's cowboy (black hat, red trousers,
+bottom left) faces an outlaw (green hat, top right) on a plank floor *(observed)*.
+
+Program 0x12 is shared with 14 other games: [Robot War](056-robot-war.md), 30 Degree, [Cups Changing](058-cups-changing.md), Paopao, Big Shot Checker, Happy Night, Bumper Balls, Sea Fight, [Highway Racing](068-highway-racing.md), [Track Racing](069-track-racing.md), Pocket Change, [Polar Slot Machine](081-polar-slot-machine.md), Brain Challenge, [Mini Soccer](083-mini-soccer.md). Games in one program share
+its code and library routines *(code: one `main` dispatches all of them)*.
+
+Code entry points *(code, bank 1)*:
+
+- `main` case 61 at 0x0C3B48 calls **`westcowboy_main` (0x020000)**, then `menu_draw_battery`, sets
+  0x1FEE (commit flags, [docs/memory-map.md](../../docs/memory-map.md)) and calls `wait_frames` (0x0CB886) with argument 2: game logic runs every second frame (30 times a second).
+- The twin case 161 at 0x0C3B56 runs no game; it reads the return catalog from [0x215B] and calls
+  `exit_to_catalog` ([docs/menu.md](../../docs/menu.md)).
+
+## Gameplay
+
+*(observed)*
+
+- "LEVEL 1", then a "WANTED" poster for the outlaw with a **DANGER LEVEL** of star icons and
+  **REWARDS 1000**.
+- A count from **5** down to **1**, a small gold icon, then the fight starts. The money counter
+  at the bottom right starts at **$00000**.
+- A makes the cowboy draw and fire; the bullet flies towards the outlaw. The outlaw steps aside
+  and fires back; in one run both shots missed and the fight went on.
+- With A pressed every 8 frames from the start, both men fired several times and both fell at
+  about frame 1060; "GAME OVER" followed at frame 1480 and the game left to the menu (frame 1490,
+  `-c 61`).
+- In the generic run (A pressed during the count) the player lost: "YOU LOSE" appeared twice,
+  then "GAME OVER" at about frame 1000 and the game left to the menu at frame 1020.
+- A won fight was not seen, so the reward and the next level were not seen.
+
+the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives Left/Right to move and A to shoot, and describes the aim of each level as
+defeating all the enemies.
+
+## Controls
+
+| Button | Action |
+|--------|--------|
+| A | draw and fire *(observed)* |
+| Left / Right | move to dodge *(from the Denver overview; in the emulator the cowboy dropped low during a Left hold but he was also being hit, so not confirmed)* |
+| B, Up, Down | not determined |
+| Back | the shared "paused" box *(observed)* |
+
+## Screens and modes
+
+LEVEL 1 → WANTED poster → count 5…1 → fight → YOU LOSE / GAME OVER → menu *(observed)*.
+
+## Graphics
+
+*(observed)* A dark plank floor between rope-wrapped posts and an ornate gold border, seen at a
+slant; large shaded sprites for the two gunmen with shadows; a parchment poster with a portrait.
+
+## Sound
+
+*(observed with `MYAC_SPU_TRACE=1`)* 93–137 sample starts per 300 frames while the game runs.
+Most started waves: 0x1C6F3F, 0x1C7F4F, 0x1C503F.
+
+## Unused content
+
+None found; not searched. The danger level on the poster has more star slots than were lit
+(level 1); higher levels probably light more *(inferred)*.
+
+## Notes for ports
+
+- Logic every second frame (wait argument 2).
+- After GAME OVER the game exits on its own to the catalog in RAM 0x215B.
+
+## Open questions
+
+- How many hits end a fight, and is firing before the count ends punished?
+- How many outlaws (levels) are there, and does the reward go into the money counter?

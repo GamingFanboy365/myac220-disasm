@@ -1,0 +1,82 @@
+# Cups Changing (CUPS CHANGING)
+
+Markers used below: *(observed)* = seen in `myac220emu` with the user's own dump; *(code)* = read
+from the disassembly, with CPU addresses in the bank named; *(inferred)* = a conclusion not
+checked directly.
+
+## Overview
+
+| | |
+|---|---|
+| Catalog number | 58 |
+| Program ID | 0x12 |
+| Flash bank | 1 |
+| Menu path | Mini Game → VENTURE, entry 4 of 21 ([docs/game-list.md](../../docs/game-list.md#mini-game--venture)) |
+| Start it | `myac220emu ROM -c 58` |
+
+A shell game: a chip is hidden under one of three metal cups, the cups are shuffled, and the
+player points at the cup that should hold the chip, as in the traditional shell game (checked
+with a web search: [Wikipedia, "Shell game"](https://en.wikipedia.org/wiki/Shell_game)). Program 0x12 also runs
+[Polar Slot Machine](081-polar-slot-machine.md), [30 Degree](057-30-degree.md),
+[PaoPao](059-paopao.md), the hidden [Diamond Forest](060-diamond-forest.md) and several other
+Mini Games (Big Shot Checker, Sea Fight, Pocket Change, Brain Challenge, Robot War, West Cowboy,
+Happy Night, Bumper Balls, Highway Racing, Track Racing, Mini Soccer).
+
+Code entry points *(code, bank 1)*: case 58 of the program's main switch, at 0x0C3B06, calls
+**`cupschanging_main` (0x08FA1E)**, then the frame wait with argument 1 (call at 0x0C3B0F).
+
+## Gameplay
+
+*(observed)*
+
+- The title plate "CUPS CHANGING" is at the top, three hearts at top left and "LEVEL 1" at top
+  right.
+- Three bell-shaped cups stand on a green casino table. At the start they are tipped up, a red
+  chip slides under one, and the cups come down. They then swap places for a few moves (two
+  cups pass each other in front of and behind the third).
+- A white glove pointer then appears and can be moved freely. A over a cup lifts it.
+- Picking an empty cup cost half a heart. In two runs (2 000 and 600 frames after the wrong pick)
+  the empty cup then stayed lifted and nothing more happened: no new round, no reveal, and A, B
+  and the D-pad had no further effect. Whether the game waits for something not tried or the
+  emulator is at fault was not determined.
+- A correct pick was not achieved, so scoring and level progress were not seen.
+
+## Controls
+
+| Button | Action |
+|--------|--------|
+| D-pad | move the glove pointer anywhere on the table *(observed)* |
+| A | lift the cup under the pointer *(observed; one press with the pointer just left of the left cup did nothing)* |
+| B | no effect seen *(observed)* |
+| Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
+
+## Screens and modes
+
+LEVEL 1 → hide → shuffle → pick *(observed)*. No game-over or level-clear screen was reached.
+
+## Graphics
+
+*(observed)* A casino table seen from above at an angle: green felt with gold ring marks where the
+cups stand, a card deck and a cigar at top left, a wooden rim with four small chip icons along the
+bottom edge (one marked ×2; their use was not determined).
+
+## Sound
+
+*(observed with `MYAC_SPU_TRACE=1`)* Many sample starts while the game was being played (about
+200–270 per 500 frames). In the run with no input, no sample started after frame 500, i.e. the
+game is silent while it waits for a pick, or the emulator lost the sound *(not determined)*.
+
+## Unused content
+
+None found. The meaning of the chip icons on the rim was not determined.
+
+## Notes for ports
+
+- Frame wait argument 1 *(code)*.
+- The pointer is free-moving, not a three-position cursor *(observed)*.
+
+## Open questions
+
+- What happens after a wrong pick? Is the stall an emulator defect?
+  Repro: `myac220emu ROM -c 58 -f 1500 -e 50 -i C:0x200:100:104 -i C:0x100:1000:1100 -i C:0x200:1120:1124`.
+- What do the ×2 and other chip icons do? How many levels are there, and does shuffling speed up?

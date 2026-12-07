@@ -1,0 +1,82 @@
+# Airborne Alien
+
+Markers used below: *(observed)* = seen in `myac220emu` with the user's own dump; *(code)* = read
+from the disassembly, with CPU addresses in the bank named; *(inferred)* = a conclusion not
+checked directly.
+
+## Overview
+
+| | |
+|---|---|
+| Catalog number | 283 |
+| Program ID | 0x31 |
+| Flash bank | 3 |
+| Menu path | Mini Game → ACTION, entry 22 of 32 ([docs/game-list.md](../../docs/game-list.md)) |
+| Settings screen | none |
+| Start the game directly | `myac220emu ROM -c 283` |
+
+A falling game: a red flying saucer drops a small creature at the top of a tall shaft of night
+sky, and the player steers it down past blocks while collecting pick-ups *(observed)*.
+
+Program 0x31 is shared with 18 other games: [Hell Marksman](269-hell-marksman.md), Cafeteria, Iq Cow, Silversphere, Water Rescue, [Anti Gravity Robo](274-anti-gravity-robo.md), [Piggy Golf](275-piggy-golf.md), Heroboy, Bomb Chain Unlimited, Block Squad, Overmaze, Seven, Move Squares, Four Boxes, [Gliding Apple Girl](284-gliding-apple-girl.md), Throw The Coins, [Horse Racing](286-horse-racing.md), Puzzle Ball. Games in one program share
+its code and library routines *(code: one `main` dispatches all of them)*.
+
+Code entry points *(code, bank 3)*:
+
+- `main` case 283 at 0x0B3C7B calls **`airbornealien_main` (0x08FCEC)**, then `menu_draw_battery`, sets
+  0x1FEE (commit flags, [docs/memory-map.md](../../docs/memory-map.md)) and calls `wait_frames` (0x0AFF98) with argument 2: game logic runs every second frame (30 times a second).
+- The twin case 383 at 0x0B3C89 runs no game; it reads the return catalog from [0x2161] and calls
+  `exit_to_catalog` ([docs/menu.md](../../docs/menu.md)).
+
+## Gameplay
+
+*(observed)*
+
+- "LEVEL 1". HUD: a **Level-1** badge, a long two-colour bar, and **SCORE 00000** across the top.
+- The saucer appears at the top (about frame 300) and the creature falls. The view scrolls
+  downwards past pink hearts, small blue tiles with stars and groups of orange brick blocks.
+  Yellow stars burst out when something is collected.
+- The score went 0 → 30 → 70 → 90 by frame 1000 and 110 by frame 2400.
+- At about frame 1000 the bottom of the shaft came into view: blue blocks, green bulb plants and
+  a small animal. At frame 1800 "FAILED!" was shown; after a fade the saucer returned (frame
+  2100) and the drop started again with the score kept.
+- Why the attempt failed was not determined (time on the bar running out, or landing in the
+  wrong place).
+
+the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to steer the falling object, which must collect useful things, avoid the
+obstacles and reach a castle at the bottom to pass the level. No castle was seen in the emulator.
+
+## Controls
+
+| Button | Action |
+|--------|--------|
+| Left / Right | steer while falling *(from the Denver overview; drift was seen but not tied to a button)* |
+| A, B | not determined |
+| Back | the shared "paused" box *(observed)* |
+
+## Screens and modes
+
+LEVEL 1 → saucer drop → fall → FAILED! → retry *(observed)*.
+
+## Graphics
+
+*(observed)* A dark blue starry background with pink hearts, framed by icy blue edges; orange
+bricks in small pyramid and square groups; small cartoon sprites.
+
+## Sound
+
+*(observed with `MYAC_SPU_TRACE=1`)* 104–126 sample starts per 300 frames throughout. Most started
+waves: 0x1B353A, 0x1D13D0, 0x1CBE1A.
+
+## Unused content
+
+None found; not searched.
+
+## Notes for ports
+
+- Logic every second frame (wait argument 2).
+
+## Open questions
+
+- What does the long bar measure, and what made the attempt fail?
+- Is the score from hearts, stars or both?
