@@ -49,9 +49,11 @@ frame 7260–7320 in two separate scripted runs of deal 41 *(observed)*:
 The 3♣ was at the bottom of a column at that moment. It could go home on the 2♣, and the 4♣
 from a free cell could then follow it. Moving a card to its home cell by hand works in this
 game (tested separately), so the move was legal. The no-moves check therefore seems to ignore
-moves to the home cells, or at least this one *(inferred)*. The check itself was not found in
-the code. This is pure game logic, so an emulator fault is unlikely, but it cannot be ruled out.
-A real player would meet this only when all four free cells are full.
+moves to the home cells *(observed)*. **Confirmed in the code:** `freecell_no_moves_left`
+(bank 0, 0x070ACB) returns "no moves" when no free cell or column is empty and no free-cell or
+column card can be stacked on another column's last card (`freecell_can_stack`). It never tests
+a move to a home cell. `freecell_check_end` (0x070C12) then sets [0x1621] = −1, which leads to
+"GAME OVER" *(code)*.
 
 ## Controls
 
@@ -103,7 +105,8 @@ None found inside the game. The game itself is unused: see [the menu's unused co
 - Click positions that worked for a script: column i at x = 32 + 37 × i, card n (from 1) at
   y = 75 + 13 × (n − 1); free cell i at (30 + 35 × i, 30); home cell i at (182 + 35 × i, 30)
   *(observed)*.
-- If a port fixes the no-moves check, it should count moves to the home cells.
+- If a port fixes the no-moves check (`freecell_no_moves_left`, 0x070ACB), it should also count
+  moves to the home cells.
 - Long scripted runs need an emulator fix. With the current `src/main_emu.c` the trace-history
   index (`hist_pos`, a signed `int`) overflows after about 2^31 instructions, around frame 5300.
   It then writes outside its buffer, and a FreeCell run with input crashed (segfault) there. The
@@ -111,6 +114,5 @@ None found inside the game. The game itself is unused: see [the menu's unused co
 
 ## Open questions
 
-- Where is the no-moves check, and exactly which moves does it count?
 - How is the first deal number (41) chosen, and does the chooser accept all of 1–32000 or more?
 - Does UNDO keep more than one step?

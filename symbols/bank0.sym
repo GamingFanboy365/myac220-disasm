@@ -110,8 +110,12 @@
 0A71C8 ; (guess) signed 32-bit remainder, same structure as div_s32 but through udiv32_shift
 0A748F div_u32
 0A748F ; (guess) unsigned 32-bit divide (0xFFFF on divide by zero)
-0A5340 format_number
-0A5340 ; (guess) splits a 32-bit number into decimal digits (constants 10..1000000) for display
+0A5340 isqrt32
+0A5340 ; isqrt32(v32): integer square root of an unsigned 32-bit value, result in R1:R2. v <= 1000 reads the table at
+0A5340 ; flash 0x00842C (floor(100*sqrt(i)): 0, 100, 141, 173, 200, 223, ...) and divides by 100; larger ranges divide v
+0A5340 ; by 10/100/1000/... first and rescale (x 316 for odd powers of ten); v > 999999999 returns 32000. Darts 0x073B6F
+0A5340 ; passes (x-160)^2 + (y-93)^2 (distance from the board centre). Was format_number, which was wrong; same
+0A5340 ; routine as bank 3 0B60AC / bank 4 091080 isqrt32 (code)
 0A56F3 mem_copy
 0A56F3 ; mem_copy(dst, src, n): word copy loop, returns dst
 0A4B11 stub_empty_h
@@ -522,6 +526,125 @@
 0875AC ; screens 4 and 480: category list
 03FE69 screen_7
 03FE69 ; (guess) handler of screen 7
+# menu screens: title (screen 1), main menu (0), Mini Game category (3), category list (4/480).
+# Each keeps its state in [0x1600] and a frame counter in [0x1601]
+0A5CC0 title_init
+0A5CC0 ; first frame (from screen_title): clear_ram_1600, ppu_init; when [0x2151] is 0..0x63 also resource_init,
+0A5CC0 ; sound_play_music(0, 1), exit_overlay_disallow (code)
+0A5D3C title_init_vars
+0A5D3C ; first frame: [0x1600] = [0x1601] = [0x1602] = 0 (code)
+0A5D4C title_state_wait
+0A5D4C ; title state 0: draws the title, blinks sprite 6 every 30 frames ([0x1602] shown flag); key 0xB or key 4 (A)
+0A5D4C ; plays sfx 1 and sets state 0xB (code)
+0A5DF5 title_exit_to_main_menu
+0A5DF5 ; title state 0xB: fade_out, [0x2150] = 0 (main menu), exit_to_catalog (code)
+09A331 main_menu_init
+09A331 ; first frame (from screen_main_menu): clear_ram_1600, ppu_init; when no music is playing also resource_init,
+09A331 ; sound_play_music(0, 1), exit_overlay_disallow (code)
+09A53D main_menu_load_items
+09A53D ; first frame: reads the 6-word menu items from flash 0x1ED572 into 0x1603.. up to an 0xFFFF,0xFFFF entry
+09A53D ; (count [0x1602], at most 0x32), picks the start item [0x172F] from [0x2151] (0x09A3A6), state 0 (code)
+09A5D1 main_menu_state_enter
+09A5D1 ; main menu state 0: clears the screen, main_menu_draw, palette 0x81, fade_in, state 1 (code)
+09A616 main_menu_draw
+09A616 ; draws the item carousel: current item [0x172F] (sprite and palette from item +2/+3) and its neighbours,
+09A616 ; with the scroll animation in [0x1730] (1/2 = direction) and [0x1731] (code)
+09AB4B main_menu_input
+09AB4B ; main menu state 1: key 4 (A) sfx 1 and state 2; keys 2/3 (Left/Right) move [0x172F] with wrap-around and
+09AB4B ; start the scroll animation; ignored while [0x1730] != 0 (code)
+09ABC5 main_menu_launch
+09ABC5 ; main menu state 2: fade_out, main_menu_write_handoff, sound_music_stop if item +5 == 1, [0x215B] = current
+09ABC5 ; catalog, [0x2150] = item +4, exit_to_catalog (code)
+09ABFE main_menu_write_handoff
+09ABFE ; writes the hand-off block at RAM 0x0000 (0x03E7, 0x0378, value) for the selected item: catalog 400 -> 7,
+09ABFE ; 480 -> 8, 100..105 -> catalog - 100 (code)
+09D8F9 minigame_category_init
+09D8F9 ; first frame (from screen_minigame_category): clear_ram_1600, minigame_category_read_handoff, init_vars,
+09D8F9 ; ppu_init; unless [0x2151] is 0, 1, 4 or 0x68 also resource_init, sound_play_music(0, 1) (code)
+09D98B minigame_category_init_vars
+09D98B ; [0x1603] = 0, [0x1604]/[0x1605] = [0x1602] div/mod the row width [0x8C31], state 0 (code)
+09DFE6 minigame_category_read_handoff
+09DFE6 ; if RAM 0x0000/0x0001 hold 0x03E7/0x0378, [0x1602] = index of the 9-word entry at 0x8BF9 whose id equals
+09DFE6 ; word 0x0002 (else 0) (code)
+09D9B4 minigame_category_state_enter
+09D9B4 ; state 0: clears the screen, draws (0x09DA18), palettes 0x52/0x48/0x4F/0x11A, fade_in, state 1 (code)
+09DCA8 minigame_category_input
+09DCA8 ; state 1: keys 4/6 (A) sfx 1 and level + 1, keys 5/7 (B) sfx 2 and level - 1 (minigame_category_change_level);
+09DCA8 ; keys 0-3 move the selection (code)
+09DE65 minigame_category_change_level
+09DE65 ; minigame_category_change_level(n): n < 0 -> state 10 (back), n > 0 -> state 11 (open), else [0x1603] = n and
+09DE65 ; state 0; then fade_out (code)
+09DF7E minigame_category_exit_to_main_menu
+09DF7E ; state 10: fade_out, [0x2150] = 0, exit_to_catalog (code)
+09DF99 minigame_category_open_list
+09DF99 ; state 11: fade_out, minigame_category_write_handoff, [0x215B] = current catalog, [0x2150] = 4 (category list),
+09DF99 ; exit_to_catalog (code)
+09DFBA minigame_category_write_handoff
+09DFBA ; writes 0x03E7, 0x0378 and the id of entry [0x1602] of the 0x8BF9 table to RAM 0x0000-0x0002 (code)
+0875F0 category_list_init
+0875F0 ; first frame (from screen_category_list): clear_ram_1600, category_list_read_handoff, ppu_init; unless
+0875F0 ; [0x2151] is 0, 1, 3 or 0x67 also resource_init, sound_play_music(0, 1) (code)
+087DBD category_list_read_handoff
+087DBD ; [0x1ABB] = hand-off word 0x0002 when RAM 0x0000/0x0001 hold 0x03E7/0x0378, else -1 (code)
+08767A category_list_build_items
+08767A ; first frame: finds the category ([0x1ABB], or the one holding [0x2151]) and copies its 3-word game entries
+08767A ; to 0x1863.. (count [0x160A]); [0x1602] = entry of the last game (code)
+087763 category_list_state_enter
+087763 ; state 0: clears the screen, draws (0x0877BF), palettes 0x52/0x48/0x4F, fade_in, state 1 (code)
+087ADC category_list_input
+087ADC ; state 1: keys 4/6 (A) sfx 1 and level + 1, keys 5/7 (B) sfx 2 and level - 1 (category_list_change_level);
+087ADC ; key 0 and the others move the selection (code)
+087BF5 category_list_change_level
+087BF5 ; category_list_change_level(n): n < 0 -> state 10 (back), n > 0 -> state 11 (launch), else [0x1603] = n and
+087BF5 ; state 0; then fade_out (code)
+087CEA category_list_back
+087CEA ; state 10: fade_out; with [0x1ABB] = -1, 7 or 8 goes to the main menu ([0x2150] = 0), else writes the hand-off
+087CEA ; block (0x03E7, 0x0378, [0x1ABB]) and goes to the Mini Game category ([0x2150] = 3) (code)
+087D37 category_list_launch_game
+087D37 ; state 11: sound_music_stop, fade_out, clears the screen, [0x215B] = current catalog, [0x2150] = game entry
+087D37 ; 0x1864[[0x1604]*3], exit_to_catalog (code)
+# hidden test mode (screen 2): state [0x1601] (0 entry, 1 item list, 2 leave, 10-14 items), sub-step [0x1600]
+0766F7 test_mode_init
+0766F7 ; first frame (from screen_test_mode): system_init(resources), clears [0x1600], [0x1601], [0x1604], [0x161D] (code)
+07698A test_mode_menu
+07698A ; state 1: draws the "TEST MODE / SELECT THE ITEM" list (text 0x00EE7E) and the date/version numbers from
+07698A ; test_mode_read_version; Up/Down move the cursor [0x1604] (0-4, wraps), A opens item state 10 + cursor (code)
+07694C test_mode_read_version
+07694C ; reads four words through the far pointer at 0x00F295 into 0x1664-0x1667 (year, month, day, version: drawn as
+07694C ; 4, 2, 2 and 4 digits by test_mode_menu) (code)
+076764 test_mode_draw_text
+076764 ; test_mode_draw_text(text, first_sprite): draws a coded string as letter sprites (sprite set 0x14, glyph table
+076764 ; 0x00F17A); 0x309 and 0x3E7 are control words (code)
+076B80 test_mode_draw_number
+076B80 ; test_mode_draw_number(value, digits, x, y, first_sprite): draws value as 1-5 decimal digits (div/mod by
+076B80 ; 10000/1000/100/10) (code)
+0783D2 test_mode_leave
+0783D2 ; state 2: exit_to_catalog (code)
+076CE2 test_mode_memory_test
+076CE2 ; state 10: the "MEMORY TEST / ROM CHECKSUM" page (text 0x00EF00) (code)
+077014 test_mode_button_test
+077014 ; state 11: calls test_mode_button_test_update (code)
+077A6A test_mode_button_test_update
+077A6A ; button test: draws a sprite per key from the 7-word table at 0x00F1DA and lights it while input_get_key(entry +5)
+077A6A ; reports the key (code)
+0780AD test_mode_video_test
+0780AD ; state 12: shows six full-screen test pictures (sub-state [0x1602] 0-5); key 4 (A) next, key 5 (B) previous (code)
+07827F test_mode_sound_test
+07827F ; state 13: the "SOUND TEST" page (text 0x00F0A9: NEXT / PREVIOUS / REPEAT) (code)
+0783C4 test_mode_exit
+0783C4 ; state 14 (the Exit item): request_power_off, then exit_to_catalog (code)
+# screen 7: optional start-up picture
+03FEA2 screen7_init
+03FEA2 ; first frame (from screen_7): system_init(resources at 0x1D8600), clear_ram_1600, exit_overlay_disallow (code)
+03FF07 screen7_init_vars
+03FF07 ; first frame: when flash word 0x1D8600 is non-zero and [0x2181] == 0, state 0 and [0x1604] = 1 (show the
+03FF07 ; picture); otherwise state 0xB (skip) (code)
+03FF55 screen7_state_show
+03FF55 ; state 0: draws the full-screen picture (palette 3, text map 0), then after 0x5A frames or key 0xB / key 4 (A)
+03FF55 ; sets state 0xB (code)
+03FFC3 screen7_exit_to_title
+03FFC3 ; state 0xB: stops sound channels 0 and 1, clears the screen when the picture was shown, [0x2150] = 1 (title),
+03FFC3 ; exit_to_catalog (code)
 # --- settings screens of the carousel sports games (screen 100 + N) ---
 090E56 tennis_settings
 090E56 ; screen 110
@@ -999,6 +1122,317 @@
 09D88B darts_settings_read_handoff
 09D88B ; if RAM 0x0000/0x0001 hold the markers 0x03E7/0x0378 (an earlier visit), [0x1602] = word 0x0002, else 0 (code)
 
+
+# --- tilemap descriptors (used by many games to copy resource tilemaps into a TEXT layer) ---
+06E62F tilemap_open_layer
+06E62F ; tilemap_open_layer(&desc, layer): desc = {layer, 512, 256, char_w, char_h, ptr32, cur32}: size of the layer
+06E62F ; in pixels, character size from the layer attribute (0x7012/0x7018), data pointer from 0x7014/0x701A (code)
+06E6CB tilemap_open_resource
+06E6CB ; tilemap_open_resource(&desc, map): same descriptor for tilemap #map of the graphics resource (gfx_get_map_info):
+06E6CB ; size, character size and far data address (code)
+06E748 tilemap_seek
+06E748 ; tilemap_seek(&desc, pos32, mode): moves the descriptor's current pointer (desc+7): mode 0 base + pos,
+06E748 ; mode 2 from the end (base + w/char_w * h/char_h - 1 - pos), otherwise current + pos, like fseek (code; mode 2 inferred)
+06E822 tilemap_copy
+06E822 ; tilemap_copy(&dst, &src, n): dma_copy of n words from src's current pointer to dst's (e.g. map rows into a
+06E822 ; TEXT layer array) (code)
+# --- maths ---
+0A6749 abs16
+0A6749 ; abs16(x): returns -x for negative x, else x (code)
+04FFC9 sin_deg
+04FFC9 ; sin_deg(a): returns the 32-bit sign-extended table value 0x8815[a] = 1000 * sin(a degrees) (0, 17, 34, 52, ...;
+04FFC9 ; 360 entries) (code; table read from the ROM)
+04FFE4 cos_deg
+04FFE4 ; cos_deg(a): as sin_deg with the table at 0x897D = 1000 * cos(a degrees) (1000, 999, 999, 998, ...) (code)
+0A569C far_read_u32
+0A569C ; far_read_u32(addr32): far_read of two words from flash, returned as a 32-bit value (R1 low, R2 high) (code)
+09E692 sfx_read_sample_header
+09E692 ; (inferred) sfx_read_sample_header(id, &a32, &b32): far_read of library entry `id` ([0x200B] + 4*id), then the
+09E692 ; 32-bit words at offsets 8 and 10 of that sample's data; b32 is returned minus 0x28 (code; meaning of the fields inferred)
+06D654 text_set_line_scroll
+06D654 ; text_set_line_scroll(layer, on): TEXT control bit 4 (TXN_MVE, per-line horizontal offsets) = on; when on also
+06D654 ; clears the mode bits (6:5 for TEXT2, 6 for TEXT1); then zeroes the line-offset RAM 0x7100-0x71FF (code, docs/ppu.md 1.1)
+06D6E7 text_set_enable
+06D6E7 ; text_set_enable(layer, on): TEXT control bit 3 (TXN_EN) = on, via text_get_ctrl/text_set_ctrl (code)
+06E506 text_num_array_ptr
+06E506 ; text_num_array_ptr(layer): returns the number-array address [0x1FE6] (TEXT1) or [0x1FE7] (TEXT2), else 0 (code)
+08A28D sprite_move_range
+08A28D ; sprite_move_range(first, last, dx, dy): adds dx/dy to the X/Y words of sprites first..last in the RAM buffer
+08A28D ; [0x1FEA], wrapping X to -0x60..0x19F and Y to -0x80..0x17F (code)
+089FB5 metasprite_load
+089FB5 ; (inferred) metasprite_load(set, frame, &hdr, buf): dma_copy of the 2-word frame header from the meta-sprite
+089FB5 ; table [0x1FF5] into hdr, then hdr[1] 4-word sprite records from [0x1FF7] + 4*hdr[0] into buf; hdr[0] = buf (code)
+# freecell (catalog 34). RAM: 0x1618 game state record and 0x161B display state record (3 words each: state,
+# sub-state, argument), free cells 0x1788[4], home cells 0x1790[4], columns 0x1798[8][21] (0xFFFF = no card),
+# undo copies at 0x178C/0x1794/0x1840, cursor X/Y 0x1614/0x1615, deal number 0x177D/0x177E, RNG state 0x177B/0x177C
+08853A freecell_init
+08853A ; first frame: clear_ram_1600, system_init(graphics, sfx, music resources) (code)
+088D5E freecell_init_vars
+088D5E ; first frame: initial values of the game's RAM 0x1600-0x162A (sprite descriptors, [0x161F] = 0x79, [0x1623] = -1) (code)
+0885F5 freecell_set_state
+0885F5 ; freecell_set_state(&rec, state, sub, arg): writes the three words of a state record (0x1618 game, 0x161B display);
+0885F5 ; 61 call sites (code)
+071070 freecell_read_input
+071070 ; returns a command code for the frame, stored in [0x1624]: 0xA B held (key 7), 9 A pressed (key 6), 1-4 Up/Down/
+071070 ; Left/Right, 5-8 the diagonals (Up+Left, Left+Down, Down+Right, Right+Up), 0 none (code)
+08862A freecell_update
+08862A ; freecell_update(&game, &display): game state machine on the record at 0x1618 (switch table 0xEA61, states 1-14):
+08862A ; new deal (deal number, music 0x0B), dealing, moves, win/no-move checks, menus (code)
+088AC9 freecell_update_display
+088AC9 ; freecell_update_display(&display): display state machine on the record at 0x161B (table 0xEA73): board drawing,
+088AC9 ; cursor, fades and messages (code)
+070000 freecell_srand
+070000 ; freecell_srand(seed32): [0x177B]/[0x177C] = seed (code)
+070010 freecell_rand
+070010 ; state = state * 214013 + 2531011 (shift-and-add, constant 0x269EC3), returns state >> 16: the Microsoft C rand()
+070010 ; that the wiki article found in the deals (code)
+0700D9 freecell_deal
+0700D9 ; freecell_deal(deal32): deck 0..51, clears columns/free/home cells, freecell_srand(deal), then for each card
+0700D9 ; freecell_rand() % cards-left picks a card and the last one fills its place (Microsoft FreeCell deal); saves an
+0700D9 ; undo copy (freecell_save_board) (code)
+072417 freecell_to_digits
+072417 ; freecell_to_digits(dst, value32, n): writes the n (<= 10) low decimal digits of value32 into dst, using
+072417 ; mod_s32/div_s32 (used for the deal number) (code)
+07033A freecell_column_top
+07033A ; freecell_column_top(col): index of the last card in column col (0x1798 + 21*col), -1 when the column is empty (code)
+070282 freecell_can_stack
+070282 ; (inferred) freecell_can_stack(card, onto): 1 when `card` may go on `onto` (switch on the suit, rank one lower,
+070282 ; other colour); used by the no-move check and the move code (code)
+070A54 freecell_board_cleared
+070A54 ; returns 1 when all free cells and all columns are empty (code)
+070ACB freecell_no_moves_left
+070ACB ; returns 1 when no free cell is empty, no column is empty, and no free-cell or column card can go on another
+070ACB ; column's last card (freecell_can_stack). Moves to the home cells are not checked, which explains the early
+070ACB ; "GAME OVER" described in wiki/games/034-freecell.md (code)
+070C12 freecell_check_end
+070C12 ; [0x1621] = 1 when freecell_board_cleared (won), -1 when freecell_no_moves_left (game over) (code)
+0892D2 freecell_save_board
+0892D2 ; copies the columns, free cells and home cells to the undo copies 0x1840/0x178C/0x1794 (code)
+089364 freecell_restore_board
+089364 ; copies the undo copies back to the board (code)
+089496 freecell_reset_cursor
+089496 ; [0x1621] = 0, no selection ([0x1622]/[0x1623] = -1), cursor at (0xA0, 0x78) (code)
+0717CB freecell_draw_cursor
+0717CB ; draws the hand cursor sprite at ([0x1614], [0x1615]); its frame shows whether A (key 6) is held (code)
+# darts (catalog 27). RAM: [0x1600] tick counter, [0x1601] game state (0 play, 1 results), [0x1602] play sub-state,
+# [0x1605] starting score (301/501), [0x1606] players (1/2), [0x1607] current player, [0x160C] current player record
+# (0x1627, 7 words: score, ...), [0x1619] throw phase, [0x161D] power gauge
+0A62BA darts_init
+0A62BA ; first frame: clear_ram_1600, darts_read_handoff, ppu_init, resource_init, initial RAM values 0x1600-0x1621 (code)
+0A626A darts_read_handoff
+0A626A ; if the settings markers 0x03E7/0x0378 are at RAM 0x0000: [0x1605] = 301 or 501 (0x12D/0x1F5) and [0x1606] = players
+0A626A ; from the darts_settings block; else 301 and 2 (code)
+072802 darts_play
+072802 ; game state 0: switch on the sub-state [0x1602] (1..6, table 0xDA60): aiming/throw input, scoring, end of turn,
+072802 ; end of game ([0x160A] == 7 -> music stop, state 1); then the per-frame drawing routine 0x07262F (code)
+0725A3 darts_throw_input
+0725A3 ; A (key 4, key 0x12 for player 2) steps the throw phase [0x1619] 1 -> 5; at 5 starts the dart flight (code)
+07253D darts_player_init
+07253D ; darts_player_init(&rec): score = [0x1605], clears the three dart slots and the turn counters (code)
+07257A darts_player_new_turn
+07257A ; darts_player_new_turn(&rec): clears the three dart slots and word 5 of the player record (code)
+0728E4 darts_draw_score_boxes
+0728E4 ; draws the 1P box (sprite 0x3A at 0x20,0x2F) and, with two players, the 2P box and its marker (code; the boxes are observed in the wiki article)
+072DD3 darts_power_gauge
+072DD3 ; every 3 ticks steps the power gauge [0x161D] up and down (1..15, direction [0x1618]) and draws it (sprite 0x29 at 0x89,0xD8) (code; the gauge is observed)
+0741F1 darts_results
+0741F1 ; game state 1: darts_results_input, darts_results_draw (code)
+074155 darts_results_input
+074155 ; A (key 4): sfx 0x3F, fade_out, next catalog = current + 100, exit_to_catalog (code)
+074183 darts_results_draw
+074183 ; results screen: on tick 0 dims the palette and draws the result panel; then the one- or two-player result
+074183 ; animation (0x0741FF / 0x074661 by [0x1606]) (code)
+# findfault (catalog 38). RAM: [0x1600] game state (0 level set-up, 1 play, 2 messages, 3 level end), [0x1601] level,
+# [0x1603] sub-state, [0x1604]/[0x1605] tick counters, [0x1607]/[0x1608] pointer X/Y, [0x1609] hints?, [0x160B] lives,
+# [0x1623..] picture order
+0A0D56 findfault_init
+0A0D56 ; first frame: clear_ram_1600, system_init(graphics, sfx, music resources) (code)
+0A0EE9 findfault_new_game
+0A0EE9 ; first frame: sprite_buffer_clear, sound_play_music(3, 1), [0x160B] = 5, [0x1609] = 5 (the two 05 counters of the
+0A0EE9 ; HUD), findfault_shuffle_pictures (code)
+0A0DB9 findfault_shuffle_pictures
+0A0DB9 ; fills 0x1623[0..9] and 0x1623[10..19] with random orders of the numbers 0..9 (rand + mod_u16, retry on repeats) (code)
+0A1030 findfault_level_init
+0A1030 ; state 0: picture [0x1602] from the table 0x98B5 by the shuffled order, pointer to (0xE8, 0x7E), clears the found
+0A1030 ; marks, picks the level's data table into [0x217B] (switch on the picture number); then the level screen is drawn (code)
+0A114F findfault_state_play
+0A114F ; state 1: sub-state 0 shows the level intro message (findfault_show_message(0)); sub-state 1 runs findfault_input,
+0A114F ; findfault_draw_pointer and the timer/HUD update 0x07D706 (code)
+0A11B9 findfault_state_message
+0A11B9 ; state 2: message sub-states 0-4 (findfault_show_message 1/3/2/4 with sfx 0x48/0x13/0x12); then game over ->
+0A11B9 ; music stop and exit to catalog + 100, or the next level (state 3) (code)
+0A130C findfault_state_level_end
+0A130C ; state 3: sub-state 0 0x0A1288, sub-state 1 0x0A12B8, then findfault_next_level (code)
+0A117E findfault_next_level
+0A117E ; level + 1 ([0x1601]); past level 10 a final message (sub-state 3, [0x1612] = 0x1E), else state 0 and fade_out (code)
+07DF6E findfault_show_message
+07DF6E ; findfault_show_message(n): animated message n (0..4; switch table 0x98C3), e.g. the "LEVEL nn" / "START!" intro with
+07DF6E ; the level number from [0x1601] + 1 (code; the messages are observed in the wiki article)
+06FEB9 findfault_input
+06FEB9 ; B (key 7) -> 0x06FCF1, A (key 6) -> 0x06F945 (mark the spot), D-pad -> findfault_move_pointer; the pointer speed
+06FEB9 ; [0x1622] grows 1..5 with the time the D-pad is held ([0x1621]) (code)
+06F894 findfault_move_pointer
+06F894 ; findfault_move_pointer(dir): moves the pointer [0x1607]/[0x1608] by the speed [0x1622] in direction 0-3 (Up/Down/Left/Right) (code)
+07DEAE findfault_draw_pointer
+07DEAE ; draws the pointer (sprite 0x20, two parts, blended) at ([0x1607], [0x1608]) with a 4-step bob (code)
+# mine (catalog 40, minesweeper). RAM: [0x1600] tick counter, [0x1601] game state (0 menus, 3 new board, 4 play,
+# 5 won, 6 lost, 8/9 after the game), [0x17B9] menu screen (0 title, 1 difficulty, 2 records), [0x17BA] title cursor,
+# [0x17BB] difficulty 0..2, [0x17AB] mines left, [0x17AC] squares, [0x17AD] safe squares left, [0x17AF]/[0x17B0] cursor
+# X/Y, [0x17B2]/[0x17B3] cursor row/column, [0x17B4] smiley frame, [0x17B7] clock (three 5-bit digits)
+0A2FB5 mine_init
+0A2FB5 ; first frame: system_init(graphics, sfx, music resources) (code)
+0A3016 mine_init_vars
+0A3016 ; first frame: [0x17BB] = 1 (NORMAL preselected, as observed), clears 0x17B8 and 0x17BC-0x17BE (code)
+05FDCF mine_menu_draw
+05FDCF ; state 0: draws the menu screen [0x17B9]: 0 title (0x05F992), 1 difficulty (0x05FA5C), 2 records (0x05FB5B) (code)
+05FDFD mine_menu_input
+05FDFD ; state 0: title: Up/Down cursor [0x17BA], A -> difficulty or records screen, B -> exit to catalog + 100;
+05FDFD ; difficulty: Up/Down [0x17BB] 0..2, A -> state 3, B -> title; records: B -> title (code; screens observed)
+0A302C mine_new_board
+0A302C ; state 3: draws the field (TEXT1 map 0), the counters, mines [0x17AB] from table 0x9A1B by difficulty, squares
+0A302C ; [0x17AC] = width * height (table 0x9A15), safe squares [0x17AD]; fade_in, state 4 (code)
+08D0B5 mine_play_input
+08D0B5 ; state 4: cursor movement (mine_move_cursor), then the A/B handling 0x08CEB0 (code)
+08CF65 mine_move_cursor
+08CF65 ; D-pad moves the cursor square by square inside the field (auto-repeat every 5 ticks while held), sfx 0x3E (code)
+08C551 mine_draw_cursor
+08C551 ; every 8 frames toggles the cursor frame [0x17B1] and draws it (sprite 0x0C) at ([0x17AF], [0x17B0]) (code)
+0A2CC7 mine_draw_smiley
+0A2CC7 ; every 16 frames toggles the smiley frame [0x17B4] and draws it (sprite 0x12 at 0xA0, 0x1B) (code)
+0A2CF7 mine_clock_update
+0A2CF7 ; every 30 ticks adds one second to the 3-digit clock [0x17B7] (stops at 999) and draws the digits (sprite 0x130) (code)
+08C4FF mine_check_won
+08C4FF ; when all mines are flagged and no square is left, or no safe square is left: state 5 (won) (code)
+08C29E mine_state_won
+08C29E ; state 5: sfx 0x12, smiley animation (sprite 0x14), blinks the message sprite 0x13B, then state 8 (code)
+08C333 mine_state_lost
+08C333 ; state 6: sfx 0x13, face sprite 0x0E, blinks the message sprite 0x17 ("GAME OVER" blinks, observed), then state 9 (code)
+08C1F4 mine_state_after_game
+08C1F4 ; states 8/9 (argument 0 won, 1 lost): face animation; A -> new board (state 3), B -> menus (state 0) (code)
+# gobang (catalog 35, five in a row on a 15x15 board at 0x1A44). RAM: 0x19FA game state record, 0x19FB display state
+# record (state in the low byte, sub-state in the high byte), [0x1DD5]/[0x1DD6] cursor column/row 0..14
+056980 gobang_init
+056980 ; first frame: system_init(resources), black palette, board background (TEXT1 map 0, palette set 6), music 0x0C (code)
+056A18 gobang_init_vars
+056A18 ; first frame: initial values of the game RAM (0x1604-0x161D) and the meta-sprites it uses (metasprite_load) (code)
+0597AC gobang_set_state
+0597AC ; gobang_set_state(&rec, state, sub): rec = state | sub << 8 (both 0..0xFF); 35 call sites (code)
+056BE1 gobang_update
+056BE1 ; gobang_update(&game): game state machine on the record 0x19FA: input, cursor, moves, computer move, clock, win check (code)
+057551 gobang_update_display
+057551 ; gobang_update_display(&display): display state machine on the record 0x19FB (code)
+0579E1 gobang_read_input
+0579E1 ; returns a PC keyboard scan code for the frame: Up 0x48, Down 0x50, Left 0x4B, Right 0x4D (newly pressed, or
+0579E1 ; repeated after 16 ticks held), A 0x39 (space), B 0x30, 0 none (code)
+057AB2 gobang_move_cursor
+057AB2 ; gobang_move_cursor(code): scan codes 0x48/0x50 move the row [0x1DD6], 0x4B/0x4D the column [0x1DD5], wrapping
+057AB2 ; 0..14, with sfx 0 (switch table 0xEC12) (code)
+059802 gobang_clock_tick
+059802 ; (inferred) counts [0x1611] up to [0x1610], then one second: [0x1612] seconds (0..59), [0x1613] minutes, stops at 59:59 (code)
+058334 gobang_evaluate_board
+058334 ; (inferred) for every empty point of the 15x15 board rates both colours with 0x0583C5 into the tables 0x1676 and 0x1838
+058334 ; (-1 for occupied points); used for the computer's move (code)
+# supermemory (catalog 16). All game RAM is a record at [0x217E] = 0x1600: +5 level, +6, +7 game state, +0xA layout,
+# +0x17E flags, +0x17F/+0x180 message timer/number, +0x185.. per-channel sound queue (6 channels: busy +0x185,
+# pending +0x18B, timer +0x191, sound id +0x197)
+04C3D7 supermemory_init
+04C3D7 ; first frame: clear_ram_1600, system_init(resources), sound_play_music(3, 1) (code)
+04C481 supermemory_init_vars
+04C481 ; first frame (from supermemory_main): [0x217E] = 0x1600, clears the record, fills the 28-entry pointer table at +0x115 (9-word items from +0x19),
+04C481 ; +6 = 6 (code)
+04F900 supermemory_update
+04F900 ; called by supermemory_main every frame once record +0 is 1. Game state +7: 0 sets up the level (palettes, cards 0x04C4DC, layout 0x04C7CE, background map 0, banner sfx,
+04F900 ; fade_in); otherwise runs the play logic 0x04DCFA; then the drawing routines 0x04E4CB and 0x04E63D (code)
+04F516 supermemory_start_message
+04F516 ; supermemory_start_message(n): state +7 = 4, message +0x180 = n, timer +0x17F = 0; n 2 and 3 queue their jingles (code)
+04F96F supermemory_queue_sfx
+04F96F ; supermemory_queue_sfx(&{id, channel, time, force}): queues sound id on a channel (pending, busy for `time` ticks)
+04F96F ; unless the channel is busy and force is 0 (code)
+04F9F7 supermemory_play_queued_sfx
+04F9F7 ; every frame: sound_play_sfx(id, channel) for each of the 6 channels with a pending sound (code)
+04FA39 supermemory_sfx_timers
+04FA39 ; every frame: counts down the busy time of each sound channel and frees it at 0 (code)
+04C7CE supermemory_layout_cards
+04C7CE ; picks one of two card layout routines (0x04C7E8 / 0x04CBE5) by record word +0xA (code)
+
+# colorstone, upstairs, floor100, benthaljewel, shudu, subwarfare, blackjack, linkingpet, movebox: start-up and top-level states
+0A5A54 colorstone_init
+0A5A54 ; first frame (from colorstone_main): system_init(resources) then colorstone_init_vars (code)
+0A5949 colorstone_init_vars
+0A5949 ; clears the state words 0x1600-0x1606 and 0x182F, sets [0x1838] = 0x32/0x3C, loads the metasprites (code)
+04B37E colorstone_update
+04B37E ; every frame from colorstone_main while [0x1603] == 0: state machine on [0x1604] and [0x160A] (code)
+0A5E10 upstairs_init
+0A5E10 ; first frame (from upstairs_main): system_init(resources), fills 0x162C/0x1631 from a ROM table, state [0x1600] = 0 (code)
+0A5EC7 upstairs_state_new_game
+0A5EC7 ; upstairs state 0: resets the game variables, [0x1613] = 10 (counter that ends the game at 0), state 1 (code)
+096372 upstairs_state_ready
+096372 ; upstairs state 1: draws the play screen, fade_in, animates sprite 0x6B for 60 frames, then state 2 (code)
+0959CD upstairs_state_play
+0959CD ; upstairs state 2: runs the play-frame routines while [0x1613] > 0, else state 3 (code)
+096440 upstairs_state_lost
+096440 ; upstairs state 3: sound_play_sfx(0x13, 2), animates sprite 0x1F for 60 frames, fade_out, state 4 (code)
+0A6E91 upstairs_state_game_over
+0A6E91 ; upstairs state 4: draws the end screen; key 6 (A) goes back to state 0, key 7 (B) exits to the catalog (code)
+093530 floor100_state_play
+093530 ; floor100 state 0 (from floor100_main): set-up and sound_play_music(1, 1) on the first frame, then the play-frame
+093530 ; routines (code)
+07FCF9 floor100_state_game_over
+07FCF9 ; floor100 state 1: draws the end screen; key 6 (A) keeps the best score ([0x1623] = max with [0x1622]) and restarts
+07FCF9 ; (state 0); key 7 (B) exits to the catalog (code)
+0445E6 benthaljewel_init
+0445E6 ; first frame (from benthaljewel_main): clear_ram_1600, system_init(resources), sound_play_music(2, 1) (code)
+044686 benthaljewel_load_metasprites
+044686 ; first frame: metasprite_load for 11 sprite sets (0x1DC6/0x1D9A tables), then fills 0x1D3E[0..13] (code)
+044B0C benthaljewel_state_setup
+044B0C ; benthaljewel state 0: draws the background and board, [0x1603] = 12, state [0x1600] = 1 (code)
+04517A benthaljewel_state_play
+04517A ; benthaljewel state 1: runs the play routines every frame (code)
+0487F7 benthaljewel_sfx_timers
+0487F7 ; every frame: counts down the busy time 0x1D8C[n] of the six sound channels and clears busy 0x1D80[n] at 0 (code)
+0487C1 benthaljewel_play_queued_sfx
+0487C1 ; every frame: for each channel n with pending flag 0x1D86[n], clears it and calls sound_play_sfx(0x1D92[n], n) (code)
+0A6BF6 shudu_init
+0A6BF6 ; first frame (from shudu_main): system_init(resources), clears sprites, both text maps and palettes (code)
+03E807 subwarfare_init
+03E807 ; first frame (from subwarfare_main): system_init(resources) (code)
+0397EB subwarfare_reset_vars
+0397EB ; sets the game variables 0x1600-0x1639 to their start values; called on the first frame and again from a later
+0397EB ; state of subwarfare_main (code)
+0A4C89 blackjack_init
+0A4C89 ; first frame (from blackjack_main): system_init(resources), clear_ram_1600, set-up routines, palettes (code)
+0A4C58 blackjack_update
+0A4C58 ; every frame from blackjack_main: switch on state [0x1601] (0-5) (code)
+09BECB linkingpet_init
+09BECB ; first frame (from linkingpet_main): system_init(resources), palettes 0x1A/6/0x21, sets the game variables (code)
+06015F movebox_init_vars
+06015F ; first frame (from movebox_main, after system_init): clear_ram_1600, sets the state words 0x17B9-0x17C4 (code)
+
+# sports games in bank 0: start-up and helpers
+05AD54 tennis_init
+05AD54 ; first frame (from tennis_main): two set-up routines, ppu_init, resource_init (code)
+0A4E37 golf_init
+0A4E37 ; first frame (from golf_main): clear_ram_1600, set-up routine, ppu_init, resource_init, then table set-up (code)
+062D30 baseball_init
+062D30 ; first frame (from baseball_main): two set-up routines, ppu_init, resource_init (code)
+08B3C9 tabletennis_init
+08B3C9 ; first frame (from tabletennis_main): two set-up routines, ppu_init, resource_init (code)
+09F5DF basketball_init
+09F5DF ; first frame (from basketball_main): ppu_init, resource_init (code)
+09F016 basketball_read_handoff
+09F016 ; first frame: if RAM 0x0000/0x0001 hold the hand-off markers 0x03E7/0x0378, [0x166D] = word 0x0002, else 0;
+09F016 ; basketball_main then sets [0x166B] = 4 or 0 from it (code)
+07A0D8 boxing_init
+07A0D8 ; first frame (from boxing_main): set-up routine, ppu_init, resource_init (code)
+020601 bowling_init_vars
+020601 ; first frame (from bowling_main): [0x217D] = 0x1600 (game record), clears it, fills the 10-entry pointer table at
+020601 ; +0x1E6 (0x21-word items from +0x9C) (code)
+021701 bowling_sfx_timers
+021701 ; every frame: counts down the busy time (record +0x259[n]) of the six sound channels, clears busy +0x24D[n] at 0 (code)
+0216BF bowling_play_queued_sfx
+0216BF ; every frame: for each channel n with pending flag +0x253[n], clears it and calls sound_play_sfx(+0x25F[n], n) (code)
+021B19 bowling_pending_fade
+021B19 ; when record +0x26D is set: clears it and runs fade_out(2) if +0x26E is set, else fade_in(2) (code)
 
 # --- games in bank 0 (screen = catalog number; each: init on screen_entered() == 0, then switch on a game state variable, often [0x1600] but not always) ---
 05AC5D tennis_main

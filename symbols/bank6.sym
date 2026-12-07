@@ -544,6 +544,55 @@
 039176 whatgoestogether_exit
 039176 ; as sound_quiz_exit: clear results, music stop, exit to catalog + 100 (code)
 
+# crazymoto (catalog 252). Outer state [0x1A33]: 0 load, 5 race, 0xA results; sub-state [0x1A34]; frame/timer word
+# [0x1641]; message overlay number [0x1862] (1-6) with timer [0x1863]/[0x1860] and length [0x1861]; sound queue 0x184A[0..5]
+025EFF crazymoto_init
+025EFF ; first frame (from crazymoto_main): clear_ram_1600, ppu_init, resource_init, sound_play_music(6, 1), [0x1A33] = 0 (code; emulator, catalog 252 run: frame 0)
+025F6F crazymoto_sfx_queue_clear
+025F6F ; every frame from crazymoto_main: [0x1A32] = 0, keeps a pending channel-0 sound in [0x1758] while
+025F6F ; sound_channel_idle(0) and [0x1896] <= 0, then zeroes the six queue words 0x184A..0x184F (code; emulator, catalog 252 run: every frame)
+025FAB crazymoto_state_load
+025FAB ; outer state 0: fills the race tables (0x025FBD), then [0x1A33] = 5 and [0x1A34] = 5 (code; emulator, catalog 252 run: frame 0)
+039D72 crazymoto_state_race
+039D72 ; outer state 5: switch on [0x1A34]: 5 crazymoto_race_setup, 10 crazymoto_race_intro, 15 crazymoto_countdown,
+039D72 ; 20 crazymoto_race_frame, 25 crazymoto_race_finished; then crazymoto_play_queued_sfx (code; emulator, catalog 252 run: every frame from frame 1)
+039DA5 crazymoto_race_setup
+039DA5 ; race sub-state 5: runs the per-race set-up routines, [0x1896] = 0, [0x1757] = 0, next sub-state 10 (code; emulator, catalog 252 run: frame 1)
+039DC9 crazymoto_race_intro
+039DC9 ; race sub-state 10: loads palettes (one of four sets picked by rand), draws two banner sprites (0x033876),
+039DC9 ; fade_in(2), [0x1641] = -1, next sub-state 15 (code; emulator, catalog 252 run: frame 2)
+039E63 crazymoto_countdown
+039E63 ; race sub-state 15: queues sound 0xE5, draws the 3-2-1 sprite 0x1A6 once a second ([0x1641] / 60) with
+039E63 ; sound_play_sfx(0xD6, 1) and message 1 on the last count; when the message ends, next sub-state 20 (code; emulator, catalog 252 run: frames 20-272)
+039FDD crazymoto_race_frame
+039FDD ; race sub-state 20: one race frame: calls the bike/road/opponent/HUD update routines and crazymoto_message_update (code; emulator, catalog 252 run: from frame 273)
+03A000 crazymoto_race_finished
+03A000 ; race sub-state 25: after the message ends, waits 0x28 frames ([0x174A]) then [0x1A33] = 0xA, [0x1A34] = 0 (code)
+039EDC crazymoto_message_update
+039EDC ; draws message [0x1862] 1-5 with 0x033BA8 (sprites 0x1C4/0x1CC/0x1A9/0x1B1/0x1B9) until [0x1860] passes [0x1861];
+039EDC ; message 6 blinks sprite 0xE6 for 0xF0 frames; clears [0x1862] and sprites 0xE8-0xF7 at the end (code; emulator, catalog 252 run: every frame from frame 200)
+033CC6 crazymoto_play_queued_sfx
+033CC6 ; plays each non-zero queued sound 0x184A[n] with sound_play_sfx(id, n); refills slot 0 from [0x1758] when
+033CC6 ; channel 0 is idle (code; emulator, catalog 252 run: every frame)
+00F86A crazymoto_state_results
+00F86A ; outer state 0xA: switch on [0x1A34]: 0 crazymoto_results_setup, 5 (timer reset), 10 crazymoto_results_input,
+00F86A ; 15 crazymoto_results_exit (code)
+00F893 crazymoto_results_setup
+00F893 ; results sub-state 0: orders the racers (0x00F8A4), draws the table (exit_overlay_disallow, 0x00F9D7), sub-state 5 (code)
+00F9D7 crazymoto_results_draw
+00F9D7 ; draws the six results rows with crazymoto_results_draw_row (code)
+00FA51 crazymoto_results_draw_row
+00FA51 ; crazymoto_results_draw_row(row, visible): draws or hides one results row (code)
+00FEF9 crazymoto_results_blink_rows
+00FEF9 ; blinks the rows whose flag 0x19EB[row] is 0 (shown for 0x28 of every 60 frames, steady while key 6 is held) (code)
+00FE75 crazymoto_results_input
+00FE75 ; results sub-state 10: counts [0x1641], blinks rows (crazymoto_results_blink_rows). When input_get_key(6) == 3:
+00FE75 ; with [0x1756] == 0 it starts the next race ([0x19EA]++, [0x1A33]/[0x1A34] = 5) and fades out; otherwise it shows
+00FE75 ; message 6 (race [0x19EA] == 3 and place [0x1749] <= 1) or message 5 and goes to sub-state 15 (code)
+00FF4A crazymoto_results_exit
+00FF4A ; results sub-state 15: when the message ends, exit_overlay_disallow, sound_music_stop, fade_out, sets the next
+00FF4A ; catalog [0x2150] from get_catalog_number and calls exit_to_catalog (code)
+
 # --- switch jump tables (compiler-generated; found by following each "PC = Rn" dispatch;
 #     entries are PCs in the dispatching code's segment; "switch table of X" = address of the dispatch) ---
 008FD2 @data 0x5

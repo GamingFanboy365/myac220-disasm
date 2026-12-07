@@ -29,9 +29,9 @@ Facts: the five slots and their programs come from the table. The games run in
 Are they broken? Mostly not. All five start, play, reach their own game-over screen and return to
 the menu, with no crash. Two faults were seen *(observed in the emulator, not on a real unit)*:
 
-- FreeCell can declare "GAME OVER" while a card could still go to a home cell, so its no-moves
-  check seems to ignore home-cell moves. Seen twice. The check itself has not been found in the
-  code yet.
+- FreeCell can declare "GAME OVER" while a card could still go to a home cell. Seen twice, and
+  confirmed in the code: the no-moves check (`freecell_no_moves_left`, bank 0 0x070ACB) never
+  tests moves to the home cells.
 - Heroic Prince lets the hero walk mostly off the screen edge: the position is clamped to 0–420
   with no allowance for the sprite width (RAM 0x1692).
 
