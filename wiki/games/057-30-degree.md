@@ -64,8 +64,10 @@ digits.
 
 ## Sound
 
-*(observed with `MYAC_SPU_TRACE=1`)* About 300–325 sample starts per 500 frames until frame
-2 500, then about 60 in the last 500 frames.
+*(observed with `MYAC_SPU_TRACE=1`)* About 300–325 sample starts per 500 frames during the race.
+With the emulator build that fixes the song-loop timing, a 2 700-frame run with no input started
+176–205 samples per 300 frames from start to end, with no gap *(observed)*. Earlier builds stopped
+all sound partway through this game (an emulator bug, since fixed).
 
 ## Unused content
 

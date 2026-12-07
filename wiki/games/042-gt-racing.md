@@ -67,9 +67,10 @@ white-and-orange kerbs, yellow sand verges, buildings and trees on the horizon.
 
 ## Sound
 
-*(observed with `MYAC_SPU_TRACE=1`)* 113–147 sample starts per 300 frames until frame 1800, then
-43, 7 and 4 per 300 frames while the race went on. Not traced; possibly the emulator's known
-sound loss. Most started waves: 0x1B5EDD, 0x1E0DB5, 0x1E0A4F.
+*(observed with `MYAC_SPU_TRACE=1`, `-c 42 -f 2700`)* 107–146 sample starts per 300 frames over
+the whole run (112, 114, 133, 129, 107, 146, 116, 111, 124). An earlier emulator build lost the
+music when a song looped, at about frame 1800 here; that is fixed
+([docs/spu.md](../../docs/spu.md) §7). Most started waves: 0x1B5EDD, 0x1E0DB5, 0x1E0A4F.
 
 ## Unused content
 
@@ -84,4 +85,3 @@ None found; not searched.
 ## Open questions
 
 - What happens after lap 3 and how many stages are there?
-- Why does sound stop at about frame 1800?

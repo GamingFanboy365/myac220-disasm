@@ -62,8 +62,12 @@ striped lifeboats.
 
 ## Sound
 
-*(observed with `MYAC_SPU_TRACE=1`)* About 170–200 sample starts per 500 frames until frame
-2 500, then about 85 in the last 500 frames.
+*(observed with `MYAC_SPU_TRACE=1`)* About 170–200 sample starts per 500 frames. The sample trace
+of a run with no input was almost identical to the scripted run's, so the sound does not seem to
+depend on catches *(inferred)*. With the emulator build that fixes the song-loop timing, a
+2 700-frame run with no input started 96–125 samples per 300 frames from start to end, with no gap
+*(observed)*. Earlier builds stopped all sound partway through this game (an emulator bug, since
+fixed).
 
 ## Unused content
 

@@ -60,8 +60,10 @@ and a green-framed HUD strip with dark lozenge counters.
 
 ## Sound
 
-*(observed with `MYAC_SPU_TRACE=1`)* About 70–95 sample starts per 500 frames up to frame 2 000,
-then fewer (in the scripted run the menu and other games follow GAME OVER).
+*(observed with `MYAC_SPU_TRACE=1`)* About 70–95 sample starts per 500 frames during play. With
+the emulator build that fixes the song-loop timing, a 2 700-frame run with no input started 38–50
+samples per 300 frames from start to end, with no gap *(observed)*. Earlier builds stopped all
+sound partway through this game (an emulator bug, since fixed).
 
 ## Unused content
 

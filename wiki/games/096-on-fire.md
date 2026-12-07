@@ -63,9 +63,11 @@ banner. The screen fades to dark before a restart.
 
 ## Sound
 
-*(observed with `MYAC_SPU_TRACE=1`)* About 110–125 sample starts per 500 frames, with or without
-input, until about frame 2 500, after which nothing more started (the emulator's known
-sound-stop issue is likely). Only 9–11 distinct waves, so probably a short music loop *(inferred)*.
+*(observed with `MYAC_SPU_TRACE=1`)* About 110–125 sample starts per 500 frames with or without
+input. Only 9–11 distinct waves, so probably a short music loop *(inferred)*. With the emulator
+build that fixes the song-loop timing, a 2 700-frame run with no input started 66–80 samples per
+300 frames from start to end, with no gap *(observed)*. Earlier builds stopped all sound partway
+through this game (an emulator bug, since fixed).
 
 ## Unused content
 

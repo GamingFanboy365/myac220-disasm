@@ -65,9 +65,10 @@ digits in a dark box.
 
 ## Sound
 
-*(observed with `MYAC_SPU_TRACE=1`)* About 160–210 sample starts per 500 frames up to frame
-2 500, then none: the emulator's known sound-stop issue is likely *(inferred)*. With no input,
-samples stopped after frame 1 000.
+*(observed with `MYAC_SPU_TRACE=1`)* About 160–210 sample starts per 500 frames during play. With
+the emulator build that fixes the song-loop timing, a 2 700-frame run with no input started 94–135
+samples per 300 frames from start to end, with no gap *(observed)*. Earlier builds stopped all
+sound partway through this game (an emulator bug, since fixed).
 
 ## Unused content
 

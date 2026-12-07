@@ -69,8 +69,10 @@ wooden hall with red drapes and a ring with concentric rings of colour.
 
 ## Sound
 
-*(observed with `MYAC_SPU_TRACE=1`)* 75–95 sample starts per 300 frames to frame 1800, then 65,
-6 and 2 while the game went on. Not traced. Most started waves: 0x1BFBED, 0x1E0A4F, 0x1BDF35.
+*(observed with `MYAC_SPU_TRACE=1`, `-c 260 -f 2700`)* 75–88 sample starts per 300 frames over
+the whole run (86, 81, 84, 75, 86, 88, 85, 88, 86; the run ended on the CHOOSE PLAYER screen). An
+earlier emulator build lost the music when a song looped, at about frame 1800 here; that is fixed
+([docs/spu.md](../../docs/spu.md) §7). Most started waves: 0x1BFBED, 0x1E0A4F, 0x1BDF35.
 
 ## Unused content
 

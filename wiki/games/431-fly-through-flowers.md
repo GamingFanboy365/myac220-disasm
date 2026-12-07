@@ -67,9 +67,12 @@ a crescent moon, a translucent rounded HUD panel.
 
 ## Sound
 
-*(observed with `MYAC_SPU_TRACE=1`)* 83–109 sample starts per 300 frames to frame 1800, then 21,
-0 and 1 per 300 frames while the game was still running (frames 1800–2700). Same pattern as
-Crossing and Jumping Ball; it may be the emulator's known sound loss. Not traced.
+*(observed with `MYAC_SPU_TRACE=1`, `-c 431 -f 2700`)* 82–109 sample starts per 300 frames over
+the whole run (84, 83, 87, 103, 109, 95, 92, 82, 88). These are the same counts as
+[Crossing](084-crossing.md), with the same start pattern but other wave addresses (most started:
+0x1C7680, 0x1C1CDC, 0x1B53BA), so it looks like the same tune stored again *(inferred)*. An
+earlier emulator build lost the music when the song looped, at about frame 1800; that is fixed
+([docs/spu.md](../../docs/spu.md) §7).
 
 ## Unused content
 

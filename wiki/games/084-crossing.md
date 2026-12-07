@@ -65,9 +65,10 @@ lines, brick banks; small vehicle sprites.
 
 ## Sound
 
-*(observed with `MYAC_SPU_TRACE=1`)* 83–109 sample starts per 300 frames to frame 1800, then
-almost none (23, 2, 1) for the rest of the run while play continued. This may be the emulator's
-known sound loss; not traced. Most started waves: 0x1E7AFF, 0x1E0A4F, 0x1B5C93.
+*(observed with `MYAC_SPU_TRACE=1`, `-c 84 -f 2700`)* 82–109 sample starts per 300 frames over
+the whole run (84, 83, 87, 103, 109, 95, 92, 82, 88): the music keeps going. An earlier emulator
+build lost the music when a song looped, at about frame 1800 here; that is fixed
+([docs/spu.md](../../docs/spu.md) §7). Most started waves: 0x1E7AFF, 0x1E0A4F, 0x1B5C93.
 
 ## Unused content
 
@@ -80,4 +81,3 @@ None found; not searched.
 ## Open questions
 
 - Do the stars count homes reached? What does A do?
-- Why does sound stop at about frame 1800?

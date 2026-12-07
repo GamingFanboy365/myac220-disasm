@@ -61,10 +61,10 @@ locks; chibi cave children with bones in their hair; dark stone score boxes with
 
 ## Sound
 
-*(observed with `MYAC_SPU_TRACE=1`)* About 140–155 sample starts per 500 frames, then nothing
-at all from frame 2 000 on, in both the scripted and the idle run (the recorded audio is silent
-from there). This is the emulator's known sound-stop issue *(inferred)*. Repro:
-`MYAC_SPU_TRACE=1 myac220emu ROM -c 221 -f 3000 -a out.wav`.
+*(observed with `MYAC_SPU_TRACE=1`)* About 140–155 sample starts per 500 frames, the same with and
+without input. With the emulator build that fixes the song-loop timing, a 2 700-frame run with no
+input started 83–103 samples per 300 frames from start to end, with no gap *(observed)*. Earlier
+builds stopped all sound partway through this game (an emulator bug, since fixed).
 
 ## Unused content
 

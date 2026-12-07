@@ -1,0 +1,79 @@
+# Cake Party (CAKE PARTY)
+
+Markers used below: *(observed)* = seen in `myac220emu` with the user's own dump; *(code)* = read
+from the disassembly, with CPU addresses in the bank named; *(inferred)* = a conclusion not
+checked directly.
+
+## Overview
+
+| | |
+|---|---|
+| Catalog number | 215 |
+| Program ID | 0x41 |
+| Flash bank | 4 |
+| Menu path | Mini Game → RELAX, entry 13 of 25 ([docs/game-list.md](../../docs/game-list.md#mini-game--relax)) |
+| Start it | `myac220emu ROM -c 215` |
+
+A row-matching puzzle with cakes: rows of cakes stand on a board, and a hand at the left edge adds
+cakes to the end of a chosen row. Program 0x41 also runs [Super Porter](225-super-porter.md),
+[Good Fisherman](218-good-fisherman.md), [Open Gold Box](221-open-gold-box.md),
+[Gas Station](226-gas-station.md), [Cake Store](232-cake-store.md), the hidden
+[Gold Miner](217-gold-miner.md) and other Mini Games.
+
+Code entry points *(code, bank 4)*: case 215 of the program's main switch, at 0x08E344, calls
+**`cakeparty_main` (0x06324E)**, then the frame wait with argument 2 (call at 0x08E34D).
+
+## Gameplay
+
+*(observed)*
+
+- HUD: **LEVEL 1** and **SCORE 0000** at the top, **NEXT** with two cakes and **GOAL 0500** at the
+  bottom, and an alarm clock over a tall blue bar at the right that empties as time passes.
+- The board is a green checked table with eight rows. Cakes (cupcakes, cheese wedges, chocolate
+  slices, pink cakes, cookies and others) are lined up from the right in rows of different
+  lengths.
+- A white glove on a striped rope at the left edge moves up and down between rows. A sent the
+  two NEXT cakes into the current row from the left.
+- In the scripted run the glove stayed on the top row and A was pressed often; that row grew until
+  it reached the glove's line at the left, and the game ended at once (the screen went to the main
+  menu at frame 698, with no game-over message seen at the 125-frame dump interval). A full row
+  therefore seems to end the game *(inferred)*.
+- No group of cakes was cleared: SCORE stayed 0000, so the matching rule was not seen.
+- With no input the clock bar emptied slowly (about a third gone at frame 3 000) and nothing else
+  happened.
+
+## Controls
+
+| Button | Action |
+|--------|--------|
+| Up / Down | move the glove between rows *(observed)* |
+| A | push the NEXT cakes into the row *(observed)* |
+| B, Left, Right | not determined |
+| Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
+
+## Screens and modes
+
+Play → (row full) → main menu *(observed)*. Level clear and time-out were not reached.
+
+## Graphics
+
+*(observed)* A red brick wall with a scalloped red awning frames the green checked board; small
+detailed cake sprites; blue and yellow HUD lettering.
+
+## Sound
+
+*(observed with `MYAC_SPU_TRACE=1`)* About 270–290 sample starts per 500 frames in the run with no
+input, through all 3 000 frames.
+
+## Unused content
+
+None found.
+
+## Notes for ports
+
+- Frame wait argument 2 *(code)*.
+
+## Open questions
+
+- The clearing rule (matching cakes in a row or column?), points per clear, and whether the time
+  bar running out ends the level.

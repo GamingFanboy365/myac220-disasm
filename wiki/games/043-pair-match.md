@@ -60,8 +60,10 @@ labels sit on wooden signs at the left.
 
 ## Sound
 
-*(observed with `MYAC_SPU_TRACE=1`)* About 50–60 sample starts per 500 frames, 7–11 distinct
-waves; none after frame 2 500 in the idle run.
+*(observed with `MYAC_SPU_TRACE=1`)* 7–11 distinct waves: a short music loop *(inferred)*. With
+the emulator build that fixes the song-loop timing, a 2 700-frame run with no input started 19–32
+samples per 300 frames from start to end, with no gap *(observed)*. Earlier builds stopped all
+sound partway through this game (an emulator bug, since fixed).
 
 ## Unused content
 

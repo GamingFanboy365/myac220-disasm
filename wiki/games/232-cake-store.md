@@ -64,9 +64,11 @@ coloured HUD badges.
 
 ## Sound
 
-*(observed with `MYAC_SPU_TRACE=1`)* About 100–110 sample starts per 500 frames until about frame
-2 000, then a few more and silence from frame 2 500 on, the same in the scripted and the idle run.
-This is the emulator's known sound-stop issue *(inferred)*.
+*(observed with `MYAC_SPU_TRACE=1`)* About 100–110 sample starts per 500 frames, the same in the
+scripted and the idle run, so the inputs used caused no sound. With the emulator build that fixes
+the song-loop timing, a 2 700-frame run with no input started 60–69 samples per 300 frames from
+start to end, with no gap *(observed)*. Earlier builds stopped all sound partway through this game
+(an emulator bug, since fixed).
 
 ## Unused content
 

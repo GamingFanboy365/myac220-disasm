@@ -59,9 +59,11 @@ in perspective, a pastel shop display at right, large-headed cartoon characters.
 
 ## Sound
 
-*(observed with `MYAC_SPU_TRACE=1`)* About 140–160 sample starts per 500 frames until frame
-2 500, then about 50; the scripted and idle runs started exactly the same samples, so the inputs
-did not cause any sound.
+*(observed with `MYAC_SPU_TRACE=1`)* About 140–160 sample starts per 500 frames; the scripted and
+idle runs started exactly the same samples (in the first 2 000 frames), so the inputs used did not
+cause any sound. With the emulator build that fixes the song-loop timing, a 2 700-frame run with
+no input started 81–95 samples per 300 frames from start to end, with no gap *(observed)*. Earlier
+builds stopped all sound partway through this game (an emulator bug, since fixed).
 
 ## Unused content
 

@@ -81,13 +81,13 @@ input.
 *(observed with `MYAC_SPU_TRACE=1`)* Music and effects: 160–200 sample starts per 300
 frames, most often waves 0x10A6C5, 0x10A0FB, 0x10A37D, 0x109D95 and 0x0F994D.
 
-**The sound stops for good** at about frame 2309 (about 34 s after GO) and does not start again,
-even in a 6 000-frame run, while the race carries on. City Battle (frame 2348) and Racing (about
-frame 1950) do the same; Mini Fighter does not. Either the tune does not loop and no other sound
-is played, or the emulator misses something; it was not traced.
+The music loops: 162–200 sample starts in every 300-frame window to frame 6000 *(observed)*. An
+earlier emulator build lost all sound for good at about frame 2309, when the song looped (also in
+City Battle and Racing); the cause was the emulator's beat IRQ, now fixed
+([docs/spu.md](../../docs/spu.md) §7, traced with this game).
 
-Repro: `MYAC_SPU_TRACE=1 myac220emu ROM -c 252 -f 6000 -i C:200:200:204`. The count of
-`spu start` lines per 300 frames drops to 0 from frame 2400 on.
+Repro: `MYAC_SPU_TRACE=1 myac220emu ROM -c 252 -f 6000 -i C:200:200:204` and count the
+`spu start` lines per 300 frames.
 
 ## Unused content
 
@@ -104,4 +104,3 @@ run.
 
 - Number of laps and what ends the race.
 - Is there a brake, boost or jump?
-- Why does all sound stop after about 2 300 frames?

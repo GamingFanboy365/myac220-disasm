@@ -64,10 +64,12 @@ in eight facings; orange shells, small and large explosions.
 
 ## Sound
 
-*(observed with `MYAC_SPU_TRACE=1`)* 108–129 sample starts per 300 frames up to frame 1800, then
-only 6–8 per 300 frames from frame 2100 on, when LIFE was 0. Whether this is the game (music
-stopped after the last life) or the emulator's known loss of sound was not determined. Most
-started waves: 0x1C6F3F, 0x1C503F, 0x1E8E5F.
+*(observed with `MYAC_SPU_TRACE=1`, `-c 56 -f 2700`, no input)* 107–126 sample starts per 300
+frames to frame 2100, then 90 and 85: no drop. In this run LIFE was 0 by frame 1800, **GAME OVER**
+showed at about frame 2000 and the game went back to the main menu by frame 2200, so the last
+windows are mostly the menu music. An earlier emulator build lost the music when a song looped
+(6–8 starts per 300 frames from frame 2100 in that run); that was the emulator, not the game, and
+is fixed ([docs/spu.md](../../docs/spu.md) §7). Most started waves: 0x1C6F3F, 0x1C503F, 0x1E8E5F.
 
 ## Unused content
 
@@ -79,5 +81,6 @@ None found; not searched.
 
 ## Open questions
 
-- What happens at LIFE 0, and how many tanks make up a stage?
+- What happens at LIFE 0 (in a no-input run: GAME OVER, then the main menu; see Sound), and how
+  many tanks make up a stage?
 - Do the cyan pads or grey blocks do anything (cover, power-ups)?

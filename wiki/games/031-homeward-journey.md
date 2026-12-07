@@ -56,8 +56,11 @@ the sheep and objects.
 
 ## Sound
 
-*(observed with `MYAC_SPU_TRACE=1`)* Few sample starts (40–70 per 500 frames, 7–9 distinct
-waves): a short tune or ambient loop *(inferred)*. With no input none started after frame 2 500.
+*(observed with `MYAC_SPU_TRACE=1`)* Few sample starts (7–9 distinct waves): a short tune or
+ambient loop *(inferred)*. With the emulator build that fixes the song-loop timing, a 2 700-frame
+run with no input started 19–32 samples per 300 frames from start to end, with no gap
+*(observed)*. Earlier builds stopped all sound partway through this game (an emulator bug, since
+fixed).
 
 ## Unused content
 

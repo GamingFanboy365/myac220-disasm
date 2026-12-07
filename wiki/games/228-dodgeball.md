@@ -65,9 +65,10 @@ active kid.
 
 ## Sound
 
-*(observed with `MYAC_SPU_TRACE=1`)* 81–93 sample starts per 300 frames to frame 2100, then 2
-and 1 while play went on. Not traced; possibly the emulator's known sound loss. Most started
-waves: 0x16ACE9, 0x18782D, 0x16AE51.
+*(observed with `MYAC_SPU_TRACE=1`, `-c 228 -f 2700`)* 81–92 sample starts per 300 frames over
+the whole run (87, 86, 92, 83, 88, 91, 81, 88, 84). An earlier emulator build lost the music when
+a song looped, at about frame 2100 here; that is fixed ([docs/spu.md](../../docs/spu.md) §7). Most
+started waves: 0x16ACE9, 0x18782D, 0x16AE51.
 
 ## Unused content
 

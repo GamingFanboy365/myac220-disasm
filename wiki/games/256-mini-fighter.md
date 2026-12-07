@@ -84,8 +84,9 @@ The run starts the game directly, so it covers only the screens reached with tha
 
 *(observed with `MYAC_SPU_TRACE=1`)* Continuous music with effects: about 100–145 sample starts per
 300 frames for the whole 2 700-frame run, most often waves 0x3D4F5D, 0x3D5C53, 0x3D16DD, 0x3D7483 and
-0x3D7D25 (all in the 0x36xxxx–0x3Dxxxx range). Unlike City Battle, Crazy Moto and Racing, the music
-did not stop.
+0x3D7D25 (all in the 0x36xxxx–0x3Dxxxx range). The music did not stop. (City Battle, Crazy Moto and
+Racing stopped only in an earlier emulator build that lost the music on song loops, now fixed; see
+[docs/spu.md](../../docs/spu.md) §7.)
 
 ## Unused content
 

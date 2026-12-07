@@ -58,10 +58,10 @@ timber and plaster), animated flames, a grassy verge with flowers and white pick
 
 ## Sound
 
-*(observed with `MYAC_SPU_TRACE=1`)* About 105–115 sample starts per 500 frames and then nothing
-from frame 2 000 on; the recorded audio is silent from there in both runs. This is the emulator's
-known sound-stop issue *(inferred)*. Repro: `MYAC_SPU_TRACE=1 myac220emu ROM -c 276 -f 3000 -a
-out.wav`.
+*(observed with `MYAC_SPU_TRACE=1`)* About 105–115 sample starts per 500 frames, the same in both
+runs. With the emulator build that fixes the song-loop timing, a 2 700-frame run with no input
+started 62–74 samples per 300 frames from start to end, with no gap *(observed)*. Earlier builds
+stopped all sound partway through this game (an emulator bug, since fixed).
 
 ## Unused content
 

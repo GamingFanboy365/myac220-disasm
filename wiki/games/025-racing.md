@@ -72,10 +72,10 @@ The run starts the game directly, so it covers only the screens reached with tha
 ## Sound
 
 *(observed with `MYAC_SPU_TRACE=1` and `-a`)* Music and effects, 110–180 sample starts per 300
-frames (most often waves 0x16ABD7, 0x18782D, 0x1458EC, 0x1874C7 and 0x18530D), until about frame
-1950. After that only one sample starts (frame 2370) and the recorded level is zero, while the
-race goes on. The same happens in Crazy Moto and City Battle. Not known whether this is the game
-or the emulator.
+frames (most often waves 0x16ABD7, 0x18782D, 0x1458EC, 0x1874C7 and 0x18530D). With the repro
+below the counts are 108–179 in every window to frame 2400 (116, 112, 134, 130, 108, 179, 135,
+112). An earlier emulator build lost the sound at about frame 1950, when the song looped (also in
+Crazy Moto and City Battle); that was the emulator, now fixed ([docs/spu.md](../../docs/spu.md) §7).
 
 Repro: `MYAC_SPU_TRACE=1 myac220emu ROM -c 25 -f 2400 -i C:200:450:2400` and count the
 `spu start` lines per 300 frames.
@@ -93,4 +93,3 @@ None found yet. Not examined beyond the first lap.
 
 - What the coins and items do, and which button uses an item.
 - Number of computer karts (the position went down to 5th at least).
-- Why the sound stops after about 1 950 frames.

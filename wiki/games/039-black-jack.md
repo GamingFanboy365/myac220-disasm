@@ -67,9 +67,11 @@ drawn with full pips and face-card pictures.
 
 ## Sound
 
-*(observed with `MYAC_SPU_TRACE=1`)* Sample starts throughout (about 130–160 per 500 frames, 30
-distinct waves), so probably music plus card and chip effects *(inferred)*. In the idle run no
-sample started after about frame 2 500 (see the emulator's known sound-stop issue).
+*(observed with `MYAC_SPU_TRACE=1`)* Sample starts throughout (about 130–160 per 500 frames in the
+scripted run, 30 distinct waves), so probably music plus card and chip effects *(inferred)*. With
+the emulator build that fixes the song-loop timing, a 2 700-frame run with no input started 73–89
+samples per 300 frames from start to end, with no gap *(observed)*. Earlier builds stopped all
+sound partway through this game (an emulator bug, since fixed).
 
 ## Unused content
 

@@ -38,7 +38,9 @@ Code entry points *(code, bank 1)*: case 87 of the program's main switch, at 0x0
 - The pink stone fish in the middle turns to aim and holds the next bead in its mouth (and shows
   the one after on its back *(inferred)*). Shots that made groups scored **+30** and **+50**
   (shown at the spot; SCORE 0 → 390 in 3 000 frames).
-- LIVES stayed 4 in 3 000 frames: the chain did not reach the hole.
+- LIVES stayed 4 in 3 000 frames: the chain did not reach the hole. With no input the chain was
+  close to the hole at frame 3 000 (it filled almost the whole spiral), so the chain is slow: about
+  50 seconds to cross the track *(observed)*.
 
 ## Controls
 

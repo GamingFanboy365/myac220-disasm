@@ -81,10 +81,10 @@ run starts the game directly, so it covers only the screens reached with that in
 *(observed with `MYAC_SPU_TRACE=1`)* Continuous music with effects: about 100 sample starts per
 300 frames, most often waves 0x1BFB26, 0x1C47BA, 0x15C5C7, 0x1CBE1A and 0x1AF5A2.
 
-**The music stops**: the last sample start in a 2 700-frame run is at frame 2348, and nothing
-starts after it while the game keeps running. Crazy Moto (frame 2309) and Racing (about frame 1950)
-do the same; Mini Fighter keeps playing. It is not known whether the tunes simply do not loop or
-whether the emulator misses something.
+The music loops: with the repro below, 72–111 sample starts in every 300-frame window to frame
+2700 (100, 103, 89, 72, 83, 81, 86, 102, 111) *(observed)*. An earlier emulator build stopped the
+music at frame 2348, when the song looped (also in Crazy Moto and Racing); that was the emulator,
+now fixed ([docs/spu.md](../../docs/spu.md) §7).
 
 Repro: `MYAC_SPU_TRACE=1 myac220emu ROM -c 292 -f 2700 -i C:200:200:204` and count the
 `spu start` lines per 300 frames.
@@ -102,4 +102,3 @@ None found yet. Not examined beyond the first part of level 1.
 
 - How the power-up bar works (what fills it, which button selects).
 - Number of levels; boss behaviour; continue rules.
-- Is the music stop real?

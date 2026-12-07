@@ -65,9 +65,11 @@ yellow slat columns; large character sprites and a black-and-white ball.
 
 ## Sound
 
-*(observed with `MYAC_SPU_TRACE=1`)* 85–112 sample starts per 300 frames to frame 1800, then 23,
-2, 2. The most started waves and their counts match [Crossing](084-crossing.md) almost exactly,
-so the two games play the same tune *(inferred)*, and both go quiet at about frame 1800.
+*(observed with `MYAC_SPU_TRACE=1`, `-c 83 -f 2700`)* 82–109 sample starts per 300 frames over
+the whole run (84, 83, 87, 103, 109, 95, 92, 82, 88), the same counts as
+[Crossing](084-crossing.md) in every window, with the same most started waves, so the two games
+play the same tune *(inferred)*. An earlier emulator build lost the music when the song looped
+(both games went quiet at about frame 1800); that is fixed ([docs/spu.md](../../docs/spu.md) §7).
 
 ## Unused content
 

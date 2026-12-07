@@ -68,9 +68,10 @@ sparkles; gold-framed portraits in the corners; small cartoon character sprites 
 
 ## Sound
 
-*(observed with `MYAC_SPU_TRACE=1`)* 86–121 sample starts per 300 frames to frame 2100, then 5
-and 4 per 300 frames while the round went on. Not traced; possibly the emulator's known sound
-loss. Wave 0x1AD565 started most often (345 times).
+*(observed with `MYAC_SPU_TRACE=1`, `-c 91 -f 2700`)* 84–109 sample starts per 300 frames over
+the whole run (86, 88, 94, 104, 109, 104, 105, 94, 84). An earlier emulator build lost the music
+when a song looped, at about frame 2100 here; that is fixed ([docs/spu.md](../../docs/spu.md) §7).
+Wave 0x1AD565 started most often (345 times in the earlier run).
 
 ## Unused content
 

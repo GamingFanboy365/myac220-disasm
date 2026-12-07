@@ -37,8 +37,9 @@ Code entry points *(code, bank 1)*: case 58 of the program's main switch, at 0x0
 - A white glove pointer then appears and can be moved freely. A over a cup lifts it.
 - Picking an empty cup cost half a heart. In two runs (2 000 and 600 frames after the wrong pick)
   the empty cup then stayed lifted and nothing more happened: no new round, no reveal, and A, B
-  and the D-pad had no further effect. Whether the game waits for something not tried or the
-  emulator is at fault was not determined.
+  and the D-pad had no further effect. The same stall was seen again with the emulator build that
+  fixes the sound timing. Whether the game waits for something not tried or the emulator is at
+  fault was not determined.
 - A correct pick was not achieved, so scoring and level progress were not seen.
 
 ## Controls
@@ -62,9 +63,11 @@ bottom edge (one marked ×2; their use was not determined).
 
 ## Sound
 
-*(observed with `MYAC_SPU_TRACE=1`)* Many sample starts while the game was being played (about
-200–270 per 500 frames). In the run with no input, no sample started after frame 500, i.e. the
-game is silent while it waits for a pick, or the emulator lost the sound *(not determined)*.
+*(observed with `MYAC_SPU_TRACE=1`)* About 200–270 sample starts per 500 frames while the game was
+being played. With the emulator build that fixes the song-loop timing, a 2 700-frame run with no
+input started 122–158 samples per 300 frames from start to end, with no gap, so the game keeps
+playing sound while it waits for a pick *(observed)*. Earlier builds fell silent after about frame
+500 in that run (an emulator bug, since fixed).
 
 ## Unused content
 
@@ -78,5 +81,6 @@ None found. The meaning of the chip icons on the rim was not determined.
 ## Open questions
 
 - What happens after a wrong pick? Is the stall an emulator defect?
-  Repro: `myac220emu ROM -c 58 -f 1500 -e 50 -i C:0x200:100:104 -i C:0x100:1000:1100 -i C:0x200:1120:1124`.
+  Repro: `myac220emu ROM -c 58 -f 1500 -e 50 -i C:0x200:100:104 -i C:0x80:700:760
+  -i C:0x200:780:784 -i C:0x100:1000:1100 -i C:0x200:1120:1124` (the wrong pick is at frame 1 120).
 - What do the ×2 and other chip icons do? How many levels are there, and does shuffling speed up?

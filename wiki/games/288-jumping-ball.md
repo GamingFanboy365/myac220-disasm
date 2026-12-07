@@ -67,9 +67,10 @@ bottom, grey face-blocks; the ranking board is a yellow panel with an orange bor
 
 ## Sound
 
-*(observed with `MYAC_SPU_TRACE=1`)* 96–124 sample starts per 300 frames to frame 1800, then 38,
-2 and 1 while the game went on (ranking screen and a new round). Not traced; it may be the
-emulator's known sound loss.
+*(observed with `MYAC_SPU_TRACE=1`, `-c 288 -f 2700`)* 90–123 sample starts per 300 frames over
+the whole run (96, 117, 100, 119, 123, 115, 90, 104, 116), including the GAME OVER ranking screen
+at the end. An earlier emulator build lost the music when a song looped, at about frame 1800
+here; that is fixed ([docs/spu.md](../../docs/spu.md) §7).
 
 ## Unused content
 
