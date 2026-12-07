@@ -3145,6 +3145,335 @@
 0C45A7 ; dev_draw_number(v, x, y, ...): splits v into up to 5 decimal digits (div/mod 10000, 1000, 100, 10) and draws
 0C45A7 ; each with draw_sprite_pair (code; 4 callers, all in the number list)
 
+0CA0CD isqrt32
+0CA0CD ; isqrt32(v32): integer square root, not a digit formatter (overrides the propagated name format_number): for v <= 1000
+0CA0CD ; returns table[v] / 100, where the word table at 0x8383 holds round(100*sqrt(i)) for i = 0..1000 (checked against the ROM);
+0CA0CD ; larger ranges divide v by 10/100/... (div_u32) and rescale by 0x13C = 316 (~100*sqrt(10)) (code; 9 callers; same as
+0CA0CD ; bank 3 0B60AC / bank 4 091080 isqrt32)
+
+# --- per-game init / screen-state template (games built on one engine: 89-instruction init, key block, state switch) ---
+027C5A crazypush_init
+027C5A ; called by crazypush_main when [0x214E] == 0: clear_ram_1600, ppu_init, resource_init, sound_play_music(0x1B, 1), exit_overlay_allow, srand([0x2044]) (code)
+05411F herculeanguy_init
+05411F ; called by herculeanguy_main when [0x214E] == 0: clear_ram_1600, ppu_init, resource_init, sound_play_music(0x08, 1), exit_overlay_allow, srand([0x2044]) (code)
+062F54 jackadventure_init
+062F54 ; called by jackadventure_main when [0x214E] == 0: clear_ram_1600, ppu_init, resource_init, sound_play_music(0x21, 1), exit_overlay_allow, srand([0x2044]) (code)
+06E694 tablefootball_init
+06E694 ; called by tablefootball_main when [0x214E] == 0: clear_ram_1600, ppu_init, resource_init, sound_play_music(0x0C, 1), exit_overlay_allow, srand([0x2044]) (code)
+089547 followme_init
+089547 ; called by followme_main when [0x214E] == 0: clear_ram_1600, ppu_init, resource_init, sound_play_music(0x1F, 1), exit_overlay_allow, srand([0x2044]) (code)
+08DAFA mazeofdoors_init
+08DAFA ; called by mazeofdoors_main when [0x214E] == 0: clear_ram_1600, ppu_init, resource_init, sound_play_music(0x1C, 1), exit_overlay_allow, srand([0x2044]) (code)
+08B9D5 sodapop_init
+08B9D5 ; called by sodapop_main when [0x214E] == 0: clear_ram_1600, ppu_init, resource_init, exit_overlay_allow, srand([0x2044]); music is started by the main (code)
+0248B9 crazypush_load_palettes
+0248B9 ; crazypush_load_palettes(n): palette sets chosen by n = [0x1604] (switch), [0x1FEF] = 1; called from case 0 of crazypush_screen_transitions (code)
+0503B8 herculeanguy_load_palettes
+0503B8 ; herculeanguy_load_palettes(): load_palette_set([0x165E]-dependent set) and set 6, [0x1FEF] = 1; called from case 0 of herculeanguy_screen_transitions (code)
+0603BA jackadventure_load_palettes
+0603BA ; jackadventure_load_palettes(): load_palette_set 0x2A, 0x11, 6, 9, 0x0C, [0x1FEF] = 1; called from case 0 of jackadventure_screen_transitions (code)
+087B03 followme_load_palettes
+087B03 ; followme_load_palettes(): load_palette_set(6), [0x1FEF] = 1; called from case 0 of followme_screen_transitions (code)
+08BC2C mazeofdoors_load_palettes
+08BC2C ; mazeofdoors_load_palettes(): load_palette_set 6, 0x1E, 0x10, 0x0B, 0x1B, 0x13, 0x16, [0x1FEF] = 1; called from case 0 of mazeofdoors_screen_transitions (code)
+027BE2 crazypush_screen_transitions
+027BE2 ; switch on the screen state (0..3): 0 = load palettes, fade_in(2), exit_overlay_allow, go to the play state; 2 = exit_overlay_disallow,
+027BE2 ; fade_out(2), clear sprites 0..0x80 and both TEXT layers (text_clear_map, text_set_enable 0); 3 = sound_music_stop, fade_out,
+027BE2 ; palette_fill_all(0), [0x2150] = catalog number + 100, exit_to_catalog (code; same template in all six games)
+0540A6 herculeanguy_screen_transitions
+0540A6 ; switch on the screen state (0..3): 0 = load palettes, fade_in(2), exit_overlay_allow, go to the play state; 2 = exit_overlay_disallow,
+0540A6 ; fade_out(2), clear sprites 0..0x80 and both TEXT layers (text_clear_map, text_set_enable 0); 3 = sound_music_stop, fade_out,
+0540A6 ; palette_fill_all(0), [0x2150] = catalog number + 100, exit_to_catalog (code; same template in all six games)
+062ED7 jackadventure_screen_transitions
+062ED7 ; switch on the screen state (0..3): 0 = load palettes, fade_in(2), exit_overlay_allow, go to the play state; 2 = exit_overlay_disallow,
+062ED7 ; fade_out(2), clear sprites 0..0x80 and both TEXT layers (text_clear_map, text_set_enable 0); 3 = sound_music_stop, fade_out,
+062ED7 ; palette_fill_all(0), [0x2150] = catalog number + 100, exit_to_catalog (code; same template in all six games)
+0894CE followme_screen_transitions
+0894CE ; switch on the screen state (0..3): 0 = load palettes, fade_in(2), exit_overlay_allow, go to the play state; 2 = exit_overlay_disallow,
+0894CE ; fade_out(2), clear sprites 0..0x80 and both TEXT layers (text_clear_map, text_set_enable 0); 3 = sound_music_stop, fade_out,
+0894CE ; palette_fill_all(0), [0x2150] = catalog number + 100, exit_to_catalog (code; same template in all six games)
+08DA86 mazeofdoors_screen_transitions
+08DA86 ; switch on the screen state (0..3): 0 = load palettes, fade_in(2), exit_overlay_allow, go to the play state; 2 = exit_overlay_disallow,
+08DA86 ; fade_out(2), clear sprites 0..0x80 and both TEXT layers (text_clear_map, text_set_enable 0); 3 = sound_music_stop, fade_out,
+08DA86 ; palette_fill_all(0), [0x2150] = catalog number + 100, exit_to_catalog (code; same template in all six games)
+06E600 tablefootball_screen_transitions
+06E600 ; switch on the screen state (0..3): 0 = load palettes, fade_in(2), exit_overlay_allow, go to the play state; 2 = exit_overlay_disallow,
+06E600 ; fade_out(2), clear sprites 0..0x80 and both TEXT layers (text_clear_map, text_set_enable 0); 3 = sound_music_stop, fade_out,
+06E600 ; palette_fill_all(0), [0x2150] = catalog number + 100, exit_to_catalog (code; same template in all six games)
+024876 crazypush_read_keys
+024876 ; zeroes the key-state block 0x1610 with crazypush_mem_zero, then (if the game accepts input) stores input_get_key(6), (7), (2 Left),
+024876 ; (3 Right), (0 Up), (1 Down) into its six words (code)
+02441C crazypush_mem_zero
+02441C ; crazypush_mem_zero(ptr, n32): game-local copy of mem_zero, writes n zero words from ptr (code)
+050401 herculeanguy_read_keys
+050401 ; zeroes the key-state block 0x1BB6 with herculeanguy_mem_zero, then (if the game accepts input) stores input_get_key(6), (7), (2 Left),
+050401 ; (3 Right), (0 Up), (1 Down) into its six words (code)
+050311 herculeanguy_mem_zero
+050311 ; herculeanguy_mem_zero(ptr, n32): game-local copy of mem_zero, writes n zero words from ptr (code)
+0606A9 jackadventure_read_keys
+0606A9 ; zeroes the key-state block 0x160C with jackadventure_mem_zero, then (if the game accepts input) stores input_get_key(6), (7), (2 Left),
+0606A9 ; (3 Right), (0 Up), (1 Down) into its six words (code)
+060311 jackadventure_mem_zero
+060311 ; jackadventure_mem_zero(ptr, n32): game-local copy of mem_zero, writes n zero words from ptr (code)
+087BDA followme_read_keys
+087BDA ; zeroes the key-state block 0x16FB with followme_mem_zero, then (if the game accepts input) stores input_get_key(6), (7), (2 Left),
+087BDA ; (3 Right), (0 Up), (1 Down) into its six words (code)
+0874ED followme_mem_zero
+0874ED ; followme_mem_zero(ptr, n32): game-local copy of mem_zero, writes n zero words from ptr (code)
+08C13D mazeofdoors_read_keys
+08C13D ; zeroes the key-state block 0x17C2 with mazeofdoors_mem_zero, then (unconditionally) stores input_get_key(6), (7), (2 Left),
+08C13D ; (3 Right), (0 Up), (1 Down) into its six words (code)
+08BAA2 mazeofdoors_mem_zero
+08BAA2 ; mazeofdoors_mem_zero(ptr, n32): game-local copy of mem_zero, writes n zero words from ptr (code)
+
+# --- per-game init routines and small per-frame helpers (second engine: fade request in 0x1600, sprite count pair) ---
+04B491 crossing_init
+04B491 ; called once by crossing_main on screen entry: clear_ram_1600, ppu_init, resource_init, exit_overlay_allow, srand([0x2044]), sound_play_music(0x12, 1), load_palette_set 0x46/0x4C/0x3C/0x49, sets [0x218B] (code)
+03CB95 robotwar_init
+03CB95 ; called once by robotwar_main on screen entry: clear_ram_1600, ppu_init, resource_init, exit_overlay_allow, srand([0x2044]), 14 load_palette_set calls, writes [0x218A] (the game record pointer that robotwar_main dispatches on) (code)
+09CD23 brainchallenge_init
+09CD23 ; called once by brainchallenge_main on screen entry: clear_ram_1600, ppu_init, resource_init, exit_overlay_disallow, srand, sound_play_music(0x0E, 1), rand(6), load_palette_set 6/0x5D, initial variables 0x1601-0x1647 (code)
+0B4F81 archery_init
+0B4F81 ; called once by archery_main on screen entry: clear_ram_1600, ppu_init, resource_init, exit_overlay_allow, srand, sound_play_music(0x17, 1), seven load_palette_set calls, initial variables 0x1601-0x1671 (code)
+0B9A2F pocketchange_init
+0B9A2F ; called once by pocketchange_main on screen entry: srand, clear_ram_1600, ppu_init, resource_init, exit_overlay_allow, sound_play_music(0x15, 1), initial variables 0x1601-0x165D (code)
+0CBC68 gtracing_init
+0CBC68 ; called once by gtracing_main on screen entry: ppu_init, resource_init, clear_ram_1600, then the game set-up routine sub_0CA0AE (code)
+0CBD40 rally_init
+0CBD40 ; called once by rally_main on screen entry: ppu_init, resource_init, clear_ram_1600, then the game set-up routine sub_0C425A (code)
+0B9ACB pocketchange_load_palettes
+0B9ACB ; load_palette_set 6, 0x18, 0x12, 0x15, 0x0F, 0x21, 0x1B, 0x1E, [0x1FEF] = 1; called with pocketchange_init on screen entry (code)
+0B9A03 pocketchange_do_pending_fade
+0B9A03 ; called every frame by pocketchange_main: [0x1600] == 100 -> fade_in(2), == 101 -> fade_out(2), then [0x1600] = 0 (code)
+09CCF7 brainchallenge_do_pending_fade
+09CCF7 ; called every frame by brainchallenge_main: [0x1600] == 100 -> fade_in(2), == 101 -> fade_out(2), then [0x1600] = 0 (code)
+0B9B18 pocketchange_clear_unused_sprites
+0B9B18 ; end of frame in pocketchange_main: if this frame's sprite count [0x1605] < last frame's [0x1606], sprite_clear_range(cur, last-1); then last = cur, cur = 0 (code)
+09CDCA brainchallenge_clear_unused_sprites
+09CDCA ; end of frame in brainchallenge_main: if this frame's sprite count [0x1605] < last frame's [0x1606], sprite_clear_range(cur, last-1); then last = cur, cur = 0 (code)
+0B0038 spinmatch_clear_unused_sprites
+0B0038 ; end of frame in spinmatch_main: if this frame's sprite count [0x1606] < last frame's [0x1607], sprite_clear_range(cur, last-1); then last = cur, cur = 0 (code)
+0B5096 archery_clear_unused_sprites
+0B5096 ; end of frame in archery_main: if this frame's sprite count [0x1602] < last frame's [0x1603], sprite_clear_range(cur, last-1); then last = cur, cur = 0 (code)
+0BF558 shapeswitcher_clear_unused_sprites
+0BF558 ; end of frame in shapeswitcher_main: if this frame's sprite count [0x160B] < last frame's [0x160C], sprite_clear_range(cur, last-1); then last = cur, cur = 0 (code)
+
+0B4EA7 archery_do_pending_fade
+0B4EA7 ; called every frame by archery_main: [0x1610] == 100 -> fade_in(2), == 101 -> fade_out(2); then [0x1610] = 0 and exit_overlay_allow (code)
+0B0000 spinmatch_do_pending_fade
+0B0000 ; called every frame by spinmatch_main: [0x1600] == 90 -> exit_overlay_disallow, fade_in(2), exit_overlay_allow; == 91 -> exit_overlay_disallow,
+0B0000 ; fade_out(2); both clear [0x1600] and [0x1FEF] (code)
+0BF522 shapeswitcher_do_pending_fade
+0BF522 ; called every frame by shapeswitcher_main: [0x1600] == 90 -> fade_in(2), exit_overlay_allow; == 91 -> exit_overlay_disallow, fade_out(2);
+0BF522 ; both clear [0x1600] and [0x1FEF] (code)
+
+# --- brickblaster: banner (message) states; main state [0x1600]: 0 = set up stage, 1 = play, 2 = banner ---
+0BB083 brickblaster_banner_update
+0BB083 ; switch on the banner state [0x1601] (0..7) to the eight brickblaster_banner_* routines below; called by brickblaster_main (code)
+0BADB5 brickblaster_banner_blink
+0BADB5 ; [0x1635]++; for 90 frames draws the banner sprite ([0x1632] table, [0x1633] index, at [0x1639],[0x163A]) 15 frames of every 30,
+0BADB5 ; clearing sprites 0x96-0x99 otherwise; returns 2 when the 90 frames are over, else 0 (code)
+0BAE0B brickblaster_banner_blink_stage
+0BAE0B ; like brickblaster_banner_blink but also draws the stage number [0x160D] + 1 with sub_0BA6BD; returns 2 when done (code)
+0BAE7F brickblaster_banner_stage_start
+0BAE7F ; banner state 0: banner index 2 at (0x87, 0x78), [0x1635] = 0, banner state 1 (code) (inferred: the stage-number intro, as state 1 draws the stage number)
+0BAEB0 brickblaster_banner_stage_start_wait
+0BAEB0 ; banner state 1: brickblaster_banner_blink_stage; when it returns 2: [0x1600] = 1 (play), banner state 0 (code)
+0BAF15 brickblaster_banner_stage_clear
+0BAF15 ; banner state 2 (set by brickblaster_stage_cleared for stages 1-7): banner index 3, banner state 3 (code)
+0BAF46 brickblaster_banner_stage_clear_wait
+0BAF46 ; banner state 3: brickblaster_banner_blink; when done: [0x1600] = 0 (set up the next stage), banner state 0, fade_out(2) (code)
+0BAF65 brickblaster_banner_game_over
+0BAF65 ; banner state 4 (set by brickblaster_check_game_over and at 0x0638B1): banner index 1, sound_play_sfx(5, 0), banner state 5 (code;
+0BAF65 ; emulator, catalog 50 with A presses: [0x1601] = 4 at frame 939 from 0x0638B1, = 5 at frame 941; the wiki saw GAME OVER then the menu)
+0BAFA0 brickblaster_banner_game_over_exit
+0BAFA0 ; banner state 5: brickblaster_banner_blink; when done: sound_music_stop, fade_out(2), palette_fill_all(0), [0x2150] = catalog + 100, exit_to_catalog
+0BAFA0 ; (code; emulator: back in the menu at frame 1140)
+0BAFCA brickblaster_banner_all_clear
+0BAFCA ; banner state 6 (set by brickblaster_stage_cleared after the eighth stage): banner index 4, sound_play_sfx(4, 1), banner state 7 (code)
+0BAFF3 brickblaster_banner_all_clear_exit
+0BAFF3 ; banner state 7: [0x1635]++; blinks one banner for 90 frames and a second until frame 240, then the same exit_to_catalog sequence (code)
+064A3C brickblaster_stage_cleared
+064A3C ; stage [0x160D]++; if it passes 7: [0x1600] = 2, banner state 6 (all clear), else [0x1600] = 2, banner state 2 (stage clear) (code)
+064A96 brickblaster_check_game_over
+064A96 ; if the lives counter [0x160F] < 0: [0x1600] = 2, banner state 4 (game over) (code)
+
+0647BB brickblaster_init
+0647BB ; called by brickblaster_main on screen entry: ppu_init, resource_init (code)
+06304E brickblaster_clear_ram
+06304E ; wrapper: clear_ram_1600 (code; called once by brickblaster_main on screen entry)
+06491B brickblaster_stage_reset
+06491B ; main state 0: paddle position [0x1642],[0x1643] = (0xA0, 0xD7), [0x161D] = 1, clears the flag bits of the 0x78 objects at 0x16BC
+06491B ; (14 words each), the 4 at 0x164C and the 3 at 0x1684 (code) (inferred: bricks, capsules and balls)
+0649C4 brickblaster_stage_show
+0649C4 ; main state 0: palette_fill_all(0), sprite_clear_range(0, 0xC8), load_palette_set(0x2A) and a per-stage set (table 0x9BC6, stage
+0649C4 ; [0x160D] & 7), draws the playfield and brickblaster_draw_hud, fade_in(2), then [0x1600] = 2 with banner state 0 (stage intro) (code)
+0BAD22 brickblaster_draw_hud
+0BAD22 ; draws the HUD labels (sprite table 0x9E, indices 5, 6, 8) and the numbers stage [0x160D] + 1, score [0x1611]:[0x1612] and
+0BAD22 ; lives [0x160F] with brickblaster_draw_number (code; wiki: STAGE / LIFE at the left, SCORE at the right)
+0BA6BD brickblaster_draw_number
+0BA6BD ; draws a 32-bit value digit by digit (div_s32/mod_s32 by powers of ten) with draw_sprite_pair (code; 4 callers)
+064B9E brickblaster_read_input
+064B9E ; per-frame input: input_get_key(6) == 3 -> sub_064AFA; Left/Right (keys 2/3) change the paddle sprite's palette bits
+064B9E ; in [0x163E] (0xA / 0x6); with no direction key held -> sub_06305A (code)
+
+# --- gathereggs: banner states (same template as brickblaster_banner_*; main state [0x1600]: 0 set-up, 1 play, 2 banner) ---
+0B99CC gathereggs_banner_update
+0B99CC ; switch on the banner state [0x1601] (0..7) to the gathereggs_banner_* routines; called by gathereggs_main (code)
+0B971B gathereggs_banner_blink
+0B971B ; blinks the current banner sprite for a fixed time; returns 2 when done, else 0 (code; template of brickblaster_banner_blink)
+0B9771 gathereggs_banner_blink_stage
+0B9771 ; as gathereggs_banner_blink but also draws the level number [0x160D] (code)
+0B97E5 gathereggs_banner_stage_start
+0B97E5 ; banner state 0: sets up the level-intro banner, banner state 1 (code)
+0B9821 gathereggs_banner_stage_start_wait
+0B9821 ; banner state 1: gathereggs_banner_blink_stage; when done [0x1600] = 1 (play), banner state 0 (code)
+0B9843 gathereggs_banner_stage_clear
+0B9843 ; banner state 2 (level cleared, not the last): sets up the banner, banner state 3 (code)
+0B987F gathereggs_banner_stage_clear_wait
+0B987F ; banner state 3: gathereggs_banner_blink; when done [0x1600] = 0 (set up the next level), banner state 0, fade_out(2) (code)
+0B989E gathereggs_banner_game_over
+0B989E ; banner state 4 (game over): sets up the banner, banner state 5 (code)
+0B98E1 gathereggs_banner_game_over_exit
+0B98E1 ; banner state 5: gathereggs_banner_blink; when done sound_music_stop, fade_out(2), [0x2150] = catalog + 100, exit_to_catalog (code)
+0B990B gathereggs_banner_all_clear
+0B990B ; banner state 6 (set after the eighth level): sets up the banner, banner state 7 (code)
+0B993C gathereggs_banner_all_clear_exit
+0B993C ; banner state 7: blinks two banners in turn, then the same exit_to_catalog sequence (code)
+0B989E ; emulator, catalog 52 with A presses: [0x1601] = 1 at frame 18, 0 at 168 (play), 4 at 1360 from 0x092453, 5 at 1361, menu again at 1529; the wiki saw GAME OVER
+# --- cupschanging: banner states (same template as brickblaster_banner_*; main state [0x1600]: 0 set-up, 1 play, 2 banner) ---
+0BD9B8 cupschanging_banner_update
+0BD9B8 ; switch on the banner state [0x1601] (0..7) to the cupschanging_banner_* routines; called by cupschanging_main (code)
+0BD6F4 cupschanging_banner_blink
+0BD6F4 ; blinks the current banner sprite for a fixed time; returns 2 when done, else 0 (code; template of brickblaster_banner_blink)
+0BD74A cupschanging_banner_blink_stage
+0BD74A ; as cupschanging_banner_blink but also draws the level number [0x1610] (code)
+0BD7B9 cupschanging_banner_stage_start
+0BD7B9 ; banner state 0: sets up the level-intro banner, banner state 1 (code)
+0BD7EA cupschanging_banner_stage_start_wait
+0BD7EA ; banner state 1: cupschanging_banner_blink_stage; when done [0x1600] = 1 (play), banner state 0 (code)
+0BD84F cupschanging_banner_stage_clear
+0BD84F ; banner state 2 (level cleared, not the last): sets up the banner, banner state 3 (code)
+0BD88E cupschanging_banner_stage_clear_wait
+0BD88E ; banner state 3: cupschanging_banner_blink; when done [0x1600] = 0 (set up the next level), banner state 0, fade_out(2) (code)
+0BD8AD cupschanging_banner_game_over
+0BD8AD ; banner state 4 (game over): sets up the banner, banner state 5 (code)
+0BD8DE cupschanging_banner_game_over_exit
+0BD8DE ; banner state 5: cupschanging_banner_blink; when done sound_music_stop, fade_out(2), [0x2150] = catalog + 100, exit_to_catalog (code)
+0BD908 cupschanging_banner_all_clear
+0BD908 ; banner state 6 (set after the eighth level): sets up the banner, banner state 7 (code)
+0BD927 cupschanging_banner_all_clear_exit
+0BD927 ; banner state 7: blinks two banners in turn, then the same exit_to_catalog sequence (code)
+0BD8AD ; emulator, catalog 58: [0x1601] = 1 at frame 18, 0 at 138 (play); the wiki notes the last lost half heart sets 0x1600 = 2, 0x1601 = 4 (code 0x08E9A8)
+092503 gathereggs_level_cleared
+092503 ; clears the flag bits of the 10 objects at 0x16F7, level [0x160D]++; after level 8: [0x1600] = 2, banner state 6, else banner state 2 (code)
+092441 gathereggs_check_lives
+092441 ; if the lives [0x160F] < 0: [0x1600] = 2, banner state 4 (game over; emulator frame 1360), clears the objects at 0x16F7;
+092441 ; else resets the player (0x1643/0x1644 = 0xA0/0xE1) and counters for the next life (code)
+08F95B cupschanging_round_cleared
+08F95B ; round [0x1610]++; after round 8: [0x1600] = 2, banner state 6, else [0x1600] = 2, banner state 2 (code)
+
+# --- gathereggs / cupschanging main-level routines (same frame as brickblaster_main: [0x1600] 0 set-up, 1 play, 2 banner) ---
+092664 gathereggs_init
+092664 ; called by gathereggs_main on screen entry: ppu_init, resource_init (code)
+091D83 gathereggs_clear_ram
+091D83 ; wrapper: clear_ram_1600 (code; called once by gathereggs_main on screen entry)
+0937F2 gathereggs_level_reset
+0937F2 ; main state 0: resets the play variables (0x160E, 0x161C-0x1620, player 0x1643/0x1644/0x1646) with rand(100), rand(60) (code)
+0938A8 gathereggs_level_show
+0938A8 ; main state 0: sprite_clear_range(0, 0x78), load_palette_set 0x12/0x30/9, draws the scene and gathereggs_draw_hud, fade_in(2),
+0938A8 ; then [0x1600] = 2 with banner state 0 (level intro) (code)
+0938DC gathereggs_read_input
+0938DC ; main state 1, first call: input_get_key(6), Left/Right (keys 2/3) move the player record at 0x1641 (code)
+0B95BF gathereggs_draw_hud
+0B95BF ; clears sprites 0x52-0x64 and draws the HUD labels (sprite table 0x83) with numbers from level [0x160D], [0x1610]:[0x1611] and
+0B95BF ; [0x161F] via gathereggs_draw_number (code; 6 callers)
+0B9408 gathereggs_draw_number
+0B9408 ; draws a 32-bit value digit by digit (div_s32/mod_s32) with draw_sprite_pair (code; same shape as brickblaster_draw_number)
+08DD77 cupschanging_init
+08DD77 ; called by cupschanging_main on screen entry: ppu_init, resource_init (code)
+08DC09 cupschanging_clear_ram
+08DC09 ; wrapper: clear_ram_1600 (code; called once by cupschanging_main on screen entry)
+08F76F cupschanging_round_reset
+08F76F ; main state 0: sets up the round's variables (0x1611-0x1670) from the round number [0x1610] (switch) (code)
+08F8BE cupschanging_round_show
+08F8BE ; main state 0: sprite_clear_range(0, 0x78), load_palette_set 0x0F/6, draws the scene and cupschanging_draw_hud, fade_in(2),
+08F8BE ; then [0x1600] = 2 with banner state 0 (round intro) (code)
+08F97B cupschanging_read_input
+08F97B ; main state 1, first call: reads input_get_key 7, 6, 2, 3, 0, 1; sound_play_sfx(0x38, 2) on a pick (code)
+0BD5EA cupschanging_draw_hud
+0BD5EA ; draws the HUD sprites (tables 0x45, 0x31, 0x23) from the round [0x1610] and [0x1612] (code; cupschanging_main sets [0x1612] = 6 at the start)
+0BD433 cupschanging_draw_number
+0BD433 ; draws a 32-bit value digit by digit (div_s32/mod_s32) with draw_sprite_pair (code; used by cupschanging_banner_blink_stage)
+
+# --- happynight / minisoccer main-level routines (same frame as brickblaster_main: [0x1600] 0 set-up, 1 play, 2 banner) ---
+0802DD happynight_init
+0802DD ; called by happynight_main on screen entry: ppu_init, resource_init (code)
+080000 happynight_clear_ram
+080000 ; wrapper: clear_ram_1600 (code; called once by happynight_main on screen entry)
+081D14 happynight_play_reset
+081D14 ; main state 0: resets about 30 play variables (0x160E-0x19D5), rand(60) (code)
+082334 happynight_play_show
+082334 ; main state 0: sprite_clear_range(0, 0xB4), load_palette_set(6), draws the scene and HUD, fade_in(2), banner state [0x1601] = 0 (code)
+08250B happynight_read_input
+08250B ; main state 1, first call: input_get_key(6) (sound_play_sfx(0x31, 3)), (7), Left/Right (2/3) step a selection by -1/+1 (code)
+09EED5 minisoccer_init
+09EED5 ; called by minisoccer_main on screen entry: ppu_init, resource_init, sound_play_music(0x12, 1) (code)
+09EBAE minisoccer_clear_ram
+09EBAE ; wrapper: clear_ram_1600 (code; called once by minisoccer_main on screen entry)
+09FC58 minisoccer_play_reset
+09FC58 ; main state 0: resets the play variables 0x160E, 0x1622-0x1627 (code)
+09FE49 minisoccer_play_show
+09FE49 ; main state 0: sprite_clear_range(0, 0x78), load_palette_set 6/0x21, draws the pitch and HUD sprites, fade_in(2) (code)
+09FEC4 minisoccer_read_input
+09FEC4 ; main state 1, first call: input_get_key(6), Up/Down (keys 0/1) move the player record at 0x1648 (code)
+
+# --- per-game init: called once by <game>_main when the screen is entered ([0x214E] == 0 / screen_entered) ---
+03DAFE onfire_init
+03DAFE ; called by onfire_main on screen entry: system_init, clear_ram_1600; initial values in 5 RAM words (code)
+03FF6F degree30_init
+03FF6F ; called by degree30_main on screen entry: system_init, clear_ram_1600, a game set-up routine sub_04FBE2; initial values in 1 RAM words (code)
+040086 trackracing_init
+040086 ; called by trackracing_main on screen entry: system_init, clear_ram_1600; initial values in 5 RAM words (code)
+02005C westcowboy_init
+02005C ; called by westcowboy_main on screen entry: system_init, clear_ram_1600; initial values in 5 RAM words (code)
+04C455 bigshotchecker_init
+04C455 ; called by bigshotchecker_main on screen entry: system_init, clear_ram_1600; initial values in 4 RAM words (code)
+068DFF climbingexpert_init
+068DFF ; called by climbingexpert_main on screen entry: system_init, clear_ram_1600, sprite_set_global_blend; initial values in 4 RAM words (code)
+07FC26 seafight_init
+07FC26 ; called by seafight_main on screen entry: clear_ram_1600, system_init, a game set-up routine sub_0B4A6A, a game set-up routine sub_07FDFB (code)
+09A211 paopao_init
+09A211 ; called by paopao_main on screen entry: system_init, clear_ram_1600, rand, draw_sprite_pair, palette_fill_all, palette_upload, text_clear_map, sprite_buffer_clear, load_palette_set, ...; initial values in 37 RAM words (code)
+09D67D japanesesumo_init
+09D67D ; called by japanesesumo_main on screen entry: ppu_init, resource_init (code)
+0B232E colorbeadloops_init
+0B232E ; called by colorbeadloops_main on screen entry: system_init, clear_ram_1600, a game set-up routine sub_0B201A, load_palette_set, draw_sprite_pair, div_s16; initial values in 23 RAM words (code)
+0BCF44 spinmatch_init
+0BCF44 ; called by spinmatch_main on screen entry: ppu_init, resource_init, a game set-up routine sub_0BCF38, sound_play_music(0x1D,0x01), load_palette_set; initial values in 7 RAM words (code)
+0BF46B shapeswitcher_init
+0BF46B ; called by shapeswitcher_main on screen entry: ppu_init, resource_init, sound_play_music(0x1A,0x01), a game set-up routine sub_0BF45F, load_palette_set, text_layer_init, text_draw_map_w, text_set_scroll_deferred; initial values in 2 RAM words (code)
+0C6E48 bumperballs_init
+0C6E48 ; called by bumperballs_main on screen entry: system_init, clear_ram_1600, a game set-up routine sub_0B4A6A; initial values in 5 RAM words (code)
+0C87D4 diamondforest_init
+0C87D4 ; called by diamondforest_main on screen entry: system_init, clear_ram_1600, a game set-up routine sub_0B4A6A, a game set-up routine sub_077FCD; initial values in 5 RAM words (code)
+0C9556 pairmatch_init
+0C9556 ; called by pairmatch_main on screen entry: system_init, clear_ram_1600, palette_fill_all, palette_upload, text_clear_map, sprite_buffer_clear, text_layer_init, text_draw_map_w, load_palette_set, ...; initial values in 11 RAM words (code)
+0CB5B7 highwayracing_init
+0CB5B7 ; called by highwayracing_main on screen entry: clear_ram_1600, system_init, a game set-up routine sub_0A0111 (code)
+0CB6AF polarslotmachine_init
+0CB6AF ; called by polarslotmachine_main on screen entry: system_init, rand, a game set-up routine sub_0C9A25, exit_overlay_allow; initial values in 2 RAM words (code)
+0CB8FC elvishboy_init
+0CB8FC ; called by elvishboy_main on screen entry: system_init, clear_ram_1600; initial values in 3 RAM words (code)
+0CB9EB forestadventure_init
+0CB9EB ; called by forestadventure_main on screen entry: system_init, clear_ram_1600; initial values in 3 RAM words (code)
+0CBAAA jumpingmary_init
+0CBAAA ; called by jumpingmary_main on screen entry: system_init (code)
+0CBE46 magnetboy_init
+0CBE46 ; called by magnetboy_main on screen entry: system_init, clear_ram_1600, a game set-up routine sub_0BEC1B (code)
+0CBF0C paperplanes_init
+0CBF0C ; called by paperplanes_main on screen entry: system_init, clear_ram_1600, a game set-up routine sub_0CBB90 (code)
+
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
 # Names copied from other banks' hand-written names to routines with
 # the same normalised code.  Addresses in a copied comment are the

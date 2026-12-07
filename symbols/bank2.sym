@@ -1952,6 +1952,7 @@
 086567 @code
 
 
+
 # --- game-internal routines (state machines, drawing, input, messages; evidence per entry) ---
 05C227 balloonshooting_init_video
 05C227 ; ppu_init and resource_init (make_u32 arguments); balloonshooting_main init (code)
@@ -2186,6 +2187,54 @@
 074138 ; draws the score 0x1605 as digits at y 0x9C, slots 0xE7-0xEA (code; wiki: SCORE)
 0740C2 cartoonmatch_draw_time
 0740C2 ; draws the time 0x1603 seconds as m:ss at y 0xD3, slots 0xEC-0xF1 (code; wiki: TIME 1:30)
+020000 chess_init
+020000 ; chess_main on screen entry (screen_entered() == 0): three make_u32 resource pointers and system_init
+020000 ; (code)
+020061 chess_reset
+020061 ; chess_main on screen entry after chess_init: clear_ram_1600, [0x1602] = 3 (new game state), music
+020061 ; 0x13 (code)
+083C4F chess_pool_init
+083C4F ; links 90 ten-word nodes at 0x190A into a free list (word 9 = next), head 0x187F, count 0x1880 = 0;
+083C4F ; called by chess_main state 3 (new game); what the nodes hold was not traced (inferred: search work
+083C4F ; area)
+020422 chess_new_game_setup
+020422 ; state 3: clears the move and score variables (0x1618-0x161B, 0x1651/0x1652, 0x1881-0x1884), glove
+020422 ; position 0x1608/0x1609 = 0x83/0x85, 0x1906 = 1, king squares 0x1629-0x162C, calls sub_02304B (code)
+020077 chess_draw_screen
+020077 ; state 3: black palette, sprite buffer clear, TEXT layer and map, 8 sprite pairs (board panel), the
+020077 ; score panel and load_palette (code; wiki: crown, PLAYER and COM panel)
+020C47 chess_start_banner
+020C47 ; state 5: blinks sprite 0x12 frame 0 at (0x77, 0x78) for 180 frames (counter 0x1610), then [0x1602] =
+020C47 ; 6 (play) (code)
+020615 chess_move_glove
+020615 ; state 6: draws the glove (sprite 0x1D, frame 0x160A) at 0x1608/0x1609; D-pad press or 12 frames held
+020615 ; moves it 20 pixels with wrap-around (x 0x33..0xBF), sfx 0x24 (code; wiki: the glove moves one square
+020615 ; per press)
+020AC1 chess_glove_to_square
+020AC1 ; 2 callers in sub_0207CE: glove x 0x1608 = column 0x160C * 20 + 0x33, y 0x1609 = row 0x160B * 20 +
+020AC1 ; 0x35; [0x1905] = 1 (code)
+020BA3 chess_status_message
+020BA3 ; state 6: for status 0x160F 1..5 plays a sfx (0x49, 0x30, 12, 15, 12) and for 1/2 blinks sprite 0x12
+020BA3 ; frame 0x160F+3 for 45 frames; 3..5 go to state 7 (game over) (code; meaning of each status not
+020BA3 ; checked)
+020C97 chess_result_message
+020C97 ; state 7: blinks sprite 0x12 frame 0x160F-2 for 180 frames, then [0x1611] = 1 (code)
+020CF9 chess_wait_restart
+020CF9 ; state 7: once [0x1611] == 1, pressing A (key 6) starts a new game ([0x1602] = 3) with fade_out and a
+020CF9 ; black palette (code)
+024DF5 chess_delay_then_play
+024DF5 ; state 10: clears sprites 0x60-0x72 and returns to state 6 when the frame counter 0x1603 is a
+024DF5 ; multiple of 19 (code)
+020D24 chess_check_piece_move
+020D24 ; 40 callers (player and computer move code): switch on piece type arg0 (0..5) to the per-piece check
+020D24 ; with (from row, from col, to row, to col); the result goes to 0x161C (1 = allowed) (code; type 2
+020D24 ; knight and 4 king confirmed, the other types not mapped)
+02137E chess_check_knight_move
+02137E ; case 2 of chess_check_piece_move: [0x161C] = 1 when the row and column distances are 1 and 2 or 2
+02137E ; and 1 (code)
+0216BE chess_check_king_move
+0216BE ; case 4 of chess_check_piece_move: one step in any direction is allowed, otherwise asks sub_021800
+0216BE ; (castling, inferred); also updates 0x1627/0x1628 (code)
 085D5D dogs_init
 085D5D ; system_init, dogs_clear_ram, music; state 0x1601 = 0, level 0x1605 = 0, score 0x1607/0x1608 = 0
 085D5D ; (code)
@@ -2218,6 +2267,140 @@
 072A3C dogs_level_done
 072A3C ; state 3: adds the level bonus to the score 0x1607/0x1608 while drawing it, then level 0x1605 += 1,
 072A3C ; fade_out and state 0 (code; inferred from the writes)
+07EADD eatbean_init
+07EADD ; eatbean_main init (0x214E == 0): eatbean_clear_ram, ppu_init, resource_init, 9 palette sets, music;
+07EADD ; clears 0x1604 (stage) and 0x1605 (stage set up flag) and the score digits 0x160D-0x1616 (code)
+07EAD1 eatbean_clear_ram
+07EAD1 ; only calls clear_ram_1600; called by eatbean_init (code)
+058A81 eatbean_frame
+058A81 ; eatbean_main while [0x1601] == 0: [0x1606] = 0 (sprite slots used), then stage setup, HUD, input,
+058A81 ; maze, player, enemies, timer and messages in that order (code)
+07EFDE eatbean_stage_setup
+07EFDE ; once per stage (0x1605 == 0, then set to 1): timer 0x1602 = 120 s, 0x1603 = 0, phase 0x1608 = 100
+07EFDE ; (STAGE banner), [0x1600] = 0x5A (fade-in request); eatbean_stage_load, TEXT layers 0/1 from maps
+07EFDE ; 0x1619/0x161A, palette set 0x42 (code; wiki: STAGE 1, clock 02:00)
+07EBB3 eatbean_stage_load
+07EBB3 ; per stage 0x1604: picks the maze maps (0x1619/0x161A), 12 palette sets, rand; resets the player
+07EBB3 ; (0x1958-0x196C) and enemy state (inferred from the writes; code)
+05780D eatbean_draw_hud
+05780D ; calls eatbean_draw_timer, eatbean_draw_score, eatbean_draw_lives and eatbean_draw_gift_count (code)
+057714 eatbean_draw_timer
+057714 ; draws the clock 0x1602 (seconds) as mm:ss with sprite 0x45 digits at y 15 (div/mod by 600, 60 and
+057714 ; 10) and the colon (code; wiki: clock 02:00)
+0571DA eatbean_draw_score
+0571DA ; draws the SCORE label (sprite 0x64) and five digits 0x1615/0x1613/0x1611/0x160F/0x160D (sprite 0x3B)
+0571DA ; at the top right after splitting the score with div_s32/mod_s32 (code; wiki: SCORE 00000)
+057184 eatbean_draw_lives
+057184 ; draws the LIFE label (sprite 0x39) and one icon (sprite 11 frame 3) per life in 0x161B (code; wiki:
+057184 ; LIFE with three icons)
+0577AA eatbean_draw_gift_count
+0577AA ; animates the gift box (sprite 0x35, frame 0x161E while 0x1620 is set) and draws the count 0x161C
+0577AA ; with sprite 0x45 at top left (code; wiki: gift box with 3)
+0582C4 eatbean_read_input
+0582C4 ; while phase 0x1608 == 0: input_get_key on the D-pad (pressed state 3) sets the player's direction
+0582C4 ; and speed (0x195C/0x195D) at position 0x195A/0x195B and calls eatbean_player_turn; also times out
+0582C4 ; the power-up 0x1958 after 300 frames (code)
+057F56 eatbean_player_turn
+057F56 ; 4 callers in eatbean_read_input: sets the player's step and target cell (0x1962-0x1964,
+057F56 ; 0x1969/0x196A) from position 0x195A/0x195B and direction 0x195C/0x195D (inferred from the
+057F56 ; reads/writes; code)
+0580E3 eatbean_update_maze
+0580E3 ; walks the 13 x 21 cell maze at 0x1622 (row stride 0x15, 16-pixel cells from y 0x2F) calling the
+0580E3 ; per-cell draw/collision routines; when no cell holds a bean (value 2) sets phase 0x1608 = 0x65
+0580E3 ; (stage clear) or 0x66 after stage 6 and plays sfx 12 (code)
+0588F3 eatbean_tick_timer
+0588F3 ; phase 0x1608 == 0: counts 30 frames in 0x1603, then 0x1602 -= 1; at 0 sets phase 0x1608 = 0x67 (time
+0588F3 ; up) (code)
+05898C eatbean_phase_messages
+05898C ; switch on phase 0x1608 - 100: 0 blinks STAGE (sprite 0x79) with the number 0x1604 for 88 frames then
+05898C ; phase 0 (play); 1 stage clear, 3 time up and 4 lose messages via eatbean_msg_blink; 2 (all stages
+05898C ; done) blinks sprite 0x9D then [0x1601] = 1 (exit) (code)
+058921 eatbean_msg_blink
+058921 ; 3 callers in eatbean_phase_messages: draws message sprite arg0 at (0x93, 0x78) cycling frame 0x160A;
+058921 ; when done stage clear advances 0x1604 and requests a fade-out ([0x1600] = 0x5B), the other phases
+058921 ; set [0x1601] = 1 (exit) (code)
+057161 eatbean_clear_unused_sprites
+057161 ; clears sprite slots from [0x1606] (used this frame) to [0x1607]-1 (used last frame) with
+057161 ; sprite_clear_range, then 0x1607 = 0x1606, 0x1606 = 0 (code)
+05712F eatbean_do_pending_fade
+05712F ; [0x1600] == 0x5A -> fade_in(2), == 0x5B -> fade_out(2), with the exit overlay disallowed meanwhile;
+05712F ; then [0x1600] = 0 (code)
+085ACE fishing_init
+085ACE ; fishing_main on screen entry: clear_ram_1600, fishing_read_settings, ppu_init, resource_init,
+085ACE ; sub_083A0F (state 0x1600, frame counter 0x1601, level 0x1602 = 0), music (code)
+085A68 fishing_read_settings
+085A68 ; reads the settings block at RAM 0 (marker 0x3E7, 0x378) and sets 0x1642 from its word 2 (code)
+085B3F fishing_run_state
+085B3F ; fishing_main each frame: switch on state 0x1600: 0 level setup, 1 fishing_level_banner, 2 and 6
+085B3F ; sub_084EAF (input), 3 fishing_msg_lose_then_exit, 4 fishing_msg_level_clear, 5
+085B3F ; fishing_msg_all_clear_then_exit, 7 fishing_msg_catch (code)
+082755 fishing_level_banner
+082755 ; state 1: blinks LEVEL (sprite 0x44 frame 10) and the digit for level 0x1602 at y 0x78; after the
+082755 ; blink count 0x177A runs out [0x1600] = 6 (code; wiki: LEVEL 1)
+08294C fishing_msg_catch
+08294C ; state 7: sfx 0x51, blinks message sprite 0xF3 frame 0 at the centre; then resets the fish/lure
+08294C ; variables 0x1AB1-0x1AC2 and continues play (code; catch inferred from the sfx and the reset)
+0827EF fishing_msg_lose_then_exit
+0827EF ; state 3: sfx 15, blinks message sprite 0xF3 frame 3; then [0x2150] = catalog + 100, exit_to_catalog,
+0827EF ; music stop, fade_out (code)
+082869 fishing_msg_level_clear
+082869 ; state 4: sfx 12, blinks message sprite 0xF3 frame 1; then [0x1600] = 0 (next level set-up) and
+082869 ; fade_out (code)
+0828D9 fishing_msg_all_clear_then_exit
+0828D9 ; state 5: blinks message sprite 0xF3 frame 4; then [0x2150] = catalog + 100, exit_to_catalog, music
+0828D9 ; stop, fade_out (code; all clear inferred)
+04556E flagmatch_init
+04556E ; flagmatch_main on screen entry: system_init; clears the frame counter 0x1600, state 0x1601, stage
+04556E ; indices 0x1603/0x1604, 0x1606 and the score 0x1643 (code)
+0455E4 flagmatch_stage_setup
+0455E4 ; state 0 (0x1601): black palette, TEXT maps, palette set, the HUD (STAGE, SCORE, P1, CPU, TIME labels
+0455E4 ; with sprite 0x73) and the grid (25 draw_sprite_pair calls) (code; wiki: STAGE 1, SCORE 0000, P1,
+0455E4 ; CPU, TIME)
+046169 flagmatch_read_input
+046169 ; D-pad (input_get_key 0-3) moves the player's kid one 16-pixel tile (0x161C y, 0x161D x, facing
+046169 ; 0x1622), clamped to the grid; key 6 (A) draws sprite 0x62 and plays sfx 0x45 (code)
+047A40 flagmatch_check_time_up
+047A40 ; state 5: counts the time 0x1619 down; at the end compares the player's flags 0x1639 with the
+047A40 ; computer's 0x163A: more -> sfx 12 and state 9 (win), otherwise sfx 15 and state 8 (lose) (code)
+047A8B flagmatch_msg_win
+047A8B ; state 9: after the delay 0x161A shows message sprite 0x73 frame 1, then [0x1601] = 6 (code)
+047AB5 flagmatch_stage_tally
+047AB5 ; state 6: shows the score digits (sprite 0x73), adds the player's flags 0x1639 to the score 0x1643
+047AB5 ; and moves to the next stage (0x1603/0x1604 step through the stage list), state 0 with fade_out
+047AB5 ; (code)
+047CE9 flagmatch_msg_lose_then_exit
+047CE9 ; state 8: shows message sprite 0x73 frame 2 for the delay 0x1645, then music stop, fade_out, black
+047CE9 ; palette, sub_08583E and exit_to_catalog (code)
+047D26 flagmatch_msg_all_clear_then_exit
+047D26 ; state 7: shows message sprite 0x73 frames 6 and 7 for the delay 0x1646, then music stop, fade_out,
+047D26 ; black palette, sub_08583E and exit_to_catalog (code; all clear inferred)
+085E6C fruitfamily_init
+085E6C ; fruitfamily_main on screen entry: system_init, clear_ram_1600, fruitfamily_reset (code)
+084524 fruitfamily_reset
+084524 ; state 0x1600 = 0, frame counter 0x1601 = 0, level 0x1602 = 0, 0x1668/0x1669 = 0,
+084524 ; fruitfamily_msg_reset and two more set-up calls (code)
+084586 fruitfamily_msg_reset
+084586 ; 5 callers (reset and the four message states): clears the message counters 0x166A/0x166B (code)
+085ED1 fruitfamily_run_state
+085ED1 ; fruitfamily_main each frame: switch on state 0x1600: 0 fruitfamily_level_setup, 1
+085ED1 ; fruitfamily_msg_start, 2 fruitfamily_play_input, 3 fruitfamily_msg_lose_then_exit, 4
+085ED1 ; fruitfamily_level_clear, 5 fruitfamily_msg_all_clear_then_exit (code)
+084543 fruitfamily_level_setup
+084543 ; state 0: calls the board, HUD and cursor set-up routines (8 calls), [0x1600] = 1, fade_in (code)
+08095C fruitfamily_msg_start
+08095C ; state 1: blinks message sprites 0x70 and 0x9C at the centre (3 blinks, counters 0x166A/0x166B); then
+08095C ; [0x1600] = 2 (code; wiki: START!!)
+0856C4 fruitfamily_play_input
+0856C4 ; state 2: reads the D-pad, A and B (15 input_get_key calls, held counters 0x166C-0x1671) and calls
+0856C4 ; the play routine sub_0857AB (code; wiki: D-pad moves the wand, A confirms, B uses a tool)
+080A44 fruitfamily_msg_lose_then_exit
+080A44 ; state 3: animates message sprite 0x66 at the centre; then exit_to_catalog ([0x2150] = catalog +
+080A44 ; 100), music stop, fade_out (code)
+080ADA fruitfamily_level_clear
+080ADA ; state 4: sfx 12, animates message sprite 0x6A; then level 0x1602 += 1, state 0, fade_out (code)
+080BA2 fruitfamily_msg_all_clear_then_exit
+080BA2 ; state 5: sfx 12, animates message sprite 0x5E; then exit_to_catalog ([0x2150] = catalog + 100),
+080BA2 ; music stop, fade_out (code; all clear inferred)
 0508D0 harefighter_init_video
 0508D0 ; ppu_init and resource_init (make_u32 arguments); harefighter_main init (code)
 05004C harefighter_clear_ram
@@ -2491,6 +2674,70 @@
 05FEF9 monkeys_draw_heart_counter
 05FEF9 ; draws a heart (sprite 0x13 frame 3), "=" and the counter 0x1630 as three digits at the top, slots
 05FEF9 ; 0xF5-0xF9 (code; wiki: heart counter = 000)
+085FF6 nimblestone_init
+085FF6 ; nimblestone_main on screen entry: system_init, clear_ram_1600, nimblestone_reset (code)
+084D0A nimblestone_reset
+084D0A ; state 0x1600 = 0, frame counter 0x1601 = 0, level 0x1602 = 0, 0x178C = 0; four sub_06B7AF resource
+084D0A ; lookups into 0x178E-0x17A2; music (code)
+08605B nimblestone_run_state
+08605B ; nimblestone_main each frame: switch on state 0x1600: 0 level setup (sub_084D5B), 1
+08605B ; nimblestone_level_banner, 2 nimblestone_play_input, 3 nothing, 4 nimblestone_level_clear, 5
+08605B ; nimblestone_msg_all_clear_then_exit (code)
+084DA6 nimblestone_msg_reset
+084DA6 ; 4 callers (banner and messages): clears the message counters 0x1603-0x1605 (code)
+07E7F1 nimblestone_level_banner
+07E7F1 ; state 1: blinks LEVEL (sprite 0x17 frame 0) and the digit 0x1602+1 three times (30-frame period,
+07E7F1 ; counters 0x1603-0x1605); then [0x1600] = 2 (code; wiki: LEVEL 1)
+085938 nimblestone_play_input
+085938 ; state 2: D-pad state per direction into 0x1606-0x1609 (1 pressed, 2 held), then the move, collision
+085938 ; and draw routines (code; wiki: D-pad moves the square)
+07E88E nimblestone_level_clear
+07E88E ; state 4: sfx 12, blinks message sprite 0x25 frame 0 three times; then level 0x1602 += 1, state 0,
+07E88E ; fade_out (code)
+07E902 nimblestone_msg_all_clear_then_exit
+07E902 ; state 5: sfx 12, blinks message sprite 0x25 frame 1 three times; then [0x2150] = catalog + 100,
+07E902 ; exit_to_catalog, music stop, fade_out (code; all clear inferred)
+07000C palaceguardian_init
+07000C ; palaceguardian_main init (0x214E == 0): palaceguardian_clear_ram, ppu_init, resource_init, 8 palette
+07000C ; sets, music; clears 0x1601 (exit flag), 0x1604/0x1605 (level, level set-up flag) and the score
+07000C ; 0x160B/0x160D-0x1612 (code)
+070000 palaceguardian_clear_ram
+070000 ; only calls clear_ram_1600; called by palaceguardian_init (code)
+062BC1 palaceguardian_frame
+062BC1 ; palaceguardian_main while [0x1601] == 0: [0x1606] = 0 (sprite slots used), then level setup, input,
+062BC1 ; player, drawing, HUD and messages (9 calls) (code)
+070A25 palaceguardian_level_setup
+070A25 ; once per level (0x1605 == 0, then 1): [0x1600] = 0x5A (fade-in request), phase 0x1608 = 100 (LEVEL
+070A25 ; banner), saves the score 0x160B in 0x160C, palaceguardian_level_load, TEXT layers 0/1 (map 0x1613).
+070A25 ; While playing, B (key 7) pressed restarts the level (0x1605 = 0, score restored from 0x160C,
+070A25 ; fade_out); also steps the shake offsets 0x1614/0x1615 from the table at 0x9F00 (code; wiki: the
+070A25 ; LEVEL banner came back with the room reset)
+0700BF palaceguardian_level_load
+0700BF ; called by palaceguardian_level_setup: sets the room for level 0x1604 (map 0x1613, player
+0700BF ; 0x161D-0x1620, 0x162E/0x162F) with rand (inferred from the writes; code)
+062298 palaceguardian_read_input
+062298 ; when the player is idle (0x161F/0x1620 == 0): Up/Down/Left/Right pressed set the step direction
+062298 ; 0x1620 (y) / 0x161F (x); also animates the player frame 0x1619/0x161A (code)
+061949 palaceguardian_draw_hud
+061949 ; calls palaceguardian_draw_level and palaceguardian_draw_score (code)
+06175A palaceguardian_draw_level
+06175A ; draws LEVEL and the two digits of 0x1604 (div/mod 10) (code; wiki: LEVEL 01 at top left)
+0617AB palaceguardian_draw_score
+0617AB ; splits the score 0x160B into digits 0x160D-0x1611 and draws SCORE and the five digits (code; wiki:
+0617AB ; SCORE 00000)
+062A17 palaceguardian_phase_messages
+062A17 ; switch on phase 0x1608 - 100: 0 LEVEL banner (sprite 0x42 + level digits sprite 0x59) then phase 0;
+062A17 ; 5 win animation then phase 0x65, or 0x66 after level 10, sfx 12; 1, 2 and 4 via
+062A17 ; palaceguardian_msg_blink with sprites 12, 0x15 and 0x2F (code)
+0629A2 palaceguardian_msg_blink
+0629A2 ; 3 callers in palaceguardian_phase_messages: draws message sprite arg0 cycling frame 0x160A up to
+0629A2 ; arg1; when done phase 0x65 advances the level (0x1604 += 1, 0x1605 = 0, [0x1600] = 0x5B fade-out
+0629A2 ; request), phases 0x66-0x68 set [0x1601] = 1 (exit) (code)
+061737 palaceguardian_clear_unused_sprites
+061737 ; clears sprite slots from [0x1606] (used this frame) to [0x1607]-1 (used last frame) with
+061737 ; sprite_clear_range, then 0x1607 = 0x1606, 0x1606 = 0 (code)
+06170B palaceguardian_do_pending_fade
+06170B ; [0x1600] == 0x5A -> fade_in(2), == 0x5B -> fade_out(2); then [0x1600] = 0 (code)
 06485A parkinglot_init_video
 06485A ; ppu_init and resource_init (make_u32 arguments); parkinglot_main init (code)
 0640BE parkinglot_clear_ram
@@ -2752,6 +2999,219 @@
 07D827 rollingbox_read_input
 07D827 ; when no roll is running (0x160D == 0): Up/Down/Left/Right pressed or held set the roll direction
 07D827 ; 0x1611 (0-3) and add 1 to the moves 0x1604 (code; wiki: each roll adds 1 to MOVE)
+04005A savethefallen_init
+04005A ; savethefallen_main on screen entry: system_init, clear_ram_1600, sprite_set_global_blend; resets the
+04005A ; state 0x1601, level 0x1602 and frame counter 0x1600 (code)
+0400CE savethefallen_level_setup
+0400CE ; state 0 (0x1601): black palette, TEXT layers from the per-level tables at 0xBC81/0xBC87/0xBC8E (map,
+0400CE ; scroll limit, camp position), palette sets, soldier and HUD variables (0x1631-0x1636,
+0400CE ; 0x16E8-0x16EE), rand; [0x1601] = 1 (code)
+040355 savethefallen_level_intro
+040355 ; state 1: only calls savethefallen_draw_level_banner (code)
+0409C8 savethefallen_draw_level_banner
+0409C8 ; fade_in on the first frame; blinks LEVEL (sprite 0x3A2 frames 0x32/0x28) and the digit 0x1602+0x29;
+0409C8 ; after 90 frames (0x1600 == 0x5A) [0x1601] = 2 (play) (code; wiki: LEVEL 01)
+040361 savethefallen_play
+040361 ; state 2: calls the player, soldier, shell, camp, HUD and scroll routines (13 calls) each frame
+040361 ; (code)
+040A96 savethefallen_tick_timer
+040A96 ; while playing: every 30 frames the time 0x1607 -= 1; at 0 [0x1601] = 6 (time up) (code; wiki: TIME
+040A96 ; 01:30 counting down)
+041928 savethefallen_check_soldier_delivered
+041928 ; when the carried soldier is within 5 pixels of the camp x (table 0xBC8E per level): sfx 0x46, 0x16E8
+041928 ; += 1 (rescued); when the count reaches the level target (table 0xBFE8) [0x1601] = 3 (level clear)
+041928 ; (code; wiki: carry the wounded back to camp)
+04039C savethefallen_level_clear
+04039C ; state 3: sfx 12, blinks message sprite 0x3A2 frame 0x34; after 90 frames level 0x1602 += 1 and state
+04039C ; 0 (fade_out), after level 6 state 4 (code)
+04081E savethefallen_msg_all_clear_then_exit
+04081E ; state 4: blinks message frame 0x36 for 90 frames, then music stop, fade_out, [0x2150] = catalog +
+04081E ; 100, exit_to_catalog (code)
+040953 savethefallen_msg_game_over_then_exit
+040953 ; state 5: sfx 15, blinks message frame 0x37 for 90 frames, then music stop, fade_out, [0x2150] =
+040953 ; catalog + 100, exit_to_catalog (code)
+04088C savethefallen_msg_time_up
+04088C ; state 6 (set by savethefallen_tick_timer): sfx 0x31, blinks message frame 0x33 for 90 frames, then
+04088C ; state 7 (code)
+0408F3 savethefallen_msg_player_down
+0408F3 ; state 7 (set by savethefallen_tick_timer's state 6 and when the player's damage field reaches 15 in
+0408F3 ; sub_04103B): blinks message frame 0x35 for 90 frames, then state 5 (game over) (code; meaning of
+0408F3 ; frame 0x35 inferred)
+030053 spacesword_init
+030053 ; spacesword_main on screen entry: system_init, clear_ram_1600, spacesword_intro_setup; level 0x1602 =
+030053 ; 0, [0x1601] = 7 (intro) (code)
+038020 spacesword_intro_setup
+038020 ; black palette, clears TEXT maps and sprites, palette sets 6/0x27/0x21, TEXT layers 0/1 with 512 x
+038020 ; 256 maps, fade_in (code)
+037FB7 spacesword_intro
+037FB7 ; state 7: music 15 on entry, moves the battleship (0x1A0D-0x1A12) and fires its engines at frame
+037FB7 ; 0x14A, calls sub_037E22 and later sub_037EFA (code; wiki: intro with a battleship sliding in)
+0300C4 spacesword_level_setup
+0300C4 ; state 0 (0x1601): black palette, TEXT maps, palette sets, player and HUD variables (score
+0300C4 ; 0x160B-0x1611, 0x161D/0x161E, 0x19D9-0x19DE); then state 1 (code)
+0302E1 spacesword_level_intro
+0302E1 ; state 1: only calls spacesword_draw_level_banner (code)
+0309D2 spacesword_draw_level_banner
+0309D2 ; fade_in on the first frame; blinks LEVEL (sprite 0x2E7 frame 0x17) and the digit 0x1602+1; after 90
+0309D2 ; frames [0x1601] = 2 (play) (code; wiki: LEVEL 1)
+0302ED spacesword_play
+0302ED ; state 2: [0x1604] = 0 (sprite slots), then the player, enemy, HUD routines (4 calls) and clears the
+0302ED ; unused sprites (code)
+03182A spacesword_draw_explosion
+03182A ; draws the explosion at the centre (sprite table 0xB57D, then sprite 11 frames by time/6); when the
+03182A ; player's energy 0x17C2 is gone sets [0x1601] = 6 (code)
+03030C spacesword_level_clear
+03030C ; state 3: sfx 12, blinks message frame 0x18 for 90 frames, then level 0x1602 += 1 and state 0
+03030C ; (fade_out), after level 4 state 4 (code)
+0308DF spacesword_msg_all_clear_then_exit
+0308DF ; state 4: blinks message frame 0x15 for 90 frames, then music stop, fade_out, [0x2150] = catalog +
+0308DF ; 100, exit_to_catalog (code)
+030961 spacesword_msg_game_over_then_exit
+030961 ; state 5: blinks message frame 0x14 for 90 frames, then music stop, fade_out, [0x2150] = catalog +
+030961 ; 100, exit_to_catalog (code)
+0303A4 spacesword_msg_destroyed
+0303A4 ; state 6 (set by spacesword_draw_explosion): sfx 15, blinks message frame 0x19 for 90 frames, then
+0303A4 ; state 5 (game over) (code; meaning of frame 0x19 inferred)
+07FB17 springmice_init
+07FB17 ; springmice_main init (0x214E == 0): springmice_clear_ram, ppu_init, resource_init, 9 palette sets,
+07FB17 ; TEXT layers 0/1, music; clears 0x160B (exit flag), 0x160E (level), 0x160F (level set-up flag) and
+07FB17 ; the gold digits 0x1617-0x161D (code)
+07FB0B springmice_clear_ram
+07FB0B ; only calls clear_ram_1600; called twice by springmice_init (code)
+069B4D springmice_frame
+069B4D ; springmice_main while [0x160B] == 0: [0x1610] = 0 (sprite slots used), then level setup, object
+069B4D ; scroll, mouse update, object draw, input, mouse draw, HUD, timer and messages (code)
+07FF36 springmice_level_setup
+07FF36 ; once per level (0x160F == 0, then 1): timer 0x160C = 120 s, phase 0x1612 = 100 (LEVEL banner),
+07FF36 ; [0x160A] = 0x5A (fade-in request), mouse start values, copies 10 three-word entries from the flash
+07FF36 ; table at 0xCD8F into 0x179E/0x1776/0x178A; each frame scrolls TEXT layer 0 by -[0x17C3] (code; wiki:
+07FF36 ; LEVEL 1, TIME 02:00)
+0698F3 springmice_scroll_objects
+0698F3 ; unless 0x17B3 == 2, adds the scroll step 0x17C3 to the y of the 20 entries at 0x178A (code)
+069691 springmice_draw_ledges
+069691 ; for each of the 0x1620 ledges with y 0x1685[i] on screen: draws sprite 0x1621[i] frame 0x1649[i] at
+069691 ; (0x1671[i], 0x1685[i]) and the item on it (sprite 0x1726[i] frame 0x173A[i], y offset 0x1762[i])
+069691 ; unless 0x1712[i] is 0 or 15 (code; wiki: orange ledges, silver balls lie on some)
+0698BF springmice_input_if_playing
+0698BF ; calls springmice_read_input only while phase 0x1612 == 0 (code)
+069731 springmice_read_input
+069731 ; by mouse state 0x17B3: Left/Right held (input_get_key 2/3 state 2) pick sprite 0x35/0x7E and x speed
+069731 ; 0x17BB = -6/+6 (stopped at the screen edges, x 0x17B7); also animates the bounce frame 0x17B4 (code;
+069731 ; wiki: Left/Right steer)
+0698D3 springmice_draw_mouse
+0698D3 ; draw_sprite_pair(0x17B2, 0x17B4, 0x17B7, 0x17B8) (code)
+06904A springmice_draw_hud
+06904A ; calls springmice_draw_level_badge, springmice_draw_timer, springmice_draw_altitude and
+06904A ; springmice_draw_gold (code)
+068ABC springmice_draw_level_badge
+068ABC ; draws the small LEVEL badge with the number 0x160E at the top left (3 sprites) (code; wiki: LEVEL
+068ABC ; badge at top left)
+068B00 springmice_draw_timer
+068B00 ; draws the clock 0x160C (seconds) as mm:ss (div/mod by 600, 60, 10) (code; wiki: TIME 02:00)
+068B9D springmice_draw_altitude
+068B9D ; draws ALTITUDE from 0x161E/0x161F as five digits with div_s32/mod_s32 (code; wiki: ALTITUDE 000.00
+068B9D ; CM)
+068EBE springmice_draw_gold
+068EBE ; splits the gold 0x1617 into digits 0x1618-0x161C and draws them (code; wiki: GOLD 00000, +10 per
+068EBE ; item)
+069972 springmice_tick_timer
+069972 ; phase 0x1612 == 0: counts 30 frames in 0x160D then 0x160C -= 1; at 0 sets phase 0x1612 = 0x67 (time
+069972 ; up) and plays sfx 0x31 (code)
+069A2C springmice_phase_messages
+069A2C ; switch on phase 0x1612 - 100: 0 LEVEL banner (sprite 0x3D + level 0x160E) then phase 0; 1 level
+069A2C ; clear (sprite 14, then 0x160E += 1, 0x160F = 0, [0x160A] = 0x5B fade-out request); 2 final message
+069A2C ; (sprite 0x15) then [0x160B] = 1 (exit); 3 and 4 via springmice_msg_blink with sprites 0xA5 and 0x19
+069A2C ; (code)
+0699AA springmice_msg_drop
+0699AA ; 2 callers in springmice_phase_messages: drops message sprite arg0 from the top (y 0x1615 += 10 up to
+0699AA ; 0x78) and cycles frames 0..arg1; then phase 0x65 advances the level (0x160E += 1, fade-out request),
+0699AA ; phases 0x66-0x68 set [0x160B] = 1 (exit) (code)
+068A99 springmice_clear_unused_sprites
+068A99 ; clears sprite slots from [0x1610] (used this frame) to [0x1611]-1 (used last frame) with
+068A99 ; sprite_clear_range, then 0x1611 = 0x1610, 0x1610 = 0 (code)
+068A67 springmice_do_pending_fade
+068A67 ; [0x160A] == 0x5A -> fade_in(2), == 0x5B -> fade_out(2), with the exit overlay disallowed meanwhile;
+068A67 ; then [0x160A] = 0 (code)
+085F30 tankspk_init
+085F30 ; tankspk_main on screen entry: system_init, clear_ram_1600, tankspk_reset (code)
+0840CB tankspk_reset
+0840CB ; state 0x1600 = 0, frame counter 0x1601 = 0, stage 0x1617 = 0, message counters 0x161A/0x161C/0x161D
+0840CB ; = 0, music 12 (code)
+085F95 tankspk_run_state
+085F95 ; tankspk_main each frame: switch on state 0x1600: 0 tankspk_stage_setup, 1 tankspk_stage_banner, 2
+085F95 ; tankspk_play_input, 3 tankspk_msg_lose_then_exit, 4 tankspk_stage_clear, 5 tankspk_msg_win_then_exit
+085F95 ; (code)
+0840EE tankspk_stage_setup
+0840EE ; state 0: calls the stage set-up routines (map, vehicles and objects for stage 0x1617), turn 0x1618 =
+0840EE ; 0, 0x1619 = 1, then [0x1600] = 1 and fade_in (code)
+07A114 tankspk_stage_banner
+07A114 ; state 1: every 5th frame draws STAGE (sprite 0x68) and the stage number 0x1617+1, animating 5
+07A114 ; frames; then [0x1600] = 2 (code; wiki: STAGE 1)
+083560 tankspk_play_input
+083560 ; state 2: reads the D-pad and A/B (18 input_get_key calls with held counters 0x161E-0x1623) and
+083560 ; drives aiming, power and firing through its sub-routines (code; wiki: A for the angle gauge, A again
+083560 ; for the power meter)
+07A1D1 tankspk_msg_lose_then_exit
+07A1D1 ; state 3: sfx 15, shows sprite 0x1E6 then 0x1EB at the centre; after 110 frames [0x2150] = catalog +
+07A1D1 ; 100, exit_to_catalog, music stop, fade_out (code)
+07A274 tankspk_stage_clear
+07A274 ; state 4: sfx 12, animates sprite 0x1F9 at the centre; then stage 0x1617 += 1 (to at most 4), state
+07A274 ; 0, fade_out (code)
+07A2EF tankspk_msg_win_then_exit
+07A2EF ; state 5: sfx 12, animates sprite 0x1D9 for 13 steps, then [0x2150] = catalog + 100, exit_to_catalog,
+07A2EF ; music stop, fade_out (code; win inferred from sfx 12 as in the stage clear)
+04A653 trampoline_init
+04A653 ; trampoline_main on screen entry: clear_ram_1600, trampoline_read_settings, ppu_init, resource_init;
+04A653 ; resets 0x1600-0x1602 and 0x1605 (code)
+04A6AC trampoline_read_settings
+04A6AC ; reads the settings block at RAM 0 (marker 0x3E7, 0x378): word 2 = 0 -> one player, character 0x1606
+04A6AC ; = table 0xE05F[word 3], 0x1607 = -1; word 2 = 1 -> two players, 0x1606/0x1607 from words 3/4; no
+04A6AC ; block -> 3 and 0 (code)
+04A714 trampoline_round_setup
+04A714 ; state 0 (0x1601): black palette, TEXT, palette set per character (table 0xDDD0); round 0x1602 == 0
+04A714 ; uses character 0x1606, round 1 uses 0x1607, and with no second player (0x1607 == -1) music stop,
+04A714 ; fade_out, [0x2150] = catalog + 100, exit_to_catalog (code)
+04A7FB trampoline_round_intro
+04A7FB ; state 1: only calls trampoline_msg_go; trampoline_main replays sfx 0x62 when channel 0 is idle
+04A7FB ; (code)
+04ACCE trampoline_msg_go
+04ACCE ; fade_in on the first frame, then blinks the start message and moves to state 2 (inferred from the
+04ACCE ; writes 0x1601/0x1627/0x1628; code; wiki: GO! starts the routine)
+04A807 trampoline_play
+04A807 ; state 2: the jump, trick input, rating and camera routines (10 calls); trampoline_main replays sfx
+04A807 ; 0x62 when channel 0 is idle (code)
+04AA91 trampoline_msg_rating
+04AA91 ; state 4: sfx 0x4D on entry, draws message sprite 0x21D frame 0x162D at the centre while the counter
+04AA91 ; 0x1626 runs (sub_082DB3); then frame 0 -> state 5 (score), frame 3 -> [0x1628] = 30, others [0x1628]
+04AA91 ; = 6 (code; frame meanings not checked)
+04AB7E trampoline_show_score
+04AB7E ; state 5: draws SCORE (sprite 0x4A9) and the round's score 0x1608[0x1602] as d.dd with sprite 0x252
+04AB7E ; digits for 180 frames; then the next round (state 0) or, after the last player, state 6 (code; wiki:
+04AB7E ; SCORE 3.00)
+04AAFE trampoline_results
+04AAFE ; state 6: fade_in, then for each of the four result slots (7-word entries at 0x16B6) runs the step
+04AAFE ; routine selected by the entry's type (code)
+07DF93 wonderfulpompon_init
+07DF93 ; wonderfulpompon_main init (0x214E == 0): system_init and the start values of 0x1600-0x160A and
+07DF93 ; 0x1718; then music 0x1E (code)
+07E012 wonderfulpompon_level_setup
+07E012 ; state 0 (0x1601): black palette, TEXT maps, 14 palette sets, HUD sprite,
+07E012 ; wonderfulpompon_level_reset, fade_in (code)
+07E413 wonderfulpompon_level_reset
+07E413 ; 2 callers (level setup and level clear): resets the player (0x160C/0x160D = 0xA0/0x78), the ball
+07E413 ; tables 0x170B-0x1734 (-0x32 = unused) and counters, [0x1601] = 1 (code)
+07E0A4 wonderfulpompon_get_ready
+07E0A4 ; state 1: calls sub_07E16F (the GET READY message), then [0x1601] = 2 (code; wiki: GET READY)
+07E0C4 wonderfulpompon_play
+07E0C4 ; state 2: calls the player, ball, bomb, item and HUD routines (16 calls) while 0x160B is clear (code)
+07E163 wonderfulpompon_game_over
+07E163 ; state 3: only calls wonderfulpompon_msg_game_over_then_exit (code)
+07E274 wonderfulpompon_msg_game_over_then_exit
+07E274 ; sfx 0x5E, animates message sprite 0xA5 frames 0-3 at the centre; then music stop, fade_out, black
+07E274 ; palette, [0x2150] = catalog + 100, exit_to_catalog (code; wiki: GAME OVER then the main menu)
+07E306 wonderfulpompon_level_clear
+07E306 ; state 4: sfx 12, animates message sprite 0x71 frames 0-3, then wonderfulpompon_level_reset, [0x1601]
+07E306 ; = 0 and fade_out; with level 0x1603 == 7 shows sprite 0x75 frames 0-2 instead (final level) (code)
 # --- end of game-internal routines ---
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
