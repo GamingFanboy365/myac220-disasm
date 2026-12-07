@@ -551,6 +551,455 @@
 0984A2 ; screen 353
 09993A fishing_settings
 09993A ; screen 354
+# --- settings screens: common template (one copy per game). RAM: [0x1600] state (0 enter page, 1 page shown,
+#     0xA back to the menu, 0xB start the game), [0x1601] tick counter, settings values from 0x1602, page/row variables
+#     after them. Roles found by code reading of each copy (input keys, the 0x03E7/0x0378 hand-off block) ---
+# tennis_settings (catalog 110)
+090EBA tennis_settings_init
+090EBA ; first frame: clear_ram_1600, ppu_init(settings graphics), starts the menu music unless it is already playing (resource_init, sound_play_music), exit_overlay_disallow (code)
+090F2F tennis_settings_defaults
+090F2F ; initial settings values (0x1602..) and state [0x1600] = 0, [0x1601] = 0 (code)
+090F5A tennis_settings_page1_enter
+090F5A ; state 0 of page 1: blank palette, clear maps and sprites, settings background, tennis_settings_draw_page1, palettes, fade_in, [0x1600] = 1 (code)
+090FB0 tennis_settings_page2_enter
+090FB0 ; state 0 of page 2: blank palette, clear maps and sprites, settings background, tennis_settings_draw_page2, palettes, fade_in, [0x1600] = 1 (code)
+09114A tennis_settings_draw_page1
+09114A ; draws the sprites of settings page 1 (labels, current choices, highlighted row); called each frame in state 1 and by the page's enter routine (code)
+0914DE tennis_settings_draw_page2
+0914DE ; draws the sprites of settings page 2 (labels, current choices, highlighted row); called each frame in state 1 and by the page's enter routine (code)
+091832 tennis_settings_input
+091832 ; input_get_key: A (4) / B (5) page forward/back via set_page, Up/Down (0/1) row via set_row, Left/Right (2/3) value via set_value; sfx 1/2/0 (code)
+09190C tennis_settings_get_page
+09190C ; returns the current page variable (code)
+091918 tennis_settings_get_row
+091918 ; returns the current row variable (code)
+091924 tennis_settings_get_value
+091924 ; get_value(page, row): returns the setting shown in that row (code)
+09199E tennis_settings_set_page
+09199E ; set_page(p): p < 0 -> state 0xA (back to the menu), p past the last page -> state 0xB (start the game), else new page, row 0, fade_out (code)
+0919E1 tennis_settings_set_row
+0919E1 ; set_row(page, row): stores the row, wrapping at the page's row count (code)
+091A3E tennis_settings_set_value
+091A3E ; set_value(page, row, v): stores the setting with wrap-around into its RAM word (0x1602..) (code)
+091B57 tennis_settings_exit_to_menu
+091B57 ; state 0xA: fade_out, black palette, next catalog 0, exit_to_catalog (code)
+091B72 tennis_settings_start_game
+091B72 ; state 0xB: music stop, fade_out, tennis_settings_write_handoff, next catalog = current - 100 (the game), exit_to_catalog (code)
+091B94 tennis_settings_write_handoff
+091B94 ; writes the markers 0x03E7, 0x0378 and the chosen settings to RAM 0x0000.. for the game (docs/menu.md, wiki settings sections) (code)
+# baseball_settings (catalog 111)
+09ACEF baseball_settings_init
+09ACEF ; first frame: clear_ram_1600, ppu_init(settings graphics), starts the menu music unless it is already playing (resource_init, sound_play_music), exit_overlay_disallow (code)
+09AD64 baseball_settings_defaults
+09AD64 ; initial settings values (0x1602..) and state [0x1600] = 0, [0x1601] = 0 (code)
+09AD80 baseball_settings_page1_enter
+09AD80 ; state 0 of page 1: blank palette, clear maps and sprites, settings background, baseball_settings_draw_page1, palettes, fade_in, [0x1600] = 1 (code)
+09ADD5 baseball_settings_page2_enter
+09ADD5 ; state 0 of page 2: blank palette, clear maps and sprites, settings background, baseball_settings_draw_page2, palettes, fade_in, [0x1600] = 1 (code)
+09AE2A baseball_settings_draw_page1
+09AE2A ; draws the sprites of settings page 1 (labels, current choices, highlighted row); called each frame in state 1 and by the page's enter routine (code)
+09B050 baseball_settings_draw_page2
+09B050 ; draws the sprites of settings page 2 (labels, current choices, highlighted row); called each frame in state 1 and by the page's enter routine (code)
+09B268 baseball_settings_input
+09B268 ; input_get_key: A (4) / B (5) page forward/back via set_page, Up/Down (0/1) row via set_row, Left/Right (2/3) value via set_value; sfx 1/2/0 (code)
+09B342 baseball_settings_get_page
+09B342 ; returns the current page variable (code)
+09B34E baseball_settings_get_row
+09B34E ; returns the current row variable (code)
+09B35A baseball_settings_get_value
+09B35A ; get_value(page, row): returns the setting shown in that row (code)
+09B3B8 baseball_settings_set_page
+09B3B8 ; set_page(p): p < 0 -> state 0xA (back to the menu), p past the last page -> state 0xB (start the game), else new page, row 0, fade_out (code)
+09B3FB baseball_settings_set_row
+09B3FB ; set_row(page, row): stores the row, wrapping at the page's row count (code)
+09B458 baseball_settings_set_value
+09B458 ; set_value(page, row, v): stores the setting with wrap-around into its RAM word (0x1602..) (code)
+09B540 baseball_settings_exit_to_menu
+09B540 ; state 0xA: fade_out, black palette, next catalog 0, exit_to_catalog (code)
+09B55B baseball_settings_start_game
+09B55B ; state 0xB: music stop, fade_out, baseball_settings_write_handoff, next catalog = current - 100 (the game), exit_to_catalog (code)
+09B57D baseball_settings_write_handoff
+09B57D ; writes the markers 0x03E7, 0x0378 and the chosen settings to RAM 0x0000.. for the game (docs/menu.md, wiki settings sections) (code)
+# golf_settings (catalog 112)
+09F7FD golf_settings_init
+09F7FD ; first frame: clear_ram_1600, ppu_init(settings graphics), starts the menu music unless it is already playing (resource_init, sound_play_music), exit_overlay_disallow (code)
+09F872 golf_settings_defaults
+09F872 ; initial settings values (0x1602..) and state [0x1600] = 0, [0x1601] = 0 (code)
+09F894 golf_settings_page1_enter
+09F894 ; state 0 of page 1: blank palette, clear maps and sprites, settings background, golf_settings_draw_page1, palettes, fade_in, [0x1600] = 1 (code)
+09F8EA golf_settings_draw_page1
+09F8EA ; draws the sprites of settings page 1 (labels, current choices, highlighted row); called each frame in state 1 and by the page's enter routine (code)
+09FC13 golf_settings_input
+09FC13 ; input_get_key: A (4) / B (5) page forward/back via set_page, Up/Down (0/1) row via set_row, Left/Right (2/3) value via set_value; sfx 1/2/0 (code)
+09FCED golf_settings_get_page
+09FCED ; returns the current page variable (code)
+09FCF9 golf_settings_get_row
+09FCF9 ; returns the current row variable (code)
+09FD05 golf_settings_get_value
+09FD05 ; get_value(page, row): returns the setting shown in that row (code)
+09FD43 golf_settings_set_page
+09FD43 ; set_page(p): p < 0 -> state 0xA (back to the menu), p past the last page -> state 0xB (start the game), else new page, row 0, fade_out (code)
+09FD86 golf_settings_set_row
+09FD86 ; set_row(page, row): stores the row, wrapping at the page's row count (code)
+09FDBC golf_settings_set_value
+09FDBC ; set_value(page, row, v): stores the setting with wrap-around into its RAM word (0x1602..) (code)
+09FE3B golf_settings_exit_to_menu
+09FE3B ; state 0xA: fade_out, black palette, next catalog 0, exit_to_catalog (code)
+09FE56 golf_settings_start_game
+09FE56 ; state 0xB: music stop, fade_out, golf_settings_write_handoff, next catalog = current - 100 (the game), exit_to_catalog (code)
+09FE78 golf_settings_write_handoff
+09FE78 ; writes the markers 0x03E7, 0x0378 and the chosen settings to RAM 0x0000.. for the game (docs/menu.md, wiki settings sections) (code)
+# fencing_settings (catalog 120)
+08668C fencing_settings_init
+08668C ; first frame: clear_ram_1600, ppu_init(settings graphics), starts the menu music unless it is already playing (resource_init, sound_play_music), exit_overlay_disallow (code)
+086701 fencing_settings_defaults
+086701 ; initial settings values (0x1602..) and state [0x1600] = 0, [0x1601] = 0 (code)
+086722 fencing_settings_page1_enter
+086722 ; state 0 of page 1: blank palette, clear maps and sprites, settings background, fencing_settings_draw_page1, palettes, fade_in, [0x1600] = 1 (code)
+086782 fencing_settings_page2_enter
+086782 ; state 0 of page 2: blank palette, clear maps and sprites, settings background, fencing_settings_draw_page2, palettes, fade_in, [0x1600] = 1 (code)
+0867D8 fencing_settings_page3_enter
+0867D8 ; state 0 of page 3: blank palette, clear maps and sprites, settings background, fencing_settings_draw_page3, palettes, fade_in, [0x1600] = 1 (code)
+086869 fencing_settings_draw_page1
+086869 ; draws the sprites of settings page 1 (labels, current choices, highlighted row); called each frame in state 1 and by the page's enter routine (code)
+0869D9 fencing_settings_draw_page2
+0869D9 ; draws the sprites of settings page 2 (labels, current choices, highlighted row); called each frame in state 1 and by the page's enter routine (code)
+086D6E fencing_settings_draw_page3
+086D6E ; draws the sprites of settings page 3 (labels, current choices, highlighted row); called each frame in state 1 and by the page's enter routine (code)
+087049 fencing_settings_input
+087049 ; input_get_key: A (4) / B (5) page forward/back via set_page, Up/Down (0/1) row via set_row, Left/Right (2/3) value via set_value; sfx 1/2/0 (code)
+0872E9 fencing_settings_get_page
+0872E9 ; returns the current page variable (code)
+0872F5 fencing_settings_get_row
+0872F5 ; returns the current row variable (code)
+087301 fencing_settings_get_value
+087301 ; get_value(page, row): returns the setting shown in that row (code)
+087360 fencing_settings_set_page
+087360 ; set_page(p): p < 0 -> state 0xA (back to the menu), p past the last page -> state 0xB (start the game), else new page, row 0, fade_out (code)
+0873A3 fencing_settings_set_row
+0873A3 ; set_row(page, row): stores the row, wrapping at the page's row count (code)
+087431 fencing_settings_set_value
+087431 ; set_value(page, row, v): stores the setting with wrap-around into its RAM word (0x1602..) (code)
+087518 fencing_settings_exit_to_menu
+087518 ; state 0xA: fade_out, black palette, next catalog 0, exit_to_catalog (code)
+087533 fencing_settings_start_game
+087533 ; state 0xB: music stop, fade_out, fencing_settings_write_handoff, next catalog = current - 100 (the game), exit_to_catalog (code)
+087555 fencing_settings_write_handoff
+087555 ; writes the markers 0x03E7, 0x0378 and the chosen settings to RAM 0x0000.. for the game (docs/menu.md, wiki settings sections) (code)
+# tabletennis_settings (catalog 122)
+082EBC tabletennis_settings_init
+082EBC ; first frame: clear_ram_1600, ppu_init(settings graphics), starts the menu music unless it is already playing (resource_init, sound_play_music), exit_overlay_disallow (code)
+082F31 tabletennis_settings_defaults
+082F31 ; initial settings values (0x1602..) and state [0x1600] = 0, [0x1601] = 0 (code)
+082F55 tabletennis_settings_page1_enter
+082F55 ; state 0 of page 1: blank palette, clear maps and sprites, settings background, tabletennis_settings_draw_page1, palettes, fade_in, [0x1600] = 1 (code)
+082FD0 tabletennis_settings_page2_enter
+082FD0 ; state 0 of page 2: blank palette, clear maps and sprites, settings background, tabletennis_settings_draw_page2, palettes, fade_in, [0x1600] = 1 (code)
+083044 tabletennis_settings_page3_enter
+083044 ; state 0 of page 3: blank palette, clear maps and sprites, settings background, tabletennis_settings_draw_page3, palettes, fade_in, [0x1600] = 1 (code)
+0830F3 tabletennis_settings_draw_page1
+0830F3 ; draws the sprites of settings page 1 (labels, current choices, highlighted row); called each frame in state 1 and by the page's enter routine (code)
+083264 tabletennis_settings_draw_page2
+083264 ; draws the sprites of settings page 2 (labels, current choices, highlighted row); called each frame in state 1 and by the page's enter routine (code)
+083649 tabletennis_settings_draw_page3
+083649 ; draws the sprites of settings page 3 (labels, current choices, highlighted row); called each frame in state 1 and by the page's enter routine (code)
+0839B0 tabletennis_settings_input
+0839B0 ; input_get_key: A (4) / B (5) page forward/back via set_page, Up/Down (0/1) row via set_row, Left/Right (2/3) value via set_value; sfx 1/2/0 (code)
+083D52 tabletennis_settings_get_page
+083D52 ; returns the current page variable (code)
+083D5E tabletennis_settings_get_row
+083D5E ; returns the current row variable (code)
+083D6A tabletennis_settings_get_value
+083D6A ; get_value(page, row): returns the setting shown in that row (code)
+083E2D tabletennis_settings_set_page
+083E2D ; set_page(p): p < 0 -> state 0xA (back to the menu), p past the last page -> state 0xB (start the game), else new page, row 0, fade_out (code)
+083E70 tabletennis_settings_set_row
+083E70 ; set_row(page, row): stores the row, wrapping at the page's row count (code)
+083F5B tabletennis_settings_set_value
+083F5B ; set_value(page, row, v): stores the setting with wrap-around into its RAM word (0x1602..) (code)
+084106 tabletennis_settings_exit_to_menu
+084106 ; state 0xA: fade_out, black palette, next catalog 0, exit_to_catalog (code)
+084121 tabletennis_settings_start_game
+084121 ; state 0xB: music stop, fade_out, tabletennis_settings_write_handoff, next catalog = current - 100 (the game), exit_to_catalog (code)
+084143 tabletennis_settings_write_handoff
+084143 ; writes the markers 0x03E7, 0x0378 and the chosen settings to RAM 0x0000.. for the game (docs/menu.md, wiki settings sections) (code)
+# boxing_settings (catalog 145)
+00F8AE boxing_settings_init
+00F8AE ; first frame: clear_ram_1600, ppu_init(settings graphics), starts the menu music unless it is already playing (resource_init, sound_play_music), exit_overlay_disallow (code)
+00F923 boxing_settings_defaults
+00F923 ; initial settings values (0x1602..) and state [0x1600] = 0, [0x1601] = 0 (code)
+00F93F boxing_settings_page1_enter
+00F93F ; state 0 of page 1: blank palette, clear maps and sprites, settings background, boxing_settings_draw_page1, palettes, fade_in, [0x1600] = 1 (code)
+00F995 boxing_settings_draw_page1
+00F995 ; draws the sprites of settings page 1 (labels, current choices, highlighted row); called each frame in state 1 and by the page's enter routine (code)
+00FD2B boxing_settings_input
+00FD2B ; input_get_key: A (4) / B (5) page forward/back via set_page, Up/Down (0/1) row via set_row, Left/Right (2/3) value via set_value; sfx 1/2/0 (code)
+00FE11 boxing_settings_get_page
+00FE11 ; returns the current page variable (code)
+00FE1D boxing_settings_get_row
+00FE1D ; returns the current row variable (code)
+00FE29 boxing_settings_get_value
+00FE29 ; get_value(page, row): returns the setting shown in that row (code)
+00FE5E boxing_settings_set_page
+00FE5E ; set_page(p): p < 0 -> state 0xA (back to the menu), p past the last page -> state 0xB (start the game), else new page, row 0, fade_out (code)
+00FEA1 boxing_settings_set_row
+00FEA1 ; set_row(page, row): stores the row, wrapping at the page's row count (code)
+00FED7 boxing_settings_set_value
+00FED7 ; set_value(page, row, v): stores the setting with wrap-around into its RAM word (0x1602..) (code)
+00FF4D boxing_settings_exit_to_menu
+00FF4D ; state 0xA: fade_out, black palette, next catalog 0, exit_to_catalog (code)
+00FF68 boxing_settings_start_game
+00FF68 ; state 0xB: music stop, fade_out, boxing_settings_write_handoff, next catalog = current - 100 (the game), exit_to_catalog (code)
+00FF8A boxing_settings_write_handoff
+00FF8A ; writes the markers 0x03E7, 0x0378 and the chosen settings to RAM 0x0000.. for the game (docs/menu.md, wiki settings sections) (code)
+# bowling_settings (catalog 121)
+098F59 bowling_settings_init
+098F59 ; first frame: clear_ram_1600, ppu_init(settings graphics), starts the menu music unless it is already playing (resource_init, sound_play_music), exit_overlay_disallow (code)
+098FCE bowling_settings_defaults
+098FCE ; initial settings values (0x1602..) and state [0x1600] = 0, [0x1601] = 0 (code)
+098FF4 bowling_settings_page1_enter
+098FF4 ; state 0 of page 1: blank palette, clear maps and sprites, settings background, bowling_settings_draw_page1, palettes, fade_in, [0x1600] = 1 (code)
+099072 bowling_settings_page2_enter
+099072 ; state 0 of page 2: blank palette, clear maps and sprites, settings background, bowling_settings_draw_page2, palettes, fade_in, [0x1600] = 1 (code)
+0990F9 bowling_settings_draw_page1
+0990F9 ; draws the sprites of settings page 1 (labels, current choices, highlighted row); called each frame in state 1 and by the page's enter routine (code)
+099285 bowling_settings_draw_page2
+099285 ; draws the sprites of settings page 2 (labels, current choices, highlighted row); called each frame in state 1 and by the page's enter routine (code)
+0994F4 bowling_settings_input
+0994F4 ; input_get_key: A (4) / B (5) page forward/back via set_page, Up/Down (0/1) row via set_row, Left/Right (2/3) value via set_value; sfx 1/2/0 (code)
+0996F5 bowling_settings_get_page
+0996F5 ; returns the current page variable (code)
+09970D bowling_settings_get_value
+09970D ; get_value(page, row): returns the setting shown in that row (code)
+09975B bowling_settings_set_page
+09975B ; set_page(p): p < 0 -> state 0xA (back to the menu), p past the last page -> state 0xB (start the game), else new page, row 0, fade_out (code)
+09979E bowling_settings_set_row
+09979E ; set_row(page, row): stores the row, wrapping at the page's row count (code)
+099825 bowling_settings_set_value
+099825 ; set_value(page, row, v): stores the setting with wrap-around into its RAM word (0x1602..) (code)
+0998D0 bowling_settings_exit_to_menu
+0998D0 ; state 0xA: fade_out, black palette, next catalog 0, exit_to_catalog (code)
+0998EB bowling_settings_start_game
+0998EB ; state 0xB: music stop, fade_out, bowling_settings_write_handoff, next catalog = current - 100 (the game), exit_to_catalog (code)
+09990D bowling_settings_write_handoff
+09990D ; writes the markers 0x03E7, 0x0378 and the chosen settings to RAM 0x0000.. for the game (docs/menu.md, wiki settings sections) (code)
+# icehockey_settings (catalog 129)
+097AA2 icehockey_settings_init
+097AA2 ; first frame: clear_ram_1600, ppu_init(settings graphics), starts the menu music unless it is already playing (resource_init, sound_play_music), exit_overlay_disallow (code)
+097B1D icehockey_settings_defaults
+097B1D ; initial settings values (0x1602..) and state [0x1600] = 0, [0x1601] = 0 (code)
+097B43 icehockey_settings_page1_enter
+097B43 ; state 0 of page 1: blank palette, clear maps and sprites, settings background, icehockey_settings_draw_page1, palettes, fade_in, [0x1600] = 1 (code)
+097BC1 icehockey_settings_page2_enter
+097BC1 ; state 0 of page 2: blank palette, clear maps and sprites, settings background, icehockey_settings_draw_page2, palettes, fade_in, [0x1600] = 1 (code)
+097C49 icehockey_settings_draw_page1
+097C49 ; draws the sprites of settings page 1 (labels, current choices, highlighted row); called each frame in state 1 and by the page's enter routine (code)
+097DDC icehockey_settings_draw_page2
+097DDC ; draws the sprites of settings page 2 (labels, current choices, highlighted row); called each frame in state 1 and by the page's enter routine (code)
+098051 icehockey_settings_input
+098051 ; input_get_key: A (4) / B (5) page forward/back via set_page, Up/Down (0/1) row via set_row, Left/Right (2/3) value via set_value; sfx 1/2/0 (code)
+098252 icehockey_settings_get_page
+098252 ; returns the current page variable (code)
+09826A icehockey_settings_get_value
+09826A ; get_value(page, row): returns the setting shown in that row (code)
+0982B8 icehockey_settings_set_page
+0982B8 ; set_page(p): p < 0 -> state 0xA (back to the menu), p past the last page -> state 0xB (start the game), else new page, row 0, fade_out (code)
+0982FB icehockey_settings_set_row
+0982FB ; set_row(page, row): stores the row, wrapping at the page's row count (code)
+098382 icehockey_settings_set_value
+098382 ; set_value(page, row, v): stores the setting with wrap-around into its RAM word (0x1602..) (code)
+09842D icehockey_settings_exit_to_menu
+09842D ; state 0xA: fade_out, black palette, next catalog 0, exit_to_catalog (code)
+098448 icehockey_settings_start_game
+098448 ; state 0xB: music stop, fade_out, icehockey_settings_write_handoff, next catalog = current - 100 (the game), exit_to_catalog (code)
+09846A icehockey_settings_write_handoff
+09846A ; writes the markers 0x03E7, 0x0378 and the chosen settings to RAM 0x0000.. for the game (docs/menu.md, wiki settings sections) (code)
+# curling_settings (catalog 130)
+094242 curling_settings_init
+094242 ; first frame: clear_ram_1600, ppu_init(settings graphics), starts the menu music unless it is already playing (resource_init, sound_play_music), exit_overlay_disallow (code)
+0942BD curling_settings_defaults
+0942BD ; initial settings values (0x1602..) and state [0x1600] = 0, [0x1601] = 0 (code)
+0942E3 curling_settings_page1_enter
+0942E3 ; state 0 of page 1: blank palette, clear maps and sprites, settings background, curling_settings_draw_page1, palettes, fade_in, [0x1600] = 1 (code)
+094361 curling_settings_page2_enter
+094361 ; state 0 of page 2: blank palette, clear maps and sprites, settings background, curling_settings_draw_page2, palettes, fade_in, [0x1600] = 1 (code)
+0943F7 curling_settings_draw_page1
+0943F7 ; draws the sprites of settings page 1 (labels, current choices, highlighted row); called each frame in state 1 and by the page's enter routine (code)
+094568 curling_settings_draw_page2
+094568 ; draws the sprites of settings page 2 (labels, current choices, highlighted row); called each frame in state 1 and by the page's enter routine (code)
+0948FA curling_settings_input
+0948FA ; input_get_key: A (4) / B (5) page forward/back via set_page, Up/Down (0/1) row via set_row, Left/Right (2/3) value via set_value; sfx 1/2/0 (code)
+094B47 curling_settings_get_page
+094B47 ; returns the current page variable (code)
+094B53 curling_settings_get_row
+094B53 ; returns the current row variable (code)
+094B5F curling_settings_get_value
+094B5F ; get_value(page, row): returns the setting shown in that row (code)
+094BA7 curling_settings_set_page
+094BA7 ; set_page(p): p < 0 -> state 0xA (back to the menu), p past the last page -> state 0xB (start the game), else new page, row 0, fade_out (code)
+094BEA curling_settings_set_row
+094BEA ; set_row(page, row): stores the row, wrapping at the page's row count (code)
+094C7E curling_settings_set_value
+094C7E ; set_value(page, row, v): stores the setting with wrap-around into its RAM word (0x1602..) (code)
+094D5C curling_settings_exit_to_menu
+094D5C ; state 0xA: fade_out, black palette, next catalog 0, exit_to_catalog (code)
+094D77 curling_settings_start_game
+094D77 ; state 0xB: music stop, fade_out, curling_settings_write_handoff, next catalog = current - 100 (the game), exit_to_catalog (code)
+094D99 curling_settings_write_handoff
+094D99 ; writes the markers 0x03E7, 0x0378 and the chosen settings to RAM 0x0000.. for the game (docs/menu.md, wiki settings sections) (code)
+# trampoline_settings (catalog 353)
+098506 trampoline_settings_init
+098506 ; first frame: clear_ram_1600, ppu_init(settings graphics), starts the menu music unless it is already playing (resource_init, sound_play_music), exit_overlay_disallow (code)
+09857B trampoline_settings_defaults
+09857B ; initial settings values (0x1602..) and state [0x1600] = 0, [0x1601] = 0 (code)
+0985A1 trampoline_settings_page1_enter
+0985A1 ; state 0 of page 1: blank palette, clear maps and sprites, settings background, trampoline_settings_draw_page1, palettes, fade_in, [0x1600] = 1 (code)
+09861F trampoline_settings_page2_enter
+09861F ; state 0 of page 2: blank palette, clear maps and sprites, settings background, trampoline_settings_draw_page2, palettes, fade_in, [0x1600] = 1 (code)
+0986A7 trampoline_settings_draw_page1
+0986A7 ; draws the sprites of settings page 1 (labels, current choices, highlighted row); called each frame in state 1 and by the page's enter routine (code)
+09883A trampoline_settings_draw_page2
+09883A ; draws the sprites of settings page 2 (labels, current choices, highlighted row); called each frame in state 1 and by the page's enter routine (code)
+098AAF trampoline_settings_input
+098AAF ; input_get_key: A (4) / B (5) page forward/back via set_page, Up/Down (0/1) row via set_row, Left/Right (2/3) value via set_value; sfx 1/2/0 (code)
+098CB0 trampoline_settings_get_page
+098CB0 ; returns the current page variable (code)
+098CC8 trampoline_settings_get_value
+098CC8 ; get_value(page, row): returns the setting shown in that row (code)
+098D16 trampoline_settings_set_page
+098D16 ; set_page(p): p < 0 -> state 0xA (back to the menu), p past the last page -> state 0xB (start the game), else new page, row 0, fade_out (code)
+098D59 trampoline_settings_set_row
+098D59 ; set_row(page, row): stores the row, wrapping at the page's row count (code)
+098DE0 trampoline_settings_set_value
+098DE0 ; set_value(page, row, v): stores the setting with wrap-around into its RAM word (0x1602..) (code)
+098E8B trampoline_settings_exit_to_menu
+098E8B ; state 0xA: fade_out, black palette, next catalog 0, exit_to_catalog (code)
+098EA6 trampoline_settings_start_game
+098EA6 ; state 0xB: music stop, fade_out, trampoline_settings_write_handoff, next catalog = current - 100 (the game), exit_to_catalog (code)
+098EC8 trampoline_settings_write_handoff
+098EC8 ; writes the markers 0x03E7, 0x0378 and the chosen settings to RAM 0x0000.. for the game (docs/menu.md, wiki settings sections) (code)
+# fishing_settings (catalog 354)
+09999E fishing_settings_init
+09999E ; first frame: clear_ram_1600, ppu_init(settings graphics), starts the menu music unless it is already playing (resource_init, sound_play_music), exit_overlay_disallow (code)
+099A13 fishing_settings_defaults
+099A13 ; initial settings values (0x1602..) and state [0x1600] = 0, [0x1601] = 0 (code)
+099A39 fishing_settings_page1_enter
+099A39 ; state 0 of page 1: blank palette, clear maps and sprites, settings background, fishing_settings_draw_page1, palettes, fade_in, [0x1600] = 1 (code)
+099AB1 fishing_settings_page2_enter
+099AB1 ; state 0 of page 2: blank palette, clear maps and sprites, settings background, fishing_settings_draw_page2, palettes, fade_in, [0x1600] = 1 (code)
+099B39 fishing_settings_draw_page1
+099B39 ; draws the sprites of settings page 1 (labels, current choices, highlighted row); called each frame in state 1 and by the page's enter routine (code)
+099C38 fishing_settings_draw_page2
+099C38 ; draws the sprites of settings page 2 (labels, current choices, highlighted row); called each frame in state 1 and by the page's enter routine (code)
+099EB0 fishing_settings_input
+099EB0 ; input_get_key: A (4) / B (5) page forward/back via set_page, Up/Down (0/1) row via set_row, Left/Right (2/3) value via set_value; sfx 1/2/0 (code)
+09A0B1 fishing_settings_get_page
+09A0B1 ; returns the current page variable (code)
+09A0C9 fishing_settings_get_value
+09A0C9 ; get_value(page, row): returns the setting shown in that row (code)
+09A117 fishing_settings_set_page
+09A117 ; set_page(p): p < 0 -> state 0xA (back to the menu), p past the last page -> state 0xB (start the game), else new page, row 0, fade_out (code)
+09A15A fishing_settings_set_row
+09A15A ; set_row(page, row): stores the row, wrapping at the page's row count (code)
+09A1E1 fishing_settings_set_value
+09A1E1 ; set_value(page, row, v): stores the setting with wrap-around into its RAM word (0x1602..) (code)
+09A28C fishing_settings_exit_to_menu
+09A28C ; state 0xA: fade_out, black palette, next catalog 0, exit_to_catalog (code)
+09A2A7 fishing_settings_start_game
+09A2A7 ; state 0xB: music stop, fade_out, fishing_settings_write_handoff, next catalog = current - 100 (the game), exit_to_catalog (code)
+09A2C9 fishing_settings_write_handoff
+09A2C9 ; writes the markers 0x03E7, 0x0378 and the chosen settings to RAM 0x0000.. for the game (docs/menu.md, wiki settings sections) (code)
+# run_settings (catalog 123)
+0A1EF3 run_settings_init
+0A1EF3 ; first frame: clear_ram_1600, ppu_init(settings graphics), starts the menu music unless it is already playing (resource_init, sound_play_music), exit_overlay_disallow (code)
+0A1F6C run_settings_defaults
+0A1F6C ; initial settings values (0x1602..) and state [0x1600] = 0, [0x1601] = 0 (code)
+0A1F84 run_settings_page1_enter
+0A1F84 ; state 0 of page 1: blank palette, clear maps and sprites, settings background, run_settings_draw_page1, palettes, fade_in, [0x1600] = 1 (code)
+0A1FE0 run_settings_draw_page1
+0A1FE0 ; draws the sprites of settings page 1 (labels, current choices, highlighted row); called each frame in state 1 and by the page's enter routine (code)
+0A214E run_settings_input
+0A214E ; input_get_key: A (4) / B (5) start or go back via set_page, Up/Down (0/1) choose the event via set_row (the row is the setting); sfx 1/2/0 (code)
+0A21D6 run_settings_get_page
+0A21D6 ; returns the current page variable (code)
+0A21E2 run_settings_get_row
+0A21E2 ; returns the current row variable (code)
+0A222F run_settings_set_page
+0A222F ; set_page(p): p < 0 -> state 0xA (back to the menu), p past the last page -> state 0xB (start the game), else new page, row 0, fade_out (code)
+0A2272 run_settings_set_row
+0A2272 ; set_row(page, row): stores the row, wrapping at the page's row count (code)
+0A231A run_settings_exit_to_menu
+0A231A ; state 0xA: fade_out, black palette, next catalog 0, exit_to_catalog (code)
+0A2335 run_settings_start_game
+0A2335 ; state 0xB: music stop, fade_out, run_settings_write_handoff, next catalog = current - 100 (the game), exit_to_catalog (code)
+0A2357 run_settings_write_handoff
+0A2357 ; writes the markers 0x03E7, 0x0378 and the chosen settings to RAM 0x0000.. for the game (docs/menu.md, wiki settings sections) (code)
+0A2376 run_settings_read_handoff
+0A2376 ; if RAM 0x0000/0x0001 hold the markers 0x03E7/0x0378 (an earlier visit), [0x1602] = word 0x0002, else 0 (code)
+# swim_settings (catalog 124)
+00F351 swim_settings_init
+00F351 ; first frame: clear_ram_1600, ppu_init(settings graphics), starts the menu music unless it is already playing (resource_init, sound_play_music), exit_overlay_disallow (code)
+00F3CA swim_settings_defaults
+00F3CA ; initial settings values (0x1602..) and state [0x1600] = 0, [0x1601] = 0 (code)
+00F3E2 swim_settings_page1_enter
+00F3E2 ; state 0 of page 1: blank palette, clear maps and sprites, settings background, swim_settings_draw_page1, palettes, fade_in, [0x1600] = 1 (code)
+00F43E swim_settings_draw_page1
+00F43E ; draws the sprites of settings page 1 (labels, current choices, highlighted row); called each frame in state 1 and by the page's enter routine (code)
+00F5AC swim_settings_input
+00F5AC ; input_get_key: A (4) / B (5) start or go back via set_page, Up/Down (0/1) choose the event via set_row (the row is the setting); sfx 1/2/0 (code)
+00F634 swim_settings_get_page
+00F634 ; returns the current page variable (code)
+00F640 swim_settings_get_row
+00F640 ; returns the current row variable (code)
+00F68D swim_settings_set_page
+00F68D ; set_page(p): p < 0 -> state 0xA (back to the menu), p past the last page -> state 0xB (start the game), else new page, row 0, fade_out (code)
+00F6D0 swim_settings_set_row
+00F6D0 ; set_row(page, row): stores the row, wrapping at the page's row count (code)
+00F778 swim_settings_exit_to_menu
+00F778 ; state 0xA: fade_out, black palette, next catalog 0, exit_to_catalog (code)
+00F793 swim_settings_start_game
+00F793 ; state 0xB: music stop, fade_out, swim_settings_write_handoff, next catalog = current - 100 (the game), exit_to_catalog (code)
+00F7B5 swim_settings_write_handoff
+00F7B5 ; writes the markers 0x03E7, 0x0378 and the chosen settings to RAM 0x0000.. for the game (docs/menu.md, wiki settings sections) (code)
+00F7D4 swim_settings_read_handoff
+00F7D4 ; if RAM 0x0000/0x0001 hold the markers 0x03E7/0x0378 (an earlier visit), [0x1602] = word 0x0002, else 0 (code)
+# darts_settings (catalog 127)
+09D0FA darts_settings_init
+09D0FA ; first frame: clear_ram_1600, ppu_init(settings graphics), starts the menu music unless it is already playing (resource_init, sound_play_music), exit_overlay_disallow (code)
+09D171 darts_settings_defaults
+09D171 ; initial settings values (0x1602..) and state [0x1600] = 0, [0x1601] = 0 (code)
+09D193 darts_settings_page1_enter
+09D193 ; state 0 of page 1: blank palette, clear maps and sprites, settings background, darts_settings_draw_page1, palettes, fade_in, [0x1600] = 1 (code)
+09D211 darts_settings_page2_enter
+09D211 ; state 0 of page 2: blank palette, clear maps and sprites, settings background, darts_settings_draw_page2, palettes, fade_in, [0x1600] = 1 (code)
+09D28E darts_settings_draw_page1
+09D28E ; draws the sprites of settings page 1 (labels, current choices, highlighted row); called each frame in state 1 and by the page's enter routine (code)
+09D3FD darts_settings_draw_page2
+09D3FD ; draws the sprites of settings page 2 (labels, current choices, highlighted row); called each frame in state 1 and by the page's enter routine (code)
+09D590 darts_settings_input
+09D590 ; input_get_key: A (4) / B (5) page forward/back via set_page, Up/Down (0/1) row via set_row, Left/Right (2/3) value via set_value; sfx 1/2/0 (code)
+09D676 darts_settings_get_page
+09D676 ; returns the current page variable (code)
+09D682 darts_settings_get_row
+09D682 ; returns the current row variable (code)
+09D68E darts_settings_get_value
+09D68E ; get_value(page, row): returns the setting shown in that row (code)
+09D6B5 darts_settings_set_page
+09D6B5 ; set_page(p): p < 0 -> state 0xA (back to the menu), p past the last page -> state 0xB (start the game), else new page, row 0, fade_out (code)
+09D6FC darts_settings_set_row
+09D6FC ; set_row(page, row): stores the row, wrapping at the page's row count (code)
+09D77E darts_settings_set_value
+09D77E ; set_value(page, row, v): stores the setting with wrap-around into its RAM word (0x1602..) (code)
+09D828 darts_settings_exit_to_menu
+09D828 ; state 0xA: fade_out, black palette, next catalog 0, exit_to_catalog (code)
+09D843 darts_settings_start_game
+09D843 ; state 0xB: music stop, fade_out, darts_settings_write_handoff, next catalog = current - 100 (the game), exit_to_catalog (code)
+09D865 darts_settings_write_handoff
+09D865 ; writes the markers 0x03E7, 0x0378 and the chosen settings to RAM 0x0000.. for the game (docs/menu.md, wiki settings sections) (code)
+09D88B darts_settings_read_handoff
+09D88B ; if RAM 0x0000/0x0001 hold the markers 0x03E7/0x0378 (an earlier visit), [0x1602] = word 0x0002, else 0 (code)
+
+
 # --- games in bank 0 (screen = catalog number; each: init on screen_entered() == 0, then switch on a game state variable, often [0x1600] but not always) ---
 05AC5D tennis_main
 05AC5D ; screen 10

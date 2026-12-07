@@ -511,6 +511,1139 @@
 03D6E2 @code
 03D709 @code
 
+# findthepicture: answer-feedback / achievement block (same code in all 20 quiz games of bank 7; mode word 0x160E, frame counter 0x160F)
+027CB3 findthepicture_feedback_load_palette
+027CB3 ; on the first frame of a feedback banner (0x160F == 0) loads its palette set and uploads the palette; called by findthepicture_feedback_update
+027CCB findthepicture_feedback_banner
+027CCB ; answer banner: frames 0-14 slide frame 0 of the banner meta-sprite up from the bottom, frames 15-24 draw frame 1
+027CCB ; (mode 0x3F2, tick) or frame 2 (mode 0x3F3, cross); after frame 45 clears the mode word, fade_out(1) and
+027CCB ; sprite_clear_range(0xC8, 0xDC).  Code reading; tick/cross observed in Find The Largest Number (wiki 450)
+027D4E findthepicture_achievement_screen
+027D4E ; mode 0x3F4: the "Achievement" screen of a finished unit: blank palette, TEXT map, one star sprite per question lit
+027D4E ; from the bits of the unit's result word (0x1613-style array, see findthepicture_record_right_answer); after 20 frames waits
+027D4E ; for A (key_read_vk 0x41 == 3), clears the mode, fades out; after the last unit calls findthepicture_finish_and_exit (code)
+027F04 findthepicture_feedback_update
+027F04 ; called each frame by findthepicture_main before the game's own states: returns 0 if the mode word 0x160E is 0, else runs
+027F04 ; the banner (0x3F2/0x3F3) or the achievement screen (0x3F4), counts 0x160F and returns 1 (game logic skipped)
+027F4C findthepicture_feedback_set_right
+027F4C ; 0x160E = 0x3F2 (banner with tick), 0x160F = 0; in Find The Largest Number set after a right answer (observed, MYAC_WATCH)
+027F5A findthepicture_feedback_set_wrong
+027F5A ; 0x160E = 0x3F3 (banner with cross), 0x160F = 0; in Find The Largest Number set after a wrong answer (observed, MYAC_WATCH)
+027F68 findthepicture_feedback_set_achievement
+027F68 ; 0x160E = 0x3F4 (achievement screen at the end of a unit), 0x160F = 0 (code)
+027F76 findthepicture_record_right_answer
+027F76 ; record_right_answer(unit, question): unit clamped to 0..2; result_word[unit] |= 1 << question (the stars of the
+027F76 ; achievement screen); the result words survive the per-question clear_ram_1600 (code)
+027FAD findthepicture_clear_results
+027FAD ; zeroes the three per-unit result words (code)
+027FCC findthepicture_finish_and_exit
+027FCC ; clear_results, sound_music_stop, sprite_buffer_clear, palette_fill_all(0), then exit_to_catalog to the current
+027FCC ; catalog + 100 (the no-game twin, which returns to the menu list) (code)
+# findthelaw: answer-feedback / achievement block (same code in all 20 quiz games of bank 7; mode word 0x160F, frame counter 0x1610)
+037C56 findthelaw_feedback_load_palette
+037C56 ; on the first frame of a feedback banner (0x1610 == 0) loads its palette set and uploads the palette; called by findthelaw_feedback_update
+037C6E findthelaw_feedback_banner
+037C6E ; answer banner: frames 0-14 slide frame 0 of the banner meta-sprite up from the bottom, frames 15-24 draw frame 1
+037C6E ; (mode 0x3F2, tick) or frame 2 (mode 0x3F3, cross); after frame 45 clears the mode word, fade_out(1) and
+037C6E ; sprite_clear_range(0xC8, 0xDC).  Code reading; tick/cross observed in Find The Largest Number (wiki 450)
+037CF1 findthelaw_achievement_screen
+037CF1 ; mode 0x3F4: the "Achievement" screen of a finished unit: blank palette, TEXT map, one star sprite per question lit
+037CF1 ; from the bits of the unit's result word (0x1613-style array, see findthelaw_record_right_answer); after 20 frames waits
+037CF1 ; for A (key_read_vk 0x41 == 3), clears the mode, fades out; after the last unit calls findthelaw_finish_and_exit (code)
+037EA7 findthelaw_feedback_update
+037EA7 ; called each frame by findthelaw_main before the game's own states: returns 0 if the mode word 0x160F is 0, else runs
+037EA7 ; the banner (0x3F2/0x3F3) or the achievement screen (0x3F4), counts 0x1610 and returns 1 (game logic skipped)
+037EEF findthelaw_feedback_set_right
+037EEF ; 0x160F = 0x3F2 (banner with tick), 0x1610 = 0; in Find The Largest Number set after a right answer (observed, MYAC_WATCH)
+037EFD findthelaw_feedback_set_wrong
+037EFD ; 0x160F = 0x3F3 (banner with cross), 0x1610 = 0; in Find The Largest Number set after a wrong answer (observed, MYAC_WATCH)
+037F0B findthelaw_feedback_set_achievement
+037F0B ; 0x160F = 0x3F4 (achievement screen at the end of a unit), 0x1610 = 0 (code)
+037F19 findthelaw_record_right_answer
+037F19 ; record_right_answer(unit, question): unit clamped to 0..2; result_word[unit] |= 1 << question (the stars of the
+037F19 ; achievement screen); the result words survive the per-question clear_ram_1600 (code)
+037F50 findthelaw_clear_results
+037F50 ; zeroes the three per-unit result words (code)
+037F6F findthelaw_finish_and_exit
+037F6F ; clear_results, sound_music_stop, sprite_buffer_clear, palette_fill_all(0), then exit_to_catalog to the current
+037F6F ; catalog + 100 (the no-game twin, which returns to the menu list) (code)
+# colors: answer-feedback / achievement block (same code in all 20 quiz games of bank 7; mode word 0x1611, frame counter 0x1612)
+037F8C colors_feedback_load_palette
+037F8C ; on the first frame of a feedback banner (0x1612 == 0) loads its palette set and uploads the palette; called by colors_feedback_update
+037FA4 colors_feedback_banner
+037FA4 ; answer banner: frames 0-14 slide frame 0 of the banner meta-sprite up from the bottom, frames 15-24 draw frame 1
+037FA4 ; (mode 0x3F2, tick) or frame 2 (mode 0x3F3, cross); after frame 45 clears the mode word, fade_out(1) and
+037FA4 ; sprite_clear_range(0xC8, 0xDC).  Code reading; tick/cross observed in Find The Largest Number (wiki 450)
+038027 colors_achievement_screen
+038027 ; mode 0x3F4: the "Achievement" screen of a finished unit: blank palette, TEXT map, one star sprite per question lit
+038027 ; from the bits of the unit's result word (0x1613-style array, see colors_record_right_answer); after 20 frames waits
+038027 ; for A (key_read_vk 0x41 == 3), clears the mode, fades out; after the last unit calls colors_finish_and_exit (code)
+0381DD colors_feedback_update
+0381DD ; called each frame by colors_main before the game's own states: returns 0 if the mode word 0x1611 is 0, else runs
+0381DD ; the banner (0x3F2/0x3F3) or the achievement screen (0x3F4), counts 0x1612 and returns 1 (game logic skipped)
+038225 colors_feedback_set_right
+038225 ; 0x1611 = 0x3F2 (banner with tick), 0x1612 = 0; in Find The Largest Number set after a right answer (observed, MYAC_WATCH)
+038233 colors_feedback_set_wrong
+038233 ; 0x1611 = 0x3F3 (banner with cross), 0x1612 = 0; in Find The Largest Number set after a wrong answer (observed, MYAC_WATCH)
+038241 colors_feedback_set_achievement
+038241 ; 0x1611 = 0x3F4 (achievement screen at the end of a unit), 0x1612 = 0 (code)
+03824F colors_record_right_answer
+03824F ; record_right_answer(unit, question): unit clamped to 0..2; result_word[unit] |= 1 << question (the stars of the
+03824F ; achievement screen); the result words survive the per-question clear_ram_1600 (code)
+038286 colors_clear_results
+038286 ; zeroes the three per-unit result words (code)
+0382A5 colors_finish_and_exit
+0382A5 ; clear_results, sound_music_stop, sprite_buffer_clear, palette_fill_all(0), then exit_to_catalog to the current
+0382A5 ; catalog + 100 (the no-game twin, which returns to the menu list) (code)
+# tangram: answer-feedback / achievement block (same code in all 20 quiz games of bank 7; mode word 0x1610, frame counter 0x1611)
+0382C2 tangram_feedback_load_palette
+0382C2 ; on the first frame of a feedback banner (0x1611 == 0) loads its palette set and uploads the palette; called by tangram_feedback_update
+0382DA tangram_feedback_banner
+0382DA ; answer banner: frames 0-14 slide frame 0 of the banner meta-sprite up from the bottom, frames 15-24 draw frame 1
+0382DA ; (mode 0x3F2, tick) or frame 2 (mode 0x3F3, cross); after frame 45 clears the mode word, fade_out(1) and
+0382DA ; sprite_clear_range(0xC8, 0xDC).  Code reading; tick/cross observed in Find The Largest Number (wiki 450)
+03835D tangram_achievement_screen
+03835D ; mode 0x3F4: the "Achievement" screen of a finished unit: blank palette, TEXT map, one star sprite per question lit
+03835D ; from the bits of the unit's result word (0x1613-style array, see tangram_record_right_answer); after 20 frames waits
+03835D ; for A (key_read_vk 0x41 == 3), clears the mode, fades out; after the last unit calls tangram_finish_and_exit (code)
+038513 tangram_feedback_update
+038513 ; called each frame by tangram_main before the game's own states: returns 0 if the mode word 0x1610 is 0, else runs
+038513 ; the banner (0x3F2/0x3F3) or the achievement screen (0x3F4), counts 0x1611 and returns 1 (game logic skipped)
+03855B tangram_feedback_set_right
+03855B ; 0x1610 = 0x3F2 (banner with tick), 0x1611 = 0; in Find The Largest Number set after a right answer (observed, MYAC_WATCH)
+038569 tangram_feedback_set_wrong
+038569 ; 0x1610 = 0x3F3 (banner with cross), 0x1611 = 0; in Find The Largest Number set after a wrong answer (observed, MYAC_WATCH)
+038577 tangram_feedback_set_achievement
+038577 ; 0x1610 = 0x3F4 (achievement screen at the end of a unit), 0x1611 = 0 (code)
+038585 tangram_record_right_answer
+038585 ; record_right_answer(unit, question): unit clamped to 0..2; result_word[unit] |= 1 << question (the stars of the
+038585 ; achievement screen); the result words survive the per-question clear_ram_1600 (code)
+0385BC tangram_clear_results
+0385BC ; zeroes the three per-unit result words (code)
+0385DB tangram_finish_and_exit
+0385DB ; clear_results, sound_music_stop, sprite_buffer_clear, palette_fill_all(0), then exit_to_catalog to the current
+0385DB ; catalog + 100 (the no-game twin, which returns to the menu list) (code)
+# missingletters: answer-feedback / achievement block (same code in all 20 quiz games of bank 7; mode word 0x161D, frame counter 0x161E)
+0385F8 missingletters_feedback_load_palette
+0385F8 ; on the first frame of a feedback banner (0x161E == 0) loads its palette set and uploads the palette; called by missingletters_feedback_update
+038610 missingletters_feedback_banner
+038610 ; answer banner: frames 0-14 slide frame 0 of the banner meta-sprite up from the bottom, frames 15-24 draw frame 1
+038610 ; (mode 0x3F2, tick) or frame 2 (mode 0x3F3, cross); after frame 45 clears the mode word, fade_out(1) and
+038610 ; sprite_clear_range(0xC8, 0xDC).  Code reading; tick/cross observed in Find The Largest Number (wiki 450)
+038693 missingletters_achievement_screen
+038693 ; mode 0x3F4: the "Achievement" screen of a finished unit: blank palette, TEXT map, one star sprite per question lit
+038693 ; from the bits of the unit's result word (0x1613-style array, see missingletters_record_right_answer); after 20 frames waits
+038693 ; for A (key_read_vk 0x41 == 3), clears the mode, fades out; after the last unit calls missingletters_finish_and_exit (code)
+038849 missingletters_feedback_update
+038849 ; called each frame by missingletters_main before the game's own states: returns 0 if the mode word 0x161D is 0, else runs
+038849 ; the banner (0x3F2/0x3F3) or the achievement screen (0x3F4), counts 0x161E and returns 1 (game logic skipped)
+038891 missingletters_feedback_set_right
+038891 ; 0x161D = 0x3F2 (banner with tick), 0x161E = 0; in Find The Largest Number set after a right answer (observed, MYAC_WATCH)
+03889F missingletters_feedback_set_wrong
+03889F ; 0x161D = 0x3F3 (banner with cross), 0x161E = 0; in Find The Largest Number set after a wrong answer (observed, MYAC_WATCH)
+0388AD missingletters_feedback_set_achievement
+0388AD ; 0x161D = 0x3F4 (achievement screen at the end of a unit), 0x161E = 0 (code)
+0388BB missingletters_record_right_answer
+0388BB ; record_right_answer(unit, question): unit clamped to 0..2; result_word[unit] |= 1 << question (the stars of the
+0388BB ; achievement screen); the result words survive the per-question clear_ram_1600 (code)
+0388F2 missingletters_clear_results
+0388F2 ; zeroes the three per-unit result words (code)
+038911 missingletters_finish_and_exit
+038911 ; clear_results, sound_music_stop, sprite_buffer_clear, palette_fill_all(0), then exit_to_catalog to the current
+038911 ; catalog + 100 (the no-game twin, which returns to the menu list) (code)
+# hideandseek: answer-feedback / achievement block (same code in all 20 quiz games of bank 7; mode word 0x160B, frame counter 0x160C)
+03892E hideandseek_feedback_load_palette
+03892E ; on the first frame of a feedback banner (0x160C == 0) loads its palette set and uploads the palette; called by hideandseek_feedback_update
+038946 hideandseek_feedback_banner
+038946 ; answer banner: frames 0-14 slide frame 0 of the banner meta-sprite up from the bottom, frames 15-24 draw frame 1
+038946 ; (mode 0x3F2, tick) or frame 2 (mode 0x3F3, cross); after frame 45 clears the mode word, fade_out(1) and
+038946 ; sprite_clear_range(0xC8, 0xDC).  Code reading; tick/cross observed in Find The Largest Number (wiki 450)
+0389C9 hideandseek_achievement_screen
+0389C9 ; mode 0x3F4: the "Achievement" screen of a finished unit: blank palette, TEXT map, one star sprite per question lit
+0389C9 ; from the bits of the unit's result word (0x1613-style array, see hideandseek_record_right_answer); after 20 frames waits
+0389C9 ; for A (key_read_vk 0x41 == 3), clears the mode, fades out; after the last unit calls hideandseek_finish_and_exit (code)
+038B7F hideandseek_feedback_update
+038B7F ; called each frame by hideandseek_main before the game's own states: returns 0 if the mode word 0x160B is 0, else runs
+038B7F ; the banner (0x3F2/0x3F3) or the achievement screen (0x3F4), counts 0x160C and returns 1 (game logic skipped)
+038BC7 hideandseek_feedback_set_right
+038BC7 ; 0x160B = 0x3F2 (banner with tick), 0x160C = 0; in Find The Largest Number set after a right answer (observed, MYAC_WATCH)
+038BD5 hideandseek_feedback_set_wrong
+038BD5 ; 0x160B = 0x3F3 (banner with cross), 0x160C = 0; in Find The Largest Number set after a wrong answer (observed, MYAC_WATCH)
+038BE3 hideandseek_feedback_set_achievement
+038BE3 ; 0x160B = 0x3F4 (achievement screen at the end of a unit), 0x160C = 0 (code)
+038BF1 hideandseek_record_right_answer
+038BF1 ; record_right_answer(unit, question): unit clamped to 0..2; result_word[unit] |= 1 << question (the stars of the
+038BF1 ; achievement screen); the result words survive the per-question clear_ram_1600 (code)
+038C28 hideandseek_clear_results
+038C28 ; zeroes the three per-unit result words (code)
+038C47 hideandseek_finish_and_exit
+038C47 ; clear_results, sound_music_stop, sprite_buffer_clear, palette_fill_all(0), then exit_to_catalog to the current
+038C47 ; catalog + 100 (the no-game twin, which returns to the menu list) (code)
+# matching: answer-feedback / achievement block (same code in all 20 quiz games of bank 7; mode word 0x160E, frame counter 0x160F)
+038C64 matching_feedback_load_palette
+038C64 ; on the first frame of a feedback banner (0x160F == 0) loads its palette set and uploads the palette; called by matching_feedback_update
+038C7C matching_feedback_banner
+038C7C ; answer banner: frames 0-14 slide frame 0 of the banner meta-sprite up from the bottom, frames 15-24 draw frame 1
+038C7C ; (mode 0x3F2, tick) or frame 2 (mode 0x3F3, cross); after frame 45 clears the mode word, fade_out(1) and
+038C7C ; sprite_clear_range(0xC8, 0xDC).  Code reading; tick/cross observed in Find The Largest Number (wiki 450)
+038CFF matching_achievement_screen
+038CFF ; mode 0x3F4: the "Achievement" screen of a finished unit: blank palette, TEXT map, one star sprite per question lit
+038CFF ; from the bits of the unit's result word (0x1613-style array, see matching_record_right_answer); after 20 frames waits
+038CFF ; for A (key_read_vk 0x41 == 3), clears the mode, fades out; after the last unit calls matching_finish_and_exit (code)
+038EB5 matching_feedback_update
+038EB5 ; called each frame by matching_main before the game's own states: returns 0 if the mode word 0x160E is 0, else runs
+038EB5 ; the banner (0x3F2/0x3F3) or the achievement screen (0x3F4), counts 0x160F and returns 1 (game logic skipped)
+038EFD matching_feedback_set_right
+038EFD ; 0x160E = 0x3F2 (banner with tick), 0x160F = 0; in Find The Largest Number set after a right answer (observed, MYAC_WATCH)
+038F0B matching_feedback_set_wrong
+038F0B ; 0x160E = 0x3F3 (banner with cross), 0x160F = 0; in Find The Largest Number set after a wrong answer (observed, MYAC_WATCH)
+038F19 matching_feedback_set_achievement
+038F19 ; 0x160E = 0x3F4 (achievement screen at the end of a unit), 0x160F = 0 (code)
+038F27 matching_record_right_answer
+038F27 ; record_right_answer(unit, question): unit clamped to 0..2; result_word[unit] |= 1 << question (the stars of the
+038F27 ; achievement screen); the result words survive the per-question clear_ram_1600 (code)
+038F5E matching_clear_results
+038F5E ; zeroes the three per-unit result words (code)
+038F7D matching_finish_and_exit
+038F7D ; clear_results, sound_music_stop, sprite_buffer_clear, palette_fill_all(0), then exit_to_catalog to the current
+038F7D ; catalog + 100 (the no-game twin, which returns to the menu list) (code)
+# findthedifferences: answer-feedback / achievement block (same code in all 20 quiz games of bank 7; mode word 0x160F, frame counter 0x1610)
+038F9A findthedifferences_feedback_load_palette
+038F9A ; on the first frame of a feedback banner (0x1610 == 0) loads its palette set and uploads the palette; called by findthedifferences_feedback_update
+038FB2 findthedifferences_feedback_banner
+038FB2 ; answer banner: frames 0-14 slide frame 0 of the banner meta-sprite up from the bottom, frames 15-24 draw frame 1
+038FB2 ; (mode 0x3F2, tick) or frame 2 (mode 0x3F3, cross); after frame 45 clears the mode word, fade_out(1) and
+038FB2 ; sprite_clear_range(0xC8, 0xDC).  Code reading; tick/cross observed in Find The Largest Number (wiki 450)
+039035 findthedifferences_achievement_screen
+039035 ; mode 0x3F4: the "Achievement" screen of a finished unit: blank palette, TEXT map, one star sprite per question lit
+039035 ; from the bits of the unit's result word (0x1613-style array, see findthedifferences_record_right_answer); after 20 frames waits
+039035 ; for A (key_read_vk 0x41 == 3), clears the mode, fades out; after the last unit calls findthedifferences_finish_and_exit (code)
+0391EB findthedifferences_feedback_update
+0391EB ; called each frame by findthedifferences_main before the game's own states: returns 0 if the mode word 0x160F is 0, else runs
+0391EB ; the banner (0x3F2/0x3F3) or the achievement screen (0x3F4), counts 0x1610 and returns 1 (game logic skipped)
+039233 findthedifferences_feedback_set_right
+039233 ; 0x160F = 0x3F2 (banner with tick), 0x1610 = 0; in Find The Largest Number set after a right answer (observed, MYAC_WATCH)
+039241 findthedifferences_feedback_set_wrong
+039241 ; 0x160F = 0x3F3 (banner with cross), 0x1610 = 0; in Find The Largest Number set after a wrong answer (observed, MYAC_WATCH)
+03924F findthedifferences_feedback_set_achievement
+03924F ; 0x160F = 0x3F4 (achievement screen at the end of a unit), 0x1610 = 0 (code)
+03925D findthedifferences_record_right_answer
+03925D ; record_right_answer(unit, question): unit clamped to 0..2; result_word[unit] |= 1 << question (the stars of the
+03925D ; achievement screen); the result words survive the per-question clear_ram_1600 (code)
+039294 findthedifferences_clear_results
+039294 ; zeroes the three per-unit result words (code)
+0392B3 findthedifferences_finish_and_exit
+0392B3 ; clear_results, sound_music_stop, sprite_buffer_clear, palette_fill_all(0), then exit_to_catalog to the current
+0392B3 ; catalog + 100 (the no-game twin, which returns to the menu list) (code)
+# findtheword: answer-feedback / achievement block (same code in all 20 quiz games of bank 7; mode word 0x160F, frame counter 0x1610)
+0392D0 findtheword_feedback_load_palette
+0392D0 ; on the first frame of a feedback banner (0x1610 == 0) loads its palette set and uploads the palette; called by findtheword_feedback_update
+0392E8 findtheword_feedback_banner
+0392E8 ; answer banner: frames 0-14 slide frame 0 of the banner meta-sprite up from the bottom, frames 15-24 draw frame 1
+0392E8 ; (mode 0x3F2, tick) or frame 2 (mode 0x3F3, cross); after frame 45 clears the mode word, fade_out(1) and
+0392E8 ; sprite_clear_range(0xC8, 0xDC).  Code reading; tick/cross observed in Find The Largest Number (wiki 450)
+03936B findtheword_achievement_screen
+03936B ; mode 0x3F4: the "Achievement" screen of a finished unit: blank palette, TEXT map, one star sprite per question lit
+03936B ; from the bits of the unit's result word (0x1613-style array, see findtheword_record_right_answer); after 20 frames waits
+03936B ; for A (key_read_vk 0x41 == 3), clears the mode, fades out; after the last unit calls findtheword_finish_and_exit (code)
+039521 findtheword_feedback_update
+039521 ; called each frame by findtheword_main before the game's own states: returns 0 if the mode word 0x160F is 0, else runs
+039521 ; the banner (0x3F2/0x3F3) or the achievement screen (0x3F4), counts 0x1610 and returns 1 (game logic skipped)
+039569 findtheword_feedback_set_right
+039569 ; 0x160F = 0x3F2 (banner with tick), 0x1610 = 0; in Find The Largest Number set after a right answer (observed, MYAC_WATCH)
+039577 findtheword_feedback_set_wrong
+039577 ; 0x160F = 0x3F3 (banner with cross), 0x1610 = 0; in Find The Largest Number set after a wrong answer (observed, MYAC_WATCH)
+039585 findtheword_feedback_set_achievement
+039585 ; 0x160F = 0x3F4 (achievement screen at the end of a unit), 0x1610 = 0 (code)
+039593 findtheword_record_right_answer
+039593 ; record_right_answer(unit, question): unit clamped to 0..2; result_word[unit] |= 1 << question (the stars of the
+039593 ; achievement screen); the result words survive the per-question clear_ram_1600 (code)
+0395CA findtheword_clear_results
+0395CA ; zeroes the three per-unit result words (code)
+0395E9 findtheword_finish_and_exit
+0395E9 ; clear_results, sound_music_stop, sprite_buffer_clear, palette_fill_all(0), then exit_to_catalog to the current
+0395E9 ; catalog + 100 (the no-game twin, which returns to the menu list) (code)
+# findtheotherpart: answer-feedback / achievement block (same code in all 20 quiz games of bank 7; mode word 0x1610, frame counter 0x1611)
+039606 findtheotherpart_feedback_load_palette
+039606 ; on the first frame of a feedback banner (0x1611 == 0) loads its palette set and uploads the palette; called by findtheotherpart_feedback_update
+03961E findtheotherpart_feedback_banner
+03961E ; answer banner: frames 0-14 slide frame 0 of the banner meta-sprite up from the bottom, frames 15-24 draw frame 1
+03961E ; (mode 0x3F2, tick) or frame 2 (mode 0x3F3, cross); after frame 45 clears the mode word, fade_out(1) and
+03961E ; sprite_clear_range(0xC8, 0xDC).  Code reading; tick/cross observed in Find The Largest Number (wiki 450)
+0396A1 findtheotherpart_achievement_screen
+0396A1 ; mode 0x3F4: the "Achievement" screen of a finished unit: blank palette, TEXT map, one star sprite per question lit
+0396A1 ; from the bits of the unit's result word (0x1613-style array, see findtheotherpart_record_right_answer); after 20 frames waits
+0396A1 ; for A (key_read_vk 0x41 == 3), clears the mode, fades out; after the last unit calls findtheotherpart_finish_and_exit (code)
+039857 findtheotherpart_feedback_update
+039857 ; called each frame by findtheotherpart_main before the game's own states: returns 0 if the mode word 0x1610 is 0, else runs
+039857 ; the banner (0x3F2/0x3F3) or the achievement screen (0x3F4), counts 0x1611 and returns 1 (game logic skipped)
+03989F findtheotherpart_feedback_set_right
+03989F ; 0x1610 = 0x3F2 (banner with tick), 0x1611 = 0; in Find The Largest Number set after a right answer (observed, MYAC_WATCH)
+0398AD findtheotherpart_feedback_set_wrong
+0398AD ; 0x1610 = 0x3F3 (banner with cross), 0x1611 = 0; in Find The Largest Number set after a wrong answer (observed, MYAC_WATCH)
+0398BB findtheotherpart_feedback_set_achievement
+0398BB ; 0x1610 = 0x3F4 (achievement screen at the end of a unit), 0x1611 = 0 (code)
+0398C9 findtheotherpart_record_right_answer
+0398C9 ; record_right_answer(unit, question): unit clamped to 0..2; result_word[unit] |= 1 << question (the stars of the
+0398C9 ; achievement screen); the result words survive the per-question clear_ram_1600 (code)
+039900 findtheotherpart_clear_results
+039900 ; zeroes the three per-unit result words (code)
+03991F findtheotherpart_finish_and_exit
+03991F ; clear_results, sound_music_stop, sprite_buffer_clear, palette_fill_all(0), then exit_to_catalog to the current
+03991F ; catalog + 100 (the no-game twin, which returns to the menu list) (code)
+# memorytest: answer-feedback / achievement block (same code in all 20 quiz games of bank 7; mode word 0x1622, frame counter 0x1623)
+03993C memorytest_feedback_load_palette
+03993C ; on the first frame of a feedback banner (0x1623 == 0) loads its palette set and uploads the palette; called by memorytest_feedback_update
+039953 memorytest_feedback_banner
+039953 ; answer banner: frames 0-14 slide frame 0 of the banner meta-sprite up from the bottom, frames 15-24 draw frame 1
+039953 ; (mode 0x3F2, tick) or frame 2 (mode 0x3F3, cross); after frame 45 clears the mode word, fade_out(1) and
+039953 ; sprite_clear_range(0xC8, 0xDC).  Code reading; tick/cross observed in Find The Largest Number (wiki 450)
+0399D6 memorytest_achievement_screen
+0399D6 ; mode 0x3F4: the "Achievement" screen of a finished unit: blank palette, TEXT map, one star sprite per question lit
+0399D6 ; from the bits of the unit's result word (0x1613-style array, see memorytest_record_right_answer); after 20 frames waits
+0399D6 ; for A (key_read_vk 0x41 == 3), clears the mode, fades out; after the last unit calls memorytest_finish_and_exit (code)
+039B8C memorytest_feedback_update
+039B8C ; called each frame by memorytest_main before the game's own states: returns 0 if the mode word 0x1622 is 0, else runs
+039B8C ; the banner (0x3F2/0x3F3) or the achievement screen (0x3F4), counts 0x1623 and returns 1 (game logic skipped)
+039BD4 memorytest_feedback_set_right
+039BD4 ; 0x1622 = 0x3F2 (banner with tick), 0x1623 = 0; in Find The Largest Number set after a right answer (observed, MYAC_WATCH)
+039BE2 memorytest_feedback_set_wrong
+039BE2 ; 0x1622 = 0x3F3 (banner with cross), 0x1623 = 0; in Find The Largest Number set after a wrong answer (observed, MYAC_WATCH)
+039BF0 memorytest_feedback_set_achievement
+039BF0 ; 0x1622 = 0x3F4 (achievement screen at the end of a unit), 0x1623 = 0 (code)
+039BFE memorytest_record_right_answer
+039BFE ; record_right_answer(unit, question): unit clamped to 0..2; result_word[unit] |= 1 << question (the stars of the
+039BFE ; achievement screen); the result words survive the per-question clear_ram_1600 (code)
+039C35 memorytest_clear_results
+039C35 ; zeroes the three per-unit result words (code)
+039C54 memorytest_finish_and_exit
+039C54 ; clear_results, sound_music_stop, sprite_buffer_clear, palette_fill_all(0), then exit_to_catalog to the current
+039C54 ; catalog + 100 (the no-game twin, which returns to the menu list) (code)
+# findthelargestnumber: answer-feedback / achievement block (same code in all 20 quiz games of bank 7; mode word 0x1611, frame counter 0x1612)
+039C71 findthelargestnumber_feedback_load_palette
+039C71 ; on the first frame of a feedback banner (0x1612 == 0) loads its palette set and uploads the palette; called by findthelargestnumber_feedback_update
+039C88 findthelargestnumber_feedback_banner
+039C88 ; answer banner: frames 0-14 slide frame 0 of the banner meta-sprite up from the bottom, frames 15-24 draw frame 1
+039C88 ; (mode 0x3F2, tick) or frame 2 (mode 0x3F3, cross); after frame 45 clears the mode word, fade_out(1) and
+039C88 ; sprite_clear_range(0xC8, 0xDC).  Code reading; tick/cross observed in Find The Largest Number (wiki 450)
+039D0B findthelargestnumber_achievement_screen
+039D0B ; mode 0x3F4: the "Achievement" screen of a finished unit: blank palette, TEXT map, one star sprite per question lit
+039D0B ; from the bits of the unit's result word (0x1613-style array, see findthelargestnumber_record_right_answer); after 20 frames waits
+039D0B ; for A (key_read_vk 0x41 == 3), clears the mode, fades out; after the last unit calls findthelargestnumber_finish_and_exit (code)
+039EC0 findthelargestnumber_feedback_update
+039EC0 ; called each frame by findthelargestnumber_main before the game's own states: returns 0 if the mode word 0x1611 is 0, else runs
+039EC0 ; the banner (0x3F2/0x3F3) or the achievement screen (0x3F4), counts 0x1612 and returns 1 (game logic skipped)
+039F08 findthelargestnumber_feedback_set_right
+039F08 ; 0x1611 = 0x3F2 (banner with tick), 0x1612 = 0; in Find The Largest Number set after a right answer (observed, MYAC_WATCH)
+039F16 findthelargestnumber_feedback_set_wrong
+039F16 ; 0x1611 = 0x3F3 (banner with cross), 0x1612 = 0; in Find The Largest Number set after a wrong answer (observed, MYAC_WATCH)
+039F24 findthelargestnumber_feedback_set_achievement
+039F24 ; 0x1611 = 0x3F4 (achievement screen at the end of a unit), 0x1612 = 0 (code)
+039F32 findthelargestnumber_record_right_answer
+039F32 ; record_right_answer(unit, question): unit clamped to 0..2; result_word[unit] |= 1 << question (the stars of the
+039F32 ; achievement screen); the result words survive the per-question clear_ram_1600 (code)
+039F69 findthelargestnumber_clear_results
+039F69 ; zeroes the three per-unit result words (code)
+039F88 findthelargestnumber_finish_and_exit
+039F88 ; clear_results, sound_music_stop, sprite_buffer_clear, palette_fill_all(0), then exit_to_catalog to the current
+039F88 ; catalog + 100 (the no-game twin, which returns to the menu list) (code)
+# findthemostheavy: answer-feedback / achievement block (same code in all 20 quiz games of bank 7; mode word 0x1610, frame counter 0x1611)
+039FA5 findthemostheavy_feedback_load_palette
+039FA5 ; on the first frame of a feedback banner (0x1611 == 0) loads its palette set and uploads the palette; called by findthemostheavy_feedback_update
+039FBC findthemostheavy_feedback_banner
+039FBC ; answer banner: frames 0-14 slide frame 0 of the banner meta-sprite up from the bottom, frames 15-24 draw frame 1
+039FBC ; (mode 0x3F2, tick) or frame 2 (mode 0x3F3, cross); after frame 45 clears the mode word, fade_out(1) and
+039FBC ; sprite_clear_range(0xC8, 0xDC).  Code reading; tick/cross observed in Find The Largest Number (wiki 450)
+03A03F findthemostheavy_achievement_screen
+03A03F ; mode 0x3F4: the "Achievement" screen of a finished unit: blank palette, TEXT map, one star sprite per question lit
+03A03F ; from the bits of the unit's result word (0x1613-style array, see findthemostheavy_record_right_answer); after 20 frames waits
+03A03F ; for A (key_read_vk 0x41 == 3), clears the mode, fades out; after the last unit calls findthemostheavy_finish_and_exit (code)
+03A1F3 findthemostheavy_feedback_update
+03A1F3 ; called each frame by findthemostheavy_main before the game's own states: returns 0 if the mode word 0x1610 is 0, else runs
+03A1F3 ; the banner (0x3F2/0x3F3) or the achievement screen (0x3F4), counts 0x1611 and returns 1 (game logic skipped)
+03A23B findthemostheavy_feedback_set_right
+03A23B ; 0x1610 = 0x3F2 (banner with tick), 0x1611 = 0; in Find The Largest Number set after a right answer (observed, MYAC_WATCH)
+03A249 findthemostheavy_feedback_set_wrong
+03A249 ; 0x1610 = 0x3F3 (banner with cross), 0x1611 = 0; in Find The Largest Number set after a wrong answer (observed, MYAC_WATCH)
+03A257 findthemostheavy_feedback_set_achievement
+03A257 ; 0x1610 = 0x3F4 (achievement screen at the end of a unit), 0x1611 = 0 (code)
+03A265 findthemostheavy_record_right_answer
+03A265 ; record_right_answer(unit, question): unit clamped to 0..2; result_word[unit] |= 1 << question (the stars of the
+03A265 ; achievement screen); the result words survive the per-question clear_ram_1600 (code)
+03A29C findthemostheavy_clear_results
+03A29C ; zeroes the three per-unit result words (code)
+03A2BB findthemostheavy_finish_and_exit
+03A2BB ; clear_results, sound_music_stop, sprite_buffer_clear, palette_fill_all(0), then exit_to_catalog to the current
+03A2BB ; catalog + 100 (the no-game twin, which returns to the menu list) (code)
+# learningtime: answer-feedback / achievement block (same code in all 20 quiz games of bank 7; mode word 0x160F, frame counter 0x1610)
+03A2D8 learningtime_feedback_load_palette
+03A2D8 ; on the first frame of a feedback banner (0x1610 == 0) loads its palette set and uploads the palette; called by learningtime_feedback_update
+03A2EF learningtime_feedback_banner
+03A2EF ; answer banner: frames 0-14 slide frame 0 of the banner meta-sprite up from the bottom, frames 15-24 draw frame 1
+03A2EF ; (mode 0x3F2, tick) or frame 2 (mode 0x3F3, cross); after frame 45 clears the mode word, fade_out(1) and
+03A2EF ; sprite_clear_range(0xC8, 0xDC).  Code reading; tick/cross observed in Find The Largest Number (wiki 450)
+03A372 learningtime_achievement_screen
+03A372 ; mode 0x3F4: the "Achievement" screen of a finished unit: blank palette, TEXT map, one star sprite per question lit
+03A372 ; from the bits of the unit's result word (0x1613-style array, see learningtime_record_right_answer); after 20 frames waits
+03A372 ; for A (key_read_vk 0x41 == 3), clears the mode, fades out; after the last unit calls learningtime_finish_and_exit (code)
+03A526 learningtime_feedback_update
+03A526 ; called each frame by learningtime_main before the game's own states: returns 0 if the mode word 0x160F is 0, else runs
+03A526 ; the banner (0x3F2/0x3F3) or the achievement screen (0x3F4), counts 0x1610 and returns 1 (game logic skipped)
+03A56E learningtime_feedback_set_right
+03A56E ; 0x160F = 0x3F2 (banner with tick), 0x1610 = 0; in Find The Largest Number set after a right answer (observed, MYAC_WATCH)
+03A57C learningtime_feedback_set_wrong
+03A57C ; 0x160F = 0x3F3 (banner with cross), 0x1610 = 0; in Find The Largest Number set after a wrong answer (observed, MYAC_WATCH)
+03A58A learningtime_feedback_set_achievement
+03A58A ; 0x160F = 0x3F4 (achievement screen at the end of a unit), 0x1610 = 0 (code)
+03A598 learningtime_record_right_answer
+03A598 ; record_right_answer(unit, question): unit clamped to 0..2; result_word[unit] |= 1 << question (the stars of the
+03A598 ; achievement screen); the result words survive the per-question clear_ram_1600 (code)
+03A5CF learningtime_clear_results
+03A5CF ; zeroes the three per-unit result words (code)
+03A5EE learningtime_finish_and_exit
+03A5EE ; clear_results, sound_music_stop, sprite_buffer_clear, palette_fill_all(0), then exit_to_catalog to the current
+03A5EE ; catalog + 100 (the no-game twin, which returns to the menu list) (code)
+# findthefigure: answer-feedback / achievement block (same code in all 20 quiz games of bank 7; mode word 0x160D, frame counter 0x160E)
+03A60B findthefigure_feedback_load_palette
+03A60B ; on the first frame of a feedback banner (0x160E == 0) loads its palette set and uploads the palette; called by findthefigure_feedback_update
+03A622 findthefigure_feedback_banner
+03A622 ; answer banner: frames 0-14 slide frame 0 of the banner meta-sprite up from the bottom, frames 15-24 draw frame 1
+03A622 ; (mode 0x3F2, tick) or frame 2 (mode 0x3F3, cross); after frame 45 clears the mode word, fade_out(1) and
+03A622 ; sprite_clear_range(0xC8, 0xDC).  Code reading; tick/cross observed in Find The Largest Number (wiki 450)
+03A6A5 findthefigure_achievement_screen
+03A6A5 ; mode 0x3F4: the "Achievement" screen of a finished unit: blank palette, TEXT map, one star sprite per question lit
+03A6A5 ; from the bits of the unit's result word (0x1613-style array, see findthefigure_record_right_answer); after 20 frames waits
+03A6A5 ; for A (key_read_vk 0x41 == 3), clears the mode, fades out; after the last unit calls findthefigure_finish_and_exit (code)
+03A859 findthefigure_feedback_update
+03A859 ; called each frame by findthefigure_main before the game's own states: returns 0 if the mode word 0x160D is 0, else runs
+03A859 ; the banner (0x3F2/0x3F3) or the achievement screen (0x3F4), counts 0x160E and returns 1 (game logic skipped)
+03A8A1 findthefigure_feedback_set_right
+03A8A1 ; 0x160D = 0x3F2 (banner with tick), 0x160E = 0; in Find The Largest Number set after a right answer (observed, MYAC_WATCH)
+03A8AF findthefigure_feedback_set_wrong
+03A8AF ; 0x160D = 0x3F3 (banner with cross), 0x160E = 0; in Find The Largest Number set after a wrong answer (observed, MYAC_WATCH)
+03A8BD findthefigure_feedback_set_achievement
+03A8BD ; 0x160D = 0x3F4 (achievement screen at the end of a unit), 0x160E = 0 (code)
+03A8CB findthefigure_record_right_answer
+03A8CB ; record_right_answer(unit, question): unit clamped to 0..2; result_word[unit] |= 1 << question (the stars of the
+03A8CB ; achievement screen); the result words survive the per-question clear_ram_1600 (code)
+03A902 findthefigure_clear_results
+03A902 ; zeroes the three per-unit result words (code)
+03A921 findthefigure_finish_and_exit
+03A921 ; clear_results, sound_music_stop, sprite_buffer_clear, palette_fill_all(0), then exit_to_catalog to the current
+03A921 ; catalog + 100 (the no-game twin, which returns to the menu list) (code)
+# whatisthemost: answer-feedback / achievement block (same code in all 20 quiz games of bank 7; mode word 0x160C, frame counter 0x160D)
+03A93E whatisthemost_feedback_load_palette
+03A93E ; on the first frame of a feedback banner (0x160D == 0) loads its palette set and uploads the palette; called by whatisthemost_feedback_update
+03A955 whatisthemost_feedback_banner
+03A955 ; answer banner: frames 0-14 slide frame 0 of the banner meta-sprite up from the bottom, frames 15-24 draw frame 1
+03A955 ; (mode 0x3F2, tick) or frame 2 (mode 0x3F3, cross); after frame 45 clears the mode word, fade_out(1) and
+03A955 ; sprite_clear_range(0xC8, 0xDC).  Code reading; tick/cross observed in Find The Largest Number (wiki 450)
+03A9D8 whatisthemost_achievement_screen
+03A9D8 ; mode 0x3F4: the "Achievement" screen of a finished unit: blank palette, TEXT map, one star sprite per question lit
+03A9D8 ; from the bits of the unit's result word (0x1613-style array, see whatisthemost_record_right_answer); after 20 frames waits
+03A9D8 ; for A (key_read_vk 0x41 == 3), clears the mode, fades out; after the last unit calls whatisthemost_finish_and_exit (code)
+03AB8C whatisthemost_feedback_update
+03AB8C ; called each frame by whatisthemost_main before the game's own states: returns 0 if the mode word 0x160C is 0, else runs
+03AB8C ; the banner (0x3F2/0x3F3) or the achievement screen (0x3F4), counts 0x160D and returns 1 (game logic skipped)
+03ABD4 whatisthemost_feedback_set_right
+03ABD4 ; 0x160C = 0x3F2 (banner with tick), 0x160D = 0; in Find The Largest Number set after a right answer (observed, MYAC_WATCH)
+03ABE2 whatisthemost_feedback_set_wrong
+03ABE2 ; 0x160C = 0x3F3 (banner with cross), 0x160D = 0; in Find The Largest Number set after a wrong answer (observed, MYAC_WATCH)
+03ABF0 whatisthemost_feedback_set_achievement
+03ABF0 ; 0x160C = 0x3F4 (achievement screen at the end of a unit), 0x160D = 0 (code)
+03ABFE whatisthemost_record_right_answer
+03ABFE ; record_right_answer(unit, question): unit clamped to 0..2; result_word[unit] |= 1 << question (the stars of the
+03ABFE ; achievement screen); the result words survive the per-question clear_ram_1600 (code)
+03AC35 whatisthemost_clear_results
+03AC35 ; zeroes the three per-unit result words (code)
+03AC54 whatisthemost_finish_and_exit
+03AC54 ; clear_results, sound_music_stop, sprite_buffer_clear, palette_fill_all(0), then exit_to_catalog to the current
+03AC54 ; catalog + 100 (the no-game twin, which returns to the menu list) (code)
+# dividecookiesevenly: answer-feedback / achievement block (same code in all 20 quiz games of bank 7; mode word 0x160D, frame counter 0x160E)
+03AC71 dividecookiesevenly_feedback_load_palette
+03AC71 ; on the first frame of a feedback banner (0x160E == 0) loads its palette set and uploads the palette; called by dividecookiesevenly_feedback_update
+03AC88 dividecookiesevenly_feedback_banner
+03AC88 ; answer banner: frames 0-14 slide frame 0 of the banner meta-sprite up from the bottom, frames 15-24 draw frame 1
+03AC88 ; (mode 0x3F2, tick) or frame 2 (mode 0x3F3, cross); after frame 45 clears the mode word, fade_out(1) and
+03AC88 ; sprite_clear_range(0xC8, 0xDC).  Code reading; tick/cross observed in Find The Largest Number (wiki 450)
+03AD0B dividecookiesevenly_achievement_screen
+03AD0B ; mode 0x3F4: the "Achievement" screen of a finished unit: blank palette, TEXT map, one star sprite per question lit
+03AD0B ; from the bits of the unit's result word (0x1613-style array, see dividecookiesevenly_record_right_answer); after 20 frames waits
+03AD0B ; for A (key_read_vk 0x41 == 3), clears the mode, fades out; after the last unit calls dividecookiesevenly_finish_and_exit (code)
+03AEBF dividecookiesevenly_feedback_update
+03AEBF ; called each frame by dividecookiesevenly_main before the game's own states: returns 0 if the mode word 0x160D is 0, else runs
+03AEBF ; the banner (0x3F2/0x3F3) or the achievement screen (0x3F4), counts 0x160E and returns 1 (game logic skipped)
+03AF07 dividecookiesevenly_feedback_set_right
+03AF07 ; 0x160D = 0x3F2 (banner with tick), 0x160E = 0; in Find The Largest Number set after a right answer (observed, MYAC_WATCH)
+03AF15 dividecookiesevenly_feedback_set_wrong
+03AF15 ; 0x160D = 0x3F3 (banner with cross), 0x160E = 0; in Find The Largest Number set after a wrong answer (observed, MYAC_WATCH)
+03AF23 dividecookiesevenly_feedback_set_achievement
+03AF23 ; 0x160D = 0x3F4 (achievement screen at the end of a unit), 0x160E = 0 (code)
+03AF31 dividecookiesevenly_record_right_answer
+03AF31 ; record_right_answer(unit, question): unit clamped to 0..2; result_word[unit] |= 1 << question (the stars of the
+03AF31 ; achievement screen); the result words survive the per-question clear_ram_1600 (code)
+03AF68 dividecookiesevenly_clear_results
+03AF68 ; zeroes the three per-unit result words (code)
+03AF87 dividecookiesevenly_finish_and_exit
+03AF87 ; clear_results, sound_music_stop, sprite_buffer_clear, palette_fill_all(0), then exit_to_catalog to the current
+03AF87 ; catalog + 100 (the no-game twin, which returns to the menu list) (code)
+# findtheshape: answer-feedback / achievement block (same code in all 20 quiz games of bank 7; mode word 0x160E, frame counter 0x160F)
+03AFA4 findtheshape_feedback_load_palette
+03AFA4 ; on the first frame of a feedback banner (0x160F == 0) loads its palette set and uploads the palette; called by findtheshape_feedback_update
+03AFBB findtheshape_feedback_banner
+03AFBB ; answer banner: frames 0-14 slide frame 0 of the banner meta-sprite up from the bottom, frames 15-24 draw frame 1
+03AFBB ; (mode 0x3F2, tick) or frame 2 (mode 0x3F3, cross); after frame 45 clears the mode word, fade_out(1) and
+03AFBB ; sprite_clear_range(0xC8, 0xDC).  Code reading; tick/cross observed in Find The Largest Number (wiki 450)
+03B03E findtheshape_achievement_screen
+03B03E ; mode 0x3F4: the "Achievement" screen of a finished unit: blank palette, TEXT map, one star sprite per question lit
+03B03E ; from the bits of the unit's result word (0x1613-style array, see findtheshape_record_right_answer); after 20 frames waits
+03B03E ; for A (key_read_vk 0x41 == 3), clears the mode, fades out; after the last unit calls findtheshape_finish_and_exit (code)
+03B1F2 findtheshape_feedback_update
+03B1F2 ; called each frame by findtheshape_main before the game's own states: returns 0 if the mode word 0x160E is 0, else runs
+03B1F2 ; the banner (0x3F2/0x3F3) or the achievement screen (0x3F4), counts 0x160F and returns 1 (game logic skipped)
+03B23A findtheshape_feedback_set_right
+03B23A ; 0x160E = 0x3F2 (banner with tick), 0x160F = 0; in Find The Largest Number set after a right answer (observed, MYAC_WATCH)
+03B248 findtheshape_feedback_set_wrong
+03B248 ; 0x160E = 0x3F3 (banner with cross), 0x160F = 0; in Find The Largest Number set after a wrong answer (observed, MYAC_WATCH)
+03B256 findtheshape_feedback_set_achievement
+03B256 ; 0x160E = 0x3F4 (achievement screen at the end of a unit), 0x160F = 0 (code)
+03B264 findtheshape_record_right_answer
+03B264 ; record_right_answer(unit, question): unit clamped to 0..2; result_word[unit] |= 1 << question (the stars of the
+03B264 ; achievement screen); the result words survive the per-question clear_ram_1600 (code)
+03B29B findtheshape_clear_results
+03B29B ; zeroes the three per-unit result words (code)
+03B2BA findtheshape_finish_and_exit
+03B2BA ; clear_results, sound_music_stop, sprite_buffer_clear, palette_fill_all(0), then exit_to_catalog to the current
+03B2BA ; catalog + 100 (the no-game twin, which returns to the menu list) (code)
+# whichoneisredundant: answer-feedback / achievement block (same code in all 20 quiz games of bank 7; mode word 0x1610, frame counter 0x1611)
+03B605 whichoneisredundant_feedback_load_palette
+03B605 ; on the first frame of a feedback banner (0x1611 == 0) loads its palette set and uploads the palette; called by whichoneisredundant_feedback_update
+03B61C whichoneisredundant_feedback_banner
+03B61C ; answer banner: frames 0-14 slide frame 0 of the banner meta-sprite up from the bottom, frames 15-24 draw frame 1
+03B61C ; (mode 0x3F2, tick) or frame 2 (mode 0x3F3, cross); after frame 45 clears the mode word, fade_out(1) and
+03B61C ; sprite_clear_range(0xC8, 0xDC).  Code reading; tick/cross observed in Find The Largest Number (wiki 450)
+03B69D whichoneisredundant_achievement_screen
+03B69D ; mode 0x3F4: the "Achievement" screen of a finished unit: blank palette, TEXT map, one star sprite per question lit
+03B69D ; from the bits of the unit's result word (0x1613-style array, see whichoneisredundant_record_right_answer); after 20 frames waits
+03B69D ; for A (key_read_vk 0x41 == 3), clears the mode, fades out; after the last unit calls whichoneisredundant_finish_and_exit (code)
+03B84D whichoneisredundant_feedback_update
+03B84D ; called each frame by whichoneisredundant_main before the game's own states: returns 0 if the mode word 0x1610 is 0, else runs
+03B84D ; the banner (0x3F2/0x3F3) or the achievement screen (0x3F4), counts 0x1611 and returns 1 (game logic skipped)
+03B895 whichoneisredundant_feedback_set_right
+03B895 ; 0x1610 = 0x3F2 (banner with tick), 0x1611 = 0; in Find The Largest Number set after a right answer (observed, MYAC_WATCH)
+03B8A3 whichoneisredundant_feedback_set_wrong
+03B8A3 ; 0x1610 = 0x3F3 (banner with cross), 0x1611 = 0; in Find The Largest Number set after a wrong answer (observed, MYAC_WATCH)
+03B8B1 whichoneisredundant_feedback_set_achievement
+03B8B1 ; 0x1610 = 0x3F4 (achievement screen at the end of a unit), 0x1611 = 0 (code)
+03B8BF whichoneisredundant_record_right_answer
+03B8BF ; record_right_answer(unit, question): unit clamped to 0..2; result_word[unit] |= 1 << question (the stars of the
+03B8BF ; achievement screen); the result words survive the per-question clear_ram_1600 (code)
+03B8F6 whichoneisredundant_clear_results
+03B8F6 ; zeroes the three per-unit result words (code)
+03B915 whichoneisredundant_finish_and_exit
+03B915 ; clear_results, sound_music_stop, sprite_buffer_clear, palette_fill_all(0), then exit_to_catalog to the current
+03B915 ; catalog + 100 (the no-game twin, which returns to the menu list) (code)
+# numbersequence: answer-feedback / achievement block (same code in all 20 quiz games of bank 7; mode word 0x161B, frame counter 0x161C)
+03B932 numbersequence_feedback_load_palette
+03B932 ; on the first frame of a feedback banner (0x161C == 0) loads its palette set and uploads the palette; called by numbersequence_feedback_update
+03B949 numbersequence_feedback_banner
+03B949 ; answer banner: frames 0-14 slide frame 0 of the banner meta-sprite up from the bottom, frames 15-24 draw frame 1
+03B949 ; (mode 0x3F2, tick) or frame 2 (mode 0x3F3, cross); after frame 45 clears the mode word, fade_out(1) and
+03B949 ; sprite_clear_range(0xC8, 0xDC).  Code reading; tick/cross observed in Find The Largest Number (wiki 450)
+03B9CA numbersequence_achievement_screen
+03B9CA ; mode 0x3F4: the "Achievement" screen of a finished unit: blank palette, TEXT map, one star sprite per question lit
+03B9CA ; from the bits of the unit's result word (0x1613-style array, see numbersequence_record_right_answer); after 20 frames waits
+03B9CA ; for A (key_read_vk 0x41 == 3), clears the mode, fades out; after the last unit calls numbersequence_finish_and_exit (code)
+03BB7A numbersequence_feedback_update
+03BB7A ; called each frame by numbersequence_main before the game's own states: returns 0 if the mode word 0x161B is 0, else runs
+03BB7A ; the banner (0x3F2/0x3F3) or the achievement screen (0x3F4), counts 0x161C and returns 1 (game logic skipped)
+03BBC2 numbersequence_feedback_set_right
+03BBC2 ; 0x161B = 0x3F2 (banner with tick), 0x161C = 0; in Find The Largest Number set after a right answer (observed, MYAC_WATCH)
+03BBD0 numbersequence_feedback_set_wrong
+03BBD0 ; 0x161B = 0x3F3 (banner with cross), 0x161C = 0; in Find The Largest Number set after a wrong answer (observed, MYAC_WATCH)
+03BBDE numbersequence_feedback_set_achievement
+03BBDE ; 0x161B = 0x3F4 (achievement screen at the end of a unit), 0x161C = 0 (code)
+03BBEC numbersequence_record_right_answer
+03BBEC ; record_right_answer(unit, question): unit clamped to 0..2; result_word[unit] |= 1 << question (the stars of the
+03BBEC ; achievement screen); the result words survive the per-question clear_ram_1600 (code)
+03BC23 numbersequence_clear_results
+03BC23 ; zeroes the three per-unit result words (code)
+03BC42 numbersequence_finish_and_exit
+03BC42 ; clear_results, sound_music_stop, sprite_buffer_clear, palette_fill_all(0), then exit_to_catalog to the current
+03BC42 ; catalog + 100 (the no-game twin, which returns to the menu list) (code)
+
+# --- Find The Largest Number (catalog 450) game code; RAM: 0x1600 frame count in the current screen (-1 on a
+#     new question), 0x1601 stage (0 title card, 1-3 units), 0x1602 unit counter, 0x1603 question 0..7,
+#     0x1611/0x1612 feedback mode/frame (see the feedback block), 0x1613-0x1615 per-unit result bits ---
+00AB4F text_clear_span
+00AB4F ; text_clear_span(layer, offset, n): mem_zero(number array of the layer (0x1FE6 TEXT1 / 0x1FE7 TEXT2) + offset, n)
+00AB4F ; (code); used by findthelargestnumber_question_screen to blank parts of the background map
+024412 findthelargestnumber_init
+024412 ; first frame (screen_entered() == 0): clear_ram_1600, ppu_init, resource_init with this game's resource
+024412 ; address, sound_play_music(0, loop) (code)
+02447F findthelargestnumber_title_card
+02447F ; stage 0: blank palette, TEXT1 = map 1 (the title card), palette set 0x29, sfx 0x0E, fade_in(2); when its
+02447F ; counter 0x1605 runs out: stage (0x1601) = 1, 0x1600 = 0, fade_out(2) (code; title observed frames 25-175, wiki 450)
+0244E4 findthelargestnumber_say_number
+0244E4 ; say_number(table_lo, table_hi): looks up the number of the current question (0x1603) in the question
+0244E4 ; table and plays sfx 5..13 for 1..9 on channel 2 (code; that the sounds are spoken digits is inferred)
+024562 findthelargestnumber_input
+024562 ; while input is enabled (0x160B == 1): Left/Right/Up/Down (key_read_vk 0x25-0x28 newly pressed) toggle the
+024562 ; pencil 0x1606 between the two cards with sfx 3; A (0x41) and 0x0D set the confirm flags 0x1607-0x160A (code)
+0245F4 findthelargestnumber_question_screen
+0245F4 ; on a new question: blank palette, clears both TEXT maps and the sprites, palette set 6, TEXT1 = map 0
+0245F4 ; (village background), then blanks parts of the map with text_clear_span depending on the unit 0x1602 (code)
+0246B4 findthelargestnumber_unit1
+0246B4 ; stage 1: question_screen and two_card_question(0x88D9, 0x88F9) on the first frame (0x1600 == 0), then
+0246B4 ; input and two_card_question each frame (code)
+0246DC findthelargestnumber_unit2
+0246DC ; stage 2: as unit1 with the number tables 0x8901/0x8921 (code; larger digits in unit 2 observed, wiki 450)
+024704 findthelargestnumber_unit3
+024704 ; stage 3: question_screen, then one_card_question with its own input routine (code)
+02471E findthelargestnumber_two_card_question
+02471E ; two_card_question(table_a, table_b): draws the two cards (meta-sprite 0x0B frames from the tables) at
+02471E ; x 0x50/0xF0, the pencil (0x0A), fades in; on A compares the chosen card with the other one: right ->
+02471E ; enlarged card, say_number, record_right_answer, question++, next_screen(1); wrong -> next_screen(2) (code + observed)
+0249F5 findthelargestnumber_one_card_question
+0249F5 ; unit-3 variant of two_card_question built on meta-sprites 0x0E/0x0F around x 0xA0, y 0x78, number table
+0249F5 ; 0x8929/0x8949; same right/wrong handling (code)
+024C98 findthelargestnumber_unit3_input
+024C98 ; input of one_card_question: arrow keys move the cursor 0x1606 with sfx 3, A/0x0D confirm (code)
+03DD78 findthelargestnumber_next_screen
+03DD78 ; next_screen(mode): keeps question/stage/unit and the result words across clear_ram_1600; mode > 99
+03DD78 ; (unit finished, from main after question 8): feedback_set_achievement and 0x1600 = 0; mode 1 (after a
+03DD78 ; right answer, the caller has already counted the question): feedback_set_right; otherwise question++ and
+03DD78 ; feedback_set_wrong; 0x1600 = -1 (code; MYAC_WATCH 0x1603/0x1611 with right and wrong answers)
+03DE40 findthelargestnumber_exit_to_catalog
+03DE40 ; wrapper: calls exit_to_catalog (code)
+# --- Memory Test (catalog 467) ---
+0239EF memorytest_init
+0239EF ; first frame: ppu_init, resource_init with this game's resource address, sound_play_music(4, loop), clear_ram_1600 (code)
+023A5C memorytest_title_card
+023A5C ; stage 0: draw_screen(1), fade_in(2), sfx 0x8C, then fade_out(2) and stage 0x1601 = 1 (code; same flow as the title card seen in wiki 450)
+023A8F memorytest_draw_screen
+023A8F ; draw_screen(n): blank palette, clears both TEXT maps and the sprites, TEXT1 = map 0 + palette set 6, then map 1 (n == 1)
+023A8F ; with palette set 0x0F, map 2, ... (code)
+023AF8 memorytest_next_screen
+023AF8 ; same code as findthelargestnumber_next_screen (unit/question/stage kept across clear_ram_1600; mode > 99 achievement,
+023AF8 ; 1 right answer, else question++ and wrong) with this game's RAM (question 0x1602, stage 0x1601, results 0x1624) (code)
+023BB9 memorytest_input
+023BB9 ; arrow keys (key_read_vk 0x25-0x28) move the cursor (0x1604) with sfx 3, A selects (sfx 4); key 0x0D (port C bit 12)
+023BB9 ; fades out and calls memorytest_exit_to_catalog (code)
+023C6A memorytest_play_unit
+023C6A ; stages 1-3: draw_screen(2) on the first frame (0x1600 == 0), then input and question each frame (code)
+023C85 memorytest_question
+023C85 ; one memory question: shows cards (meta-sprite 0x2E) with sfx 0x5C, hides them, picks with rand(4), lets the player
+023C85 ; choose; right -> record_right_answer, next_screen(1); wrong -> next_screen(2) (code)
+024388 memorytest_exit_to_catalog
+024388 ; wrapper: calls exit_to_catalog (code)
+# --- Colors (catalog 458) ---
+025F62 colors_init
+025F62 ; first frame: ppu_init, resource_init, sound_play_music(7, loop), clear_ram_1600, sets unit/question/stage 0 (code)
+025FD8 colors_title_card
+025FD8 ; stage 0: blank palette, TEXT1 = map 1, palette set 0x6A, fade_in(2), sfx 0x5E, fade_out(2), next stage (code)
+026032 colors_draw_background
+026032 ; blank palette, clears TEXT1 and the sprites, TEXT1 = map 0 with palette set 6 (code)
+026065 colors_input
+026065 ; arrow keys move the cursor 0x1604 (sfx 3), A answers (sfx 4); key 0x0D (port C bit 12) fades out and calls
+026065 ; colors_exit_to_catalog; another 0x0D path stops channel 0 and plays sfx 0x5F (code)
+02613A colors_play_unit
+02613A ; stages 1-3: draw_background on the first frame, input, then question_a or question_b depending on the
+02613A ; stage/question (code)
+0261AE colors_question_a
+0261AE ; question type 1: draws the colour items (meta-sprites 0x4B, 0x08 cursor, ...), fades in; right ->
+0261AE ; record_right_answer and next_screen(1), wrong -> next_screen(2) (code)
+026362 colors_question_b
+026362 ; question type 2 (larger: changes the item palettes while the player chooses); same right/wrong handling (code)
+02664B colors_next_screen
+02664B ; same code as findthelargestnumber_next_screen (code)
+02670C colors_exit_to_catalog
+02670C ; wrapper: calls exit_to_catalog (code)
+# --- Find The Word (catalog 465) ---
+0306F3 findtheword_init
+0306F3 ; first frame: ppu_init, resource_init, sound_play_music(1, loop), clear_ram_1600 (code)
+030769 findtheword_title_card
+030769 ; stage 0: draw_screen(3), fade_in(2), sfx 0x86, fade_out(2), next stage (code)
+03079C findtheword_draw_screen
+03079C ; draw_screen(n): blank palette, clears TEXT1 and the sprites, then TEXT1 = map 0 / 1 / 2 by n with palette sets
+03079C ; 6, 0x0F, 0x103 (code)
+03082A findtheword_input
+03082A ; arrow keys move the cursor (sfx 3), A answers (sfx 4); key 0x0D (port C bit 12) fades out and calls
+03082A ; findtheword_exit_to_catalog, or stops channel 0 and plays sfx 0x87 (code)
+030903 findtheword_next_screen
+030903 ; same code as findthelargestnumber_next_screen (code)
+0309C4 findtheword_play_unit
+0309C4 ; stages 1-3: draw_screen(1) on the first frame (0x1600 == 0), then input and question (code)
+0309DF findtheword_question
+0309DF ; one question: picture and word choices (palette sets 0xF9/0xFE), cursor 0x08; wrong -> next_screen(2) and
+0309DF ; draw_screen(2); right -> record_right_answer, next_screen(1) (code)
+030CE1 findtheword_exit_to_catalog
+030CE1 ; wrapper: calls exit_to_catalog (code)
+# --- Find The Picture (catalog 456) ---
+030D6B findthepicture_init
+030D6B ; first frame: ppu_init, resource_init, sound_play_music(5, loop), clear_ram_1600 (code)
+030DE1 findthepicture_title_card
+030DE1 ; stage 0: draw_screen(3) (which fades in), sfx 0x59, fade_out(2), next stage (code)
+030E0F findthepicture_draw_screen
+030E0F ; draw_screen(n): blank palette, clears TEXT1 and the sprites, TEXT1 = map 0 / 1 / 2 by n (palette sets 6, 0x0F,
+030E0F ; 0x15E), fade_in(2) (code)
+030EA2 findthepicture_input
+030EA2 ; arrow keys move the cursor (sfx 3), A answers (sfx 4); key 0x0D (port C bit 12) stops channel 0 and plays
+030EA2 ; sfx 0x58, or fades out and calls findthepicture_exit_to_catalog (code)
+030F7B findthepicture_next_screen
+030F7B ; same code as findthelargestnumber_next_screen (code)
+03103C findthepicture_play_unit
+03103C ; stages 1-3: draw_screen(1) on the first frame, then input and question (code)
+031057 findthepicture_question
+031057 ; one question: picture choices and cursor 0x08; wrong -> next_screen(2) and draw_screen(2); right ->
+031057 ; record_right_answer, next_screen(1) (code)
+031355 findthepicture_exit_to_catalog
+031355 ; wrapper: calls exit_to_catalog (code)
+# --- Find The Law (catalog 466) ---
+032684 findthelaw_init
+032684 ; first frame: ppu_init, resource_init, sound_play_music(8, loop), clear_ram_1600 (code)
+0326F1 findthelaw_draw_screen
+0326F1 ; draw_screen(n): blank palette, clears TEXT1 and the sprites; n == 1: TEXT1 = map 1 (palette set 0x44, title),
+0326F1 ; otherwise map 0 (palette set 6) (code)
+032756 findthelaw_title_card
+032756 ; stage 0: draw_screen(1) on the first frame, fade_in(2), sfx 0x89, fade_out(2), next stage (code)
+032789 findthelaw_play_unit
+032789 ; stages 1-3: draw_screen(2) on the first frame, then input and question (code)
+0327A4 findthelaw_question
+0327A4 ; one question: the sequence (meta-sprite 0x45) with the blinking gap (0x3C), choices; right ->
+0327A4 ; record_right_answer, next_screen(1); wrong -> next_screen(2) (code)
+032AC5 findthelaw_input
+032AC5 ; Up/Left and Down/Right move the cursor 0x160D (sfx 3), A answers (sfx 4); key 0x0D (port C bit 12) fades out and
+032AC5 ; calls findthelaw_exit_to_catalog (code)
+032B56 findthelaw_next_screen
+032B56 ; same code as memorytest_next_screen (code)
+032C17 findthelaw_exit_to_catalog
+032C17 ; wrapper: calls exit_to_catalog (code)
+# --- Tangram (catalog 472) ---
+0313BA tangram_init
+0313BA ; first frame: ppu_init, resource_init, sound_play_music(0x0D, loop), clear_ram_1600 (code)
+03142D tangram_title_card
+03142D ; stage 0: blank palette, TEXT1 = map 1, palette set 0x5C, sfx 0xA0, fade_in(2) ... fade_out(2), next stage (code)
+031494 tangram_input
+031494 ; moves the cursor over the piece grid with the arrow keys (mod 5 / mod 6 wrap), sfx 3; A and key 0x0D
+031494 ; (port C bit 12) set the action flags (code)
+03158D tangram_draw_background
+03158D ; blank palette, clears both TEXT maps and the sprites, palette set 6, TEXT1 = map 0 (code)
+0315C7 tangram_play
+0315C7 ; draw_background on the first frame, input, then puzzle(n) for the current puzzle 0x1603 0..7 with its
+0315C7 ; piece/outline tables (switch on 0x1603) (code)
+031644 tangram_puzzle
+031644 ; puzzle(shape_table, piece_table): draws the outline and the pieces (meta-sprite 0x08 cursor), handles the
+031644 ; selection and placement (sfx 0xA1, 4, 0x5D); one path fades out and calls tangram_exit_to_catalog (code)
+03DE4C tangram_next_screen
+03DE4C ; next_screen(mode) variant (results at 0x1612): mode > 99 feedback_set_achievement, 1 feedback_set_right,
+03DE4C ; otherwise puzzle++ and feedback_set_wrong (code)
+03DF13 tangram_exit_to_catalog
+03DF13 ; wrapper: calls exit_to_catalog (code)
+# --- Missing Letters (catalog 455) ---
+00D769 missingletters_init
+00D769 ; first frame: ppu_init, resource_init, sound_play_music(4, loop), clear_ram_1600 (code)
+00D7E2 missingletters_title_card
+00D7E2 ; stage 0: blank palette, TEXT1 = map 1, palette set 0x109, fade_in(2), sfx 0x4B, fade_out(2), next stage (code)
+00D84A missingletters_draw_background
+00D84A ; blank palette, clears both TEXT maps and the sprites, TEXT1 = map 0, palette set 0x14 (code)
+00D884 missingletters_input
+00D884 ; arrow keys move the letter cursor (sfx 3; calls missingletters_cursor_limit), A answers (sfx 4) (code)
+00DB3D missingletters_next_screen
+00DB3D ; same code as findthelargestnumber_next_screen (code)
+00DBFE missingletters_play_unit
+00DBFE ; stages 1-3: draw_background, input, then the question routines (code)
+00E5AE missingletters_cursor_limit
+00E5AE ; (inferred) computes the cursor position limit 0x1608 from the current word (0x1603, 0x160C, 0x161B) (code)
+00EC04 missingletters_load_word
+00EC04 ; copies the current word's data into RAM (mem_copy to 0x162E (0x12 words), 0x1640, 0x162B, 0x1625, 0x1628) and sets
+00EC04 ; 0x1623/0x1624 from the unit and question (code)
+
+# --- Hide And Seek (catalog 468) ---
+030067 hideandseek_init
+030067 ; first frame: ppu_init, resource_init, sound_play_music(9, loop), sprite_set_global_blend(1), clear_ram_1600,
+030067 ; hideandseek_init_stub (code)
+0300DB hideandseek_init_stub
+0300DB ; empty function, called at the end of hideandseek_init (code)
+0300E2 hideandseek_title_card
+0300E2 ; stage 0: clears sprites and maps, TEXT1 = map 2, palette set 0x3F, fade_in(2), sfx 0x98, fade_out(2), next stage (code)
+030142 hideandseek_play_unit
+030142 ; stages 1-3: draw_background on the first frame, input, question (code)
+03015E hideandseek_question
+03015E ; question state machine (switch on 0x1607): draws the scene (hideandseek_draw_scene), fades in, then the step
+03015E ; routines; right -> record_right_answer, next_screen(1); wrong -> next_screen(2) (code)
+0319BA hideandseek_draw_sprite_pal
+0319BA ; draw_sprite_pal(table, palette, frame, x, y, slot): draw_sprite_pair(table, frame, x, y, slot), load_palette_set(palette),
+0319BA ; sets 0x1FEF (commit palette); returns draw_sprite_pair's result (code)
+0319F8 hideandseek_next_screen
+0319F8 ; same code as memorytest_next_screen (code)
+031AB9 hideandseek_draw_background
+031AB9 ; clears sprites and maps; TEXT1 = map 0 (palette set 0x17) and map 1 (palette set 0x20) (code)
+031B1F hideandseek_draw_scene
+031B1F ; draws the hiding places and characters of the current question with hideandseek_draw_sprite_pal (code)
+031EF1 hideandseek_input
+031EF1 ; Up/Down and Left/Right move the cursor 0x1605/0x1606 (sfx 3), A answers (sfx 4); key 0x0D (port C bit 12)
+031EF1 ; fades out and calls hideandseek_exit_to_catalog (code)
+031FDD hideandseek_exit_to_catalog
+031FDD ; wrapper: calls exit_to_catalog (code)
+# --- Matching (catalog 464) ---
+0352FF matching_init
+0352FF ; first frame: ppu_init, resource_init, sound_play_music(8, loop), sprite_set_global_blend(3), clear_ram_1600,
+0352FF ; matching_init_stub (code)
+035373 matching_init_stub
+035373 ; empty function, called at the end of matching_init (code)
+03537A matching_title_card
+03537A ; stage 0: clears sprites and maps, TEXT1 = map 1, palette set 0xF0, fade_in(2), sfx 0x79, fade_out(2), next stage (code)
+0353DB matching_play_unit
+0353DB ; stages 1-3: draw_background on the first frame, input, question (code)
+0353F7 matching_question
+0353F7 ; question state machine (switch on 0x1607): matching_draw_items, fade in, step routines; right ->
+0353F7 ; record_right_answer, next_screen(1); wrong -> next_screen(2) (code)
+03C29C matching_draw_sprite_pal
+03C29C ; same code as hideandseek_draw_sprite_pal: draw_sprite_pair, load_palette_set, commit palette (code)
+03C2DA matching_next_screen
+03C2DA ; same code as memorytest_next_screen (code)
+03C39B matching_draw_background
+03C39B ; clears sprites and maps, TEXT1 = map 0, palette set 6 (code)
+03C3DE matching_draw_items
+03C3DE ; draws the question picture (x 0x55, y 0x4F) and four answer pictures along y 0xBB (code)
+03C485 matching_input
+03C485 ; Right/Up and Left/Down move the cursor 0x1605 (sfx 3), A answers (sfx 4); key 0x0D (port C bit 12) fades out
+03C485 ; and calls matching_exit_to_catalog (code)
+03C55C matching_exit_to_catalog
+03C55C ; wrapper: calls exit_to_catalog (code)
+# --- Find The Differences (catalog 459) ---
+032063 findthedifferences_init
+032063 ; first frame: clear_ram_1600, ppu_init, resource_init, sound_play_music(5, loop) (code)
+0320D0 findthedifferences_title_card
+0320D0 ; stage 0: blank palette, TEXT1 = map 2, palette set 0xF8, sfx 0x60, fade_in(2), fade_out(2), next stage (code)
+032135 findthedifferences_draw_background
+032135 ; blank palette, clears TEXT1 and the sprites, palette set 6, TEXT1 = map 0 and map 1, palette set 0x17 (code)
+032199 findthedifferences_unit1
+032199 ; stage 1: draw_background and question(0x907C, 0x9094) on the first frame, then input and question (code)
+0321CA findthedifferences_unit2
+0321CA ; stage 2: as unit1 with the tables 0x9084/0x909C (code)
+0321FB findthedifferences_unit3
+0321FB ; stage 3: as unit1 with the tables 0x908C/0x90A4 (code)
+03222C findthedifferences_question
+03222C ; question(table_a, table_b): draws the four pictures (x 0x56/0xE9, y 0x3E/0xB4) and the cursor; right ->
+03222C ; record_right_answer, feedback_set_right; wrong -> next_screen(2); also calls findthedifferences_exit_to_catalog (code)
+03246A findthedifferences_show_answer
+03246A ; (inferred) shows one picture large at x 0xA0, y 0x68 with sfx 0x5C, then next_screen(1) (code)
+032533 findthedifferences_input
+032533 ; arrow keys move the cursor 0x1604 (sfx 3); A and key 0x0D (port C bit 12) set the action flags 0x1606/0x1607 (code)
+03D64E findthedifferences_next_screen
+03D64E ; next_screen(mode) variant: switch on mode 0..3; keeps unit/question in locals, memset16(0x1600, 0, 0x14), then
+03D64E ; feedback_set_wrong or feedback_set_achievement depending on the mode (code)
+03D76F findthedifferences_exit_to_catalog
+03D76F ; wrapper: calls exit_to_catalog (code)
+# --- Find The Other Part (catalog 470) ---
+03327D findtheotherpart_init
+03327D ; first frame: ppu_init, resource_init, sound_play_music(0x0B, loop), sprite_set_global_blend(2), clear_ram_1600,
+03327D ; findtheotherpart_init_stub, srand(frame counter 0x2044) (code)
+033300 findtheotherpart_init_stub
+033300 ; empty function, called by findtheotherpart_init (code)
+033307 findtheotherpart_title_card
+033307 ; stage 0: clears sprites and maps, TEXT1 = map 1, palette set 0x7C, fade_in(2), sfx 0x9C, fade_out(2), next stage (code)
+033368 findtheotherpart_play_unit
+033368 ; stages 1-3: draw_background on the first frame, input, question (code)
+033384 findtheotherpart_question
+033384 ; question state machine (switch on 0x1607): draw_scene, fade in, step routines; right -> record_right_answer,
+033384 ; next_screen(1); wrong -> next_screen(2) (code)
+0333DF findtheotherpart_shuffle
+0333DF ; (inferred) randomises the answer order of the current question with rand(6) (code)
+036E74 findtheotherpart_next_screen
+036E74 ; next_screen(mode) variant (results 0x1612, extra saved words 0x160B..): mode > 99 feedback_set_achievement,
+036E74 ; 1 feedback_set_right, otherwise feedback_set_wrong (code)
+036FA4 findtheotherpart_draw_background
+036FA4 ; clears sprites and maps, TEXT1 = map 0, palette set 0x0D, then findtheotherpart_shuffle (code)
+036FF7 findtheotherpart_draw_scene
+036FF7 ; draws the question picture at x 0xA0, y 0x74, the answer parts left/right and the two arrows (0x08) (code)
+037123 findtheotherpart_input
+037123 ; Right/Left move the choice (sfx 3), A answers (sfx 4); key 0x0D (port C bit 12) fades out and calls
+037123 ; findtheotherpart_exit_to_catalog (code)
+03720F findtheotherpart_exit_to_catalog
+03720F ; wrapper: calls exit_to_catalog (code)
+
+# --- Find The Most Heavy (catalog 474) ---
+022E73 findthemostheavy_init
+022E73 ; first frame: ppu_init, resource_init, sound_play_music(0, loop), clear_ram_1600 (code)
+022EE0 findthemostheavy_title_card
+022EE0 ; stage 0: blank palette, TEXT1 = map 1, palette set 0x24, sfx 0xA4, fade_in(2) ... fade_out(2), next stage (code)
+022F46 findthemostheavy_input
+022F46 ; arrow keys move the cursor 0x1604 over three choices (mod 3) with sfx 3, A answers (sfx 4), key 0x0D (port C
+022F46 ; bit 12) sets the action flags (code)
+023036 findthemostheavy_draw_background
+023036 ; blank palette, clears both TEXT maps and the sprites, palette set 0x0F, TEXT1 = map 0 (code)
+023070 findthemostheavy_unit1
+023070 ; stage 1: draw_background and balance_question(0x9870, 0x9878, 0x98E0, 0x9930) on the first frame, then input and
+023070 ; balance_question (code)
+0230A4 findthemostheavy_unit2
+0230A4 ; stage 2: as unit1 with scales_question and the tables 0x9880/0x9888/0x98F0/0x98A0/0x9930 (code)
+0230DE findthemostheavy_unit3
+0230DE ; stage 3: as unit2 with the tables 0x9890/0x9898/0x9910/0x98C0/0x9930 (code)
+023118 findthemostheavy_balance_question
+023118 ; one question of unit 1: draws the balance (meta-sprite 0x4A) and the objects, cursor 0x08; right ->
+023118 ; record_right_answer, next_screen(1); wrong -> next_screen(2) (code)
+023476 findthemostheavy_scales_question
+023476 ; units 2-3 variant of balance_question with two balances (0x4A at x 0x5A and 0xDC) (code)
+03D880 findthemostheavy_next_screen
+03D880 ; same code as memorytest_next_screen (code)
+03D948 findthemostheavy_exit_to_catalog
+03D948 ; wrapper: calls exit_to_catalog (code)
+# --- Which One Is Redundant (catalog 469) ---
+02764F whichoneisredundant_init
+02764F ; first frame: ppu_init, resource_init, sound_play_music(0x0A, loop), clear_ram_1600 (code)
+0276BC whichoneisredundant_title_card
+0276BC ; stage 0: blank palette, TEXT1 = map 1, palette set 0x18, sfx 0x9A, fade_in(2) ... fade_out(2), next stage (code)
+027722 whichoneisredundant_input
+027722 ; input(table, ...): arrow keys move the cursor (wrapping with mod_s16) with sfx 3; A and key 0x0D (port C bit 12) set the
+027722 ; action flags 0x1605-0x1608 (code)
+027804 whichoneisredundant_draw_background
+027804 ; blank palette, clears both TEXT maps and the sprites, palette set 6, TEXT1 = map 0 (code)
+02783E whichoneisredundant_unit1
+02783E ; stage 1: draw_background and question(0x950B, 0x9553, 0x9563) on the first frame, then input and question (code)
+027873 whichoneisredundant_unit2
+027873 ; stage 2: as unit1 with the tables 0x9573/0x95BB/0x95CB (code)
+0278A8 whichoneisredundant_unit3
+0278A8 ; stage 3: as unit1 with the tables 0x95DB/0x9623/0x9633 (code)
+0278DD whichoneisredundant_question
+0278DD ; question(items, answers, ...): draws the row of pictures (0x24/0x29) and the cursor; right -> sfx 0x9B and the
+0278DD ; feedback path; wrong -> next_screen(2); one path fades out and calls whichoneisredundant_exit_to_catalog (code)
+03DBD0 whichoneisredundant_next_screen
+03DBD0 ; same code as memorytest_next_screen (code)
+03DC98 whichoneisredundant_exit_to_catalog
+03DC98 ; wrapper: calls exit_to_catalog (code)
+# --- Number Sequence (catalog 452) ---
+0256B4 numbersequence_init
+0256B4 ; first frame: ppu_init, resource_init, sound_play_music(2, loop), clear_ram_1600 (code)
+025721 numbersequence_title_card
+025721 ; stage 0: blank palette, TEXT1 = map 1, palette set 0x25, sfx 0x2C, fade_in(2) ... fade_out(2), next stage (code)
+025786 numbersequence_draw_background
+025786 ; blank palette, clears both maps and the sprites, TEXT1 = map 0, palette set 6; copies the 9 numbers of the
+025786 ; current question to 0x1612 (mem_copy, one of three tables by unit) (code)
+025849 numbersequence_unit1
+025849 ; stage 1: draw_background and question(0x1612, 0x8A30) on the first frame, then input(0x1612) and question (code)
+025875 numbersequence_unit2
+025875 ; stage 2: as unit1 with the table 0x8AC0 (code)
+0258A1 numbersequence_unit3
+0258A1 ; stage 3: as unit1 with the table 0x8B50 (code)
+0258CD numbersequence_input
+0258CD ; input(numbers): arrow keys move the cursor over the 9 places (mod 9), sfx 3; A and key 0x0D (port C bit 12) set
+0258CD ; the action flags 0x1606-0x1609 (code)
+02598A numbersequence_question
+02598A ; question(numbers, table): draws the number cards (0x20/0x21) along y 0xCD, the sequence (0x1B) and cursor (0x08);
+02598A ; calls numbersequence_check_answer (code)
+025CC5 numbersequence_check_answer
+025CC5 ; (inferred) moves the chosen card into the gap and evaluates the answer (blend effects, 0x23); right ->
+025CC5 ; record_right_answer and next_screen(1) (code)
+03D954 numbersequence_next_screen
+03D954 ; same code as memorytest_next_screen (stage/unit words here 0x1604/0x1605) (code)
+03DA1C numbersequence_exit_to_catalog
+03DA1C ; wrapper: calls exit_to_catalog (code)
+# --- Learning Time (catalog 463) ---
+026F5F learningtime_init
+026F5F ; first frame: ppu_init, resource_init, sound_play_music(5, loop), clear_ram_1600 (code)
+026FCC learningtime_draw_screen
+026FCC ; draw_screen(n): blank palette, clears both maps and the sprites; n == 1: TEXT1 = map 1 (palette set 0x20, title),
+026FCC ; otherwise map 0 (palette set 6) (code)
+027035 learningtime_title_card
+027035 ; stage 0: draw_screen(1) on the first frame, fade_in(2), sfx 0x77, fade_out(2), next stage (code)
+027068 learningtime_play_unit
+027068 ; stages 1-3: draw_screen(2) on the first frame, then input and question (code)
+027083 learningtime_question
+027083 ; one clock question: draws the clock (0x55) and hands (0x52) and the answer choices; right -> record_right_answer,
+027083 ; next_screen(1); wrong -> next_screen(2) (code)
+027476 learningtime_input
+027476 ; Up/Left and Down/Right move the cursor 0x160D (sfx 3), A answers (sfx 4); key 0x0D (port C bit 12) fades out and
+027476 ; calls learningtime_exit_to_catalog (code)
+027504 learningtime_next_screen
+027504 ; same code as memorytest_next_screen (code)
+0275C5 learningtime_exit_to_catalog
+0275C5 ; wrapper: calls exit_to_catalog (code)
+
+# --- Find The Figure (catalog 471) ---
+033E11 findthefigure_init
+033E11 ; first frame: ppu_init, resource_init, sound_play_music(0x0C, loop), clear_ram_1600 (code)
+033E7E findthefigure_title_card
+033E7E ; stage 0: blank palette, TEXT1 = map 1, palette set 0x1D, sfx 0x9E, fade_in(2) ... fade_out(2), next stage (code)
+033EE4 findthefigure_input
+033EE4 ; arrow keys move the cursor 0x1604 over three choices (mod 3), sfx 3; A and key 0x0D (port C bit 12) set the
+033EE4 ; action flags 0x1605-0x1608 (code)
+033F81 findthefigure_draw_background
+033F81 ; blank palette, clears both TEXT maps and the sprites, palette set 6, TEXT1 = map 0 (code)
+033FBB findthefigure_unit1
+033FBB ; stage 1: draw_background and question(0x967A, 0x9682) on the first frame, then input and question (code)
+033FE3 findthefigure_unit2
+033FE3 ; stage 2: as unit1 with the tables 0x968A/0x9692 (code)
+03400B findthefigure_unit3
+03400B ; stage 3: as unit1 with the tables 0x969A/0x96A2 (code)
+034033 findthefigure_question
+034033 ; question(table_a, table_b): figure at x 0xA0, y 0x78 and three choices along y 0xFA, cursor 0x08; right ->
+034033 ; record_right_answer, next_screen(1); wrong -> next_screen(2); one path calls findthefigure_exit_to_catalog (code)
+03DA28 findthefigure_next_screen
+03DA28 ; same code as memorytest_next_screen (code)
+03DAF0 findthefigure_exit_to_catalog
+03DAF0 ; wrapper: calls exit_to_catalog (code)
+# --- What Is The Most (catalog 476) ---
+033864 whatisthemost_init
+033864 ; first frame: ppu_init, resource_init, sound_play_music(2, loop), clear_ram_1600 (code)
+0338D1 whatisthemost_title_card
+0338D1 ; stage 0: blank palette, TEXT1 = map 1, palette set 0x29, sfx 0xAD, fade_in(2) ... fade_out(2), next stage (code)
+033937 whatisthemost_input
+033937 ; arrow keys move the cursor (mod 3), sfx 3; A, B (key_read_vk 0x42) and key 0x0D (port C bit 12) set the action
+033937 ; flags (code)
+033A47 whatisthemost_draw_background
+033A47 ; blank palette, clears both TEXT maps and the sprites, palette set 6, TEXT1 = map 0 (code)
+033A81 whatisthemost_unit1
+033A81 ; stage 1: draw_background and question(0x9974, 0x997C, 0x99A4) on the first frame, then input and question (code)
+033AAF whatisthemost_unit2
+033AAF ; stage 2: as unit1 with the tables 0x9984/0x998C/0x99A8 (code)
+033ADD whatisthemost_unit3
+033ADD ; stage 3: as unit1 with the tables 0x9994/0x999C/0x99AE (code)
+033B0B whatisthemost_question
+033B0B ; question(tables): draws the groups (0x68) and the cursor (0x6C); sfx 0xAE; right -> record_right_answer,
+033B0B ; next_screen(1); wrong -> next_screen(2); one path calls whatisthemost_exit_to_catalog (code)
+03DCA4 whatisthemost_next_screen
+03DCA4 ; same code as memorytest_next_screen (code)
+03DD6C whatisthemost_exit_to_catalog
+03DD6C ; wrapper: calls exit_to_catalog (code)
+# --- Divide Cookies Evenly (catalog 473) ---
+035808 dividecookiesevenly_init
+035808 ; first frame: ppu_init, resource_init, sound_play_music(0x0E, loop), clear_ram_1600 (code)
+035875 dividecookiesevenly_title_card
+035875 ; stage 0: blank palette, TEXT1 = map 1, palette set 0x23, sfx 0xA2, fade_in(2) ... fade_out(2), next stage (code)
+0358DB dividecookiesevenly_input
+0358DB ; arrow keys move the cursor (sfx 3), A answers (sfx 4); key 0x0D (port C bit 12) sets the action flags (code)
+0359ED dividecookiesevenly_draw_background
+0359ED ; blank palette, clears both TEXT maps and the sprites, palette set 6, TEXT1 = map 0 (code)
+035A27 dividecookiesevenly_unit1
+035A27 ; stage 1: draw_background and question(0x982E, 0x9836) on the first frame, then input and question (code)
+035A4F dividecookiesevenly_unit2
+035A4F ; stage 2: as unit1 with the tables 0x983E/0x9846 (code)
+035A77 dividecookiesevenly_unit3
+035A77 ; stage 3: as unit1 with the tables 0x984E/0x9856 (code)
+035A9F dividecookiesevenly_question
+035A9F ; question(table_a, table_b): plates and cookies, cursor 0x08; sfx 0xA3; right -> record_right_answer,
+035A9F ; next_screen(1); wrong -> next_screen(2); one path calls dividecookiesevenly_exit_to_catalog (code)
+03DAFC dividecookiesevenly_next_screen
+03DAFC ; same code as memorytest_next_screen (code)
+03DBC4 dividecookiesevenly_exit_to_catalog
+03DBC4 ; wrapper: calls exit_to_catalog (code)
+# --- Find The Shape (catalog 457) ---
+00F8E1 findtheshape_init
+00F8E1 ; first frame: clear_ram_1600, ppu_init, resource_init, sound_play_music(6, loop) (code)
+00F951 findtheshape_title_card
+00F951 ; stage 0: blank palette, TEXT1 = map 1 (0x1E0 x 0x140 area), palette set 0x24, sfx 0x5A, fade_in(2) ... fade_out(2),
+00F951 ; next stage (code)
+00F9B5 findtheshape_input
+00F9B5 ; arrow keys move the cursor 0x1604 (wrapping with mod_s16), sfx 3; A and key 0x0D (port C bit 12) set the action
+00F9B5 ; flags (code)
+00FA52 findtheshape_draw_background
+00FA52 ; blank palette, clears both TEXT maps and the sprites, sprite_set_global_blend(1), palette set 6, TEXT1 = map 0 (code)
+00FA91 findtheshape_unit1
+00FA91 ; stage 1: draw_background and question(0x8FB3, 0x8FC3, 0x8FBB) on the first frame, then input and question (code)
+00FABF findtheshape_unit2
+00FABF ; stage 2: as unit1 with the tables 0x8FCB/0x8FDB/0x8FD3 (code)
+00FAED findtheshape_unit3
+00FAED ; stage 3: as unit1 with the tables 0x8FE3/0x8FF3/0x8FEB (code)
+00FB1B findtheshape_question
+00FB1B ; question(tables): the shape at x 0xA0, y 0x69, the choices along y 0xDA (0x19 frames), cursor 0x08; right ->
+00FB1B ; record_right_answer and the next-screen path (code)
+03DF1F findtheshape_next_screen
+03DF1F ; next_screen(mode) variant: memset16(0x1600, 0, 0x13) keeping unit/question/stage and the result words 0x1610..;
+03DF1F ; mode 100: feedback_set_achievement, 1: feedback_set_right, otherwise question++ and feedback_set_wrong (code)
+03DFC6 findtheshape_stub_empty
+03DFC6 ; empty function, called once from findtheshape_question (code)
+
+# --- Learning Rhythm (catalog 462) ---
+034341 learningrhythm_init
+034341 ; first frame: ppu_init, resource_init, clear_ram_1600 (no music: the mole notes are the only sound, wiki 462) (code)
+03438B learningrhythm_title_card
+03438B ; stage 0: blank palette, TEXT1 = map 0, palette set 6, fade_in(2), sfx 0x6F, fade_out(2), next stage (code)
+0343E9 learningrhythm_draw_screen
+0343E9 ; blank palette, clears maps and sprites; TEXT2 = map 1 (palette set 0x0F) and map 2 (palette set 0x18) (code)
+034450 learningrhythm_input
+034450 ; A (key_read_vk 0x41) fades out (2) and sets 0x1604; key 0x0D (port C bit 12) fades out and calls
+034450 ; learningrhythm_exit_to_catalog (code)
+034492 learningrhythm_play
+034492 ; stage 1: draw_screen, input, mole_game (code)
+0344AA learningrhythm_mole_game
+0344AA ; the mole game: moles (meta-sprite 0x49) pop up from the holes picked with rand(4), each with a note sample; the
+0344AA ; mallet (0x08) swings on A (sfx 0x6E) (code + observed behaviour, wiki 462)
+034833 learningrhythm_exit_to_catalog
+034833 ; wrapper: calls exit_to_catalog (code)
+# --- Percussion (catalog 475) ---
+032C63 percussion_init
+032C63 ; first frame: ppu_init, resource_init, clear_ram_1600 (code)
+032CCC percussion_draw_screen
+032CCC ; draw_screen(n): blank palette, clears TEXT1 and sprites; n == 1: TEXT1 = map 1 (palette set 0x33, title), else map 0
+032CCC ; (palette set 6) (code)
+032D30 percussion_input
+032D30 ; B (key_read_vk 0x42) moves the number selection; Up/Down/Left/Right and A pick an instrument (flags
+032D30 ; 0x1604-0x1606); key 0x0D (port C bit 12) fades out and calls percussion_exit_to_catalog (code; buttons, wiki 475)
+032DDB percussion_title_card
+032DDB ; stage 0: draw_screen(1), fade_in(2), sfx 0xAB, fade_out(2), next stage (code)
+032E0E percussion_play
+032E0E ; stage 1: draw_screen(2) on the first frame, input, instruments (code)
+032E29 percussion_instruments
+032E29 ; animates the instrument picked by the input (meta-sprites 0x14 / 0x08 ripple) and plays its sample; with the
+032E29 ; number buttons it restarts a song (sound_music_stop, sound_play_music) (code)
+03320A percussion_exit_to_catalog
+03320A ; wrapper: calls exit_to_catalog (code)
+# --- Uppercase Letters (catalog 451), Lowercase Letters (453), Numbers (454): one letter/digit at a time ---
+03617C uppercaseletters_init
+03617C ; first frame (after srand(frame counter)): ppu_init, resource_init, sound_play_music(1, loop), clear_ram_1600 (code)
+0361EC uppercaseletters_title_card
+0361EC ; state 0 (0x1600): blank palette, TEXT1 = map 1, palette set 0x0F, fade_in(2), sfx 0x2A, fade_out(2), then
+0361EC ; state 2 (code; watch on 0x1600: 1 then 2 at frames 139/156)
+036261 uppercaseletters_draw_screen
+036261 ; draw_screen(n): blank palette, clears maps and sprites; TEXT2 = map 2 (palette set 0x1B), TEXT1 = map 0 (palette set 6) (code)
+0362CA uppercaseletters_input
+0362CA ; Up/Left/Right/Down (key_read_vk 0x26/0x25/0x27/0x28) set the step 0x1602 (previous/next letter); key 0x0D
+0362CA ; (port C bit 12) fades out and calls uppercaseletters_exit_to_catalog (code; Right = next, Left = previous, wiki 451)
+036338 uppercaseletters_letter_screen
+036338 ; state 2: draw_screen(2), the letter (meta-sprite at x 0xA5, y 0x75) with its two sound samples, input; Up/Down
+036338 ; restart the letter (observed: 0x1600 rewritten at 0x0363B7 on the press) (code + emulator)
+03658A uppercaseletters_exit_to_catalog
+03658A ; wrapper: calls exit_to_catalog (code)
+0365DD lowercaseletters_init
+0365DD ; first frame: ppu_init, resource_init, sound_play_music(2, loop), clear_ram_1600 (code)
+03664F lowercaseletters_title_card
+03664F ; state 0: blank palette, TEXT1 = map 1, palette set 0x12, fade_in(2), sfx 0x2E, fade_out(2) (code; as uppercaseletters)
+0366C4 lowercaseletters_draw_screen
+0366C4 ; TEXT2 = map 2 (palette set 0x1B), TEXT1 = map 0 (palette set 6) (code)
+03672B lowercaseletters_input
+03672B ; as uppercaseletters_input (code)
+036799 lowercaseletters_letter_screen
+036799 ; as uppercaseletters_letter_screen (letter at x 0xA3, y 0x81) (code)
+0369E4 lowercaseletters_exit_to_catalog
+0369E4 ; wrapper: calls exit_to_catalog (code)
+036A37 numbers_init
+036A37 ; first frame: ppu_init, resource_init, sound_play_music(3, loop), clear_ram_1600 (code)
+036AA4 numbers_title_card
+036AA4 ; state 0: blank palette, TEXT1 = map 1, palette set 0x0F, fade_in(2), sfx 0x31, fade_out(2) (code; as uppercaseletters)
+036B19 numbers_draw_screen
+036B19 ; TEXT2 = map 2 (palette set 0x1E), TEXT1 = map 0 (palette set 6) (code)
+036B80 numbers_input
+036B80 ; as uppercaseletters_input (code)
+036BEE numbers_digit_screen
+036BEE ; as uppercaseletters_letter_screen, for the digits (x 0xA3, y 0x81) (code)
+036E23 numbers_exit_to_catalog
+036E23 ; wrapper: calls exit_to_catalog (code)
+
+# --- shell / misc ---
+03D587 exit_overlay_is_open
+03D587 ; returns [0x2153] (exit overlay open); main skips the game dispatch while it is set (same code as bank 1 0x0CB264) (code)
+00DC43 missingletters_unit2_question
+00DC43 ; stage 2 question (missingletters_play_unit sets 0x161B = 1 first): load_word, draws the picture and the word with
+00DC43 ; one letter row (code)
+00E19B missingletters_unit13_question
+00E19B ; stage 1 and 3 question (0x161B = 3 and 2): load_word, picture, word and letter choices (0x91/0x92 with blending),
+00E19B ; fades in; handles the answer (code)
+00E821 missingletters_exit_to_catalog
+00E821 ; wrapper: calls exit_to_catalog; called from missingletters_input (code)
+
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
 # Names copied from other banks' hand-written names to routines with
 # the same normalised code.  Addresses in a copied comment are the

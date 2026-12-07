@@ -97,6 +97,453 @@
 034AF6 ; main case 495: calls learningshape_main
 034B04 ; main case 595: no game; sets the next catalog from [0x215B] and calls exit_to_catalog
 
+# --- Learning games (catalog 481-495): one copy of the same card-viewer engine per game.
+#     Shared layout: [0x1600] frame counter (wraps 0x7D00 -> 1), [0x1601] game state (0 title, 1 viewer),
+#     [0x1602] animation frame, [0x1603] card 0..9, [0x1604] animation timer, [0x1605] card sub-state 0..4,
+#     [0x1606] direction (0 previous, 1 next), [0x1607] exit request, [0x1608] replay word, [0x1609] change card.
+#     Confirmed by code reading; the behaviour matches the observed viewer in wiki/games/481-learning-fruits.md ---
+034B61 learningfruits_init
+034B61 ; called by learningfruits_main on the first frame (screen_entered() == 0): ppu_init(graphics resource),
+034B61 ; resource_init(sfx, music), sound_play_music(0, 1), clear_ram_1600 (code)
+034BCE learningfruits_title
+034BCE ; state 0 ([0x1601] == 0): title card; on frame 0 loads TEXT1 map 1 and a palette set, plays sfx 0x10, fade_in;
+034BCE ; after 60 ticks ([0x1600] > 0x3C) sets [0x1601] = 1, [0x1600] = -1 and fades out (code)
+034C2F learningfruits_viewer
+034C2F ; state 1 ([0x1601] == 1): on frame 0 learningfruits_viewer_setup, otherwise learningfruits_input;
+034C2F ; then learningfruits_card_update with the card tables (code)
+034C4E learningfruits_viewer_setup
+034C4E ; black palette, clears both TEXT maps and the sprites, then draws the viewer background
+034C4E ; (text_layer_init + text_draw_map_w of map 0, 320x240) (code)
+034E40 learningfruits_input
+034E40 ; key_read_vk: A or 0x0D (port C bit 12 key) -> [0x1608] = 1 (replay word); Left/Up -> [0x1606] = 0, Right/Down -> [0x1606] = 1,
+034E40 ; both with [0x1609] = 1 and the click sfx 0x0E; 0x0D alone also sets [0x1607] = 1 (exit request) (code)
+034C88 learningfruits_card_update
+034C88 ; card sub-state switch on [0x1605]: 0 draw card picture, word bar and fade_in; 1 play the word sample;
+034C88 ; 2 animate the picture, handle [0x1609]/[0x1608]/[0x1607]; 3 light the pressed arrow; 4 step [0x1603]
+034C88 ; (wraps 0..9) and fade out (code; observed behaviour in the wiki article)
+034E34 learningfruits_exit
+034E34 ; only calls exit_to_catalog; called by learningfruits_card_update for an exit request [0x1607] (code)
+0355D8 learningfamily_init
+0355D8 ; called by learningfamily_main on the first frame (screen_entered() == 0): ppu_init(graphics resource),
+0355D8 ; resource_init(sfx, music), sound_play_music(0, 1), clear_ram_1600 (code)
+035645 learningfamily_title
+035645 ; state 0 ([0x1601] == 0): title card; on frame 0 loads TEXT1 map 1 and a palette set, plays sfx 0x10, fade_in;
+035645 ; after 60 ticks ([0x1600] > 0x3C) sets [0x1601] = 1, [0x1600] = -1 and fades out (code)
+0356A7 learningfamily_viewer
+0356A7 ; state 1 ([0x1601] == 1): on frame 0 learningfamily_viewer_setup, otherwise learningfamily_input;
+0356A7 ; then learningfamily_card_update with the card tables (code)
+0356C6 learningfamily_viewer_setup
+0356C6 ; black palette, clears both TEXT maps and the sprites, then draws the viewer background
+0356C6 ; (text_layer_init + text_draw_map_w of map 0, 320x240) (code)
+035881 learningfamily_input
+035881 ; key_read_vk: A or 0x0D (port C bit 12 key) -> [0x1608] = 1 (replay word); Left/Up -> [0x1606] = 0, Right/Down -> [0x1606] = 1,
+035881 ; both with [0x1609] = 1 and the click sfx 0x0E; 0x0D alone also sets [0x1607] = 1 (exit request) (code)
+035700 learningfamily_card_update
+035700 ; card sub-state switch on [0x1605]: 0 draw card picture, word bar and fade_in; 1 play the word sample;
+035700 ; 2 animate the picture, handle [0x1609]/[0x1608]/[0x1607]; 3 light the pressed arrow; 4 step [0x1603]
+035700 ; (wraps 0..9) and fade out (code; observed behaviour in the wiki article)
+035875 learningfamily_exit
+035875 ; only calls exit_to_catalog; called by learningfamily_card_update for an exit request [0x1607] (code)
+035932 learningoccupation_init
+035932 ; called by learningoccupation_main on the first frame (screen_entered() == 0): ppu_init(graphics resource),
+035932 ; resource_init(sfx, music), sound_play_music(0, 1), clear_ram_1600 (code)
+03599F learningoccupation_title
+03599F ; state 0 ([0x1601] == 0): title card; on frame 0 loads TEXT1 map 1 and a palette set, plays sfx 0x10, fade_in;
+03599F ; after 60 ticks ([0x1600] > 0x3C) sets [0x1601] = 1, [0x1600] = -1 and fades out (code)
+035A01 learningoccupation_viewer
+035A01 ; state 1 ([0x1601] == 1): on frame 0 learningoccupation_viewer_setup, otherwise learningoccupation_input;
+035A01 ; then learningoccupation_card_update with the card tables (code)
+035A20 learningoccupation_viewer_setup
+035A20 ; black palette, clears both TEXT maps and the sprites, then draws the viewer background
+035A20 ; (text_layer_init + text_draw_map_w of map 0, 320x240) (code)
+035BDB learningoccupation_input
+035BDB ; key_read_vk: A or 0x0D (port C bit 12 key) -> [0x1608] = 1 (replay word); Left/Up -> [0x1606] = 0, Right/Down -> [0x1606] = 1,
+035BDB ; both with [0x1609] = 1 and the click sfx 0x0E; 0x0D alone also sets [0x1607] = 1 (exit request) (code)
+035A5A learningoccupation_card_update
+035A5A ; card sub-state switch on [0x1605]: 0 draw card picture, word bar and fade_in; 1 play the word sample;
+035A5A ; 2 animate the picture, handle [0x1609]/[0x1608]/[0x1607]; 3 light the pressed arrow; 4 step [0x1603]
+035A5A ; (wraps 0..9) and fade out (code; observed behaviour in the wiki article)
+035BCF learningoccupation_exit
+035BCF ; only calls exit_to_catalog; called by learningoccupation_card_update for an exit request [0x1607] (code)
+035C8C learningtransportation_init
+035C8C ; called by learningtransportation_main on the first frame (screen_entered() == 0): ppu_init(graphics resource),
+035C8C ; resource_init(sfx, music), sound_play_music(0, 1), clear_ram_1600 (code)
+035CF9 learningtransportation_title
+035CF9 ; state 0 ([0x1601] == 0): title card; on frame 0 loads TEXT1 map 1 and a palette set, plays sfx 0x10, fade_in;
+035CF9 ; after 60 ticks ([0x1600] > 0x3C) sets [0x1601] = 1, [0x1600] = -1 and fades out (code)
+035D5B learningtransportation_viewer
+035D5B ; state 1 ([0x1601] == 1): on frame 0 learningtransportation_viewer_setup, otherwise learningtransportation_input;
+035D5B ; then learningtransportation_card_update with the card tables (code)
+035D7A learningtransportation_viewer_setup
+035D7A ; black palette, clears both TEXT maps and the sprites, then draws the viewer background
+035D7A ; (text_layer_init + text_draw_map_w of map 0, 320x240) (code)
+035F35 learningtransportation_input
+035F35 ; key_read_vk: A or 0x0D (port C bit 12 key) -> [0x1608] = 1 (replay word); Left/Up -> [0x1606] = 0, Right/Down -> [0x1606] = 1,
+035F35 ; both with [0x1609] = 1 and the click sfx 0x0E; 0x0D alone also sets [0x1607] = 1 (exit request) (code)
+035DB4 learningtransportation_card_update
+035DB4 ; card sub-state switch on [0x1605]: 0 draw card picture, word bar and fade_in; 1 play the word sample;
+035DB4 ; 2 animate the picture, handle [0x1609]/[0x1608]/[0x1607]; 3 light the pressed arrow; 4 step [0x1603]
+035DB4 ; (wraps 0..9) and fade out (code; observed behaviour in the wiki article)
+035F29 learningtransportation_exit
+035F29 ; only calls exit_to_catalog; called by learningtransportation_card_update for an exit request [0x1607] (code)
+035FE6 learningvegetables_init
+035FE6 ; called by learningvegetables_main on the first frame (screen_entered() == 0): ppu_init(graphics resource),
+035FE6 ; resource_init(sfx, music), sound_play_music(0, 1), clear_ram_1600 (code)
+036053 learningvegetables_title
+036053 ; state 0 ([0x1601] == 0): title card; on frame 0 loads TEXT1 map 1 and a palette set, plays sfx 0x10, fade_in;
+036053 ; after 60 ticks ([0x1600] > 0x3C) sets [0x1601] = 1, [0x1600] = -1 and fades out (code)
+0360B5 learningvegetables_viewer
+0360B5 ; state 1 ([0x1601] == 1): on frame 0 learningvegetables_viewer_setup, otherwise learningvegetables_input;
+0360B5 ; then learningvegetables_card_update with the card tables (code)
+0360D4 learningvegetables_viewer_setup
+0360D4 ; black palette, clears both TEXT maps and the sprites, then draws the viewer background
+0360D4 ; (text_layer_init + text_draw_map_w of map 0, 320x240) (code)
+03628F learningvegetables_input
+03628F ; key_read_vk: A or 0x0D (port C bit 12 key) -> [0x1608] = 1 (replay word); Left/Up -> [0x1606] = 0, Right/Down -> [0x1606] = 1,
+03628F ; both with [0x1609] = 1 and the click sfx 0x0E; 0x0D alone also sets [0x1607] = 1 (exit request) (code)
+03610E learningvegetables_card_update
+03610E ; card sub-state switch on [0x1605]: 0 draw card picture, word bar and fade_in; 1 play the word sample;
+03610E ; 2 animate the picture, handle [0x1609]/[0x1608]/[0x1607]; 3 light the pressed arrow; 4 step [0x1603]
+03610E ; (wraps 0..9) and fade out (code; observed behaviour in the wiki article)
+036283 learningvegetables_exit
+036283 ; only calls exit_to_catalog; called by learningvegetables_card_update for an exit request [0x1607] (code)
+036340 learningbody_init
+036340 ; called by learningbody_main on the first frame (screen_entered() == 0): ppu_init(graphics resource),
+036340 ; resource_init(sfx, music), sound_play_music(0, 1), clear_ram_1600 (code)
+0363AD learningbody_title
+0363AD ; state 0 ([0x1601] == 0): title card; on frame 0 loads TEXT1 map 1 and a palette set, plays sfx 0x10, fade_in;
+0363AD ; after 60 ticks ([0x1600] > 0x3C) sets [0x1601] = 1, [0x1600] = -1 and fades out (code)
+03640F learningbody_viewer
+03640F ; state 1 ([0x1601] == 1): on frame 0 learningbody_viewer_setup, otherwise learningbody_input;
+03640F ; then learningbody_card_update with the card tables (code)
+03642E learningbody_viewer_setup
+03642E ; black palette, clears both TEXT maps and the sprites, then draws the viewer background
+03642E ; (text_layer_init + text_draw_map_w of map 0, 320x240) (code)
+0365E9 learningbody_input
+0365E9 ; key_read_vk: A or 0x0D (port C bit 12 key) -> [0x1608] = 1 (replay word); Left/Up -> [0x1606] = 0, Right/Down -> [0x1606] = 1,
+0365E9 ; both with [0x1609] = 1 and the click sfx 0x0E; 0x0D alone also sets [0x1607] = 1 (exit request) (code)
+036468 learningbody_card_update
+036468 ; card sub-state switch on [0x1605]: 0 draw card picture, word bar and fade_in; 1 play the word sample;
+036468 ; 2 animate the picture, handle [0x1609]/[0x1608]/[0x1607]; 3 light the pressed arrow; 4 step [0x1603]
+036468 ; (wraps 0..9) and fade out (code; observed behaviour in the wiki article)
+0365DD learningbody_exit
+0365DD ; only calls exit_to_catalog; called by learningbody_card_update for an exit request [0x1607] (code)
+03669A learningschool_init
+03669A ; called by learningschool_main on the first frame (screen_entered() == 0): ppu_init(graphics resource),
+03669A ; resource_init(sfx, music), sound_play_music(0, 1), clear_ram_1600 (code)
+036707 learningschool_title
+036707 ; state 0 ([0x1601] == 0): title card; on frame 0 loads TEXT1 map 1 and a palette set, plays sfx 0x10, fade_in;
+036707 ; after 60 ticks ([0x1600] > 0x3C) sets [0x1601] = 1, [0x1600] = -1 and fades out (code)
+036769 learningschool_viewer
+036769 ; state 1 ([0x1601] == 1): on frame 0 learningschool_viewer_setup, otherwise learningschool_input;
+036769 ; then learningschool_card_update with the card tables (code)
+036788 learningschool_viewer_setup
+036788 ; black palette, clears both TEXT maps and the sprites, then draws the viewer background
+036788 ; (text_layer_init + text_draw_map_w of map 0, 320x240) (code)
+036943 learningschool_input
+036943 ; key_read_vk: A or 0x0D (port C bit 12 key) -> [0x1608] = 1 (replay word); Left/Up -> [0x1606] = 0, Right/Down -> [0x1606] = 1,
+036943 ; both with [0x1609] = 1 and the click sfx 0x0E; 0x0D alone also sets [0x1607] = 1 (exit request) (code)
+0367C2 learningschool_card_update
+0367C2 ; card sub-state switch on [0x1605]: 0 draw card picture, word bar and fade_in; 1 play the word sample;
+0367C2 ; 2 animate the picture, handle [0x1609]/[0x1608]/[0x1607]; 3 light the pressed arrow; 4 step [0x1603]
+0367C2 ; (wraps 0..9) and fade out (code; observed behaviour in the wiki article)
+036937 learningschool_exit
+036937 ; only calls exit_to_catalog; called by learningschool_card_update for an exit request [0x1607] (code)
+0369F4 learningstationery_init
+0369F4 ; called by learningstationery_main on the first frame (screen_entered() == 0): ppu_init(graphics resource),
+0369F4 ; resource_init(sfx, music), sound_play_music(0, 1), clear_ram_1600 (code)
+036A61 learningstationery_title
+036A61 ; state 0 ([0x1601] == 0): title card; on frame 0 loads TEXT1 map 1 and a palette set, plays sfx 0x10, fade_in;
+036A61 ; after 60 ticks ([0x1600] > 0x3C) sets [0x1601] = 1, [0x1600] = -1 and fades out (code)
+036AC3 learningstationery_viewer
+036AC3 ; state 1 ([0x1601] == 1): on frame 0 learningstationery_viewer_setup, otherwise learningstationery_input;
+036AC3 ; then learningstationery_card_update with the card tables (code)
+036AE2 learningstationery_viewer_setup
+036AE2 ; black palette, clears both TEXT maps and the sprites, then draws the viewer background
+036AE2 ; (text_layer_init + text_draw_map_w of map 0, 320x240) (code)
+036C9D learningstationery_input
+036C9D ; key_read_vk: A or 0x0D (port C bit 12 key) -> [0x1608] = 1 (replay word); Left/Up -> [0x1606] = 0, Right/Down -> [0x1606] = 1,
+036C9D ; both with [0x1609] = 1 and the click sfx 0x0E; 0x0D alone also sets [0x1607] = 1 (exit request) (code)
+036B1C learningstationery_card_update
+036B1C ; card sub-state switch on [0x1605]: 0 draw card picture, word bar and fade_in; 1 play the word sample;
+036B1C ; 2 animate the picture, handle [0x1609]/[0x1608]/[0x1607]; 3 light the pressed arrow; 4 step [0x1603]
+036B1C ; (wraps 0..9) and fade out (code; observed behaviour in the wiki article)
+036C91 learningstationery_exit
+036C91 ; only calls exit_to_catalog; called by learningstationery_card_update for an exit request [0x1607] (code)
+036D4E learningcolors_init
+036D4E ; called by learningcolors_main on the first frame (screen_entered() == 0): ppu_init(graphics resource),
+036D4E ; resource_init(sfx, music), sound_play_music(0, 1), clear_ram_1600 (code)
+036DBB learningcolors_title
+036DBB ; state 0 ([0x1601] == 0): title card; on frame 0 loads TEXT1 map 1 and a palette set, plays sfx 0x10, fade_in;
+036DBB ; after 60 ticks ([0x1600] > 0x3C) sets [0x1601] = 1, [0x1600] = -1 and fades out (code)
+036E1D learningcolors_viewer
+036E1D ; state 1 ([0x1601] == 1): on frame 0 learningcolors_viewer_setup, otherwise learningcolors_input;
+036E1D ; then learningcolors_card_update with the card tables (code)
+036E3C learningcolors_viewer_setup
+036E3C ; black palette, clears both TEXT maps and the sprites, then draws the viewer background
+036E3C ; (text_layer_init + text_draw_map_w of map 0, 320x240) (code)
+036FF7 learningcolors_input
+036FF7 ; key_read_vk: A or 0x0D (port C bit 12 key) -> [0x1608] = 1 (replay word); Left/Up -> [0x1606] = 0, Right/Down -> [0x1606] = 1,
+036FF7 ; both with [0x1609] = 1 and the click sfx 0x0E; 0x0D alone also sets [0x1607] = 1 (exit request) (code)
+036E76 learningcolors_card_update
+036E76 ; card sub-state switch on [0x1605]: 0 draw card picture, word bar and fade_in; 1 play the word sample;
+036E76 ; 2 animate the picture, handle [0x1609]/[0x1608]/[0x1607]; 3 light the pressed arrow; 4 step [0x1603]
+036E76 ; (wraps 0..9) and fade out (code; observed behaviour in the wiki article)
+036FEB learningcolors_exit
+036FEB ; only calls exit_to_catalog; called by learningcolors_card_update for an exit request [0x1607] (code)
+0370A8 learningshape_init
+0370A8 ; called by learningshape_main on the first frame (screen_entered() == 0): ppu_init(graphics resource),
+0370A8 ; resource_init(sfx, music), sound_play_music(0, 1), clear_ram_1600 (code)
+037115 learningshape_title
+037115 ; state 0 ([0x1601] == 0): title card; on frame 0 loads TEXT1 map 1 and a palette set, plays sfx 0x10, fade_in;
+037115 ; after 60 ticks ([0x1600] > 0x3C) sets [0x1601] = 1, [0x1600] = -1 and fades out (code)
+037177 learningshape_viewer
+037177 ; state 1 ([0x1601] == 1): on frame 0 learningshape_viewer_setup, otherwise learningshape_input;
+037177 ; then learningshape_card_update with the card tables (code)
+037196 learningshape_viewer_setup
+037196 ; black palette, clears both TEXT maps and the sprites, then draws the viewer background
+037196 ; (text_layer_init + text_draw_map_w of map 0, 320x240) (code)
+037351 learningshape_input
+037351 ; key_read_vk: A or 0x0D (port C bit 12 key) -> [0x1608] = 1 (replay word); Left/Up -> [0x1606] = 0, Right/Down -> [0x1606] = 1,
+037351 ; both with [0x1609] = 1 and the click sfx 0x0E; 0x0D alone also sets [0x1607] = 1 (exit request) (code)
+0371D0 learningshape_card_update
+0371D0 ; card sub-state switch on [0x1605]: 0 draw card picture, word bar and fade_in; 1 play the word sample;
+0371D0 ; 2 animate the picture, handle [0x1609]/[0x1608]/[0x1607]; 3 light the pressed arrow; 4 step [0x1603]
+0371D0 ; (wraps 0..9) and fade out (code; observed behaviour in the wiki article)
+037345 learningshape_exit
+037345 ; only calls exit_to_catalog; called by learningshape_card_update for an exit request [0x1607] (code)
+037402 learningtoys_init
+037402 ; called by learningtoys_main on the first frame (screen_entered() == 0): ppu_init(graphics resource),
+037402 ; resource_init(sfx, music), sound_play_music(0, 1), clear_ram_1600 (code)
+03746F learningtoys_title
+03746F ; state 0 ([0x1601] == 0): title card; on frame 0 loads TEXT1 map 1 and a palette set, plays sfx 0x10, fade_in;
+03746F ; after 60 ticks ([0x1600] > 0x3C) sets [0x1601] = 1, [0x1600] = -1 and fades out (code)
+0374D1 learningtoys_viewer
+0374D1 ; state 1 ([0x1601] == 1): on frame 0 learningtoys_viewer_setup, otherwise learningtoys_input;
+0374D1 ; then learningtoys_card_update with the card tables (code)
+0374F0 learningtoys_viewer_setup
+0374F0 ; black palette, clears both TEXT maps and the sprites, then draws the viewer background
+0374F0 ; (text_layer_init + text_draw_map_w of map 0, 320x240) (code)
+0376AB learningtoys_input
+0376AB ; key_read_vk: A or 0x0D (port C bit 12 key) -> [0x1608] = 1 (replay word); Left/Up -> [0x1606] = 0, Right/Down -> [0x1606] = 1,
+0376AB ; both with [0x1609] = 1 and the click sfx 0x0E; 0x0D alone also sets [0x1607] = 1 (exit request) (code)
+03752A learningtoys_card_update
+03752A ; card sub-state switch on [0x1605]: 0 draw card picture, word bar and fade_in; 1 play the word sample;
+03752A ; 2 animate the picture, handle [0x1609]/[0x1608]/[0x1607]; 3 light the pressed arrow; 4 step [0x1603]
+03752A ; (wraps 0..9) and fade out (code; observed behaviour in the wiki article)
+03769F learningtoys_exit
+03769F ; only calls exit_to_catalog; called by learningtoys_card_update for an exit request [0x1607] (code)
+03775C learninganimals_init
+03775C ; called by learninganimals_main on the first frame (screen_entered() == 0): ppu_init(graphics resource),
+03775C ; resource_init(sfx, music), sound_play_music(0, 1), clear_ram_1600 (code)
+0377C9 learninganimals_title
+0377C9 ; state 0 ([0x1601] == 0): title card; on frame 0 loads TEXT1 map 1 and a palette set, plays sfx 0x10, fade_in;
+0377C9 ; after 60 ticks ([0x1600] > 0x3C) sets [0x1601] = 1, [0x1600] = -1 and fades out (code)
+03782A learninganimals_viewer
+03782A ; state 1 ([0x1601] == 1): on frame 0 learninganimals_viewer_setup, otherwise learninganimals_input;
+03782A ; then learninganimals_card_update with the card tables (code)
+037849 learninganimals_viewer_setup
+037849 ; black palette, clears both TEXT maps and the sprites, then draws the viewer background
+037849 ; (text_layer_init + text_draw_map_w of map 0, 320x240) (code)
+037A04 learninganimals_input
+037A04 ; key_read_vk: A or 0x0D (port C bit 12 key) -> [0x1608] = 1 (replay word); Left/Up -> [0x1606] = 0, Right/Down -> [0x1606] = 1,
+037A04 ; both with [0x1609] = 1 and the click sfx 0x0E; 0x0D alone also sets [0x1607] = 1 (exit request) (code)
+037883 learninganimals_card_update
+037883 ; card sub-state switch on [0x1605]: 0 draw card picture, word bar and fade_in; 1 play the word sample;
+037883 ; 2 animate the picture, handle [0x1609]/[0x1608]/[0x1607]; 3 light the pressed arrow; 4 step [0x1603]
+037883 ; (wraps 0..9) and fade out (code; observed behaviour in the wiki article)
+0379F8 learninganimals_exit
+0379F8 ; only calls exit_to_catalog; called by learninganimals_card_update for an exit request [0x1607] (code)
+037AB5 learningclothes_init
+037AB5 ; called by learningclothes_main on the first frame (screen_entered() == 0): ppu_init(graphics resource),
+037AB5 ; resource_init(sfx, music), sound_play_music(0, 1), clear_ram_1600 (code)
+037B22 learningclothes_title
+037B22 ; state 0 ([0x1601] == 0): title card; on frame 0 loads TEXT1 map 1 and a palette set, plays sfx 0x10, fade_in;
+037B22 ; after 60 ticks ([0x1600] > 0x3C) sets [0x1601] = 1, [0x1600] = -1 and fades out (code)
+037B83 learningclothes_viewer
+037B83 ; state 1 ([0x1601] == 1): on frame 0 learningclothes_viewer_setup, otherwise learningclothes_input;
+037B83 ; then learningclothes_card_update with the card tables (code)
+037BA2 learningclothes_viewer_setup
+037BA2 ; black palette, clears both TEXT maps and the sprites, then draws the viewer background
+037BA2 ; (text_layer_init + text_draw_map_w of map 0, 320x240) (code)
+037D5D learningclothes_input
+037D5D ; key_read_vk: A or 0x0D (port C bit 12 key) -> [0x1608] = 1 (replay word); Left/Up -> [0x1606] = 0, Right/Down -> [0x1606] = 1,
+037D5D ; both with [0x1609] = 1 and the click sfx 0x0E; 0x0D alone also sets [0x1607] = 1 (exit request) (code)
+037BDC learningclothes_card_update
+037BDC ; card sub-state switch on [0x1605]: 0 draw card picture, word bar and fade_in; 1 play the word sample;
+037BDC ; 2 animate the picture, handle [0x1609]/[0x1608]/[0x1607]; 3 light the pressed arrow; 4 step [0x1603]
+037BDC ; (wraps 0..9) and fade out (code; observed behaviour in the wiki article)
+037D51 learningclothes_exit
+037D51 ; only calls exit_to_catalog; called by learningclothes_card_update for an exit request [0x1607] (code)
+037E0E learningsports_init
+037E0E ; called by learningsports_main on the first frame (screen_entered() == 0): ppu_init(graphics resource),
+037E0E ; resource_init(sfx, music), sound_play_music(0, 1), clear_ram_1600 (code)
+037E7B learningsports_title
+037E7B ; state 0 ([0x1601] == 0): title card; on frame 0 loads TEXT1 map 1 and a palette set, plays sfx 0x10, fade_in;
+037E7B ; after 60 ticks ([0x1600] > 0x3C) sets [0x1601] = 1, [0x1600] = -1 and fades out (code)
+037EDC learningsports_viewer
+037EDC ; state 1 ([0x1601] == 1): on frame 0 learningsports_viewer_setup, otherwise learningsports_input;
+037EDC ; then learningsports_card_update with the card tables (code)
+037EFB learningsports_viewer_setup
+037EFB ; black palette, clears both TEXT maps and the sprites, then draws the viewer background
+037EFB ; (text_layer_init + text_draw_map_w of map 0, 320x240) (code)
+0380B6 learningsports_input
+0380B6 ; key_read_vk: A or 0x0D (port C bit 12 key) -> [0x1608] = 1 (replay word); Left/Up -> [0x1606] = 0, Right/Down -> [0x1606] = 1,
+0380B6 ; both with [0x1609] = 1 and the click sfx 0x0E; 0x0D alone also sets [0x1607] = 1 (exit request) (code)
+037F35 learningsports_card_update
+037F35 ; card sub-state switch on [0x1605]: 0 draw card picture, word bar and fade_in; 1 play the word sample;
+037F35 ; 2 animate the picture, handle [0x1609]/[0x1608]/[0x1607]; 3 light the pressed arrow; 4 step [0x1603]
+037F35 ; (wraps 0..9) and fade out (code; observed behaviour in the wiki article)
+0380AA learningsports_exit
+0380AA ; only calls exit_to_catalog; called by learningsports_card_update for an exit request [0x1607] (code)
+038167 learningfood_init
+038167 ; called by learningfood_main on the first frame (screen_entered() == 0): ppu_init(graphics resource),
+038167 ; resource_init(sfx, music), sound_play_music(0, 1), clear_ram_1600 (code)
+0381D4 learningfood_title
+0381D4 ; state 0 ([0x1601] == 0): title card; on frame 0 loads TEXT1 map 1 and a palette set, plays sfx 0x10, fade_in;
+0381D4 ; after 60 ticks ([0x1600] > 0x3C) sets [0x1601] = 1, [0x1600] = -1 and fades out (code)
+038235 learningfood_viewer
+038235 ; state 1 ([0x1601] == 1): on frame 0 learningfood_viewer_setup, otherwise learningfood_input;
+038235 ; then learningfood_card_update with the card tables (code)
+038254 learningfood_viewer_setup
+038254 ; black palette, clears both TEXT maps and the sprites, then draws the viewer background
+038254 ; (text_layer_init + text_draw_map_w of map 0, 320x240) (code)
+03840F learningfood_input
+03840F ; key_read_vk: A or 0x0D (port C bit 12 key) -> [0x1608] = 1 (replay word); Left/Up -> [0x1606] = 0, Right/Down -> [0x1606] = 1,
+03840F ; both with [0x1609] = 1 and the click sfx 0x0E; 0x0D alone also sets [0x1607] = 1 (exit request) (code)
+03828E learningfood_card_update
+03828E ; card sub-state switch on [0x1605]: 0 draw card picture, word bar and fade_in; 1 play the word sample;
+03828E ; 2 animate the picture, handle [0x1609]/[0x1608]/[0x1607]; 3 light the pressed arrow; 4 step [0x1603]
+03828E ; (wraps 0..9) and fade out (code; observed behaviour in the wiki article)
+038403 learningfood_exit
+038403 ; only calls exit_to_catalog; called by learningfood_card_update for an exit request [0x1607] (code)
+
+# --- Sound (catalog 460) and What Goes Together (461): two copies of one picture-quiz engine.
+#     RAM (both): [0x1600] mode (0 title, then question rounds), [0x1601] tick counter (wraps 0x7530 -> 1),
+#     [0x1602] unit 0..2, [0x1603] question 0..7, [0x1604] answer locked, [0x1605] 0x41 when A chose,
+#     [0x1606] cursor (chosen picture), [0x1607] question sub-state 0..5, [0x160B]/[0x160C] animation timers,
+#     [0x160E] overlay id (0x3F2 after a right answer, 0x3F3 after a wrong one, 0x3F4 achievement screen),
+#     [0x160F] overlay tick, [0x1610..0x1612] one bit per right answer for each unit (kept over clear_ram_1600).
+#     Names from code reading; the screens match wiki/games/460-sound.md and 461-what-goes-together.md.
+#     The Sound game's routines use the prefix sound_quiz_ (its handler is sound_main) to keep them apart
+#     from the sound_* SPU wrappers ---
+032D91 sound_quiz_init
+032D91 ; first frame of sound_main: ppu_init, resource_init, sound_play_music(2, 1), sprite_set_global_blend(3),
+032D91 ; clear_ram_1600, then [0x1600] = [0x1602] = [0x1603] = 0 (code)
+032E15 sound_quiz_title
+032E15 ; mode 0: title card (TEXT1 map 2, palette set 0x1C6, sfx 0xD2, fade_in); after 60 ticks fade_out and [0x1600] = 1 (code)
+032E76 sound_quiz_round
+032E76 ; mode 1, called with the unit [0x1602]: on tick 0 sound_quiz_load_background, else sound_quiz_input;
+032E76 ; then sound_quiz_question_update (code)
+032E92 sound_quiz_question_update
+032E92 ; switch on [0x1607] (table 0x93D6): 0 sound_quiz_draw_question + fade_in; 1 sound_quiz_play_sound and
+032E92 ; sound_quiz_cursor_update; 2 sound_quiz_check_answer; 3 sound_quiz_right_anim; 4 sound_quiz_record_right,
+032E92 ; next question, sound_quiz_next_question(1); 5 sound_quiz_next_question(2) (wrong answer) (code)
+032EE1 sound_quiz_cursor_update
+032EE1 ; draws the frame sprite 0xA5 on picture [0x1606]; when [0x1605] == 0x41 (A) locks the answer and goes to sub-state 2 (code)
+032F16 sound_quiz_check_answer
+032F16 ; compares [0x1606] with the answer field of the question record (5 words per question at 0x935E):
+032F16 ; equal -> fade_out, [0x1607] = 3; else [0x1607] = 5 (code)
+032F43 sound_quiz_play_sound
+032F43 ; animates the speaker (sprite 8) and replays the question's animal sound (record word 2) on SPU channel 1
+032F43 ; every 40 ticks while the channel is idle (code; channel 1 observed in the wiki article)
+032FF7 sound_quiz_right_anim
+032FF7 ; right answer: sound_quiz_load_background(4) (big card), animates the animal picture and plays its sound
+032FF7 ; a number of times, then [0x1607] = 4 (code; the big card is observed in the wiki article)
+038B27 sound_quiz_popup_palette
+038B27 ; overlay 0x3F2/0x3F3 tick 0: load_palette_set(0x255), palette_upload (code)
+038B3F sound_quiz_popup_draw
+038B3F ; overlay 0x3F2/0x3F3: slides sprite 0xB1 in (frame 1 for 0x3F2, 2 for 0x3F3); after 45 ticks clears it,
+038B3F ; [0x160E] = 0 and fade_out (code)
+038BC2 sound_quiz_achievement
+038BC2 ; overlay 0x3F4: "Achievement" screen (TEXT1 map 3), one row per unit with a star per question from the
+038BC2 ; bits in [0x1610+unit]; A after 20 ticks closes it, after the last unit calls sound_quiz_exit (code)
+038D78 sound_quiz_overlay_update
+038D78 ; runs the overlay [0x160E] (0x3F2/0x3F3 popup, 0x3F4 achievement) and counts [0x160F]; returns 1 while an
+038D78 ; overlay is shown, which makes sound_main skip the question logic (code)
+038DC0 sound_quiz_popup_right_start
+038DC0 ; [0x160E] = 0x3F2, [0x160F] = 0; called by sound_quiz_next_question(1) after a right answer (code)
+038DCE sound_quiz_popup_wrong_start
+038DCE ; [0x160E] = 0x3F3, [0x160F] = 0; called by sound_quiz_next_question for a wrong answer (code)
+038DDC sound_quiz_achievement_start
+038DDC ; [0x160E] = 0x3F4, [0x160F] = 0; called by sound_quiz_next_question(100) after the 8th question of a unit (code)
+038DEA sound_quiz_record_right
+038DEA ; sound_quiz_record_right(unit, question): [0x1610 + unit (clamped 0..2)] |= 1 << question (code)
+038E21 sound_quiz_clear_results
+038E21 ; zeroes [0x1610..0x1612] (code)
+038E40 sound_quiz_exit
+038E40 ; end of the game: sound_quiz_clear_results, music stop, blank screen, next catalog = current + 100 (the twin
+038E40 ; case of main, which returns to [0x215B]), exit_to_catalog (code)
+0397D0 sound_quiz_draw_sprite_pal
+0397D0 ; sound_quiz_draw_sprite_pal(sprite, palset, frame, x, y, slot): draw_sprite_pair, load_palette_set, [0x1FEF] = 1 (code)
+03980E sound_quiz_next_question
+03980E ; sound_quiz_next_question(how): clear_ram_1600 keeping question, mode, unit and [0x1610..0x1612]; how > 99
+03980E ; starts the achievement overlay (mode 0), how == 1 the right-answer popup, else question + 1 and the
+03980E ; wrong-answer popup (code)
+0398CF sound_quiz_load_background
+0398CF ; sound_quiz_load_background(n): clears sprites and maps; n 0..2: TEXT1 map 0 + palette set 0xF (question
+0398CF ; screen); n 4: map 1 + palette set 6 (big card) (code)
+039935 sound_quiz_draw_question
+039935 ; draws the four pictures of question [0x1602]*8+[0x1603] (2x2 grid at x 0x56/0xEB, y 0x41/0xB4), the
+039935 ; speaker (sprite 8) and the frame (sprite 0xA5), and loads their palettes (code)
+0399D9 sound_quiz_input
+0399D9 ; unless locked ([0x1604]): Left/Right toggle the column, Up/Down the row of [0x1606] (sfx 0xD1); A ->
+0399D9 ; [0x1605] = 0x41 (sfx 0x0E); key 0x0D -> fade_out and sound_quiz_quit (code)
+039AAA sound_quiz_quit
+039AAA ; only calls exit_to_catalog (from sound_quiz_input) (code)
+
+031DE8 whatgoestogether_next_question
+031DE8 ; as sound_quiz_next_question: clear_ram_1600 keeping the quiz state; 100 -> achievement, 1 -> right popup,
+031DE8 ; else question + 1 and wrong popup (code)
+0317A3 whatgoestogether_init
+0317A3 ; first frame: ppu_init, resource_init, music, sprite_set_global_blend, clear_ram_1600 (code)
+03182A whatgoestogether_title
+03182A ; mode 0: title card, then [0x1600] = 1 after 60 ticks (code)
+03188B whatgoestogether_round
+03188B ; modes 1-3 (argument = mode): on tick 0 whatgoestogether_load_background, else whatgoestogether_input;
+03188B ; then whatgoestogether_question_update (code)
+0318A7 whatgoestogether_load_background
+0318A7 ; whatgoestogether_load_background(mode): clears sprites and maps; modes 1-3: TEXT1 map 0 + palette set 6 (code)
+0318E6 whatgoestogether_question_update
+0318E6 ; switch on [0x1607] (table 0x9452): 0 draw question + fade_in; 1 cursor; 2 choice animation; 3 check answer;
+0318E6 ; 4 record right answer, next question, popup; 5 wrong answer (code)
+031945 whatgoestogether_draw_question
+031945 ; draws the big picture and the three answer bubbles of the current question, with their palettes (code)
+031B4A whatgoestogether_cursor_update
+031B4A ; draws the glove (sprite 0x0F) at bubble [0x1606]; A ([0x1605] == 0x41) locks the answer, sub-state 2 (code)
+031B8D whatgoestogether_choice_anim
+031B8D ; glove press animation, click sfx 0x0E, then flashes the chosen bubble for 40 ticks, then sub-state 3 (code)
+031CF6 whatgoestogether_input
+031CF6 ; unless locked: Left/Up and Right/Down step [0x1606] mod 3 (sfx 0xD1); A -> [0x1605] = 0x41;
+031CF6 ; key 0x0D -> fade_out and whatgoestogether_quit (code)
+031DBD whatgoestogether_check_answer
+031DBD ; compares [0x1606] with the answer of the question record (3 words per question at 0x93DE):
+031DBD ; equal -> [0x1607] = 4, else 5 (code)
+031EA9 whatgoestogether_draw_sprite_pal
+031EA9 ; same as sound_quiz_draw_sprite_pal: draw_sprite_pair, load_palette_set, [0x1FEF] = 1 (code)
+031EEE whatgoestogether_quit
+031EEE ; only calls exit_to_catalog (from whatgoestogether_input) (code)
+038E5D whatgoestogether_popup_palette
+038E5D ; as sound_quiz_popup_palette (code)
+038E75 whatgoestogether_popup_draw
+038E75 ; as sound_quiz_popup_draw: right/wrong mark (sprite 0xB1) for overlays 0x3F2/0x3F3 (code)
+038EF8 whatgoestogether_achievement
+038EF8 ; as sound_quiz_achievement: the "Achievement" star screen (code; observed in the wiki article)
+0390AE whatgoestogether_overlay_update
+0390AE ; as sound_quiz_overlay_update; returns 1 while an overlay is shown (code)
+0390F6 whatgoestogether_popup_right_start
+0390F6 ; [0x160E] = 0x3F2, [0x160F] = 0 (code)
+039104 whatgoestogether_popup_wrong_start
+039104 ; [0x160E] = 0x3F3, [0x160F] = 0 (code)
+039112 whatgoestogether_achievement_start
+039112 ; [0x160E] = 0x3F4, [0x160F] = 0 (code)
+039120 whatgoestogether_record_right
+039120 ; whatgoestogether_record_right(unit, question): [0x1610 + unit] |= 1 << question (code)
+039157 whatgoestogether_clear_results
+039157 ; zeroes [0x1610..0x1612] (code)
+039176 whatgoestogether_exit
+039176 ; as sound_quiz_exit: clear results, music stop, exit to catalog + 100 (code)
+
 # --- switch jump tables (compiler-generated; found by following each "PC = Rn" dispatch;
 #     entries are PCs in the dispatching code's segment; "switch table of X" = address of the dispatch) ---
 008FD2 @data 0x5

@@ -3060,6 +3060,91 @@
 0CBF97 @code
 0CBF9B @code
 
+# --- shared library: misc ---
+0CAF13 abs16
+0CAF13 ; abs16(v): returns -v for negative v, else v (code; 81 callers in bank 1; same routine as bank 3 0B709F / bank 4 091E0D abs16)
+0A864B abs16_b
+0A864B ; second copy of abs16 linked into a game module (code; identical instructions, 8 callers)
+0B1018 abs16_c
+0B1018 ; third copy of abs16: negates the argument slot in place, then returns it (code; 6 callers)
+0CB250 exit_overlay_allow
+0CB250 ; [0x2152] = 1: exit_overlay_poll opens the overlay on the Back key only while this is 1 (code; same as bank 0 0A6944;
+0CB250 ; 60 callers, mostly game init routines; sits next to exit_overlay_disallow which writes 0)
+# --- shared library: TEXT layer helpers (docs/ppu.md) ---
+082ACB text_set_enable
+082ACB ; text_set_enable(layer, on): text_get_ctrl, replaces control bit 3 (EN) with `on`, text_set_ctrl (code; 28 callers incl. 5 game mains)
+082A38 text_set_line_scroll
+082A38 ; text_set_line_scroll(layer, on): control bit 4 (MVE, per-line X offsets) = on; when on, clears the compression
+082A38 ; mode bits (6:5 for layer 1, bit 6 for layer 0); then [0x707E] = 0 and zeroes the 256 line offsets at 0x7100 (code)
+082BD3 text_set_palette
+082BD3 ; text_set_palette(layer, pal): text_get_attr, replaces attribute bits 11:8 with pal & 0xF, text_set_attr (code)
+08281C text_scroll_by_deferred
+08281C ; text_scroll_by_deferred(layer, dx, dy): adds to the text_set_scroll_deferred shadows 0x1FFF/0x2000 (layer 0) or
+08281C ; 0x2002/0x2003 (layer 1) and sets the pending flag 0x2001/0x2004 for text_apply_deferred_scroll (code)
+08285B text_scroll_x_by_deferred
+08285B ; text_scroll_x_by_deferred(layer, dx): X only (0x1FFF or 0x2002), sets flag 0x2001/0x2004 (code; 14 callers)
+082888 text_scroll_y_by_deferred
+082888 ; text_scroll_y_by_deferred(layer, dy): Y only (0x2000 or 0x2003), sets flag 0x2001/0x2004 (code)
+0838EA text_get_num_array
+0838EA ; text_get_num_array(layer): returns [0x1FE6] (layer 0) or [0x1FE7] (layer 1), the number-array pointers that
+0838EA ; text_set_ptrs stores and writes to 0x7014/0x701A; else 0 (code)
+08390C text_get_attr_array
+08390C ; text_get_attr_array(layer): returns [0x1FE8] (layer 0) or [0x1FE9] (layer 1), the attribute-array pointers that
+08390C ; text_set_ptrs writes to 0x7015/0x701B; else 0 (code)
+# --- shared library: tilemap descriptors and scrolling map views ---
+083A13 tilemap_open_layer
+083A13 ; tilemap_open_layer(desc, layer): desc[0] = layer, [1] = 0x200, [2] = 0x100 (layer size in pixels), [3]/[4] = char
+083A13 ; width/height from the layer attribute (0x7012/0x7018), [5..6] = number-array address from 0x7014/0x701A, [7..8] = same (cursor) (code)
+083AAF tilemap_open_resource
+083AAF ; tilemap_open_resource(desc, map_index): fills the same descriptor from gfx_get_map_info(map_index): size, char
+083AAF ; width/height (text_attr_char_width/height of the entry attribute) and data address, cursor = start (code; 12 callers)
+083B2C tilemap_seek
+083B2C ; tilemap_seek(desc, offset32, whence): moves the descriptor cursor [7..8]; whence 0 = from the start, 1 = from the
+083B2C ; cursor, 2 = from the end; uses div_s16 to wrap in tile units (code; 20 callers) (inferred: lseek-like semantics)
+083C06 tilemap_copy
+083C06 ; tilemap_copy(dst_desc, src_desc, n): dma_copy of n words from the source cursor to the destination cursor (code; 10 callers)
+083D2C map_view_init
+083D2C ; map_view_init(view, layer, map_index, x, y, ...): binds a resource tilemap to a TEXT layer as a scrolling view:
+083D2C ; reads text_get_char_width/height (stored in view[7]/[8]), gfx_get_map_info, initial window via div_s16 by the screen
+083D2C ; size 0x140 x 0xF0 and layer size 0x200 x 0x100 (code; 23 callers) (inferred: parameter order past y)
+0840E1 map_view_step_y
+0840E1 ; map_view_step_y(view, dy): one vertical scroll step of at most one tile: copies the newly exposed tile row with
+0840E1 ; text_wrap_rect/dma_copy, then text_set_scroll(_deferred) (code; only called by map_view_scroll_y)
+084516 map_view_scroll_y
+084516 ; map_view_scroll_y(view, dy): calls map_view_step_y in steps of view[8] (char height) until the rest fits (code; 35 callers)
+08462B map_view_step_x
+08462B ; map_view_step_x(view, dx): horizontal twin of map_view_step_y (copies the exposed tile column) (code)
+084A82 map_view_scroll_x
+084A82 ; map_view_scroll_x(view, dx): calls map_view_step_x in steps of view[7] (char width) (code; 12 callers)
+08408B map_view_scroll
+08408B ; map_view_scroll(view, dx, dy): map_view_scroll_x then map_view_scroll_y (code)
+084B97 map_view_scroll_to
+084B97 ; map_view_scroll_to(view, x, y): map_view_scroll(view, x - view[2], y - view[3]) (code)
+# --- shared library: sprite buffer helpers ---
+0B4C7D sprite_set_depth_range
+0B4C7D ; sprite_set_depth_range(first, last, depth): sets ATTR0 bits 13:12 of sprites first..last in the RAM buffer [0x1FEA]
+0B4C7D ; (code; same pattern as sprite_set_palette_range; 11 callers)
+0B4DD7 sprite_move_x_range
+0B4DD7 ; sprite_move_x_range(first, last, dx): adds dx to the X word of sprites first..last in [0x1FEA], wrapping X
+0B4DD7 ; to the range -0x60..0x19F (code; 7 callers)
+# --- developer number list (screen_dev_number_list, screen 0/100 of every game bank) ---
+0C432B dev_number_list_init
+0C432B ; clear_ram_1600, ppu_init, resource_init (code; first call of screen_dev_number_list)
+0C4359 dev_number_list_count
+0C4359 ; counts the catalog-number table at 0x8306 up to the 0xFFFF terminator into [0x1602]; clears 0x1600/0x1601/0x1603 (code)
+0C4383 dev_number_list_setup
+0C4383 ; state 1: palette_fill_transparent_all, palette_upload, text_clear_map(0/1), sprite_buffer_clear, load_palette_set(0) (code)
+0C43AB dev_number_list_draw
+0C43AB ; sprite_clear_range(0, 0xFA), then draws the list with dev_draw_number, blinking the selected entry [0x1603] (code)
+0C4476 dev_number_list_input
+0C4476 ; input_get_key: Up/Down move the selection [0x1603] by 1 (wrapping over the [0x1602] entries), Left/Right by 10 (only if still in range);
+0C4476 ; A sets state 2 (launch), or state 3 when the selected index [0x1603] is 45 (code)
+0C4503 dev_number_list_launch
+0C4503 ; fade_out(2), [0x215B] = get_catalog_number(), [0x2150] = selected entry, exit_to_catalog (code)
+0C45A7 dev_draw_number
+0C45A7 ; dev_draw_number(v, x, y, ...): splits v into up to 5 decimal digits (div/mod 10000, 1000, 100, 10) and draws
+0C45A7 ; each with draw_sprite_pair (code; 4 callers, all in the number list)
+
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
 # Names copied from other banks' hand-written names to routines with
 # the same normalised code.  Addresses in a copied comment are the

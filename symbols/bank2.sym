@@ -1951,6 +1951,809 @@
 086563 @code
 086567 @code
 
+
+# --- game-internal routines (state machines, drawing, input, messages; evidence per entry) ---
+05C227 balloonshooting_init_video
+05C227 ; ppu_init and resource_init (make_u32 arguments); balloonshooting_main init (code)
+05BD50 balloonshooting_clear_ram
+05BD50 ; clear_ram_1600, then balloonshooting_read_settings_block (code)
+05BD04 balloonshooting_read_settings_block
+05BD04 ; same pattern as harefighter_read_settings_block: block from sub_04DF2C(0) with marker 0x3E7, 0x378
+05BD04 ; -> 0x1661, 0x1670-0x1672, else defaults (code; inferred: options passed in)
+05C591 balloonshooting_init_object_tables
+05C591 ; sets the two pointer words (+0x22/+0x23 = 0x909E/0x90A8) of the 10 objects at 0x16B2 (0x24 words
+05C591 ; each) and 0x16B0/0x16B1 (code)
+05C5F5 balloonshooting_level_reset
+05C5F5 ; state 0: resets the level variables (0x166D, 0x166F score, 0x1677/0x1678, 0x1693-0x1695,
+05C5F5 ; 0x16A6-0x16A8) with random values from rand (code)
+05C6DC balloonshooting_level_setup_screen
+05C6DC ; state 0: black palette, palette sets 6 and from tables 0x9137/0x913B/0x913F[level 0x166C mod 4],
+05C6DC ; background, player, HUD; fade_in; [0x165A]=2 (start message) (code)
+05C28B balloonshooting_draw_background
+05C28B ; TEXT1 map from table 0x9133[level 0x166C mod 4], 0x140 x 0xF0, scroll 0 (code)
+073222 balloonshooting_draw_hud
+073222 ; slots from 0x5B: LEVEL label (0x2C) + level 0x166C+1, five hearts from the health 0x166E (2 per
+073222 ; heart), the score/target numbers (code; wiki: five hearts, LEVEL 1, 0/300)
+05D447 balloonshooting_read_input
+05D447 ; input_get_key: Left/Right walk, A shoots (calls sub_05D3C1, sub_05D407, sub_05D43D, sub_05C491)
+05D447 ; (code; wiki controls)
+05C879 balloonshooting_check_game_over
+05C879 ; health 0x166E <= 0 -> game-over message ([0x165A]=2, [0x165B]=4), sfx 0x18 (code)
+05C85D balloonshooting_level_clear
+05C85D ; level 0x166C += 1, level-clear message ([0x165A]=2, [0x165B]=2), sfx 12 (code)
+073755 balloonshooting_message_state
+073755 ; state 2: sub-state 0x165B 0-7: start, level clear, game over and final messages (code)
+0735E5 balloonshooting_msg_start_init
+0735E5 ; message animation 0x181B-0x1826 = sprite 0x2F frames 0-4 at (0x8F,0x72); [0x165B]=1 (code)
+073612 balloonshooting_msg_start_wait
+073612 ; after balloonshooting_msg_start_play returns 2: [0x165A]=1 (play), 0x1675 = 4 (code)
+073505 balloonshooting_msg_start_play
+073505 ; plays the start message animation in slots 0x6E-0x71, returns 2 at the end (code)
+07363B balloonshooting_msg_clear_init
+07363B ; message = sprite 0x1D frames 0-4 at (0xA0,0x72); [0x165B]=3 (code)
+073668 balloonshooting_msg_clear_wait
+073668 ; after balloonshooting_msg_play returns 2: level 0x166C > 7 -> final message ([0x165B]=6), else state
+073668 ; 0 (next level) with fade_out (code)
+07339F balloonshooting_msg_play
+07339F ; plays the message animation 0x181B, returns 2 at the end (code)
+07369C balloonshooting_msg_gameover_init
+07369C ; message = sprite 0x27 frames 0-4, sfx 15; [0x165B]=5 (code)
+0736D3 balloonshooting_msg_then_exit
+0736D3 ; after balloonshooting_msg_play returns 2: music stop, fade_out, black palette, [0x2150] = catalog +
+0736D3 ; 100, exit_to_catalog (code)
+0736FD balloonshooting_msg_final_init
+0736FD ; message = sprite 0x22, held 0x104 ticks; [0x165B]=7 (code; after level 8)
+07372B balloonshooting_msg_final_then_exit
+07372B ; after balloonshooting_msg_final_play returns 2: exits to the menu like balloonshooting_msg_then_exit
+07372B ; (code)
+07343C balloonshooting_msg_final_play
+07343C ; plays the final message animation, returns 2 at the end (code)
+072ECC balloonshooting_draw_number_left
+072ECC ; same code as minibee_draw_number_left (code)
+072CA5 balloonshooting_labs32
+072CA5 ; copy of labs32 (code)
+048B1B bombman_init_video_sound
+048B1B ; ppu_init(make_u32(0x51,0x4CC0)), resource_init, sound_play_music(0x11,1); bombman_main init (code)
+047DA0 bombman_clear_ram
+047DA0 ; clear_ram_1600, then sub_047D7C (checks the 0x3E7/0x378 marker in the block from sub_04DF2C(0);
+047DA0 ; result unused) (code)
+0491EB bombman_round_reset
+0491EB ; states 0 and 4: zeroes the round variables 0x1603, 0x160B-0x160D, 0x1612/0x1613, 0x1628-0x163D
+0491EB ; (0x1628 = 0x162C = 0x1630 = 0x163B = -1), clears the 96 arena objects at 0x16C1 (0x11 words each),
+0491EB ; picks the arena layout (bombman_select_arena_layout) and places the two characters (code)
+049146 bombman_zero_words
+049146 ; zero_words(ptr, n); same code as piratelanding_zero_words (code)
+049169 bombman_select_arena_layout
+049169 ; sets the layout pointer 0x163E (0xB8D4, 0xB934, 0xB994, ...) from the stage 0x1606 and the rounds
+049169 ; played 0x1604 + 0x1605 (code; inferred: arena data)
+0493AE bombman_round_setup_screen
+0493AE ; states 0/4: palette sets by stage 0x1606 (6, 0x11, 0x1A) and round, background, HUD, characters,
+0493AE ; fade_in; then [0x1600]=2 (state 0, start message) or 1 (state 4, straight to play) (code)
+048B86 bombman_draw_background
+048B86 ; TEXT1 map 0, 1 or 2 for the stage 0x1606 (0x140 or 0x148 x 0xF0), scroll 0 (code)
+0712C9 bombman_draw_hud
+0712C9 ; slots 0x6E-0x7E: PLAYER label with 3 - 0x1605 head icons, COMPUTER label with 3 - 0x1604 head icons
+0712C9 ; (code; wiki: three red / cyan heads)
+0496B3 bombman_read_input
+0496B3 ; input_get_key: A pressed (6) lays a bomb (sub_0498EC); the d-pad (0-3) sets the player character's
+0496B3 ; (0x169F) direction and velocity 0x16A6/0x16A7 (code)
+0490CB bombman_move_characters
+0490CB ; adds the velocity (+7/+8) to the position (+2/+3) of the two characters at 0x169F (0x11 words each)
+0490CB ; when active (code)
+048DD0 bombman_move_objects
+048DD0 ; adds the velocity (+7/+8) to the position (+2/+3) of the 96 arena objects at 0x16C1 (0x11 words
+048DD0 ; each) when active (code)
+048035 bombman_update_item_timer
+048035 ; counts 0x162F down; at 0 clears the item effect variables 0x1631-0x163B (0x163B = -1) (code;
+048035 ; inferred: power-up time)
+04A539 bombman_round_end_countdown
+04A539 ; counts 0x1629 down; at 0 shows the round result: 0x1628 == 0 -> win message ([0x1601]=2), 1 -> lose
+04A539 ; message ([0x1601]=4); [0x1600]=2 (code)
+07162C bombman_message_state
+07162C ; state 2: sub-state 0x1601 (0-7, 10, 11): stage banner, win, lose, game over and final messages
+07162C ; (code)
+0715EE bombman_msg_stage_init
+0715EE ; message block 0x1D22-0x1D2B = sprite 0x1C frame 0 at (0x91,0x64); [0x1601]=1 (code)
+071612 bombman_msg_wait_then_play
+071612 ; after bombman_msg_stage_blink returns 2: [0x1600]=1, [0x1601]=0 (code)
+071580 bombman_msg_stage_blink
+071580 ; blinks the stage banner with the number 0x1606+1 (bombman_draw_number_centered) for 60 frames,
+071580 ; returns 2 when done (code)
+071407 bombman_msg_win_init
+071407 ; message = sprite 0x1C frame 2, sfx 12; [0x1601]=3 (code)
+071438 bombman_msg_win_wait
+071438 ; after the blink: player wins 0x1604 > 2 -> next stage 0x1606 (after the third stage [0x1601]=10,
+071438 ; final message), else [0x1600]=4 (next round); fade_out (code)
+07147D bombman_msg_lose_init
+07147D ; message = sprite 0x1C frame 1, sfx 15; [0x1601]=5 (code; wiki: YOU LOSE!)
+0714AE bombman_msg_lose_wait
+0714AE ; after the blink: computer wins 0x1605 > 2 -> game over message ([0x1601]=6), else [0x1600]=4 (next
+0714AE ; round) (code)
+0714DB bombman_msg_gameover_init
+0714DB ; message = sprite 0x1C frame 3; [0x1601]=7 (code; wiki: GAME OVER after the third lost round)
+071502 bombman_msg_gameover_then_exit
+071502 ; after the blink: music stop, fade_out, black palette, [0x2150] = catalog + 100, exit_to_catalog
+071502 ; (code)
+07152C bombman_msg_final_init
+07152C ; message = sprite 0x1C frame 4; [0x1601]=11 (code; after the third stage)
+071556 bombman_msg_final_then_exit
+071556 ; as bombman_msg_gameover_then_exit, for the final message (code)
+0713B2 bombman_msg_blink
+0713B2 ; blinks the message 0x1D22 for 180 frames (10 of 20), slots 0x7F-0x87, returns 2 when done (code)
+071112 bombman_draw_number_centered
+071112 ; same code as piratelanding_draw_number_centered (code)
+070B41 bombman_labs32
+070B41 ; copy of labs32 (code)
+065A1C bubbledestroyer_init_video
+065A1C ; ppu_init and resource_init (make_u32 arguments); bubbledestroyer_main init (code)
+065498 bubbledestroyer_clear_ram
+065498 ; clear_ram_1600, then bubbledestroyer_read_settings_block (code)
+065460 bubbledestroyer_read_settings_block
+065460 ; block from sub_04DF2C(0) with marker 0x3E7, 0x378 -> 0x1627, 0x163A, else defaults (code; same
+065460 ; pattern as harefighter_read_settings_block)
+065FC1 bubbledestroyer_level_reset
+065FC1 ; state 0: resets 0x1603/0x1604/0x1607 (rope), 0x1633, 0x1653/0x1654/0x1656 (player), 0x1665/0x1666
+065FC1 ; and builds the level's balls (sub_065E4E) (code)
+066091 bubbledestroyer_level_setup_screen
+066091 ; state 0: palette sets, background (bubbledestroyer_draw_background), player, HUD; fade_in;
+066091 ; [0x1620]=2 (LEVEL / READY / GO! messages) (code)
+065A80 bubbledestroyer_draw_background
+065A80 ; TEXT1 map chosen by the level 0x1632, scroll 0 (code)
+0766BC bubbledestroyer_draw_hud
+0766BC ; slots from 0x44: LEVEL label (0x30 frame 0) + level 0x1632+1, LIVES label + lives 0x1634, score
+0766BC ; 0x1635/0x1636 centred at x 0xA0 (code; wiki: LEVEL 1, score, LIVES 5)
+066673 bubbledestroyer_read_input
+066673 ; input_get_key: Left/Right walk, A shoots the rope (calls sub_066601, sub_06663D, sub_065CAD) (code;
+066673 ; wiki controls)
+065C86 bubbledestroyer_fire_rope
+065C86 ; starts the rope: [0x1600]=1, x 0x1603 = player x 0x1653 >> 6, y 0x1604 = 0xA4, speed 0x1607 = -0x12,
+065C86 ; sfx 0x10 (code)
+0654D8 bubbledestroyer_update_rope
+0654D8 ; while the rope is out (0x1600 != 0): moves its tip 0x1604 by 0x1607 and draws it in slots 11-0x1E
+0654D8 ; (code)
+0655EF bubbledestroyer_check_level_clear
+0655EF ; when none of the 0x1639 balls at 0x1671 (0x23 words each) is left: sfx 12, level 0x1632 += 1; after
+0655EF ; level 8 the final message ([0x1621]=6), else fade_out and state 0 (code)
+076A52 bubbledestroyer_message_state
+076A52 ; state 2: sub-state 0x1621: 0/1 LEVEL n, 8/9 READY, 2/3 GO!, 4/5 game over, 6/7 final (code)
+076861 bubbledestroyer_msg_level_init
+076861 ; message animation 0x17D0-0x17DB = sprite 0x30 frame 7 at (0x95,0x72); [0x1621]=1 (code)
+076891 bubbledestroyer_msg_level_wait
+076891 ; after bubbledestroyer_msg_level_play returns 2: [0x1621]=8 (code)
+076803 bubbledestroyer_msg_level_play
+076803 ; blinks the LEVEL banner with the number 0x1632+1, returns 2 when done (code)
+0768AB bubbledestroyer_msg_ready_init
+0768AB ; message = sprite 0x30 frame 5, sliding in from x -0x8B; [0x1621]=9 (code; wiki: READY)
+0768DB bubbledestroyer_msg_ready_wait
+0768DB ; after bubbledestroyer_msg_slide returns 2: [0x1621]=2 (code)
+0768F5 bubbledestroyer_msg_go_init
+0768F5 ; message = sprite 0x30 frame 6, sliding in; [0x1621]=3 (code; wiki: GO!)
+076925 bubbledestroyer_msg_wait_then_play
+076925 ; after bubbledestroyer_msg_slide returns 2: [0x1620]=1 (play), [0x1621]=0 (code)
+07674B bubbledestroyer_msg_slide
+07674B ; slides the message sprite in ([0x17D9] per frame for 15 frames), holds it, slides it out after 0x45
+07674B ; frames and returns 2 after 0x77 frames; slots 0x58-0x62 (code)
+07693F bubbledestroyer_msg_gameover_init
+07693F ; message = sprite 0x30 frame 4, sfx 15; [0x1621]=5 (code; set when the lives 0x1634 run out)
+076979 bubbledestroyer_msg_then_exit
+076979 ; after the message returns 2: music stop, fade_out, black palette, [0x2150] = catalog + 100,
+076979 ; exit_to_catalog (code)
+0769A3 bubbledestroyer_msg_final_init
+0769A3 ; message = sprite 0x30 frame 2 at (0xA0,0x72); [0x1621]=7 (code; after level 8)
+0769C1 bubbledestroyer_msg_final_then_exit
+0769C1 ; blinks the final message, then exits to the menu like bubbledestroyer_msg_then_exit (code)
+076505 bubbledestroyer_draw_number_centered
+076505 ; same code as piratelanding_draw_number_centered (code)
+07613F bubbledestroyer_labs32
+07613F ; copy of labs32 (code)
+062C7F cartoonmatch_init
+062C7F ; system_init(make_u32(0x37,0x8000), ...), clear_ram_1600; level 0x1602 = 0, frame counter 0x1600 = 0,
+062C7F ; state 0x1601 = 0, 0x172F = 0x173E = 0 (code)
+062CF1 cartoonmatch_level_setup
+062CF1 ; state 0 (0x1601): black palette, TEXT layers and maps, palette sets, HUD (goal, score, time), the
+062CF1 ; pedestals and drums; [0x1601]=1 (code)
+062F0F cartoonmatch_level_banner
+062F0F ; state 1: calls cartoonmatch_draw_level_banner (code)
+07378C cartoonmatch_draw_level_banner
+07378C ; draws sprite 0x12 frame 0 (LEVEL) with the level number 0x1602+1 and fades in; after the banner time
+07378C ; [0x1601]=2 (code; wiki: LEVEL 01)
+062F1B cartoonmatch_play
+062F1B ; state 2: one frame of play: counts the time 0x1603 down once per second (sfx 0x30 near the end) and
+062F1B ; at 0 sets the time-up message ([0x1601]=5); runs the drum stacks, cursor and drawing (code)
+063143 cartoonmatch_msg_level_clear
+063143 ; state 3: blinks sprite 0x12 frame 1, sfx 12; after 90 frames level 0x1602 += 1 and back to state 0
+063143 ; (fade_out), after level 16 the final message ([0x1601]=4) (code)
+06398B cartoonmatch_msg_final_then_exit
+06398B ; state 4: blinks sprite 0x12 frame 2; after 90 frames music stop, fade_out, [0x2150] = catalog + 100,
+06398B ; exit_to_catalog (code)
+063A09 cartoonmatch_msg_time_up
+063A09 ; state 5: blinks sprite 0x12 frame 4, sfx 0x31; after 90 frames [0x1601]=6 (code; reached when the
+063A09 ; time 0x1603 runs out)
+063A81 cartoonmatch_msg_gameover_then_exit
+063A81 ; state 6: blinks sprite 0x12 frame 3; after 90 frames exits to the menu like
+063A81 ; cartoonmatch_msg_final_then_exit (code; also reached when the stacks are too tall)
+073FE6 cartoonmatch_check_goal
+073FE6 ; score 0x1605 >= goal 0x1604 -> level-clear message ([0x1601]=3) (code)
+063ECE cartoonmatch_check_stacks_full
+063ECE ; sums the stack heights 0x172A[0..4]; when they no longer fit the new drums, sets the game-over
+063ECE ; message ([0x1601]=6) (code; inferred)
+064028 cartoonmatch_check_all_stacks_high
+064028 ; counts the stacks with height 0x172A[i] + 0x172F > 12; all five -> [0x1601]=6 (code)
+07420A cartoonmatch_draw_goal
+07420A ; draws the goal 0x1604 as four digits (thousands, hundreds, 0, 0) at y 0x6A, slots 0xE2-0xE5 (code;
+07420A ; wiki: GOAL 1000)
+074138 cartoonmatch_draw_score
+074138 ; draws the score 0x1605 as digits at y 0x9C, slots 0xE7-0xEA (code; wiki: SCORE)
+0740C2 cartoonmatch_draw_time
+0740C2 ; draws the time 0x1603 seconds as m:ss at y 0xD3, slots 0xEC-0xF1 (code; wiki: TIME 1:30)
+085D5D dogs_init
+085D5D ; system_init, dogs_clear_ram, music; state 0x1601 = 0, level 0x1605 = 0, score 0x1607/0x1608 = 0
+085D5D ; (code)
+085DD6 dogs_clear_ram
+085DD6 ; only calls clear_ram_1600 (code)
+0724AA dogs_level_reset
+0724AA ; state 0: resets the cursor 0x1609-0x160F, moves 0x1606 and 0x1602-0x1604, 0x1610-0x1612, and loads
+0724AA ; the level 0x1605 (dogs_level_read_data, sub_0721A5) (code)
+07239E dogs_level_read_data
+07239E ; reads the level 0x1605's data from flash with far_read_word (code)
+04F2BA dogs_level_setup_screen
+04F2BA ; state 0: black palette, TEXT map, palette sets, platforms and dogs, score and move counter; then the
+04F2BA ; level banner (code)
+04F75B dogs_message_state
+04F75B ; state 1: by 0x1611: level banner (sprites 0x13E/0x13F with the level number) for 90 frames then a
+04F75B ; start message (sprite 0x15D) and [0x1601]=2; level clear (sprite 8, sfx 12) then [0x1601]=3; game
+04F75B ; over (sprite 0x13B, sfx 15) then exit to the menu ([0x2150] = catalog + 100) (code)
+072634 dogs_read_input
+072634 ; input_get_key: the d-pad moves the glove between platforms (sub_0726AA), A acts on the platform
+072634 ; (sub_07280B) (code; wiki: white glove, D-pad)
+04F9CD dogs_draw_glove
+04F9CD ; draws the glove (sprite 0x13C, frame 0x160B) at 0x1609/0x160A, slot 0x4A (code)
+04F6CC dogs_draw_moves
+04F6CC ; draws the move count 0x1606 as two digits right-aligned at x 0x10F, y 13 (code; wiki: 00/50)
+04F489 dogs_draw_score
+04F489 ; draws the 32-bit score 0x1607/0x1608 as six digits (div_u32) (code; wiki: 000000)
+04FA7C dogs_update
+04FA7C ; state 2: moves the dogs between platforms, counts moves, checks the level end (sets 0x1601/0x1611)
+04FA7C ; (code; inferred)
+072A3C dogs_level_done
+072A3C ; state 3: adds the level bonus to the score 0x1607/0x1608 while drawing it, then level 0x1605 += 1,
+072A3C ; fade_out and state 0 (code; inferred from the writes)
+0508D0 harefighter_init_video
+0508D0 ; ppu_init and resource_init (make_u32 arguments); harefighter_main init (code)
+05004C harefighter_clear_ram
+05004C ; clear_ram_1600, then harefighter_read_settings_block (code)
+050000 harefighter_read_settings_block
+050000 ; reads the block returned by sub_04DF2C(0) (start of the TEXT1 number array); if it starts with the
+050000 ; marker 0x3E7, 0x378 copies words 2-5 to 0x16CB, 0x16BB, 0x16CC, 0x16CD, else sets 0, 0, 1, 0 (code;
+050000 ; bank 0 code at 0x00F7B5 writes such a marked block; inferred: options passed in)
+050C1A harefighter_init_object_tables
+050C1A ; sets the two pointer words (+0x1F/+0x20 = 0x8B48/0x8B62) of the 10 objects at 0x177C (0x21 words
+050C1A ; each) and 0x177A/0x177B (code)
+050CB7 harefighter_level_reset
+050CB7 ; state 0: initialises the player position 0x175F/0x1760 (x 64 fixed point; emulator watch: Left moves
+050CB7 ; 0x175F by -0x40 per frame), clears 0x1761, 0x1771/0x1772, the object fields +0x16..+0x18 and 0x16C7
+050CB7 ; (code)
+050DEF harefighter_level_setup_screen
+050DEF ; state 0: palette sets, background (harefighter_draw_background), level layout, HUD
+050DEF ; (harefighter_draw_hud), player; fade_in; [0x16B4]=2 (READY / GO! messages) (code)
+050934 harefighter_draw_background
+050934 ; TEXT1 map from table 0x8D59[level 0x16C6 mod 4], 0x140 x 0x100, scroll 0 (code)
+07B6C2 harefighter_draw_hud
+07B6C2 ; slots 0x5C-0x6F: LEVEL label + level 0x16C6+1, LIVES label + lives 0x16C8, score 0x16C9 at the top
+07B6C2 ; centre (harefighter_draw_number_centered) (code; wiki: LEVEL 1, score, LIVES 3)
+050D99 harefighter_draw_player
+050D99 ; draws the rabbit sprite (0x176A/0x176B) at 0x175F/0x1760 >> 6 into slots 0x48-0x4E, blinking while
+050D99 ; 0x1779 counts down; hidden during the game-over message (code)
+051DFC harefighter_read_input
+051DFC ; input_get_key: Left/Right walk, A throws, B jumps (calls sub_051D50, sub_051D96, sub_051DCC) (code;
+051DFC ; wiki controls)
+0510E9 harefighter_level_clear
+0510E9 ; level 0x16C6 += 1; after level 8 the final message ([0x16B4]=2, [0x16B5]=6), else fade_out and state
+0510E9 ; 0 (next level) (code)
+07B948 harefighter_message_state
+07B948 ; state 2: sub-state 0x16B5 0-7: READY, GO!, game over and final messages (code)
+07B7DA harefighter_msg_ready_init
+07B7DA ; message animation 0x18C7-0x18D2 = sprite 0x97 frames 0-8 at (0xA0,0x72); [0x16B5]=1 (code; wiki:
+07B7DA ; READY then GO!)
+07B808 harefighter_msg_ready_wait
+07B808 ; after harefighter_msg_play returns 2: [0x16B5]=2, 0x16C7 = 0 (code)
+07B822 harefighter_msg_go_init
+07B822 ; message animation = sprite 0x12 frames 0-7; [0x16B5]=3 (code; wiki: GO!)
+07B84F harefighter_msg_go_wait
+07B84F ; after harefighter_msg_play returns 2: [0x16B4]=1 (play), [0x16B5]=0 (code)
+07B73D harefighter_msg_play
+07B73D ; plays the message animation 0x18C7 (frame step every [0x18CB] ticks, hold [0x18CD] at frame
+07B73D ; [0x18D2]) in slots 0x70-0x79, returns 2 at the end (code)
+07B869 harefighter_msg_gameover_init
+07B869 ; message = sprite 8, sfx 15, music stop; [0x16B5]=5 (code; set when the lives 0x16C8 run out)
+07B8A2 harefighter_msg_then_exit
+07B8A2 ; after harefighter_msg_play returns 2: music stop, fade_out, black palette, [0x2150] = catalog + 100,
+07B8A2 ; exit_to_catalog (code)
+07B8CC harefighter_msg_final_init
+07B8CC ; message = sprite 0xB4 frame 2 at (0xA0,0x72); [0x16B5]=7 (code; after level 8)
+07B8EB harefighter_msg_final_then_exit
+07B8EB ; blinks the final message for 0x1A8 frames, then exits to the menu like harefighter_msg_then_exit
+07B8EB ; (code)
+07B50B harefighter_draw_number_centered
+07B50B ; same code as piratelanding_draw_number_centered (code)
+07B145 harefighter_labs32
+07B145 ; copy of labs32 (code)
+07862F homewardjourney_init
+07862F ; system_init, music; level 0x1602 and 0x1605 cleared (code)
+0786A6 homewardjourney_level_setup
+0786A6 ; state 0 (0x1600): black palette, TEXT maps, palette sets, level data
+0786A6 ; (homewardjourney_level_read_data), sheep and grid objects; [0x1600]=1 (code)
+078907 homewardjourney_level_read_data
+078907 ; reads the level 0x1602's grid from flash with far_read_word (code)
+0787BC homewardjourney_level_banner
+0787BC ; state 1: homewardjourney_draw_level_banner, then [0x1600]=2 (code)
+07F454 homewardjourney_draw_level_banner
+07F454 ; blinks the LEVEL banner with the number 0x1602+1 and fades in (code; wiki: LEVEL 1)
+0787DD homewardjourney_play
+0787DD ; state 2: 0x1603 == 0 -> homewardjourney_read_input; 0x1603 == 1 (goal reached) -> sfx 12 and
+0787DD ; [0x1600]=3; 0x1603 == 2 (sliding) -> [0x1600]=3 when the sheep 0x165D/0x165E leaves the screen; also
+0787DD ; updates and draws the sheep (code)
+078885 homewardjourney_read_input
+078885 ; input_get_key on the four directions: starts the sheep sliding that way (0x165F/0x1660) (code; wiki:
+078885 ; the sheep walks until it stops)
+078855 homewardjourney_level_end
+078855 ; state 3: goal reached (0x1603 == 1) -> homewardjourney_level_done; fell off (0x1603 == 2) -> sfx 15
+078855 ; and back to state 0 with the same level (code; wiki: off the edge restarts the level)
+07F550 homewardjourney_level_done
+07F550 ; blinks sprite 0x2F frames 0/1; then level 0x1602 += 1 and state 0 (fade_out), after level 7 exits to
+07F550 ; the menu ([0x2150] = catalog + 100) (code)
+05B307 mazecombination_init_video
+05B307 ; ppu_init and resource_init (make_u32 arguments); mazecombination_main init (code)
+05A4A3 mazecombination_clear_ram
+05A4A3 ; clear_ram_1600, then mazecombination_read_settings_block (code)
+05A457 mazecombination_read_settings_block
+05A457 ; block from sub_04DF2C(0) with marker 0x3E7, 0x378 -> 0x1607, 0x1615-0x1617, else defaults (code;
+05A457 ; same pattern as harefighter_read_settings_block)
+05BC28 mazecombination_shuffle_puzzles
+05BC28 ; same code as parkinglot_shuffle_puzzles (table 0x1630, 20 entries) (code; inferred: puzzle order)
+05B5DD mazecombination_level_reset
+05B5DD ; state 0: resets the cursor and move variables (0x1611, 0x161A limit, 0x161B moves, 0x1666/0x1667,
+05B5DD ; 0x166A, 0x1678) and sets up the board (code)
+05B83F mazecombination_level_setup_screen
+05B83F ; state 0: palette sets, background, target picture, board, glove, HUD, fade_in; [0x1600]=2,
+05B83F ; [0x1601]=0 (level banner) (code)
+05B36B mazecombination_draw_background
+05B36B ; TEXT1 map 0, scroll 0; same code as parkinglot_draw_background (code)
+077944 mazecombination_draw_hud
+077944 ; score 0x1613 at the top left, moves 0x161B (two digits) / limit 0x161A at the top right (code; wiki:
+077944 ; 0 and 00/10)
+05BB7B mazecombination_read_input
+05BB7B ; input_get_key: d-pad moves the glove, A on an arrow button pushes its row/column (sfx 0x15) (code;
+05BB7B ; wiki controls)
+05BB5E mazecombination_set_glove_anim
+05BB5E ; same code as parkinglot_set_glove_anim (0x1663, 0x1672/0x1673/0x1675) (code)
+05B6DF mazecombination_draw_glove
+05B6DF ; animates and draws the glove cursor in slots 0x41-0x45 (code)
+05B101 mazecombination_update_blocks
+05B101 ; moves pushed blocks to their target cells; when the board matches the target picture: level 0x1610
+05B101 ; += 1 and the level-clear message ([0x1601]=2), after level 17 the final message ([0x1601]=6); moves
+05B101 ; 0x161B > limit 0x161A -> game-over message ([0x1601]=4) (code)
+05BAD4 mazecombination_check_game_over
+05BAD4 ; same code as parkinglot_check_game_over: 0x1612 <= -10 -> [0x1600]=2, [0x1601]=4 (code)
+077CA7 mazecombination_message_state
+077CA7 ; state 2: sub-state 0x1601 0-7: level banner, level clear with bonus count, game over, final (code)
+077A76 mazecombination_msg_level_init
+077A76 ; message block 0x1656-0x1661 = sprite 0x2C frame 0; [0x1601]=1 (code)
+077AA6 mazecombination_msg_wait_then_play
+077AA6 ; after mazecombination_msg_level_blink returns 2: [0x1600]=1, [0x1601]=0 (code)
+077A03 mazecombination_msg_level_blink
+077A03 ; blinks the banner with the level 0x1610+1 (two digits), returns 2 when done (code)
+077B0A mazecombination_msg_clear_init
+077B0A ; message = sprite 0x2C frame 1; bonus 0x1614 = (limit 0x161A - moves 0x161B) * constant; [0x1601]=3
+077B0A ; (code)
+077B48 mazecombination_msg_clear_count_bonus
+077B48 ; moves the bonus 0x1614 into the score 0x1613 in steps of 100 (sfx 0x1B); when the message is done
+077B48 ; fade_out and state 0 (next level) (code)
+0779AD mazecombination_msg_blink
+0779AD ; blinks the message sprite in slots 0x5A-0x64, returns 2 when done (code)
+077B94 mazecombination_msg_gameover_init
+077B94 ; message = sprite 0x2C frame 2, sfx 15; [0x1601]=5 (code)
+077BCE mazecombination_msg_then_exit
+077BCE ; after mazecombination_msg_blink returns 2: music stop, fade_out, black palette, [0x2150] = catalog +
+077BCE ; 100, exit_to_catalog (code)
+077BF8 mazecombination_msg_final_init
+077BF8 ; message = sprite 0x2C frame 4; [0x1601]=7 (code)
+077C16 mazecombination_msg_final_then_exit
+077C16 ; blinks the final message, then exits to the menu like mazecombination_msg_then_exit (code)
+07778D mazecombination_draw_number_centered
+07778D ; same code as piratelanding_draw_number_centered (code)
+05B398 mazecombination_draw_number_centered_2digits
+05B398 ; same code as minibee_draw_number_centered_2digits (code)
+0773C7 mazecombination_labs32
+0773C7 ; copy of labs32 (code)
+03B7B9 minibee_init_video
+03B7B9 ; clear_ram_1600, ppu_init(make_u32(0x32,0xF680)), resource_init(make_u32(8,0x68A0) x2),
+03B7B9 ; exit_overlay_allow, srand([0x2044] frame counter); minibee_main init (code)
+03898A minibee_clear_ram
+03898A ; only calls clear_ram_1600 (code)
+03B498 minibee_level_reset
+03B498 ; state 0: black palette, clears sprites 0-0xC8, resets the object tables 0x1A84 (60 x 14 words,
+03B498 ; random delay at +10), 0x173C (10 x 14), 0x16B0 (5 x 14) ... (code)
+03B54C minibee_level_setup_screen
+03B54C ; state 0: palette sets 0x2A, 0x67 and table 0x986F[level 0x1609]; draws background, player, enemies
+03B54C ; and HUD; fade_in(2); [0x1600]=2, [0x1601]=0 (level message) (code)
+03B414 minibee_draw_background
+03B414 ; text_layer_init / text_draw_map_w of TEXT1 with the level's map 0x986B[level 0x1609], 0x140 x 0xF0
+03B414 ; (code)
+038606 minibee_draw_hud
+038606 ; slots 0x70-0x82: LEVEL label + level 0x1609+1 (two digits), SCORE label + score 0x160D/0x160E, lives
+038606 ; icon + lives 0x160B at the bottom left (code; wiki: LEVEL 01, SCORE, x 3)
+03984A minibee_add_score
+03984A ; add_score(points): adds to the 32-bit score 0x160D/0x160E; every 3000 points (0x160C) one extra life
+03984A ; (0x160B, max 9) with sfx 0x13; redraws the HUD (code)
+039A3E minibee_lose_life
+039A3E ; lives 0x160B -= 1, redraws the HUD, respawns the player (minibee_player_respawn) while lives remain
+039A3E ; (code)
+03B475 minibee_player_respawn
+03B475 ; resets the player variables 0x1626/0x1627/0x1629/0x1630 and sets the player's animation (code;
+03B475 ; inferred: respawn)
+03B5A2 minibee_check_game_over
+03B5A2 ; lives 0x160B < 0 -> [0x1600]=2, [0x1601]=4 (game-over message) (code)
+03B748 minibee_read_input
+03B748 ; input_get_key: A pressed (code 6) fires (minibee_player_fire); Left/Right (2/3) set the direction
+03B748 ; bits in 0x1629, released -> minibee_player_stop (code)
+03B71F minibee_player_fire
+03B71F ; if the fire delay 0x1614 is 0 and the player 0x1624 is in an idle animation: sets the player's
+03B71F ; animation 3 and the delay 15 frames (code)
+038996 minibee_player_stop
+038996 ; clears the direction bits of 0x1629 (code)
+03A1EC minibee_move_player
+03A1EC ; adds the velocity bits of the player object 0x1624 to x/y and clamps x to 10..0x136 (code)
+03A110 minibee_draw_player
+03A110 ; draws the player object 0x1624 into sprite slots 0x6A-0x6F (code)
+03AA45 minibee_draw_enemies
+03AA45 ; draws the 60 enemy objects at 0x1A84 (14 words each) into sprite slots 2-0x3C (code; inferred:
+03AA45 ; enemies, the formation)
+03A65B minibee_update_enemies
+03A65B ; per enemy object 0x1A84: animation, flight (calls minibee_object_set_anim, rand) (code; inferred)
+03B2BA minibee_update_enemy_shots
+03B2BA ; moves the 10 enemy shots at 0x173C and checks them against the player
+03B2BA ; (minibee_enemy_shot_hit_player) (code)
+03B381 minibee_draw_enemy_shots
+03B381 ; draws the enemy shots 0x173C into sprite slots 0x5B-0x69 (code)
+03B1CE minibee_enemy_shot_hit_player
+03B1CE ; if a shot lies within the player's box: player animation 5 (hit), 0x1610 = 0, removes the shot, sfx
+03B1CE ; 0x22 (code)
+039997 minibee_check_level_clear
+039997 ; counts the live enemies at 0x1A84 (flag bits 1:0 of +5 == 1); when none are left calls sub_039499,
+039997 ; which sets the level-clear message ([0x1600]=2, [0x1601]=2) (code)
+0389D7 minibee_object_set_anim
+0389D7 ; object_set_anim(obj, anim): switch on anim (0..0x32) sets the object's sprite table (+1) and frame
+0389D7 ; fields (+6, +7), marks it active (+5 bits 1:0 = 1) (code)
+03912F minibee_anim_table_lookup
+03912F ; returns word [0x9873 + obj[+4] * 7 + arg] (code)
+038953 minibee_message_state
+038953 ; state 2: sub-state 0x1601 0-7: level banner, level clear, game over and all-clear messages (code)
+038792 minibee_msg_level_init
+038792 ; message block 0x1618-0x1621 = sprite 0x80 frame 2 at (0x91,0x64) with palette set 0x71; [0x1601]=1
+038792 ; (code)
+0387C0 minibee_msg_level_wait
+0387C0 ; after minibee_msg_level_blink returns 2: [0x1600]=1 (play) (code)
+03871F minibee_msg_level_blink
+03871F ; blinks the level banner and the level number 0x1609+1 for 60 frames, returns 2 when done (code)
+0387DA minibee_msg_clear_init
+0387DA ; message = sprite 0x80 frame 3, palette set 0x76, sfx 12; [0x1601]=3 (code)
+03880C minibee_msg_clear_wait
+03880C ; after the blink: level 0x1609 > 3 -> final message ([0x1601]=6), else back to state 0 with fade_out
+03880C ; (next level) (code)
+0386CA minibee_msg_blink
+0386CA ; blinks the message sprite for 180 frames (10 of 20), returns 2 when done (code)
+038839 minibee_msg_gameover_init
+038839 ; message = sprite 0x80 frame 5, palette set 0x79, sfx 15; [0x1601]=5 (code; game over: set when lives
+038839 ; < 0)
+038871 minibee_msg_then_exit
+038871 ; after minibee_msg_blink returns 2: music stop, fade_out, black palette, [0x2150] = catalog + 100,
+038871 ; exit_to_catalog (code)
+03889B minibee_msg_final_init
+03889B ; message = sprite 0x80 frame 4, sfx 12; [0x1601]=7 (code; reached after the last level)
+0388C4 minibee_msg_final_then_exit
+0388C4 ; shows frame 3 (60 frames) then frame 4 (until 160 frames), then exits to the menu like
+0388C4 ; minibee_msg_then_exit (code)
+03807F minibee_labs32
+03807F ; copy of labs32 (code)
+03844F minibee_draw_number_centered
+03844F ; same code as piratelanding_draw_number_centered (code)
+038244 minibee_draw_number_centered_2digits
+038244 ; as minibee_draw_number_centered, but values 0-9 get a leading 0 (code; the LEVEL 01 number)
+0380A5 minibee_draw_number_left
+0380A5 ; draw_number_left(x, y, sprite_table, width_table, slot, value32): number starting at x (code)
+05ED7A monkeys_init
+05ED7A ; system_init, clear the state (0x1600-0x1603, 0x1624, 0x162D-0x1630, 0x1650-0x1656), black palette,
+05ED7A ; TEXT maps and palette sets; called once from monkeys_main (code)
+05EF55 monkeys_level_banner
+05EF55 ; state 0 (0x1601): on entry monkeys_level_reset, palette set 0x2C, fade_in; blinks the LEVEL banner
+05EF55 ; (sprite 0x25 + number 0x1653+1) for 3 x 60 frames, then [0x1601]=1 (code; wiki: LEVEL 1)
+05F144 monkeys_level_reset
+05F144 ; clears the sprite buffer and resets the level variables 0x1602/0x1603, 0x1624, 0x162D-0x1630 (heart
+05F144 ; counter), 0x1650-0x1656 (code)
+05EF47 monkeys_play
+05EF47 ; state 1: monkeys_update then monkeys_read_input (code)
+05F366 monkeys_update
+05F366 ; one frame of play: calls the monkey, banana, shot and drawing routines (sub_05F39E .. sub_05FEF9)
+05F366 ; (code)
+05F210 monkeys_read_input
+05F210 ; input_get_key: Up/Down climb, A shoots; holding A and B together (codes 6 and 7) jumps to the
+05F210 ; level-clear state ([0x1601]=2) (code; emulator: A+B held from frame 300 raised the level 0x1653 at
+05F210 ; frames 482, 879, 1276)
+05EFD3 monkeys_msg_level_clear
+05EFD3 ; state 2: sfx 12, blinks sprite 0x45 for 3 x 60 frames, then level 0x1653 += 1 and state 0
+05EFD3 ; (fade_out); after level 6 the final state ([0x1601]=4) (code)
+05F064 monkeys_msg_gameover_then_exit
+05F064 ; state 3: sfx 15, blinks sprite 0x26 for 3 x 60 frames, then music stop, fade_out, [0x2150] = catalog
+05F064 ; + 100, exit_to_catalog (code; wiki: GAME OVER then the menu)
+05F0DC monkeys_msg_final_then_exit
+05F0DC ; state 4: blinks the final message, then exits to the menu like monkeys_msg_gameover_then_exit (code)
+05FEF9 monkeys_draw_heart_counter
+05FEF9 ; draws a heart (sprite 0x13 frame 3), "=" and the counter 0x1630 as three digits at the top, slots
+05FEF9 ; 0xF5-0xF9 (code; wiki: heart counter = 000)
+06485A parkinglot_init_video
+06485A ; ppu_init and resource_init (make_u32 arguments); parkinglot_main init (code)
+0640BE parkinglot_clear_ram
+0640BE ; clear_ram_1600, then parkinglot_read_settings_block (code)
+064072 parkinglot_read_settings_block
+064072 ; block from sub_04DF2C(0) with marker 0x3E7, 0x378 -> 0x1607, 0x1615-0x1617, else defaults (code;
+064072 ; same pattern as harefighter_read_settings_block)
+06538F parkinglot_shuffle_puzzles
+06538F ; fills 0x1630[0..19] with 0..19, then swaps five random entries r (rand(10)) with r + 10 (code;
+06538F ; inferred: puzzle order)
+064B0B parkinglot_level_reset
+064B0B ; state 0: resets the cursor/glove variables (0x1611, 0x161A move limit, 0x161B moves, 0x161D,
+064B0B ; 0x1665-0x1675) and loads the level's vehicles (code)
+064D20 parkinglot_level_setup_screen
+064D20 ; state 0: palette sets, background, vehicles, glove, HUD, fade_in, music; [0x1600]=2, [0x1601]=0
+064D20 ; (LEVEL banner) (code)
+0648BE parkinglot_draw_background
+0648BE ; TEXT1 map 0, 0x140 x 0xF0, scroll 0 (code)
+07700E parkinglot_draw_hud
+07700E ; from slot 0x47: score 0x1613 at the top left, moves 0x161B (two digits) / limit 0x161A at the top
+07700E ; right (code; wiki: 0 and 00 / 50)
+064E6B parkinglot_draw_vehicles
+064E6B ; draws the 16 objects at 0x1804 (0x1A words each, sprite table 8, frame +0x10, x/y +2/+3) that are in
+064E6B ; use (code; inferred: the vehicles)
+064C9E parkinglot_draw_glove
+064C9E ; animates and draws the glove cursor in slots 0x41-0x45; hidden while a vehicle is held (0x161D == 1)
+064C9E ; (code; wiki: the white glove)
+064F92 parkinglot_set_glove_anim
+064F92 ; set_glove_anim(n): 0x1665 = n, restarts the glove animation 0x1674/0x1677 (2 frames for n == 1)
+064F92 ; (code)
+065379 parkinglot_read_input
+065379 ; 0x161D == 0: parkinglot_input_glove, else parkinglot_input_move_vehicle (code)
+064FAF parkinglot_input_glove
+064FAF ; moves the glove with the d-pad; A pressed takes a vehicle (parkinglot_set_glove_anim(1), sfx 0x15)
+064FAF ; (code)
+0650E6 parkinglot_input_move_vehicle
+0650E6 ; slides the held vehicle with the d-pad (sfx); A releases it: moves 0x161B += 1, and moves > limit
+0650E6 ; 0x161A -> game-over message ([0x1601]=4) (code; wiki: counter 00 -> 01)
+064634 parkinglot_update_vehicles
+064634 ; moves sliding vehicles to their target; when the exit condition holds, level 0x1610 += 1 and the
+064634 ; level-clear message ([0x1601]=2), after level 8 the final message ([0x1601]=6) (code)
+064F08 parkinglot_check_game_over
+064F08 ; 0x1612 <= -10 -> game-over message ([0x1600]=2, [0x1601]=4) (code)
+077390 parkinglot_message_state
+077390 ; state 2: sub-state 0x1601 0-7: LEVEL banner, level clear with bonus count, game over, final (code)
+077140 parkinglot_msg_level_init
+077140 ; message block 0x1658-0x1663 = sprite 0x2F frame 0 at (0x78,0x78); [0x1601]=1 (code; wiki: LEVEL 01
+077140 ; banner)
+077170 parkinglot_msg_wait_then_play
+077170 ; after parkinglot_msg_level_blink returns 2: [0x1600]=1, [0x1601]=0 (code)
+0770CD parkinglot_msg_level_blink
+0770CD ; blinks the banner with the level 0x1610+1 (two digits) for 120 frames, returns 2 when done (code)
+0771D4 parkinglot_msg_clear_init
+0771D4 ; message = sprite 0x2F frame 1; bonus 0x1614 = (limit 0x161A - moves 0x161B) * 50; sfx 12; [0x1601]=3
+0771D4 ; (code)
+077216 parkinglot_msg_clear_count_bonus
+077216 ; moves the bonus 0x1614 into the score 0x1613 in steps of 150 (sfx 0x1B); when the message is done
+077216 ; fade_out and state 0 (next level) (code)
+077077 parkinglot_msg_blink
+077077 ; blinks the message sprite, returns 2 when done (code)
+07727D parkinglot_msg_gameover_init
+07727D ; message = sprite 0x2F frame 3, sfx 15; [0x1601]=5 (code)
+0772B7 parkinglot_msg_then_exit
+0772B7 ; after parkinglot_msg_blink returns 2: music stop, fade_out, black palette, [0x2150] = catalog + 100,
+0772B7 ; exit_to_catalog (code)
+0772E1 parkinglot_msg_final_init
+0772E1 ; message = sprite 0x2F frame 2 at (0xA0,0x78); [0x1601]=7 (code; after level 8)
+0772FF parkinglot_msg_final_then_exit
+0772FF ; blinks the final message, then exits to the menu like parkinglot_msg_then_exit (code)
+076E57 parkinglot_draw_number_centered
+076E57 ; same code as piratelanding_draw_number_centered (code)
+0648EB parkinglot_draw_number_centered_2digits
+0648EB ; same code as minibee_draw_number_centered_2digits (code)
+076A91 parkinglot_labs32
+076A91 ; copy of labs32 (code)
+0521EE piratelanding_init_video_sound
+0521EE ; ppu_init(make_u32(0x39,0xD0C0)), resource_init(two make_u32(8,0x68A0)), sound_play_music(0,1);
+0521EE ; called once from piratelanding_main's init (code)
+051F15 piratelanding_clear_ram
+051F15 ; only calls clear_ram_1600; piratelanding_main init (code)
+0533EA piratelanding_day_reset
+0533EA ; state 0 ([0x1600]=0): zeroes the flight/HUD variables 0x1608, 0x1625-0x1635, 0x160F/0x1610 (camera),
+0533EA ; 0x1670-0x1676; sets up the 6 sea objects at 0x1690 (stride 0x19) with random types
+0533EA ; (piratelanding_random_object_type) (code)
+053773 piratelanding_day_setup_screen
+053773 ; state 0: loads palette sets by the bought upgrades 0x1668/0x1669/0x166A, draws background, objects,
+053773 ; HUD, day number (piratelanding_draw_map_day), fade_in(2), then [0x1600]=2 (START message) (code)
+053822 piratelanding_read_input
+053822 ; key_read_vk: holding A (0x41) bounces the power 0x1631 between 0 and 0x4A, releasing it fires
+053822 ; (0x162D=1); Up/Down (0x26/0x28) change the cannon angle 0x1629 (0..12); Left/Right set the steer
+053822 ; value 0x168E to +5/-5 (code)
+052899 piratelanding_update_rotation
+052899 ; while flying (0x167F != 0): 0x168D += 0x168E clamped to +-0x1E, 0x168C += 0x168D wrapped to
+052899 ; 0..0x8C0, 0x168B = 0x168C >> 6 (frame/angle index) (code; inferred meaning: boat spin)
+052F85 piratelanding_update_flight
+052F85 ; state 1 physics of the boat object at 0x1677: 32-bit x/y with velocities (+9/+11), camera speed
+052F85 ; 0x1635, distance/gold counters 0x160B/0x1606, sfx; on landing/stop sets [0x1600]=3 (code)
+0527D4 piratelanding_draw_boat
+0527D4 ; draws the boat object at 0x1677 (+1 sprite table, +0x14 frame, +0x12/+0x13 x/y) in sprite slots
+0527D4 ; 0x1F-0x28, plus sprite 0x6F if the mast upgrade 0x166A > 0 (code)
+06A5FF piratelanding_draw_power_gauge
+06A5FF ; draws sprite 0x15E at x=0x122 with its height from the power 0x1631 (0..0x4A); hidden when 0x162C ==
+06A5FF ; 1 (code; matches the wiki's black gauge at the right edge)
+053625 piratelanding_update_cannon_fire
+053625 ; plays the cannon's firing animation (0x1627/0x1628, started by 0x162D) and calls
+053625 ; piratelanding_launch_boat; slots 0x15-0x18 (code)
+053545 piratelanding_launch_boat
+053545 ; sets the boat's angle 0x168B from table 0x9B9A[angle 0x1629], speed from power 0x1631 scaled by ship
+053545 ; type 0x1669, and the x/y velocity with sin_deg_x1000/cos_deg_x1000; sets 0x162C (launched) and
+053545 ; 0x167F (flying) (code)
+0536C9 piratelanding_draw_cannon
+0536C9 ; draws the cannon (sprite 0x10F or 0xDB by ship 0x1669) at the angle 0x1629 using offset table
+0536C9 ; 0x9BA8, slots 0x60-0x63 (code)
+0522CA piratelanding_animate_objects
+0522CA ; for the 6 sea objects at 0x1690 (stride 0x19) steps the frame counter (+0x10/+0x11) and frame
+0522CA ; (+13..+15) (code)
+0525F8 piratelanding_update_objects
+0525F8 ; moves the 6 sea objects with the camera, respawns one that left the screen with a new random type;
+0525F8 ; when the goal object (type 12) reaches x 0x140 it stops the camera (0x1633=2) and later sets
+0525F8 ; [0x1600]=6 (code)
+0523CD piratelanding_draw_objects
+0523CD ; draws the active sea objects at 0x1690 (stride 0x19) into sprite slots 0-0x14 (code)
+052286 piratelanding_scroll_camera
+052286 ; while flying (0x1633 == 1) adds the speed 0x1635 to the 32-bit camera x 0x160F/0x1610 and sets TEXT1
+052286 ; scroll (text_set_scroll_deferred) (code)
+053C3F piratelanding_update_sound
+053C3F ; plays sfx 6 on channel 1 once (flag 0x1676) when fast and high, stops channel 1 when the boat is low
+053C3F ; (code)
+06AC7D piratelanding_message_state
+06AC7D ; state 2: sub-state 0x1601: 0 START init, 1 START animation, 2 end message init, 3 end message then
+06AC7D ; exit (code)
+06A579 piratelanding_start_msg_init
+06A579 ; sets the message animation block 0x1727-0x1732 to sprite 0x161 at (0xA0,0x78); [0x1601]=1 (code)
+06A5AD piratelanding_start_msg_play
+06A5AD ; plays frames 0..10 of sprite 0x161 (6 ticks each) in slots 0x78-0x7F, then [0x1600]=1 (flight)
+06A5AD ; (code)
+06A524 piratelanding_end_msg_init
+06A524 ; message block 0x1727 = sprite 0x176 frame 1 at (0xA0,0x78); [0x1601]=3 (code)
+06A4CE piratelanding_end_msg_blink
+06A4CE ; blinks the message (15 of 30 frames) for 180 frames, returns 2 when done (code)
+06A54F piratelanding_end_msg_then_exit
+06A54F ; if piratelanding_end_msg_blink() == 2: music stop, fade_out(2), black palette, [0x2150] = catalog +
+06A54F ; 100, exit_to_catalog (back to the menu) (code)
+052B4A piratelanding_update_landing
+052B4A ; state 3: moves the boat after the flight ended (inferred: it slows down), then fade_out and
+052B4A ; [0x1600]=4 (shop) (code)
+06A941 piratelanding_shop_init
+06A941 ; state 4: clears sprites, palette set 6, lays out the 12 shop items (x 0x1636, y 0x1642, price
+06A941 ; 0x165A, state 0x164E), draws the shop, fade_in, [0x1600]=5 (code)
+053901 piratelanding_shop_input
+053901 ; state 5: d-pad moves the cursor 0x1666/0x1667, A buys (piratelanding_shop_buy_item) or on CONTINUE
+053901 ; increments the day 0x160D (at 0x053980) and returns to state 0 after fade_out (code)
+0538E6 piratelanding_shop_draw_cursor
+0538E6 ; draws sprite 0x1C1 at the cursor 0x1666/0x1667, slot 0xC8 (code)
+06AB78 piratelanding_shop_hover_item
+06AB78 ; sets 0x1674 to the shop item under the cursor (within 13 px), or -1 (code)
+06AC09 piratelanding_shop_draw_highlight
+06AC09 ; blinks a frame (sprite 0x1F) over the hovered item 0x1674, or over CONTINUE when 0x1674 > 11; slots
+06AC09 ; 0xBE-0xC3 (code)
+06AA6D piratelanding_shop_buy_item
+06AA6D ; if the cursor is on an affordable item: subtracts its price from the gold 0x1606/0x1607 and sets the
+06AA6D ; upgrade level 0x1668 (ship), 0x1669, 0x166A (mast), 0x166B (wheel); plays an sfx (code)
+06A7C7 piratelanding_shop_update_items
+06A7C7 ; marks shop items the player cannot afford (price 0x165A > gold 0x1606) (code)
+06A6B8 piratelanding_shop_draw
+06A6B8 ; draws the shop items, frames and the gold number (code)
+06A488 piratelanding_draw_hud_numbers
+06A488 ; draws distance 0x160B/0x160C at y 0x12 and gold 0x1606/0x1607 at y 0x29 with
+06A488 ; piratelanding_draw_number_centered; slots 0x3D-0x50 (code; wiki: DISTANCE and gold at top left)
+06A33C piratelanding_draw_map_day
+06A33C ; draws the map (sprite 0x147) and "DAY" with the number 0x160D + 1
+06A33C ; (piratelanding_draw_number_centered), slots from 0x56 (code; wiki)
+06A39D piratelanding_draw_map_marker
+06A39D ; draws the route marker on the map; its position step comes from the progress 0x1671 (thresholds 4,
+06A39D ; 8, 13, 19, 28, ...) (code; inferred meaning)
+05256E piratelanding_random_object_type
+05256E ; random sea-object type for object n (rand(100) thresholds) (code)
+052451 piratelanding_object_set_position
+052451 ; switch on the object type: sets the object's y (+4/+0x13) and for some types a random x (code)
+0533C7 piratelanding_zero_words
+0533C7 ; zero_words(ptr, n): stores 0 into n words (code)
+051F21 piratelanding_reset_boat_vars
+051F21 ; zeroes 0x1679-0x1683 and 0x167F (flying flag) (code)
+052259 piratelanding_draw_background
+052259 ; text_layer_init(0), text_draw_map 0x200 x 0xC0, scroll 0 (code)
+0528EB piratelanding_set_steer_by_wheel
+0528EB ; 0x168E = 3, 2 or 1 for wheel level 0x166B = 0, 1, other (code)
+053AB8 piratelanding_draw_ending
+053AB8 ; animates two sprites (0x16D at 0x3A,0x86 and the object at 0x16A9) of the end scene, slots 0x1E-0x32
+053AB8 ; (code; inferred: end of voyage)
+053A9B piratelanding_ending_countdown
+053A9B ; state 6: counts 0x1673 down, then fade_out(2) and [0x1600]=7 (code)
+053BB4 piratelanding_ending_init
+053BB4 ; state 7: palette sets 0x30/0x3D, full-screen sprite 0x16F, piratelanding_draw_ending, fade_in; then
+053BB4 ; [0x1600]=2 / [0x1601]=2 (end message, exit) (code)
+069BB4 piratelanding_labs32
+069BB4 ; copy of labs32: absolute value of a 32-bit argument (code)
+06A185 piratelanding_draw_number_centered
+06A185 ; draw_number_centered(x, y, sprite_table, width_table, slot, value32): sums the digit widths from
+06A185 ; width_table, centres on x, draws the digits right to left with draw_sprite_pair; returns slots used
+06A185 ; (code; wiki: the digit routine)
+0866E6 cos_deg_x1000
+0866E6 ; cos_deg_x1000(deg): 32-bit value of table 0x88D2 (1000, 999, ... ; 360 words) (code; used by Pirate
+0866E6 ; Landing and Precipice)
+0866CB sin_deg_x1000
+0866CB ; sin_deg_x1000(deg): 32-bit value of table 0x876A (0, 17, 34, ... ; 360 words) (code; used by Pirate
+0866CB ; Landing and Precipice)
+0851A2 precipice_init
+0851A2 ; system_init, precipice_clear_ram, sub_07C582, music; state 0x1601 = 0, level 0x1602 = 0, message
+0851A2 ; 0x1987 = 0 (code)
+085196 precipice_clear_ram
+085196 ; only calls clear_ram_1600 (code)
+07C18C precipice_level_reset
+07C18C ; state 0: resets the grid (memset16), the counter 0x1603, the boy 0x1606-0x1608 and the piece
+07C18C ; variables 0x1604/0x1605, 0x160F-0x1611, 0x1982-0x1985; [0x1601]=1 (code)
+07A8CE precipice_level_setup_screen
+07A8CE ; state 0: black palette, TEXT maps (8 x text_draw_map_w), palette sets for the level 0x1602, counter;
+07A8CE ; then the level banner (code)
+07AB8B precipice_message_state
+07AB8B ; state 1: by 0x1987: 0 LEVEL nn banner (sprites 0x27/0x28) for 90 frames then [0x1601]=2; 1 level
+07AB8B ; clear (sprite 0x24, sfx 12), then level 0x1602 += 1 and state 0, after level 16 the final message
+07AB8B ; (0x1987 = 2); 2 final message (sprite 0x25 frames 0/1), then exit to the menu ([0x2150] = catalog +
+07AB8B ; 100) (code; wiki: LEVEL 01)
+07AB0E precipice_draw_counter
+07AB0E ; draws the counter 0x1603 as two digits at the top right (x 0x111, y 7), slots from 3 (code; wiki:
+07AB0E ; 00/16)
+07AD76 precipice_draw_boy
+07AD76 ; draws sprite table 0x10 frame 0x1608 at 0x1606/0x1607, slot 0x17 (code; inferred: the boy on the
+07AD76 ; bank)
+07C1FF precipice_read_input
+07C1FF ; input_get_key: the d-pad moves the piece (0x1982-0x1985), A drops it (sub_07C26F, sub_07C407) (code;
+07C1FF ; wiki controls)
+07AD92 precipice_walk_across
+07AD92 ; state 3: moves and animates the boy across the filled grid (0x1609-0x160E), sfx; at the end sets
+07AD92 ; 0x1987 = 1 (level clear) (code; inferred from the state flow)
+07D18D rollingbox_init
+07D18D ; clear_ram_1600, system_init, palette set, text depth, sub_06B7AF, music; level 0x1602 = 0, state
+07D18D ; 0x1600 = 0 (code)
+06EFC1 rollingbox_level_load
+06EFC1 ; state 0: sets up the level 0x1602: TEXT maps, palette sets, block and board variables 0x1603-0x1614,
+06EFC1 ; 0x1709-0x1717 (code)
+06F971 rollingbox_level_read_data
+06F971 ; reads the level 0x1602's board data from flash with far_read_word (code)
+07D27F rollingbox_level_banner
+07D27F ; state 1: blinks the LEVEL nn banner, then [0x1600]=2 (code; wiki: LEVEL 01 banner)
+07D5D9 rollingbox_play
+07D5D9 ; state 2: draws level and moves, handles input (rollingbox_read_input) or the running roll/fall
+07D5D9 ; animation; on falling off restarts the level, on the hole goes to state 3 (code)
+07D65E rollingbox_level_done
+07D65E ; state 3: after the drop into the hole (sfx 13 and 0x2C) waits 100 frames, then level 0x1602 += 1 and
+07D65E ; state 0 (fade_out); after level 16 shows sprite 0xF8 and exits to the menu ([0x2150] = catalog +
+07D65E ; 100) (code)
+07D768 rollingbox_draw_level_number
+07D768 ; draws the level 0x1602 as two digits (sprite table 0x22) at y 0x23, slots 0xA4/0xA5 (code; wiki:
+07D768 ; LEVEL 01)
+07D79C rollingbox_draw_moves
+07D79C ; copies 0x1605 to the move count 0x1604 when 0x1603 is set (max 9999) and draws it as four digits at
+07D79C ; y 0x23, slots 0x96-0x99 (code; wiki: MOVE 0000)
+07D827 rollingbox_read_input
+07D827 ; when no roll is running (0x160D == 0): Up/Down/Left/Right pressed or held set the roll direction
+07D827 ; 0x1611 (0-3) and add 1 to the moves 0x1604 (code; wiki: each roll adds 1 to MOVE)
+# --- end of game-internal routines ---
+
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
 # Names copied from other banks' hand-written names to routines with
 # the same normalised code.  Addresses in a copied comment are the
