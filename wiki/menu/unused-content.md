@@ -20,8 +20,22 @@ catalog order, so the match is by position as well as by content.
 | 290 | 0x32 (3) | A top-down tank game on a city map with water, crates and walls, with Level, Score and Life counters | CRAZYTANK |
 
 Facts: the five slots and their programs come from the table. The games run in
-`myac220emu ROM -c N`, which sets up the same hand-off the menu would. Each was watched for 15 s
-with the A button pressed twice. They have not been played through.
+`myac220emu ROM -c N`, which sets up the same hand-off the menu would. Each was then played for
+7 000–17 000 frames, partly by scripted bots. Each has its own article:
+[FreeCell](../games/034-freecell.md), [Diamond Forest](../games/060-diamond-forest.md),
+[Gold Miner](../games/217-gold-miner.md), [Heroic Prince](../games/257-heroic-prince.md),
+[Crazy Tank](../games/290-crazy-tank.md).
+
+Are they broken? Mostly not. All five start, play, reach their own game-over screen and return to
+the menu, with no crash. Two faults were seen *(observed in the emulator, not on a real unit)*:
+
+- FreeCell can declare "GAME OVER" while a card could still go to a home cell, so its no-moves
+  check seems to ignore home-cell moves. Seen twice. The check itself has not been found in the
+  code yet.
+- Heroic Prince lets the hero walk mostly off the screen edge: the position is clamped to 0–420
+  with no allowance for the sprite width (RAM 0x1692).
+
+Neither looks bad enough to explain the removal on its own.
 
 Not known: why they are hidden. The menu has 220 list entries, matching the "220 in 1" on the
 box, so the lists may simply have been cut to that number.
@@ -73,6 +87,7 @@ Memory Test, Button Test, Video Test, Sound Test and Exit, with "Date:2018-03-20
 catalog slot 2 in the table. How the menu checks the keys, and the exact pairs, are in
 [docs/menu.md](../../docs/menu.md#test-mode-hidden). Found in the code and confirmed in the
 emulator; not tried on a real unit. A quick web search found no earlier write-up of it.
+Each item is described in [test-mode.md](test-mode.md).
 
 ## White and green battery icons
 

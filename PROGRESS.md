@@ -54,8 +54,8 @@ count includes its games. Most game-internal routines are still unnamed.
 - [ ] docs/unsp-isa.md
 - [x] docs/spu.md (spec from vendor docs, plus emulator status)
 - [x] docs/game-list.md (all 220 menu entries with catalog numbers and program IDs, plus docs/game-list.csv)
-- [0/220] One wiki article per game (220 advertised titles)
-- [~] Unused-content write-ups (menu done: hidden games, test mode, name-only titles, battery icons, developer lists; games to do)
+- [~] One wiki article per game: 5 hidden games written (wiki/games/); the 220 menu titles to do
+- [~] Unused-content write-ups (menu done: hidden games (played, see wiki/games/), test mode (wiki/menu/test-mode.md), name-only titles, battery icons, developer lists; games to do)
 - [~] BYOR asset dumper (extracts from your own dump, writes nothing to the repo): `myac220emu -H DIR` harvests what the game draws; static dumper still to do
 - [~] Meta-sprite compiler: `-H` composes the sprite-record blocks the game DMAs from ROM (menu verified); games that build sprites with CPU writes still to do
 

@@ -291,7 +291,11 @@ Display notes: TABLE 17 is shown as "X TRAINING" (the name string is
 (the name string is `FINDTHELARGESTNUMBER`). MEMORY TEST is listed under
 PUZZLE, although its catalog number (467) lies inside the Education range
 (450-495). The Table Tennis settings screen says "CHOOSE INNINGS" (an
-innings count is a baseball setting).
+innings count is a baseball setting). This is in the game, not an emulator
+error: the label is a sprite, and the Table Tennis settings draw routine
+(0x083264) asks the metasprite routine 0x0895A5 for group 0x3B frame 0x0A,
+the same INNINGS label Baseball uses, although the sheet also holds SETS and
+GAMES. See [wiki/games/022-table-tennis.md](../wiki/games/022-table-tennis.md).
 
 ## Name strings not in any menu list
 

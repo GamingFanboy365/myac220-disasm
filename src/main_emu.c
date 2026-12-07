@@ -44,6 +44,7 @@
 #include "png.h"
 
 #define HIST 64
+#define MAX_PRESS 8192
 
 typedef struct {
 	int port;
@@ -52,7 +53,7 @@ typedef struct {
 } press_t;
 
 static uint32_t hist[HIST];
-static int hist_pos;
+static unsigned hist_pos;	/* unsigned: wraps cleanly after 2^32 instructions */
 static FILE *xtrace;
 
 static uint32_t break_pc = 0xffffffff;
@@ -113,7 +114,7 @@ int main(int argc, char **argv)
 	long game = -1;
 	const char *wavpath = NULL;
 	long catalog = -1;
-	press_t presses[64];
+	static press_t presses[MAX_PRESS];
 	int npress = 0;
 
 	soc_init(&s);
@@ -132,7 +133,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "-g") && i + 1 < argc) game = strtol(argv[++i], 0, 16);
 		else if (!strcmp(a, "-c") && i + 1 < argc) catalog = strtol(argv[++i], 0, 10);
 		else if (!strcmp(a, "-x") && i + 1 < argc) xtrace = fopen(argv[++i], "w");
-		else if (!strcmp(a, "-i") && i + 1 < argc && npress < 64) {
+		else if (!strcmp(a, "-i") && i + 1 < argc && npress < MAX_PRESS) {
 			char p; unsigned m; long f0, f1;
 			if (sscanf(argv[++i], "%c:%x:%ld:%ld", &p, &m, &f0, &f1) == 4) {
 				presses[npress].port = p - 'A';
