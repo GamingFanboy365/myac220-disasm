@@ -2638,6 +2638,462 @@
 085824 ; [0x1600] == 0x005A: fade_in(2); == 0x005B: fade_out(2); then clears [0x1600] (and the palette commit flag 0x1FEF); re-enables the exit overlay (code; same template in several games)
 08D800 superpizza_handle_fade_request
 08D800 ; [0x1600] == 0x005A: fade_in(2); == 0x005B: fade_out(2); then clears [0x1600] (and the palette commit flag 0x1FEF); re-enables the exit overlay (code; same template in several games)
+
+# ==== second pass (banks 3/4): library copies and games left without internals ====
+
+# --- library copies (bank 4) ---
+05814A text_scroll_x_by_deferred
+05814A ; text_scroll_x_by_deferred(layer, dx): adds dx to the X scroll shadow and sets the pending flag (code; the same
+05814A ; instructions as bank 3 0x0827DC and bank 1 0x08285B)
+058177 text_scroll_y_by_deferred
+058177 ; text_scroll_y_by_deferred(layer, dy): the Y twin (code; same as bank 3 0x082809)
+0591D9 text_get_num_array
+0591D9 ; text_get_num_array(layer): returns [0x1FE6] (layer 0) or [0x1FE7] (layer 1) (code; same as bank 3 0x08386B)
+07C825 draw_sprite_pair_wrap
+07C825 ; draw_sprite_pair_wrap(set, frame, x, y, slot): copies a meta-sprite frame's sprite records into the sprite buffer
+07C825 ; from slot on (code; the same instructions as bank 3 0x0A6460)
+091E5E call_far
+091E5E ; call_far(offset, segment): calls a far function pointer by pushing a return frame and RETF (code; same as bank 0
+091E5E ; call_far apart from the return address)
+
+# --- frame animation helper used by Swim and Run: records {base, running, period, timer, mode, step, count, frame}
+#     (code) ---
+090322 frame_anim_init
+090322 ; (anim, base, count, period, mode): sets count [+6], period [+2], base [+0], then frame_anim_set_mode (code)
+090367 frame_anim_start
+090367 ; running = 1, timer -1, from the last frame (odd mode, step -1) or the first (step +1) (code)
+0903DA frame_anim_update
+0903DA ; (anim, dt): adds dt to the timer and steps the frame each period; at the end it stops, loops or turns by mode;
+0903DA ; returns 1 when the frame changed (code)
+090510 frame_anim_set_mode
+090510 ; (anim, mode): odd modes play backwards from the last frame, even ones forwards from the first (code)
+09056E frame_anim_set_frame
+09056E ; (anim, n): frame [+7] = n mod count (negative n counts from the end) (code)
+0903BE frame_anim_pause
+0903BE ; running = 0 (code)
+0903CC frame_anim_resume
+0903CC ; running = 1 (code)
+
+# --- Greedy Girl (catalog 229). A snake game on a 15-column grid at 0x1604 (0 empty, 2 the girl, 3 tail, 4 food).
+#     greedygirl_main -> greedygirl_states on [0x1600]: 0 set-up, 1 level banner, 2 play, 3 game over, 4 level
+#     clear, 5 all clear. RAM: [0x1603] level 0-7, [0x16DF] lives (5), [0x16E0] score, [0x16E1] goal,
+#     [0x16D4]/[0x16D5] head row/col, [0x16D0] direction (0x38 Up, 0x0D Down, 0x30 Left, 0x34 Right),
+#     [0x16E3] tail length, [0x16CE] 0 moving, 1 crashing, 2 waiting to restart (code) ---
+0925FA greedygirl_states
+0925FA ; switch on [0x1600] (see the header) (code)
+0714D9 greedygirl_setup
+0714D9 ; state 0: screen, sprites, greedygirl_reset_round, fade_in, then state 1 (code)
+08A909 greedygirl_level_banner
+08A909 ; state 1: blinks the level number, then play (code)
+091891 greedygirl_read_keys
+091891 ; reads the d-pad, A and B into [0x16C7..0x16CC] and passes them to greedygirl_steer (code)
+0919A0 greedygirl_steer
+0919A0 ; d-pad sets the next direction [0x16DB]; reversing is refused; A and B are not used (code)
+08AF6E greedygirl_update_girl
+08AF6E ; by [0x16CE]: greedygirl_move, greedygirl_crash, or wait then greedygirl_reset_round (code)
+08AF9C greedygirl_move
+08AF9C ; moves the head one cell every [0x16D6] frames; food (4) is eaten, anything else but an empty cell (border,
+08AF9C ; tail, creature) starts a crash (code)
+08B2B3 greedygirl_crash
+08B2B3 ; the crash animation (sfx 0x39), then [0x16CE] = 2 (code)
+08ADCD greedygirl_reset_round
+08ADCD ; new level: 5 lives, score 0, goal 300/700/1200/1800/2500/3300/4200/5200 for levels 1-8; after a crash:
+08ADCD ; one life less, game over (state 3) at 0; head back to the centre with a random direction (code)
+0717F2 greedygirl_eat_food
+0717F2 ; grows the tail, +50 points; score >= goal: level clear (state 4), or all clear (state 5) after level 8;
+0717F2 ; places new food (code)
+08AAF8 greedygirl_draw_lives
+08AAF8 ; the lives digit (code)
+08AB1C greedygirl_draw_score
+08AB1C ; score digits (code)
+08AB82 greedygirl_draw_goal
+08AB82 ; goal digits (code)
+08A983 greedygirl_state_game_over
+08A983 ; state 3: GAME OVER (sfx 4), then exit_to_catalog (catalog + 100) (code)
+08A9FF greedygirl_state_level_clear
+08A9FF ; state 4: clear sign (sfx 2), next level (capped at 8), back to set-up (code)
+08AA7C greedygirl_state_all_clear
+08AA7C ; state 5: all clear sign (sfx 2), then exit_to_catalog (code)
+072276 greedygirl_draw
+072276 ; per frame drawing of the girl, tail, food and creatures (code)
+
+# --- Build Road (catalog 072). buildroad_main switches on [0x1601]: 0 set-up, 1 message overlay, 2 play.
+#     Road pieces fall into the board and the girl walks along the road by herself. RAM: [0x1602] level 0-7,
+#     [0x1606] lives, [0x1607] time left (one step per [0x1608] frames), [0x160E] overlay 0 start, 1 clear,
+#     2 the girl fell, 3 time up, 4 game over, 5 all clear; [0x1AC3] falling piece (-1 none), [0x1AAB] the girl's
+#     action (0x0B reached the goal, 0x0C falling) (code) ---
+0600F6 buildroad_overlay
+0600F6 ; state 1: by [0x160E]: level number, clear (sfx 2, next level; all clear after 8), fell (sfx 4) or time up
+0600F6 ; (sfx 3) costs a life with game over at 0; game over and all clear exit_to_catalog (catalog + 100) (code)
+026871 buildroad_player_input
+026871 ; A and B (key codes 4/5) turn the falling piece one way or the other (sfx 0x54); Left/Right move it with
+026871 ; auto-repeat (sfx 0x4F); Down moves it down (code)
+026A77 buildroad_fall_piece
+026A77 ; moves the falling piece down one row every 16 frames and lands it when blocked (code)
+026ACA buildroad_land_piece
+026ACA ; puts the landed piece into the board (sfx 0x1B/0x15/0x50) and takes the next one (code)
+061383 buildroad_update_walker
+061383 ; the girl walks along the connected road; reaching the goal cell gives clear ([0x160E] = 1), a missing
+061383 ; road makes her fall ([0x160E] = 2) (code)
+024E4D buildroad_update_time
+024E4D ; counts the time down; at 0 time up ([0x160E] = 3); warning sfx from 5 (code)
+060433 buildroad_draw_time
+060433 ; the time digits (code)
+06199B buildroad_draw_hud
+06199B ; level and score digits (code)
+
+# --- Escape the Trap (catalog 074). escapethetrap_states switches on [0x1600]: 0 set-up, 1 play ([0x1604] 0 stage
+#     banner, 1 playing, 2 ending), 2 stage clear, 3 game over, 4 all clear. RAM: [0x1602] stage 0-3, [0x1603]
+#     score (max 9999), [0x167F]/[0x1680] bear x/y, [0x167E] bear action (0 stand, 1 left, 2 right, 4 crushed),
+#     block grid 0x1606 (12 columns, -1 empty) (code) ---
+089D94 escapethetrap_states
+089D94 ; switch on [0x1600] (see the header) (code)
+089918 escapethetrap_setup
+089918 ; state 0: palettes, TEXT layers, HUD and the stage's variables (code)
+089DE7 escapethetrap_player_input
+089DE7 ; Left/Right walk the bear 4 px per step with a walk cycle; Up, Down, A and B are read but their branches
+089DE7 ; are empty, so the bear cannot climb or jump (code)
+089BB4 escapethetrap_draw_stage_banner
+089BB4 ; the stage number sign at the start of a stage (code)
+089AE6 escapethetrap_draw_score
+089AE6 ; four score digits (code)
+0344D2 escapethetrap_add_score
+0344D2 ; a removed block scores +30 (kinds 0x0B/0x0C/0x17/0x18/0x23/0x24/0x2F/0x30), +20 (0x33) or +10, capped
+0344D2 ; at 9999 (code)
+03453A escapethetrap_check_top_row
+03453A ; game over (state 3) when no cell of the top row is empty (code)
+089C22 escapethetrap_state_stage_clear
+089C22 ; state 2: clear sign (sfx 2), next stage (code)
+089C9B escapethetrap_state_game_over
+089C9B ; state 3: game over sign (sfx 4), then exit_to_catalog (catalog + 100) (code)
+089D1B escapethetrap_state_all_clear
+089D1B ; state 4, after the fourth stage: sign (sfx 2), then exit_to_catalog (code)
+089FD9 escapethetrap_clear_screen
+089FD9 ; clears sprites, palettes and both TEXT maps (code)
+
+# --- Transmover (catalog 079). transmover_states switches on [0x1600]: 0 set-up, 1 stage banner, 2 play,
+#     3 (stops the keys while [0x16FB] is 0x0F/0x10), 4 stage clear, 5 all clear. RAM: [0x1609] stage 1-10,
+#     board 0x160B (18 columns; kind 9 = the exit), [0x1701]/[0x1702] player column/row, [0x16FF]/[0x1700]
+#     player x/y, [0x16FB] player action, [0x16FD] facing (0x28/0x2E/0x34), [0x170A] shot active (code) ---
+08BFD9 transmover_states
+08BFD9 ; switch on [0x1600] (see the header) (code)
+074EFA transmover_setup
+074EFA ; state 0: screen, stage map from flash, player, fade_in, music 0x0A, then state 1 (code)
+073C6B transmover_stage_banner
+073C6B ; state 1: shows the stage number [0x1609], then play (code)
+08C029 transmover_player_input
+08C029 ; d-pad alone walks or climbs (one step per press or hold); A with a direction fires (transmover_fire);
+08C029 ; B restarts the stage (state 0) (code)
+06C365 transmover_aim
+06C365 ; A with Up, Down, Left or Right picks the shot direction and turns the player, then transmover_fire (code)
+074683 transmover_fire
+074683 ; starts the shot ([0x170A] = 1, sfx 0x6A) from the player's position in the chosen direction (code)
+06BB8E transmover_step_up
+06BB8E ; Up: climbs when the cell allows it (sfx 0x2E) (code)
+06BC96 transmover_step_down
+06BC96 ; Down: climbs down when the cell allows it (sfx 0x2E) (code)
+06BD9E transmover_step_left
+06BD9E ; Left: walks one cell (sfx 0x2E) (code)
+06BEA6 transmover_step_right
+06BEA6 ; Right: walks one cell (sfx 0x2E) (code)
+06C607 transmover_check_exit
+06C607 ; standing on the exit (kind 9): stage clear (state 4), or all clear (state 5) after stage 10 (code)
+073D0D transmover_state_stage_clear
+073D0D ; state 4: clear sign (sfx 2), next stage, back to set-up (code)
+073D7A transmover_state_all_clear
+073D7A ; state 5: all clear sign, then exit_to_catalog (catalog + 100) (code)
+073BFD transmover_draw_stage
+073BFD ; the stage number in the corner (code)
+08BF88 transmover_clear_screen
+08BF88 ; clears sprites, palettes and both TEXT maps (code)
+
+# --- Motocross (catalog 220). motocross_states switches on [0x1600]: 0 set-up, 1 READY/GO count, 2 race,
+#     3 time over, 4 course clear, 5 all clear. RAM: [0x1603] course 0-2, clock [0x164B]:[0x164C]:[0x164D] =
+#     minutes : seconds : frames (counts down, 60 frames a second), [0x164F]/[0x164E] progress / course length,
+#     [0x163F] rider action (0 ride, 1 jump, 2/3 lean, 4/5 stunts, 6 crash), [0x1647] scroll speed (code) ---
+092514 motocross_states
+092514 ; switch on [0x1600] (see the header) (code)
+06F8CA motocross_setup
+06F8CA ; state 0: screen, map views, sprites, the course's objects, then state 1 (code)
+082FE3 motocross_start_count
+082FE3 ; state 1: the start count (sfx 0x16, then 0x17), then the race (code)
+08327B motocross_update_clock
+08327B ; counts the clock down one frame at a time (third field = frames, 59..0); warning sfx under 10 s; at 0:00:00
+08327B ; before the finish ([0x164F] < [0x164E]) time over (state 3) (code)
+090633 motocross_read_keys
+090633 ; key_read_vk for Up, Down, Left, Right, A and B, then motocross_control (code)
+090748 motocross_control
+090748 ; Left/Right move the bike back or forward on the screen (and the progress with it) and lean it; A jumps;
+090748 ; B with Up or Down in a jump does a stunt (sfx 0x19) (code)
+087D9F motocross_scroll
+087D9F ; scrolls the two map views and the scenery sprites by the speed (code)
+083869 motocross_fuel_can
+083869 ; the fuel can: picked up (sfx 0x14), it adds 5 seconds to the clock (code)
+0833C0 motocross_draw_progress
+0833C0 ; the progress marker: [0x164F] / [0x164E] along the bar (code)
+083947 motocross_check_finish
+083947 ; the finish flag scrolls in; reaching it is course clear (state 4) (code)
+0830BA motocross_state_time_over
+0830BA ; state 3: sign (sfx 4), then exit_to_catalog (catalog + 100) (code)
+083165 motocross_state_course_clear
+083165 ; state 4: sign (sfx 2), next course; after the third, all clear (state 5) (code)
+0831E8 motocross_state_all_clear
+0831E8 ; state 5: sign, then exit_to_catalog (code)
+
+# --- Dodgeball (catalog 228). dodgeball_main: [0x1600] 0 -> 1, 1 round set-up, 2 play. Teams are 0x5D-word
+#     records: 0x1687 the player's team (left bar [0x16E2], left stars [0x1606]), 0x162A the computer's (right
+#     bar [0x1685], right stars [0x1605]); a team record holds [+0x5A] players (2) of 0x1E words and [+0x5B] the
+#     team bar (64). [0x160B] round counter, [0x1604] round number, [0x1622] result event (code) ---
+042BA1 dodgeball_round_setup
+042BA1 ; state 1: court, both teams (dodgeball_team_init), round banner event 1 (code)
+04291D dodgeball_team_init
+04291D ; (team, side): clears the record, bar = 64, two players placed on their half (code)
+042B47 dodgeball_update_counter
+042B47 ; [0x160B] counts down once every 30 frames (sfx 1 from 9); at 0 the round goes to the computer
+042B47 ; (dodgeball_cpu_wins_round) (code)
+041097 dodgeball_player_hit
+041097 ; a player is hit (sfx 0x13): his team's bar loses 4, 8 or 16 by the throw; at 0 dodgeball_bar_empty (code)
+041080 dodgeball_bar_empty
+041080 ; the round goes to the team with the higher bar (code)
+041026 dodgeball_cpu_wins_round
+041026 ; [0x1605] + 1; event 3 (round, sfx 4) or 4 after three rounds (match lost) (code)
+041053 dodgeball_player_wins_round
+041053 ; [0x1606] + 1; event 2 (round, sfx 2) or 5 after three rounds (match won) (code)
+0406FF dodgeball_player_team
+0406FF ; the player's team: the keys switch the controlled player and move/throw (code)
+040E4D dodgeball_cpu_team
+040E4D ; the computer's team: picks a player, moves and throws (code)
+0435CA dodgeball_draw
+0435CA ; per frame drawing: court, players, ball, HUD, stars, result sign (code)
+0431E8 dodgeball_draw_hud
+0431E8 ; the counter [0x160B] and both team bars (code)
+04307B dodgeball_draw_bar
+04307B ; a bar as value / 8 full pieces plus one partial piece (code)
+043147 dodgeball_draw_stars
+043147 ; rounds won as stars (code)
+0434A9 dodgeball_result_sign
+0434A9 ; the round or match result sign for event [0x1622] (sfx 2 player, sfx 4 computer); then the next round,
+0434A9 ; or the end of the match (code)
+042ADA dodgeball_next_sfx_channel
+042ADA ; returns [0x1608] and steps it 0-3 (code)
+
+# --- Jumping Boy (catalog 075). jumpingboy_states switches on [0x1600]: 0 set-up, 1 level banner, 2 play,
+#     3 (sign), 4 game over, 5 level clear, 6 all clear. RAM: [0x162C] level 1-6, [0x1641] TIME (seconds),
+#     [0x1642] frame count, [0x1643] coins taken, [0x1644] coins needed, [0x1640] score, [0x163F] lives,
+#     [0x163B]/[0x163C] boy x/y (code) ---
+0926C6 jumpingboy_states
+0926C6 ; switch on [0x1600] (see the header); TIME is updated in every state (code)
+086BBF jumpingboy_setup
+086BBF ; state 0: the level's map and object tables from flash, HUD, then state 1 (code)
+0649E6 jumpingboy_level_vars
+0649E6 ; per level: coins needed 33/34/24/32/31/31 and TIME 60/50/40/35/30/30 for levels 1-6, boy's start (code)
+00DE15 jumpingboy_level_banner
+00DE15 ; state 1: blinks the level number, then play (code)
+087120 jumpingboy_read_keys
+087120 ; d-pad, A and B (key codes 4/5) into [0x162E..0x1633], then the boy's control (code)
+06541B jumpingboy_collect
+06541B ; objects touched by the boy: kind 1 +10 points (sfx 0x0A), kind 2 +20 and one coin, kind 3 +30 and one coin
+06541B ; (sfx 0x62) (code)
+00E39F jumpingboy_draw_coins
+00E39F ; draws the coin objects; coins taken >= coins needed: level clear (state 5), all clear (state 6) after
+00E39F ; level 6 (code)
+066081 jumpingboy_check_fall
+066081 ; the boy fell off the bottom: one life less (sfx 0x27), back to the top; game over (state 4) at 0 (code)
+00E1C9 jumpingboy_update_time
+00E1C9 ; TIME counts down once every 60 frames of play (sfx 1 from 5); at 000 game over (state 4) (code)
+00E0C3 jumpingboy_draw_score
+00E0C3 ; score digits (code)
+00E32C jumpingboy_draw_coin_count
+00E32C ; coins taken (code)
+00E2E5 jumpingboy_draw_coin_goal
+00E2E5 ; coins needed (code)
+00E37C jumpingboy_draw_lives
+00E37C ; the lives digit (code)
+00DEDE jumpingboy_state_game_over
+00DEDE ; state 4: GAME OVER sign (sfx 4), then exit_to_catalog (catalog + 100) (code)
+00DF5A jumpingboy_state_level_clear
+00DF5A ; state 5: clear sign (sfx 2), next level (code)
+00DFCB jumpingboy_state_all_clear
+00DFCB ; state 6: all clear sign (sfx 2), then exit_to_catalog (code)
+086B9C jumpingboy_clear_screen
+086B9C ; clears sprites, palettes and both TEXT maps (code)
+
+# --- Swim (catalog 024). swim_main switches on [0x1601]: 0 set-up, 1 race, 2 result. Swimmers are 0x23-word
+#     records at 0x1746 (the player), 0x1769, 0x178C, 0x17AF. RAM: race clock [0x1602]:[0x1603]:[0x1604] =
+#     minutes : seconds : thousandths, [0x1609] race phase (0 intro, 1 ready, 2 start, 3 swim, 4 finish),
+#     [0x1611] the player's speed 16-31 (code) ---
+084EEE swim_clock_rate
+084EEE ; [0x1608] = 2, 4 or 8 by RAM 0x0002 when RAM 0x0000/0x0001 hold 999/888, else 8; it picks the clock step
+084EEE ; (code)
+084F8A swim_setup
+084F8A ; state 0: screen, swimmers and race variables (code)
+0851FB swim_race
+0851FB ; state 1: input, phases, clock, swimmers, drawing, sound (code)
+085261 swim_player_input
+085261 ; A presses less than 16 frames apart (8 in the other stroke mode) raise the speed [0x1611] up to 31; more than
+085261 ; 40 frames without a press lower it to 16; so the press rate sets the speed; B once in the last phase uses the
+085261 ; gauge (sfx 0x72) (code)
+085487 swim_update_phase
+085487 ; steps the race phase [0x1609] by frame counts; finish when a swimmer's state is 3; result after 180 frames
+085487 ; (code)
+085421 swim_update_clock
+085421 ; adds 32, 34 or 37 thousandths a frame ([0x1608] 2/4/8), about 1.9-2.2 times real time at 60 frames a
+085421 ; second, so the fast clock is the game's own rate; caps at 9:59.999 (code)
+085697 swim_result
+085697 ; state 2: result jingle (sfx 0x77 or 0x78), result board, then swim_result_input (code)
+085709 swim_result_input
+085709 ; A: race again; B: exit_to_catalog (code)
+06D875 swim_draw_clock
+06D875 ; the race clock (code)
+
+# --- Run (catalog 023). run_states switches on [0x1690] (set-up steps, race, result). [0x1725] the event,
+#     taken from RAM 0x0002 when RAM 0x0000/0x0001 hold 999/888 (set before the game starts), else 0. Runners
+#     are 0x11-word records from 0x1600 (pointer [0x2169]); the player's speed is at [+5] (code) ---
+00FED9 run_states
+00FED9 ; switch on [0x1690]; counts frames in [0x1668] (code)
+0917D7 run_read_event
+0917D7 ; [0x1725] = RAM 0x0002 if RAM 0x0000/0x0001 hold the 999/888 marker, else 0 (code)
+00FBB7 run_race
+00FBB7 ; per frame of the race: runners, input, camera, HUD, finish (code)
+077909 run_player_control
+077909 ; in event 2, B starts a jump ([0x1610] = 1); then run_check_pace and run_speed_up, else the speed drops by 2
+077909 ; a frame (code)
+07783B run_check_pace
+07783B ; returns nonzero while A was pressed within the last 30 frames (with the other key set, keys 0x0A/0x18)
+07783B ; (code)
+077749 run_speed_up
+077749 ; raises the speed by one, limited by band flags as it nears 0xAF (code)
+00FE27 run_result
+00FE27 ; result board: A runs again, B exits (exit_to_catalog) (code)
+069FD5 run_result_rows
+069FD5 ; draws the result rows; the player's row blinks (hidden 20 of every 60 frames) unless A or B is held (code)
+
+# --- Motorboat (catalog 076). motorboat_main switches on [0x1606]: 0 set-up, 1 message, 2 race. Boats are
+#     records at 0x1620 (the player) and 0x1646 (the computer): [+0x10] speed (0-320), [+0x09] steering,
+#     [+0x16] distance, [+0x1B] spin, [+0x1D] crash, [+0x20] finished. RAM: [0x1607] race 0-3, [0x1609] course
+#     length, [0x160D] first to finish (1 = player), [0x1613] message 0 race number, 1 count, 2 win, 3 lose,
+#     4 (sfx 3), 5 game over, 6 all clear; [0x1619]/[0x161A] player/computer points (code) ---
+03CCDF motorboat_setup
+03CCDF ; state 0: race variables, both boats, course objects (code)
+07B5F8 motorboat_init_screen
+07B5F8 ; palettes, tilemap layers and the HUD for the race (code)
+07B8B1 motorboat_messages
+07B8B1 ; state 1 by [0x1613]: race number, start count (sfx 0x16/0x18/0x17), win (sfx 2, next race; all clear after
+07B8B1 ; the fourth), lose (sfx 4, game over), game over and all clear exit_to_catalog (catalog + 100) (code)
+03D156 motorboat_player_input
+03D156 ; A held speeds up, B slows down, Left/Right steer (-8..8); no input lets the speed fall by 2 a frame; while
+03D156 ; spinning the speed falls by 4 a frame, while crashed the keys are ignored (code)
+03D371 motorboat_accelerate
+03D371 ; raises the speed up to the boat's top speed [+0x0E], slower above 0x7F (sfx 0x18 on starting) (code)
+03D511 motorboat_move_player
+03D511 ; adds the speed to the distance; at the finish line the boat is finished and, if first, [0x160D] = 1 (code)
+03E0CB motorboat_player_touch
+03E0CB ; object kinds: 0 boost (top speed 320 for 120 frames, sfx 0x36), 1 bump (speed -64, pushed aside),
+03E0CB ; 2/3 spin (speed halved, sfx 0x64), 4-6 crash (speed 0, sfx 0x1A), 7/8/9 +60/+40/+20 points (sfx 0x14) (code)
+03F84C motorboat_cpu_touch
+03F84C ; the same for the computer's boat (code)
+03FDFF motorboat_add_points
+03FDFF ; (points, boat): adds to [0x1619] or [0x161A] and redraws (code)
+03FDD1 motorboat_check_finish
+03FDD1 ; 120 frames after the player finishes: win ([0x1613] = 2) if the player was first, else lose (3); the
+03FDD1 ; winner is the first boat over the line, not the points (code)
+07BE04 motorboat_draw_player_speed
+07BE04 ; the player's speed gauge (speed / 48) (code)
+07BE46 motorboat_draw_cpu_speed
+07BE46 ; the computer's speed gauge (code)
+07C3CE motorboat_draw_positions
+07C3CE ; the two position markers on the course bar (code)
+
+# --- Fencing (catalog 020). fencing_main switches on [0x172E]: 0 bout set-up, 1 bout, 0x5A between bouts.
+#     Fencers are 0x82-word records at 0x162A (the player) and 0x16AC (computer, or the second player when
+#     [0x173B] is set); [+0x59] touches scored ([0x1683], [0x1705]); clock [0x1737]:[0x1738] minutes:seconds,
+#     [0x1735] bout number, [0x173E] 1 = sudden death (code) ---
+04A00E fencing_bout_setup
+04A00E ; starting positions, touches 0, clock 3:00, or 1:00 with sudden death for the third bout (code)
+049168 fencing_read_keys
+049168 ; the player: Left/Right (swapped when facing the other way) and A/B into the fencer record; Up and Down are
+049168 ; not read (code)
+049216 fencing_read_keys_p2
+049216 ; the second player's keys (codes 0x10-0x13) the same way (code)
+0485DA fencing_cpu_control
+0485DA ; the computer fencer: moves and attacks by distance and chance (code)
+049F9B fencing_control
+049F9B ; a fencer's action: a matching key sequence (fencing_match_command) first, else A, B, forward, back or stand
+049F9B ; (code)
+04936F fencing_match_command
+04936F ; keeps the last Left/Right presses and looks them up in the sequence table at 0xDAAB (code)
+0470F7 fencing_update_clock
+0470F7 ; counts the bout clock down once a second; at 0:00 fencing_time_up (code)
+047084 fencing_time_up
+047084 ; time up (sfx 0x93): the fencer with more touches wins the bout (code)
+048195 fencing_touch_result
+048195 ; after a hit: 15 touches, or any touch in sudden death, ends the bout (code)
+048383 fencing_animate
+048383 ; steps a fencer's animation script and plays its sound (code)
+
+# --- Racing (catalog 025). Built like Crazy Moto in bank 6 (crazymoto_*): racing_main runs racing_race_states
+#     ([0x1A43] race sub-state) and racing_results_states; [0x19FA] race number, [0x1641] frame counter (code) ---
+08FA11 racing_race_states
+08FA11 ; switch on [0x1A43]: 0 nothing, 5 set-up, 10 intro, 15 countdown, 20 race frame, 25 finished (the same
+08FA11 ; layout as crazymoto in bank 6) (code)
+08F88C racing_race_setup
+08F88C ; sub-state 5: the per-race set-up routines (like crazymoto_race_setup) (code)
+08F8B0 racing_race_intro
+08F8B0 ; sub-state 10: palettes (one of four sets by rand), banner, fade_in (like crazymoto_race_intro) (code)
+08F932 racing_countdown
+08F932 ; sub-state 15: the 3-2-1 count once a second ([0x1641] / 60, sfx 0x18) (like crazymoto_countdown) (code)
+08F9AD racing_race_frame
+08F9AD ; sub-state 20: one race frame: karts, road, opponents, HUD, messages (like crazymoto_race_frame) (code)
+08F711 racing_message_update
+08F711 ; draws the current race message until it times out (like crazymoto_message_update) (code)
+086ADC racing_results_states
+086ADC ; the results screen steps (code)
+08693B racing_results_blink_rows
+08693B ; blinks the five result rows 0x19F5[0..4] that are not set (hidden 20 of every 60 frames, steady while A is
+08693B ; pressed); five rows: the player and four computer karts (code; the karts count is inferred)
+086A16 racing_results_input
+086A16 ; A (key 4 or 6): the next race ([0x19FA] + 1), or the end message (after the third race with a top place, or
+086A16 ; otherwise) (like crazymoto_results_input) (code)
+086AB6 racing_results_exit
+086AB6 ; when the message ends: fade_out and exit_to_catalog (like crazymoto_results_exit) (code)
+
+# --- Crazy Fighter (catalog 071). crazyfighter_states switches on [0x1633]: 0 new game, 1 stage set-up, 2 stage
+#     banner, 3 -> 4, 4 play, 0x19 game over, 0x1E next stage. RAM: [0x1635] stage 0-3, [0x1637] lives (5, at most
+#     10), [0x1648] health (58), [0x1639:0x163A] score (32-bit), [0x164E]/[0x164F] player x/y, [0x1646] player
+#     state (4 = down), [0x1B96]/[0x1B97] stage-end phase / its frame counter, [0x1AB5] boss kind, [0x1AC4] boss
+#     state (code) ---
+08E8BA crazyfighter_states
+08E8BA ; switch on [0x1633] (see the header), then plays queued sounds (code)
+08E4EF crazyfighter_new_game
+08E4EF ; state 0: 5 lives, player record cleared (code)
+08E508 crazyfighter_stage_setup
+08E508 ; state 1: stage objects, screen and HUD, fade_in (code)
+08E520 crazyfighter_stage_banner
+08E520 ; state 2: blinks the stage number (code)
+08E7DA crazyfighter_play
+08E7DA ; state 4: player, enemies, boss, items, scrolling, HUD and crazyfighter_stage_end (code)
+08E5C5 crazyfighter_stage_end
+08E5C5 ; [0x1B96] 1 (boss beaten): wait; 2 the player walks to the centre, health refilled; 3 leaves upwards; 4 next
+08E5C5 ; stage, or after the fourth stage the all clear sign and exit_to_catalog (catalog + 100); 5/8 (no lives):
+08E5C5 ; GAME OVER sign, then state 0x19 (code)
+08E861 crazyfighter_exit
+08E861 ; music stop, fade_out, exit_to_catalog (code)
+079B25 crazyfighter_player_down
+079B25 ; 24 frames after the player is knocked down: one life less and back with full health, or game over
+079B25 ; ([0x1B96] = 5) on the last life (code)
+07A4BA crazyfighter_player_respawn
+07A4BA ; resets the player with health 58 (code)
+07A4F1 crazyfighter_extra_life
+07A4F1 ; an extra life (sfx 0x45) every 2000 points, up to 10 lives (code)
+08C913 crazyfighter_draw_health
+08C913 ; the health bar: [0x1648] * 18 / 58 pieces, moving one piece a frame towards the value (code)
+0558CD crazyfighter_boss
+0558CD ; the stage's boss by [0x1AB5] (four kinds, one per stage) (code)
+05361D crazyfighter_boss_defeated
+05361D ; the beaten boss's explosions; at the end stage clear ([0x1B96] = 1) (code)
+036930 crazyfighter_boss_touch
+036930 ; the boss touching the player costs 10 health (code)
+
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----

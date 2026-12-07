@@ -2365,6 +2365,654 @@
 0A110F ; [0x1605] == 0x03DE: fade_in(2); == 0x03DF: fade_out(2); then clears [0x1605] (and the palette commit flag 0x1FEF) (code; same template in several games)
 0A223A cafeteria_handle_fade_request
 0A223A ; [0x1600] == 0x00BE: fade_in(2); == 0x00BF: fade_out(2); then clears [0x1600] (and the palette commit flag 0x1FEF); re-enables the exit overlay (code; same template in several games)
+
+
+# ==== second pass (banks 3/4): library copies and games left without internals ====
+# --- shared library copies not matched by propagate_syms.py ---
+0827DC text_scroll_x_by_deferred
+0827DC ; text_scroll_x_by_deferred(layer, dx): adds dx to the X scroll shadow 0x1FFF (layer 0) or 0x2002 (layer 1) and sets
+0827DC ; the pending flag 0x2001/0x2004 (code; instruction-for-instruction the bank 1 routine at 0x08285B)
+082809 text_scroll_y_by_deferred
+082809 ; text_scroll_y_by_deferred(layer, dy): Y twin (0x2000 or 0x2003), sets 0x2001/0x2004 (code; same as bank 1 0x082888)
+08386B text_get_num_array
+08386B ; text_get_num_array(layer): returns [0x1FE6] (layer 0) or [0x1FE7] (layer 1) (code; same as bank 1 0x0838EA)
+0A6460 draw_sprite_pair_wrap
+0A6460 ; draw_sprite_pair_wrap(set, frame, x, y, slot): draw_sprite_pair with wrapping (bank 1 0x0B421D has the same name); reads the 2-word frame header {first, count} at entry set + frame of
+0A6460 ; the meta-sprite table [0x1FF5], dma_copy's count 4-word sprite records from [0x1FF7] + 4*first to the sprite
+0A6460 ; buffer [0x1FEA] + 4*slot, adds x / y to each record (wrapped to -0x60..0x19F / -0x80..0x17F); returns count (code)
+0A7082 sprite_move_y_range
+0A7082 ; sprite_move_y_range(first, last, dy): Y twin of sprite_move_x_range: adds dy to word 2 of sprites first..last in
+0A7082 ; [0x1FEA], wrapping to -0x80..0x17F (code; differs from 0x0A701A only in the word offset and wrap constants)
+0B70F0 call_far
+0B70F0 ; call_far(offset, segment): calls a far function pointer by pushing a return frame and RETF; used by
+0B70F0 ; exit_to_catalog for the exit callback (code; same as bank 0 call_far)
+0B73D9 mod_u32
+0B73D9 ; mod_u32(a, b): unsigned 32-bit remainder (div_u32's structure, but returns the dividend when a < b and ends
+0B73D9 ; in udiv32_shift like mod_s32) (code; Seven draws its score digits with it and div_u32 by 10)
+
+# --- Seven (catalog 280). RAM: [0x1600] level 0-7, [0x1601:0x1602] score (32-bit), [0x1603] time left in frames
+#     (the green bar), [0x1604] blocks remaining, 0x1605 board 7x7 (row-major, row 0 at the bottom, 0 = empty),
+#     0x1636[7] per-row bit masks of cells to clear, [0x163D] next block (low nibble value-1, high nibble column),
+#     [0x163E] chain step, [0x163F] phase timer, [0x1640] play state (code) ---
+00E838 seven_update
+00E838 ; per-frame body of seven_main: board and HUD, then play state [0x1640]: 6 "LEVEL n" banner, 0 control
+00E838 ; (seven_drop_input), 5 resolve (seven_resolve_board), 1 level clear (sfx 5; next level or, after level 7,
+00E838 ; state 7 all clear, sfx 0x1E), 2 time up (sfx 0x10) then 3 game over (sfx 0x1B) and seven_exit. Counts the
+00E838 ; timer [0x1603] down in states 0/5 (state 2 at 0) with a warning sfx 0x0F every 60 frames under 600 (code)
+00EA66 seven_new_level
+00EA66 ; time [0x1603] = table 0xB044[level] * 60, blocks [0x1604] = table 0xB04C[level], clears the board, fills
+00EA66 ; level/3 + 1 bottom rows with seven_random_block, picks the first block in column 3, state 6 (code)
+00E9F6 seven_random_block
+00E9F6 ; returns 0..5 (block value - 1): rand(100) against the six weights of row [0x1600] of table 0xB054 (code)
+00EB60 seven_draw_hud
+00EB60 ; timer bar (table 0x0E, length from [0x1603]), level (table 0x12), score digits [0x1601:0x1602] (mod_u32 /
+00EB60 ; div_u32 by 10), blocks remaining and total (table 0x24) (code)
+00ECE4 seven_draw_board
+00ECE4 ; draws the 7x7 board at 0x1605 with sprite table 8, cell (col, row) at x = 0x33 + 28*col, y = 0xD9 - 28*row (code)
+00EB40 seven_exit
+00EB40 ; sound_music_stop, fade_out, black palette, exit_to_catalog to catalog + 100 (code)
+00ED73 seven_drop_input
+00ED73 ; state 0: Left/Right move the next block's column (mod 7), A drops it unless the column's top cell
+00ED73 ; (0x162F + col) is taken; animates the fall ([0x163F] += 2) and stores value + 1 in the landing cell, marks it in
+00ED73 ; 0x1636 and sets state 5 (code)
+00EE91 seven_resolve_board
+00EE91 ; state 5, by phase [0x163F] / 5: flashes the marked cells, adds 100 to every cell in the row and column of a
+00EE91 ; marked cell, clears cells by value mod 10, lets blocks fall, adds 10 * (chain + 1) per cleared block to the score and takes
+00EE91 ; the count off [0x1604]; loops with [0x163E] += 1 while something clears, else may raise a row
+00EE91 ; (seven_push_row); level clear when [0x1604] = 0, game over when a top-row cell is set (code)
+00F6DC seven_push_row
+00F6DC ; moves every column up one row and fills row 0 with seven_random_block + 1 (code)
+00F6B1 seven_next_block
+00F6B1 ; clears the 0x1636 marks and picks the next block value into [0x163D] (code)
+
+# --- Horse Racing (catalog 286). RAM: [0x1600] frame counter of the screen (-1 = set up), [0x1601] screen
+#     (0 horse select, 1 race), [0x1602] race phase (-1 banner, 0 countdown [0x160A], 1 running, 2 end),
+#     [0x1603] chosen horse 1-8, 0x1637[8] / 0x163F[8] per-horse stats (from 0xB7CB / 0xB7D3), 0x161A[4] 32-bit
+#     distances, 0x1622[4] lane y, 0x1649[4] speeds ([0x1649] the player's), [0x1628] boosts left (3),
+#     [0x1633] level 1-4, [0x1634] horses ahead of the player at the finish, [0x1635] finished (code) ---
+03FE33 horseracing_select_screen
+03FE33 ; screen 0 (SELECT CHARACTER): set-up on frame 0 (copies the two stat tables, palettes, map), then each frame
+03FE33 ; horseracing_select_input, horseracing_draw_select_panel and the scrolling background (code)
+0B6912 horseracing_select_input
+0B6912 ; Left/Right: [0x1603] -/+ 1 with sfx 0x0B; A: sfx 1, screen 1 (race); B: stop music, exit_to_catalog to
+0B6912 ; catalog + 100 (code)
+0B6992 horseracing_draw_select_panel
+0B6992 ; draws the chosen horse (horseracing_draw_preview_horse), its number and its two stat bars (code)
+0B68F9 horseracing_load_horse_palette
+0B68F9 ; load_palette_set((horse - 1) * 3 + 0x1F) and commit (code)
+0ACECB horseracing_draw_preview_horse
+0ACECB ; select-screen horse: body (table 0x64 + 11*(horse-1)), number (0x30), shadow and four legs animated every
+0ACECB ; 5 frames through the metasprite frames loaded at 0x1662 (code)
+03F928 horseracing_race_screen
+03F928 ; screen 1: set-up on frame 0 (four runners, palettes, HUD), then by phase [0x1602]: -1 "LEVEL n" banner, 0
+03F928 ; countdown 2-1-GO (sfx 0x2D), 1 race (player control, rivals, scrolling, bars, finish banner: lost / next
+03F928 ; level / all clear), 2 end: back to the select screen after a loss or level 4, else level + 1 with the
+03F928 ; player's stats restored (code)
+0B2667 horseracing_draw_banner
+0B2667 ; horseracing_draw_banner(n, x, y): animated banner n from sprite table 0x11 in slots 0xF4-0xFE (n = level + 5
+0B2667 ; for "LEVEL n", 0 "GO", 1 win, 4 lose, 5 all clear) (code; meanings of 1/4/5 inferred from where they are used)
+0B2A66 horseracing_draw_boosts
+0B2A66 ; draws one icon (table 0x26) per boost left [0x1628] at the top left: the three red balls (code)
+0AD32C horseracing_setup_runners
+0AD32C ; shuffles the four lanes (0x1622) and the rival horse numbers (0x1612/0x1616), the player's horse first (code)
+0AD173 horseracing_sort_draw_order
+0AD173 ; ranks the four runners by lane y into 0x160E, used for their sprite slots (code)
+08FD9A horseracing_player_control
+08FD9A ; A: boost (if [0x1628] > 0: sfx 0x2F, boosts - 1, speed [0x1649] = 84); Right: speed up and use energy
+08FD9A ; (0x163F[horse] - 1); Left: slow down; Up/Down: change lane every 3 frames unless blocked (code)
+0AD621 horseracing_rivals_start
+0AD621 ; rivals' speeds 0x164A-0x164C rise at random every 5 frames and all four distances advance; runs while
+0AD621 ; [0x160D] = 0 (code; "start dash" is inferred)
+0AD6C2 horseracing_rivals_update
+0AD6C2 ; rivals: random speeds around the level value (level*2 + 0x3E) every 5 frames, random lane changes every 15
+0AD6C2 ; frames with the blocking checks, distances advance (code)
+0AD20D horseracing_draw_runners
+0AD20D ; draws the player's horse and the rivals at x = (distance - player distance) / 7 + [0x1626] (code)
+0ACCD5 horseracing_draw_horse
+0ACCD5 ; horseracing_draw_horse(number, colour, index, x, y, slot, speed): body, number, shadow and legs, legs
+0ACCD5 ; animated faster at higher speed (code)
+0B2632 horseracing_draw_player_marker
+0B2632 ; the animated marker (table 0x3A) above the player's horse: the red triangle (code)
+0B249A horseracing_scroll_course
+0B249A ; horseracing_scroll_course(step): scrolls the background layers and props, brings in the finish post
+0B249A ; ([0x1632]), and at the finish sets [0x1635] and [0x1634] = runners ahead; sfx 0x30 / 0x31 (code)
+0B29F5 horseracing_draw_progress
+0B29F5 ; the small horse icon of the progress line: x = 0xC0 + distance scaled by /0xC738 (code)
+0AD04B horseracing_draw_pace_bar
+0AD04B ; bar at x 0x47 for the player's speed [0x1649] (via horseracing_bar_level and horseracing_draw_bar)
+0AD04B ; (code; "PACE" from the label next to it, inferred)
+0AD13B horseracing_draw_energy_bar
+0AD13B ; bar at x 0xE2 for 0x163F[horse] / 500 (code; "ENERGY" inferred from the label)
+0AD076 horseracing_bar_level
+0AD076 ; maps a speed - 10 to a bar segment count, piecewise linear (code)
+0AD008 horseracing_draw_bar
+0AD008 ; draw_sprite_pair(0x41, n - 1, x, y, slot) after clearing the three slots (code)
+0B270C horseracing_blocked_ahead
+0B270C ; horseracing_blocked_ahead(i, &who): is another runner just ahead of runner i in its lane (code; used before
+0B270C ; speeding up)
+0B27C6 horseracing_blocked_behind
+0B27C6 ; twin of horseracing_blocked_ahead for the runner behind (code; used before slowing down)
+0B2877 horseracing_blocked_below
+0B2877 ; is the next lane down taken near runner i (code; used before moving down)
+0B2937 horseracing_blocked_above
+0B2937 ; is the next lane up taken near runner i (code; used before moving up)
+
+# --- Hell Marksman (catalog 269). hellmarksman_main switches on [0x1601] through the table at 0x00B53F:
+#     5 load level, 2 level banner, 1 play, 3 level clear, 4 all clear, -1 game over. RAM: [0x1602] score,
+#     [0x1603] health in half hearts (0-6), [0x1605] level 0-7, [0x19EA]/[0x19EB] player x/y, [0x19EC] facing
+#     (0 left, 1 right), 0x1646 enemy records (0x15 words, count 0x00B337[level], [+0] < 0 = dead), 0x19F6
+#     arrow records (0x14 words, 11 of them reused in turn, next [0x1617]), 0x198B moving platforms (6 x 0xB
+#     words), 0x1ADA dropped items (8 x 0xD words) (code) ---
+0400BE hellmarksman_state_load_level
+0400BE ; state 5: black palette, clears the layers and sprites, hellmarksman_load_level, fade_in, state 2 (code)
+0405D5 hellmarksman_load_level
+0405D5 ; per level [0x1605] (switch on 0..7): player start [0x19EA]/[0x19EB], TEXT maps (map_view_init on layer 1
+0405D5 ; for the scrolling levels 3-7), palettes; draws the player (table 0xA9), then hellmarksman_reset_level (code)
+0400EF hellmarksman_reset_level
+0400EF ; clears the play variables, reads the level's object data (far_read_word), places enemies, platforms and
+0400EF ; decorations, draws portrait, score and hearts (code)
+0391FB hellmarksman_state_level_banner
+0391FB ; state 2: "LEVEL" (table 8 entry 0) and the level digit (table 0x0C, [0x1605]) for [0x1604] frames, then
+0391FB ; state 1 (code)
+03926F hellmarksman_state_game_over
+03926F ; state -1: sfx 4, blinking banner table 8 entry 2, then music stop, fade_out and exit_to_catalog (catalog
+03926F ; + 100) (code)
+0392EF hellmarksman_state_level_clear
+0392EF ; state 3: blinking banner table 8 entry 1 for 0x4A frames, then state 4 if [0x1605] reached 8, else
+0392EF ; fade_out and state 5 (next level) (code)
+03937A hellmarksman_state_all_clear
+03937A ; state 4: banner table 8 entry 3, then music stop, fade_out and exit_to_catalog (code)
+0408FB hellmarksman_state_play
+0408FB ; state 1: level-clear check, platforms, enemies, arrows, items, view scrolling, player movement, input and
+0408FB ; animation, hurt/invulnerability timers (code)
+044053 hellmarksman_check_level_clear
+044053 ; when every enemy record is dead and hellmarksman_items_left is 0: state 3, level + 1, sfx 5 (code)
+0440B3 hellmarksman_items_left
+0440B3 ; returns 1 while any of the 8 item records at 0x1ADA has a type (code)
+0411BB hellmarksman_update_enemies
+0411BB ; per enemy record (0x1646 + 0x15*i): moves it by type and draws it, handles its death animation (code)
+039796 hellmarksman_update_platforms
+039796 ; moves the moving platforms (records 0x198B, 0xB words) and draws them with table 0x1F (code)
+047159 hellmarksman_stand_on_platform
+047159 ; if the player's feet are within a platform's 0x20-wide top, sets [0x19EB] = platform y + 5 (code)
+0421F0 hellmarksman_check_arrow_footing
+0421F0 ; hellmarksman_check_arrow_footing(&x, &y): tests a body at x/y against the 11 arrow records (active ones,
+0421F0 ; 0x19FC = 1) using their x/y 0x19FD/0x19FE; returns 1 on a hit; the player's fall routine 0x045C7A then sets
+0421F0 ; [0x1609] = 2 (code; that it lets the archer stand on stuck arrows is inferred)
+03D958 hellmarksman_update_arrows
+03D958 ; per arrow record (0x19F6 + 0x14*i): flight, sticking, fading and drawing; calls the enemy hit test (code)
+040B6B hellmarksman_player_input
+040B6B ; A: fires an arrow into record [0x1617] (sfx 0x2B; table 0x85 or 0x8D, from the player's x +/- 0x10, y - 0x14,
+040B6B ; direction [0x19EC]), [0x1617] = ([0x1617] + 1) mod 11; Up: jump (sfx 0x2A); Left/Right: walk and face (code)
+047B89 hellmarksman_arrow_hit_enemies
+047B89 ; arrow against enemies: sfx 0x2C, score [0x1602] += 0x00B47F[enemy type - 1], hellmarksman_draw_score, and may
+047B89 ; drop an item (hellmarksman_roll_item) into record [0x161B] (code)
+0440F9 hellmarksman_roll_item
+0440F9 ; picks the dropped item type with rand(1000) (code)
+044170 hellmarksman_update_items
+044170 ; per item record (0x1ADA, 8 of 0xD words): falls/moves and draws it, then the pickup test (code)
+0445C2 hellmarksman_item_pickup
+0445C2 ; player touches an item: sfx 0x25, hellmarksman_apply_item, redraws score and hearts, frees the record (code)
+044FAE hellmarksman_apply_item
+044FAE ; item type 1: score + 100, 2: + 50, 3: + 500, 4: [0x1615] = 1 (timed 1000 frames in state 1), 5: [0x19EF] =
+044FAE ; 1 (600 frames, drawn round the player by 0x03F5C0), 6: one more half heart up to 6 (code)
+03956E hellmarksman_draw_score
+03956E ; the counter next to the hearts: score [0x1602] in up to five digits (table 0x15) right-aligned at x 0x47 (code)
+03967A hellmarksman_draw_hearts
+03967A ; three hearts (table 0x83, frames full/half) at the top left from [0x1603] = 0..6 (code)
+039657 hellmarksman_draw_portrait
+039657 ; the archer's portrait (table 0x14) at (0x0A, 0x0D) (code)
+0473B4 hellmarksman_check_player_hit
+0473B4 ; enemy contact while not invulnerable: sfx 0x13, [0x1603] -= 1, hellmarksman_draw_hearts, hurt timer [0x19F2]
+0473B4 ; (code)
+03F4ED hellmarksman_player_death
+03F4ED ; when the player's move state [0x19E2] or [0x19E3] is 7: death animation (tables 0x116 / 0xB4), then game over
+03F4ED ; state (code)
+045843 hellmarksman_move_player
+045843 ; moves the player [0x19EA]/[0x19EB] with the four wall tests (0x045629.. -> 0x044FF6) (code)
+045C7A hellmarksman_player_fall
+045C7A ; vertical movement of the player: floor tests against the map, platforms and arrows; [0x1609] = 1 on the
+045C7A ; ground, 2 on an arrow (code)
+048557 hellmarksman_scroll_world
+048557 ; shifts every object (items, arrows, player, enemies, platforms) and scrolls the map_view of layer 1 when the
+048557 ; view moves; called by four direction wrappers (0x048390, 0x048401, 0x048477, 0x0484E8) (code)
+040D82 hellmarksman_animate_player
+040D82 ; calls the walk (0x0399DE), jump (0x039B17) and shoot (0x039E25) animations (code)
+0A67D3 draw_sprite_pair_flipped
+0A67D3 ; draw_sprite_pair_flipped(set, frame, x, y, slot, hflip, vflip): draw_sprite_pair_wrap with mirroring: with a flip flag
+0A67D3 ; each record's offset is mirrored about x / y (using its size from attribute bits) and the attribute flip bit
+0A67D3 ; (bit 2 H, bit 3 V) toggled; x clamped to -96..0x19F, y to -128..0x177 (code; only Mini Fighter calls it)
+
+# --- Mini Fighter (catalog 256). minifighter_main switches on [0x1600] (table 0x05E772): 0 clear RAM, 1 select
+#     set-up, 2 character select, 3 match reset, 4 fight set-up, 5 fight; screen transitions by [0x1601] in
+#     minifighter_transition. Fighter records 0x1656 (player) and 0x16DF (opponent); [0x1618]/[0x161A] the two
+#     fighters' characters, [0x161B]/[0x161C] round wins, [0x161E] stage, [0x163B] round timer in seconds and
+#     [0x163C] its frame count, camera [0x1768]/[0x1769] (code) ---
+050859 minifighter_select_setup
+050859 ; state 1: sets up the select-screen records (five fighters, 0x19 words each from [0x163A] + 7), TEXT map, palettes
+050859 ; (code)
+0509F9 minifighter_select_update
+0509F9 ; state 2: Left/Right move the cursor *(0x1612 + 8) over the five fighters with wrap (sfx 0x2E), A chooses
+0509F9 ; (sfx 0x2F and the fighter's voice), B exits ([0x1601] = 3); after the choice animation picks the opponent and
+0509F9 ; sets state 3 (code)
+05092B minifighter_pick_opponent
+05092B ; chooses the opponent with rand among the four others (code)
+050CCA minifighter_draw_select
+050CCA ; draws the select screen: fighters (table 0x334), name tag, cursor (code)
+055D5E minifighter_transition
+055D5E ; by [0x1601]: 0 music (2 on the select screen, 0 or 1 by stage in the fight), palettes, fade_in, then 1;
+055D5E ; 1 palette commit; 2 fade_out and clear; 3 exit_to_catalog (catalog + 100); 4 fade_out and back to state 0
+055D5E ; (code)
+054E21 minifighter_fight_setup
+054E21 ; state 4: stage map and camera, both fighters from their characters, round timer 90 (0x054C41(0x5A)), then
+054E21 ; state 5 (code)
+054C6A minifighter_round_timer
+054C6A ; counts [0x163C] down from 30 per second and [0x163B] down; sfx 0x3A at 0 (code)
+0552DD minifighter_draw_timer
+0552DD ; the round timer [0x163B] as two digits (table 0x361) (code)
+054A48 minifighter_update_camera
+054A48 ; centres the view between the two fighters (x clamped 0..0x140), map_view_scroll_to(0x161F, [0x1768],
+054A48 ; [0x1769]) (code)
+0549E1 minifighter_set_camera
+0549E1 ; map_view_scroll_to(0x161F, [0x1768], [0x1769]) at the fight set-up (code)
+054678 minifighter_round_end
+054678 ; at the end of a round sets both fighters' result poses (records +0x0A: [0x1660]/[0x16E9] = 1, 2 or 3),
+054678 ; counts the round wins [0x161B]/[0x161C] and shows the banners (0x054EC0) (code)
+055C50 minifighter_draw_fight
+055C50 ; draws the stage objects, both fighters, effects and the HUD, then clears the unused sprites (code)
+
+# --- Tower Defense (catalog 293). towerdefense_main switches on [0x1600] (table 0x06D79A): 0 -> 1, 1 map-select
+#     set-up, 2 SELECT MAP, 3 game set-up, 4 play; [0x1601] screen transition (towerdefense_transition),
+#     [0x1603] level, [0x1604] chosen map (0/1), [0x1610]/[0x1611] message and its timer, [0x161D] LIFE (0-99),
+#     pointer record 0x1624 (x, y, ...; +0x0A button state), enemy list head [0x1648] / free list [0x1649] (code) ---
+06AF20 towerdefense_map_select_setup
+06AF20 ; state 1: clears the work area and the message, then SELECT MAP (code)
+06B42A towerdefense_read_keys
+06B42A ; reads A, B and the four directions into the key record (code)
+06B29C towerdefense_move_pointer
+06B29C ; moves the glove pointer (record 0x1624) with acceleration from the direction keys, sfx 0x78 on A, clamps it
+06B29C ; to 0..0x13B, 0..0xDC (code)
+06E77B towerdefense_select_map
+06E77B ; on A inside a thumbnail (first at x 0x1D, y 0x5C, 0x74 x 0x58; second 0x74 + 0x1D further right): a first
+06E77B ; press selects the map into [0x1604], a second press on the selected map starts it ([0x1603] = 0, state 3)
+06E77B ; (code; explains why presses near the edge did nothing)
+06E853 towerdefense_draw_map_select
+06E853 ; draws SELECT MAP: thumbnails (table 0x0D, the chosen one framed), title (0x17C) and the pointer (0xA7) (code)
+06E9B6 towerdefense_transition
+06E9B6 ; by [0x1601]: 0 palettes and fade_in (and the level banner in state 4), 1 running, 2 fade_out and clear,
+06E9B6 ; 3 music stop and exit_to_catalog (catalog + 100) (code)
+06B411 towerdefense_can_play
+06B411 ; returns 1 when no message is up ([0x1610] = 0) and the screen is running ([0x1601] = 1) (code)
+06AECD towerdefense_game_setup
+06AECD ; state 3: allocates the object pools, loads the map's path and level data, START button, then the level banner
+06AECD ; (code)
+06AAA8 towerdefense_next_level
+06AAA8 ; level [0x1603] + 1 and its data (wave table, money via 0x06B1F1) (code)
+06B21D towerdefense_add_life
+06B21D ; towerdefense_add_life(d): [0x161D] += d clamped to 0..99; on a loss sfx 2, at 0 sfx 4 and message 4 (game
+06B21D ; over) (code)
+06AE5C towerdefense_show_message
+06AE5C ; [0x1610] = n, [0x1611] = 0 (code)
+06E638 towerdefense_update_message
+06E638 ; blinks message [0x1610] for 60 frames: 1 "LEVEL nn", 2 level clear (then towerdefense_next_level and the banner
+06E638 ; again), 3 and 4 end the game ([0x1601] = 3) (code; 3 = all levels done is inferred)
+06E519 towerdefense_draw_level_number
+06E519 ; the two level digits (table 0x180) of the banner (code)
+06B3C3 towerdefense_handle_pointer
+06B3C3 ; play: moves the pointer; on A tries the build bar (0x06B0C1), then a placed tower (0x06C0C1), then the map
+06B3C3 ; (0x06DD83) (code)
+06BD2A towerdefense_move_enemies
+06BD2A ; walks the enemy list [0x1648]: moves each along the path; an enemy that reaches the end costs one LIFE
+06BD2A ; (towerdefense_add_life(-1)) and returns to the free list; picks new path segments with rand (code)
+06A015 towerdefense_list_unlink
+06A015 ; towerdefense_list_unlink(&head, node): removes a node from a doubly linked object list (code)
+069FD3 towerdefense_list_push
+069FD3 ; towerdefense_list_push(&head, node): inserts a node at the front of a list (code)
+06A75D towerdefense_clear_words
+06A75D ; towerdefense_clear_words(ptr, count32): zero-fills count words (code)
+06E715 towerdefense_draw_play
+06E715 ; draws the map, enemies, towers, shots, build bar, HUD and the message, then clears unused sprites (code)
+06D32D towerdefense_draw_number4
+06D32D ; draws a four-digit number with table 0xB3 (code; HUD score/money)
+06AEAD towerdefense_next_sfx_channel
+06AEAD ; returns [0x160F] and toggles it 0/1: the channel for the next sound_play_sfx (code)
+
+# --- Block Squad (catalog 278). blocksquad_main: [0x1600] 0 -> 1, 1 level set-up, 2 play; [0x1601] screen
+#     transition, [0x1603] level, keys at 0x1607 (mazeofdoors_read_keys), walker record 0x160D, cursor record 0x1626,
+#     message record 0x1646 (code) ---
+07DA99 blocksquad_level_setup
+07DA99 ; state 1: clears the object records, loads level [0x1603] (map, blocks, arrows, walkers), TEXT layers (code)
+07EC50 blocksquad_move_cursor
+07EC50 ; moves the hand cursor (record 0x1626) with acceleration, clamped to 0..0x12B, 7..0xDF; on A calls
+07EC50 ; blocksquad_cursor_click (code)
+07E978 blocksquad_cursor_click
+07E978 ; A under the cursor: the HUD arrow buttons pick an arrow kind, a board cell takes or turns an arrow; updates
+07E978 ; the counts [0x1640]/[0x1641] (code; detail of the rules not decoded)
+07E7C7 blocksquad_update_walker
+07E7C7 ; moves the walker (record 0x160D) along the arrows (0x07E5D9) and checks what it reached (0x07DF8E) (code)
+07E0D0 blocksquad_level_result
+07E0D0 ; shows message 2 or 5 (blocksquad_show_message) and plays sfx 5 (code; called when the walker reaches its goal)
+07DB6C blocksquad_next_sfx_channel
+07DB6C ; returns [0x1604] and toggles it 0/1: the channel for the next sound_play_sfx (code)
+07DB4D blocksquad_no_message
+07DB4D ; returns 1 while no message is shown ([0x1646] = 0) (code)
+07D92E blocksquad_show_message
+07D92E ; clears the message record 0x1646 and sets its type (code)
+07F342 blocksquad_update_message
+07F342 ; animates message [0x1646] (banner tables 0x25 / 0x5E, "LEVEL n"), then by type: retry the level, next level
+07F342 ; ([0x1603] + 1, state 1) or exit ([0x1601] = 3) (code)
+07F4A3 blocksquad_draw_sprites
+07F4A3 ; draws walkers, board objects, HUD (level label, arrow buttons), cursor and the message, then clears the rest
+07F4A3 ; (code)
+07F1F7 blocksquad_draw_level_label
+07F1F7 ; "LEVEL" and the level digit [0x1603] + 1 (table 0x53) in the HUD (code)
+07F4F6 blocksquad_screen_transitions
+07F4F6 ; by [0x1601]: 0 palette, fade_in, 1; 1 running; 2 fade_out and clear; 3 music stop and exit_to_catalog (catalog
+07F4F6 ; + 100) (code; same shape as crazypush_screen_transitions in bank 1)
+
+# --- Gliding Apple Girl (catalog 284). RAM: [0x1600] phase, [0x1602] frame count, [0x1604]/[0x1605] girl's pose,
+#     [0x160B] TOP SPEED (starts 15), [0x160D] SPEED, [0x160E:0x160F] distance (32-bit; DISTANCE shows it / 500),
+#     [0x1611] energy 0-255 (the green bar and the "255"), [0x1612]/[0x1613] girl x/y (code) ---
+0AD968 glidingapplegirl_update
+0AD968 ; the whole per-frame game (one routine): set-up (energy 255, top speed 15, speed 1), waiting for A,
+0AD968 ; flight, landing (energy + 10 per landing step), the "+10" pop-ups, HUD, GAME OVER (pose 6, banner table
+0AD968 ; 0x21) and exit_to_catalog after 0x95 frames (code)
+00FA20 glidingapplegirl_draw_girl
+00FA20 ; glidingapplegirl_draw_girl(pose, x, y): the girl (table 0x39 / 0x2E) and her wings (0x32), animated by the
+00FA20 ; frame count (code)
+0AE26C glidingapplegirl_draw_number
+0AE26C ; draws a number as digits (div/mod by 10) with a given sprite table at x, y (code; DISTANCE, SPEED, TOP SPEED,
+0AE26C ; energy)
+00F86A glidingapplegirl_draw_energy_bar
+00F86A ; the energy bar (table 0x55), length [0x1611] * 0x88 / 255 (code)
+07FF07 glidingapplegirl_wait_start
+07FF07 ; A sets the take-off pose ([0x1604]/[0x1605]) (code)
+07FF20 glidingapplegirl_flight_input
+07FF20 ; Left: slow down (speed - 1 every 5 frames); Down: dive (speed = top / 3); Right: speed + 1 and energy - 1
+07FF20 ; every 5 frames, top speed limits; no key: drift back to half the top speed (code)
+00FC7D glidingapplegirl_scroll
+00FC7D ; glidingapplegirl_scroll(speed, dy): moves the background sprites and both map views, adds the speed to
+00FC7D ; the distance (code)
+0AE103 glidingapplegirl_spawn_objects
+0AE103 ; places the next ground objects at random, spacing from the distance / 250000 (code)
+00F995 glidingapplegirl_draw_popup
+00F995 ; the "+10"-style pop-up (table 8) above the girl, blinking; returns 1 when done (code)
+00FF37 glidingapplegirl_draw_objects
+00FF37 ; draws the ground objects (table 0x3C, kinds 0x1614, x 0x1636) (code)
+00FFA5 glidingapplegirl_blink_prompt
+00FFA5 ; blinks table 0x21 entry 1 at (0x3F, 0x64) before take-off (code; the start prompt, inferred)
+06FFC5 float_to_u16
+06FFC5 ; float_to_u16(f): truncates an IEEE single to an unsigned 16-bit integer, 0 for negatives and values below 1,
+06FFC5 ; 0xFFFF from 65536 up (code; same scheme as float_to_s16 in bank 4)
+
+# --- Bomb Chain Unlimited (catalog 277). RAM: [0x1600] level 0-12, board 0x1607 (9 x 9 cells, 0xFF empty),
+#     tray 0x1658[10] (from table 0x00A838 + 10 * level), [0x1605] value of the bomb in the hand (0xFF none) and
+#     [0x1606] its tray slot, [0x166B] chain flags (bit 0 running), [0x166C] result (0 play, 1 level clear,
+#     2 failed, 3 all clear), [0x166D] result timer (code) ---
+0A016E bombchainunlimited_update
+0A016E ; per frame: level label, glove input while no chain runs, board; by [0x166C]: 2 blinks banner table 0x37 and
+0A016E ; replays the level after 0x50 frames, 1 blinks 0x38 and loads the next level (state 3 after level 12),
+0A016E ; 3 blinks 0x39 and exits; else bombchainunlimited_handle_a (code)
+0A028A bombchainunlimited_load_level
+0A028A ; clears the play variables, fills the 9 x 9 board from the level's record (tables 0x00A7A9.. by a 13-way
+0A028A ; switch; each word: row and column nibbles, bomb in the low byte) and the tray from 0x00A838 (code)
+0A040F bombchainunlimited_move_glove
+0A040F ; moves the glove with the D-pad; its position is kept as floats [0x1601:0x1602]/[0x1603:0x1604], limited to
+0A040F ; 8.0..232.0 (code)
+0A0917 bombchainunlimited_handle_a
+0A0917 ; A: over the tray picks up a bomb ([0x1605] = value, [0x1606] = slot) or puts the held one back; over an
+0A0917 ; empty board cell places it and starts the chain ([0x166B] = 1, sfx 0x19) (code)
+0A05B0 bombchainunlimited_draw_board
+0A05B0 ; draws the board cells, the tray, the held bomb and the running chain (code)
+0A0AE2 bombchainunlimited_update_chain
+0A0AE2 ; advances the chain every 3 frames: bombs hit by a blast go off in turn (sfx 0x1B), then
+0A0AE2 ; bombchainunlimited_check_result (code)
+0A1021 bombchainunlimited_check_result
+0A1021 ; after a chain: any target bomb left on the board -> [0x166C] = 2 (failed), else 1 (level clear) (code;
+0A1021 ; "target" = cells with bit 0 set is inferred)
+0A0CFD bombchainunlimited_blast_cells
+0A0CFD ; marks the cells a bomb's blast reaches along its row and column, by its number (code)
+0A07DE bombchainunlimited_draw_bomb_number
+0A07DE ; a bomb's number as tens and units with the metasprite frames at 0x166F / 0x1693 (code)
+0A026A bombchainunlimited_exit
+0A026A ; music stop, fade_out, black palette, exit_to_catalog (catalog + 100) (code)
+
+# --- Anti Gravity Robo (catalog 274). antigravityrobo_main switches on [0x162B] (table 0x00A3EB): 0 set-up,
+#     1 play, 2 next level / retry, 3 all clear, 4 time over, 5 quit (antigravityrobo_state_quit), 6 robot
+#     destroyed. RAM: [0x162A] frame counter of the state, [0x162D] level, [0x1630]-[0x1633] robot position,
+#     [0x164C] gravity (0 down, 1 up), [0x1658] TIME (+ [0x1659]) (code) ---
+0700CC antigravityrobo_state_setup
+0700CC ; state 0: clears the screen, loads level [0x162D] (maps, blocks, hazards, items, HUD), then state 1 (code)
+0733AF antigravityrobo_state_play
+0733AF ; state 1: calls antigravityrobo_play_update (code)
+070E71 antigravityrobo_play_update
+070E71 ; one play frame: robot movement and input, blocks, hazards, items, then antigravityrobo_update_time (code)
+073610 antigravityrobo_state_next_level
+073610 ; state 2: level [0x162D] + 1 (a fall first takes 1 off, so the same level restarts), TIME bookkeeping, clears
+073610 ; the sprites, back to state 0; nothing once [0x162D] > 8 (code)
+0736C7 antigravityrobo_state_all_clear
+0736C7 ; state 3 (set after the robot leaves level 9 on the right, with sfx 5): banner table 0xAB entries 3 and 4
+0736C7 ; for [0x165E] frames, then state 5 (code)
+07367A antigravityrobo_state_time_over
+07367A ; state 4 (set when TIME passes 9999): banner table 0xAB entry 5 for [0x165F] frames, then state 5 (code)
+0718CB antigravityrobo_state_destroyed
+0718CB ; state 6 (set when the robot hits a hazard, sfx 0x0E): the robot's pieces fly apart (0x0719E0), then the
+0718CB ; level restarts (code)
+070EAD antigravityrobo_player_input
+070EAD ; Left/Right walk with acceleration ([0x163E]/[0x163F]); Up jumps (sfx 0x11, higher when held 6-9 frames);
+070EAD ; A flips gravity ([0x164C] 0 <-> 1, robot y -/+ 55, sfx 0x11) (code; answers the wiki question: A is the gravity
+070EAD ; switch and Up the jump)
+0717FD antigravityrobo_fall
+0717FD ; vertical motion under gravity [0x164C]; lands on the floor line [0x16BD]; beyond y 0x112: sfx 0x13, fade_out,
+0717FD ; level - 1 and state 2 (retry) (code)
+071516 antigravityrobo_move_right
+071516 ; moves the robot right, scrolling the view (antigravityrobo_scroll_right) near the edge (code)
+0712C6 antigravityrobo_move_left
+0712C6 ; left twin of antigravityrobo_move_right (code)
+07168F antigravityrobo_scroll_right
+07168F ; map_view_scroll_x of the two views (0x1600 by 1, 0x1615 by 2: parallax) and the objects; past the right end
+07168F ; of the level: next level (state 2) or, after level 9, sfx 5 and state 3 (code)
+07143F antigravityrobo_scroll_left
+07143F ; left twin of antigravityrobo_scroll_right (code)
+0733BB antigravityrobo_update_time
+0733BB ; TIME: [0x1658] + 1 every 70 frames (mod_s16(frame, 0x46)), drawn with table 0x75 in up to four digits;
+0733BB ; past 9999 state 4 (code; the 70-frame step explains the "slow" TIME in the wiki, it is the game's own rate)
+0728DA antigravityrobo_check_hazards
+0728DA ; robot against the level's hazards; a hit sets the pieces' start positions, sfx 0x0E and state 6 (code)
+0719E0 antigravityrobo_draw_pieces
+0719E0 ; draws the four flying pieces of the destroyed robot (tables 0x22/0x26/0x2A/0x2E at 0x1772-0x1779) (code)
+
+# --- Four Boxes (catalog 282). RAM: [0x1600] frame count (-1 = set up again), [0x1602] level (13 levels),
+#     [0x1604] score, [0x1606] menu cursor, [0x1608] phase (2 level end, 3 the two-choice menu), board 0x160A
+#     (15 x 15) (code) ---
+09B76E fourboxes_update
+09B76E ; the whole per-frame game: set-up, HUD (score / level digits), moving boxes, and after a box lands the
+09B76E ; group test: a connected group of four or more same-coloured boxes clears with sfx 0x1F and adds 20 points per
+09B76E ; box (fourboxes_mark_colour / fourboxes_flood_group / fourboxes_count_marked); level end, menu (code)
+09BBF3 fourboxes_check_level_up
+09BBF3 ; when the cleared count [0x17D1] reaches (level mod 4) * 3 + 10: sfx 5, level + 1, [0x1608] = 2 and a banner
+09BBF3 ; (table 0x48 entry 2, entry 0 after level 13) (code)
+04FF49 fourboxes_menu_input
+04FF49 ; [0x1608] = 3 menu: Up/Down toggle [0x1606], A confirms: 0 restarts ([0x1600] = -1), 1 exits to the catalog
+04FF49 ; (code; drawn with table 0x5A)
+09BD3D fourboxes_draw_number
+09BD3D ; draws a number as digits (div/mod by 10) with a sprite table at x, y (code)
+0275D4 fourboxes_draw_board
+0275D4 ; draws the 15 x 15 board (table 0x12 by colour) and the box in flight (code)
+0279A6 fourboxes_move_box
+0279A6 ; moves the box in flight toward the core; D-pad shifts it sideways (0x04FC17); it stops against the core or a
+0279A6 ; box (code)
+09BF2D fourboxes_mark_colour
+09BF2D ; marks with 1 every board cell of the given colour in a 15 x 15 scratch grid (code)
+09C73E fourboxes_flood_group
+09C73E ; from (row, col) marks the connected cells of the scratch grid with 2 (code)
+09C8CF fourboxes_count_marked
+09C8CF ; counts the cells marked 2 in the scratch grid (code)
+09C941 fourboxes_remove_group
+09C941 ; clears the board cells marked 2 (code)
+
+# --- Jumping Ball (catalog 288). jumpingball_main switches on [0x162B]: 0 set-up, 1 START! banner, 2 play,
+#     3 RANKING, 4 crushed; [0x162A] frame counter (-1 = restart the state). RAM: [0x162C]/[0x162D] ball x/y,
+#     [0x162E] x speed, [0x1635] height step (Height = 20 m per step), [0x17A8] score; ranking rows 0x1794[5]
+#     heights, 0x1799[5] scores, 0x179E[5] 1 = the player's row (preset CPU rows set by jumpingball_init) (code) ---
+084CEA jumpingball_state_setup
+084CEA ; state 0: screen, TEXT layers, pillars and HUD (0x084D49), play variables (0x084E35), fade_in (code)
+084FAD jumpingball_state_start
+084FAD ; state 1: animates the START! sign (table 0x3C) in and out, then state 2 (code)
+085034 jumpingball_state_play
+085034 ; state 2: ball, falling blocks, items, height marker and HUD (code)
+08562D jumpingball_update_ball
+08562D ; the ball: input, gravity and landing, block collisions, view scrolling (code)
+085863 jumpingball_player_input
+085863 ; Left/Right accelerate the ball ([0x162E] -10..10); Up jumps (sfx 0x23) and a held Up keeps the jump going
+085863 ; (code; the jump is on Up, not A)
+08517E jumpingball_draw_height_marker
+08517E ; the marker on the pole at the left: y = 0x6E - 2 * ((ground - ball y) / 20), i.e. the pole shows the height
+08517E ; climbed (code)
+085EC1 jumpingball_update_blocks
+085EC1 ; spawns the falling blocks at random columns, moves and stacks them (code)
+086A0A jumpingball_scroll_view
+086A0A ; scrolls both TEXT layers (text_scroll_by_deferred) to follow the ball up (code)
+0864C0 jumpingball_state_ranking
+0864C0 ; state 3: GAME OVER and RANKING board (table 0x4A), inserts the result once (jumpingball_insert_rank),
+0864C0 ; rows slide in, then jumpingball_ranking_input (code)
+0865E3 jumpingball_insert_rank
+0865E3 ; puts the run (height [0x1635] * 20, score [0x17A8]) into the five-row table if it beats a row, marks it as the
+0865E3 ; player's ([0x179E] = 1) and keeps its index in [0x1793]; no name entry (code)
+0866B4 jumpingball_draw_ranking_rows
+0866B4 ; draws the rows: number, CPU or player mark, score and height (code)
+0868D0 jumpingball_ranking_input
+0868D0 ; A: sfx 1, restart (state 0); B: sfx 1, music stop, exit_to_catalog (catalog + 100) (code)
+086BCF jumpingball_draw_number
+086BCF ; draws up to four digits with a given sprite table (code)
+086D74 jumpingball_state_crushed
+086D74 ; state 4: the crushed ball's animation, then fade_out and state 3 (code)
+
+# --- Crazy Tank (catalog 290). RAM: [0x1603] level 1-12, [0x1605] score, [0x1755] Life (set to 10 on level 1),
+#     [0x1763] the player tank's armour (1 = one hit destroys it), [0x174D] player state (1 driving, 3 spawning,
+#     4 shielded, 5 destroyed), [0x173B] base hit points (9), [0x1612]/[0x1616] enemies sent / per level (21),
+#     [0x1614]/[0x1615] alive / most at once (3), enemy records 0x1772 + 0x27*i, shells 0x17E7 + 14*i (8),
+#     map 0x188D (20 columns, two words a cell: tile, hit points), items 0x1AD5 + 7*i; [0x1620] 1 = level clear,
+#     -1 = game over; [0x160E] overlay 1 banner, 2 clear, 3 all clear, 4 game over (code) ---
+0B1042 crazytank_start_level
+0B1042 ; on frame 0 of a level: crazytank_setup_level, crazytank_init_screen, first draw (code)
+0B1052 crazytank_setup_level
+0B1052 ; level variables: Life = 10 on level 1, base hit points [0x173B] = 9, 21 enemies with up to 3 at once,
+0B1052 ; map from flash, random items (code)
+0B147E crazytank_init_screen
+0B147E ; palettes and both TEXT layers for the play screen (code)
+0B1579 crazytank_update
+0B1579 ; per frame: input, respawn, enemies, player, shells, hits, level end, then all drawing; the result overlay
+0B1579 ; (crazytank_result_screen) when play is stopped (code)
+0B16A2 crazytank_read_keys
+0B16A2 ; d-pad into [0x160A] (1 Up, 2 Right, 3 Down, 4 Left) and A (code)
+0B07B4 crazytank_spawn_player
+0B07B4 ; when the player tank is gone ([0x174B] = -1): game over ([0x1620] = -1) if Life [0x1755] is 0,
+0B07B4 ; else a new tank with armour 1 at the start point (code)
+0B0AC7 crazytank_move_player
+0B0AC7 ; drives the player tank in the [0x160A] direction, blocked by map tiles; picks up items (code)
+0B09A9 crazytank_item_pickup
+0B09A9 ; item under the tank (sfx 0x22): 1 Life +1, 2 armour/gun upgrade (to 4), 3 faster ([0x1752], capped
+0B09A9 ; per level), 4 base wall ([0x1767]), 5 shield (state 4) (code)
+0B3DAE crazytank_place_items
+0B3DAE ; scatters up to five random items (types 1-5) over the item slots (code)
+07A19A crazytank_player_fire
+07A19A ; A fires a player shell (owner 0, power [0x1754]) if a slot is free (code)
+07BDA9 crazytank_update_shells
+07BDA9 ; moves the eight shells by direction, removes them at the screen edge, crazytank_shell_collide (code)
+07BD44 crazytank_shell_collide
+07BD44 ; one shell against shells, the map (crazytank_shell_hit_map) and tanks (crazytank_shell_hit_tank) (code)
+07AFC1 crazytank_shell_hit_map
+07AFC1 ; shell against the map cell: walls lose hit points; the base tile (class 0x18) loses the shell's power from
+07AFC1 ; [0x173B] whoever fired it, so the player's own shells damage the base (code)
+07B210 crazytank_shell_hit_tank
+07B210 ; player shells against enemy tanks, enemy shells against the player (armour [0x1763] -= power, sfx 0x43) (code)
+07A714 crazytank_tile_class
+07A714 ; (row, col): map tile kind to 1 solid, 0x0D, 0x18 base, else 0 (code)
+09F05C crazytank_point_in_box
+09F05C ; (px, py, x, y, w, h): point inside a box around x, y (code)
+0A97F1 crazytank_check_destroyed
+0A97F1 ; player armour 0: state 5 and Life - 1; enemies at 0: exploded, score +10/20/30/40 by enemy kind (code)
+0A9960 crazytank_check_level_end
+0A9960 ; [0x1620] -1: game over overlay (sfx 0x31); 1: level clear, or all clear after level 12 (sfx 0x3B) (code)
+088EF3 crazytank_enemy_spawner
+088EF3 ; sends in a new enemy while fewer than 3 are alive; level clear when all 21 were sent and none is left
+088EF3 ; (code)
+088F8C crazytank_add_enemy
+088F8C ; puts an enemy of the level's kind (table 0xC1CE) at one of three entry points (code)
+0A8372 crazytank_draw_base
+0A8372 ; the base with damage frames by [0x173B] (7-9, 4-6, 1-3); at 0 an explosion, then game over (code)
+0A814D crazytank_draw_hud
+0A814D ; Life [0x1755] and score (code)
+0A845F crazytank_result_screen
+0A845F ; the overlay [0x160E] slides in: level banner, clear (next level), all clear or game over (fade_out,
+0A845F ; exit_to_catalog with catalog + 100) (code)
+0B0E28 crazytank_draw_player
+0B0E28 ; the player tank by state (spawn blink, shield, explosion) (code)
+08A78A crazytank_draw_enemies
+08A78A ; draws enemy tanks and their explosions; an enemy whose explosion has ended frees its slot (code)
+07CBF6 crazytank_draw_shells
+07CBF6 ; draws the shells for the four directions (code)
+0B3F75 crazytank_draw_items
+0B3F75 ; draws the items lying on the map (code)
+
+# --- Puzzle Ball (catalog 287). RAM: [0x1603] level (20 levels), [0x1604] time left in seconds (one step per
+#     30 frames, [0x1607]), [0x1987]/[0x1988] pointer x/y, [0x1A68] 1 = puzzle solved, [0x160C] time up,
+#     [0x160D] level clear, [0x160E] all clear, [0x161B] overlay frame counter (code) ---
+0AE7C1 puzzleball_level_start
+0AE7C1 ; on frame 0 of a level: puzzleball_setup_level, background and fixed sprites (code)
+0AE4A0 puzzleball_setup_level
+0AE4A0 ; level variables and the parts for [0x1603] (code)
+0AE81E puzzleball_update
+0AE81E ; per frame: draws the panel, time, level, parts and pointer, runs the ball and puzzleball_pointer_input (code)
+0AE89D puzzleball_pointer_input
+0AE89D ; d-pad moves the pointer, speeding up to 10 px a frame while held; A picks or places (code)
+0AEACE puzzleball_update_time
+0AEACE ; counts [0x1604] down once a second (sfx 0x39 in the last 10); at 0 time up ([0x160C]) (code)
+0AEE38 puzzleball_check_solved
+0AEE38 ; [0x1A68] set: level clear, or all clear after level 20 (code)
+096E86 puzzleball_result_overlays
+096E86 ; time up: message, then the same level restarts; level clear: next level; all clear: exit_to_catalog
+096E86 ; (catalog + 100) (code)
+09694A puzzleball_draw_time
+09694A ; [0x1604] as mm:ss (code)
+096A6B puzzleball_draw_level
+096A6B ; the level number (code)
+
+# --- Glide Object (catalog 291). glideobject_main switches on [0x1601] (0 level select, 1 level set-up, 3 play,
+#     4 level clear, ...); [0x1600] frame counter (the level time), [0x1620] chosen level, [0x1621] highest open
+#     level (capped at 24, so 25 levels), 0x1607[level] best time, [0x1623]/[0x1624] glider x/y (code) ---
+08CBF1 glideobject_select_setup
+08CBF1 ; state 0, first frame: clears the screen and draws the level select (code)
+08CC4D glideobject_draw_select
+08CC4D ; level select sprites (code)
+08CC5F glideobject_select_input
+08CC5F ; A starts the chosen level (state 2), B exits (catalog + 100); the d-pad moves over a five-wide grid of
+08CC5F ; open levels, redrawing the page when crossing 15 (levels 16-25 are on the second page) (code)
+080324 glideobject_draw_level_grid
+080324 ; draws the level numbers of the select page (code)
+08D247 glideobject_level_setup
+08D247 ; state 1: screen, map view and level variables (code)
+08D389 glideobject_state_play
+08D389 ; state 3: scroll, input, objects, drawing (code)
+08D551 glideobject_scroll
+08D551 ; scrolls the course 2-5 lines a frame: the higher the glider is on screen ([0x1624]), the faster (code)
+08D46F glideobject_player_input
+08D46F ; d-pad moves the glider, faster the longer a direction is held (code)
+08D3FC glideobject_move_up
+08D3FC ; y - step while y > 0x46 (code)
+08D419 glideobject_move_down
+08D419 ; y + step while y <= 0xD1 (code)
+08D436 glideobject_move_left
+08D436 ; x - step while x > 0x19 (code)
+08D452 glideobject_move_right
+08D452 ; x + step while x <= 0x126 (code)
+0813A0 glideobject_draw_speed_gauge
+0813A0 ; the right-hand gauge: follows (0xCD - glider y) / 3, i.e. the scroll speed set by the glider's height (code)
+08E235 glideobject_state_clear
+08E235 ; state 4: glider returns to the centre; A saves the time as best if lower, opens the next level and goes
+08E235 ; back to set-up (code)
+
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
