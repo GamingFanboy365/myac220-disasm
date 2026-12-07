@@ -51,13 +51,21 @@ Code entry points *(code, bank 2)*:
 | Button | Action |
 |--------|--------|
 | D-pad | move *(observed)* |
-| A | set a bomb, per the Denver list; not isolated here |
+| A | set a bomb, per the Denver list; the input routine lays a bomb on A newly pressed (key code 6) *(code, `bombman_read_input` 0x0496B3)* |
 | B | no effect seen *(observed)* |
 | Back (port C bit 11) | the shared "paused" box with resume / exit; Back at frame 800 opened it and A at 870 resumed play *(observed)* |
 
 ## Screens and modes
 
 Round → YOU LOSE! → next round … → GAME OVER *(observed)*. A won round was not seen.
+
+The match rules from the code *(code, bank 2, `bombman_msg_win_wait` 0x071438,
+`bombman_msg_lose_wait` 0x0714AE)*: each head icon is one round. The player's round wins are counted
+in [0x1604] (the COMPUTER heads show 3 − [0x1604]) and the computer's in [0x1605] (the PLAYER heads
+show 3 − [0x1605]). Three round wins by the player clear the stage; there are **3 stages** (arenas,
+[0x1606]), and after the third a final message ends the game. Three round wins by the computer end
+it with GAME OVER. The state [0x1600] is 0 stage start, 1 play, 2 messages (sub-state [0x1601]),
+4 next round.
 
 ## Graphics
 
@@ -75,7 +83,28 @@ None found; not searched.
 ## Notes for ports
 
 - Logic every second frame (wait argument 2) *(code)*.
+- Arena layouts are chosen from tables at 0xB8D4, 0xB934, 0xB994, … by stage and rounds played
+  *(code, `bombman_select_arena_layout` 0x049169)*. Up to 96 arena objects of 0x11 words each live at 0x16C1.
+
+### Code map
+
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `bombman_main` | 0x04A568 | per-frame handler |
+| `bombman_round_reset` | 0x0491EB | clears round variables and arena objects, places characters |
+| `bombman_read_input` | 0x0496B3 | D-pad moves, A lays a bomb |
+| `bombman_update_item_timer` | 0x048035 | counts the item effect down ([0x162F]; power-up time *(inferred)*) |
+| `bombman_round_end_countdown` | 0x04A539 | round result: [0x1628] 0 win, 1 lose |
+| `bombman_message_state` | 0x07162C | state 2: banners and results |
+| [0x1600] | RAM | state |
+| [0x1601] | RAM | message sub-state (0–7, 10, 11) |
+| [0x1604] / [0x1605] | RAM | rounds won by the player / by the computer |
+| [0x1606] | RAM | stage 0–2 |
+| 0x169F | RAM | two characters, 0x11 words each |
+| 0x16C1 | RAM | 96 arena objects |
 
 ## Open questions
 
-- Item types; how many rounds win the match.
+- Item types. Rounds: three won rounds clear a stage, three stages win the game *(code; see above)*.

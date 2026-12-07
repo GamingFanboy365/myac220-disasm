@@ -50,7 +50,8 @@ at 0x0349D0 runs no game; it sets the next catalog from [0x215B] and calls `exit
 | Right | next card *(observed)* |
 | Left | previous card *(observed)* |
 | A | plays the word again *(observed: the apple sample restarted at frame 220)* |
-| Up / Down / B | not tried |
+| Up / Down | Up acts like Left (previous card), Down like Right (next card) *(code, `learningfruits_input` 0x034E40)* |
+| B | not read *(code)* |
 | Back | "paused" box with **resume** and **exit** *(observed, frame 1 580)* |
 
 ## Screens and modes
@@ -77,6 +78,30 @@ None found; not searched.
 ## Notes for ports
 
 - Logic every second frame (wait argument 2) *(code)*.
+- The input routine works on virtual-key codes (`key_read_vk`): A, or key 0x0D (the port C bit 12
+  key), sets the replay word; 0x0D alone also sets the exit request [0x1607], which leaves through
+  `exit_to_catalog` *(code, `learningfruits_input`, `learningfruits_exit` 0x034E34)*. Which
+  physical key gives 0x0D on the unit was not checked.
+
+### Code map
+
+*(code, bank 6)* Each of the fifteen Learning games has its own copy of this engine at its own
+addresses (listed in each article); the RAM layout is the same in all.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `learningfruits_main` | 0x034B28 | per-frame handler |
+| `learningfruits_title` | 0x034BCE | state 0: title card for 60 ticks |
+| `learningfruits_viewer` / `learningfruits_viewer_setup` | 0x034C2F / 0x034C4E | state 1 |
+| `learningfruits_input` | 0x034E40 | arrows, A, exit key |
+| `learningfruits_card_update` | 0x034C88 | card sub-states 0–4 |
+| [0x1600] | RAM | frame counter (wraps 0x7D00 → 1) |
+| [0x1601] | RAM | game state (0 title, 1 viewer) |
+| [0x1602] / [0x1604] | RAM | animation frame / animation timer |
+| [0x1603] | RAM | card 0–9 (wraps) |
+| [0x1605] | RAM | card sub-state: 0 draw and fade in, 1 word sample, 2 animate and handle input, 3 light the arrow, 4 next card and fade out |
+| [0x1606] | RAM | direction (0 previous, 1 next) |
+| [0x1607] / [0x1608] / [0x1609] | RAM | exit request / replay word / change card |
 
 ## Shared engine: the Learning games
 
@@ -103,4 +128,5 @@ in the card set, background colours and title card:
 
 ## Open questions
 
-- Do Up, Down or B do anything?
+- Which physical key produces virtual-key code 0x0D (exit request) on the unit. (Up, Down and B
+  are settled above *(code)*.)

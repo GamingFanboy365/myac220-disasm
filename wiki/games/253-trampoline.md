@@ -65,7 +65,15 @@ the game reads RAM 0x0001 at 0x04A6C1 (bank 2). Same marker scheme as Tennis.
 ## Screens and modes
 
 Settings → GO! → routine → FINISH! → SCORE *(observed)*. What follows the score (retry, menu) was
-not reached.
+not reached in play.
+
+From the code *(bank 2)*: the game reads the settings block at RAM 0: word 2 is the number of
+players (0 = one, 1 = two), word 3 the first character (through table 0xE05F in one-player mode),
+word 4 the second; without a block it uses character 3 and one player (`trampoline_read_settings`
+0x04A6AC). Each player gets one routine (round [0x1602] 0, then 1 in a two-player game). The score
+is shown for 180 frames as d.dd; then, after the last player, state 6 shows a results screen of
+four 7-word entries at 0x16B6 (`trampoline_show_score` 0x04AB7E, `trampoline_results` 0x04AAFE).
+The state [0x1601] is 0 round set-up, 1 GO!, 2 routine, 4 rating message, 5 score, 6 results.
 
 ## Graphics
 
@@ -93,6 +101,30 @@ None found yet. Checked: all four characters are selectable.
 ## Notes for ports
 
 - Logic every frame (wait argument 1).
+- The character choice selects a palette set from table 0xDDD0 *(code, `trampoline_round_setup`
+  0x04A714)*; no other use of it was found in the named routines.
+- The rating message (state 4) uses message frame [0x162D]; frame 0 leads to the score (end of the
+  routine), frame 3 sets a 30-tick pause and the others 6 ticks *(code, `trampoline_msg_rating`
+  0x04AA91; which frame is BAD, MISS or GOOD was not checked)*.
+
+### Code map
+
+*(code; settings in bank 0, game in bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `trampoline_settings` | 0x0984A2 (bank 0) | settings screen (catalog 353) |
+| `trampoline_settings_write_handoff` | 0x098EC8 (bank 0) | writes 0x03E7, 0x0378 and the choices to RAM 0 |
+| `trampoline_main` | 0x04A5E6 | per-frame handler |
+| `trampoline_read_settings` | 0x04A6AC | players and characters from the block |
+| `trampoline_round_setup` | 0x04A714 | state 0 |
+| `trampoline_play` | 0x04A807 | state 2: jump, tricks, rating, camera |
+| `trampoline_msg_rating` / `trampoline_show_score` | 0x04AA91 / 0x04AB7E | states 4 / 5 |
+| `trampoline_results` | 0x04AAFE | state 6 |
+| [0x1601] | RAM | state |
+| [0x1602] | RAM | round (player 0 or 1) |
+| [0x1606] / [0x1607] | RAM | characters of player 1 / 2 (−1 = no second player) |
+| 0x1608 | RAM | score per round |
 - Settings hand-over through RAM 0x0000 with markers 0x03E7 / 0x0378; the settings code runs in
   bank 0 before the bank switch, so the block survives the jump (RAM is not cleared across it,
   see [docs/menu.md](../../docs/menu.md)).
@@ -100,4 +132,5 @@ None found yet. Checked: all four characters are selectable.
 ## Open questions
 
 - How is the score computed (height, tricks, ratings)?
-- How long is a routine, and does the character choice change anything besides the sprite?
+- How long is a routine? Whether the character choice changes anything besides the sprite and
+  palette (nothing else found in the named routines *(code)*).

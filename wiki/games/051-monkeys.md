@@ -56,6 +56,10 @@ Code entry points *(code, bank 2)*:
 
 LEVEL 1 → play → GAME OVER → main menu *(observed)*.
 
+In code the state [0x1601] is 0 LEVEL banner (3 × 60 frames), 1 play, 2 level clear, 3 game over
+(then the menu) and 4 final message (then the menu). After level 6 the level clear leads to the
+final message: there are **6 levels** *(code, bank 2, `monkeys_msg_level_clear` 0x05EFD3)*.
+
 ## Graphics
 
 *(observed)* Dense green jungle, two tall golden tree trunks with vines; cartoon monkeys; banana sprites.
@@ -74,6 +78,23 @@ developer shortcut *(inferred)*. Nothing else was searched for.
 ## Notes for ports
 
 - Logic every frame (wait argument 1) *(code)*.
+
+### Code map
+
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `monkeys_main` | 0x05ED29 | per-frame handler |
+| `monkeys_level_banner` | 0x05EF55 | state 0 |
+| `monkeys_play` / `monkeys_update` | 0x05EF47 / 0x05F366 | state 1: monkeys, bananas, shots, drawing |
+| `monkeys_read_input` | 0x05F210 | Up/Down climb, A shoot, A+B level skip |
+| `monkeys_msg_level_clear` | 0x05EFD3 | state 2; after level 6 → state 4 |
+| `monkeys_msg_gameover_then_exit` | 0x05F064 | state 3 |
+| `monkeys_draw_heart_counter` | 0x05FEF9 | heart counter HUD |
+| [0x1601] | RAM | state 0–4 |
+| [0x1630] | RAM | heart counter |
+| [0x1653] | RAM | level, 0-based (6 levels) |
 
 ## Open questions
 

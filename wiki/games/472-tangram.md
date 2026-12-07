@@ -55,6 +55,11 @@ at 0x034CF9 runs no game; it sets the next catalog from [0x215B] and calls `exit
 Title card → picture 1 (ship) → tick → picture 2 (flower) ... *(observed)*. How many pictures there
 are was not determined.
 
+In code *(bank 7)* this game has one round of **8 puzzles** (puzzle [0x1603] 0–7, one star bit
+each); a wrong answer shows the cross and moves on to the next puzzle; after the eighth the
+Achievement screen follows and then the menu list (`tangram_main` 0x031368, `tangram_next_screen`
+0x03DE4C).
+
 ## Graphics
 
 *(observed)* Parchment with burnt edges, a dark wooden shelf, flat coloured pieces with a light
@@ -73,7 +78,29 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 7)* This game uses the quiz shell shared by the twenty question games of bank 7
+(feedback banner and Achievement block identical in all; see [Find The Largest
+Number](450-find-the-largest-number.md#code-map)).
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `tangram_main` | 0x031368 | per-frame handler |
+| `tangram_input` | 0x031494 | moves the cursor over the piece grid with the arrow keys (mod 5 / mod 6 wrap), sfx 3; A … |
+| `tangram_draw_background` | 0x03158D | blank palette, clears both TEXT maps and the sprites, palette set 6, TEXT1 = map 0 |
+| `tangram_play` | 0x0315C7 | draw_background on the first frame, input, then puzzle(n) for the current puzzle 0x1603 … |
+| `tangram_puzzle` | 0x031644 | puzzle(shape_table, piece_table): draws the outline and the pieces (meta-sprite 0x08 … |
+| `tangram_next_screen` | 0x03DE4C | after an answer: right/wrong banner or, after the eighth question, the Achievement screen |
+| `tangram_feedback_update` | 0x038513 | runs the banner or Achievement overlay; game logic is skipped meanwhile |
+| `tangram_achievement_screen` | 0x03835D | stars per unit from the result bits; A closes it |
+| `tangram_record_right_answer` | 0x038585 | result word of the unit, one bit per right answer |
+| `tangram_finish_and_exit` | 0x0385DB | after the last unit: clears results, back to catalog + 100 (the menu list) |
+| [0x1600] | RAM | frame counter of the current screen |
+| [0x1603] | RAM | puzzle 0–7 |
+| [0x1610] / [0x1611] | RAM | feedback mode (0x3F2 right, 0x3F3 wrong, 0x3F4 Achievement) / its frame counter |
+
 ## Open questions
 
 - Is the slot order fixed (bottom to top), or may a piece go to any matching slot?
-- How many pictures are there?
+- (Answered by the code: one round of 8 puzzles; see Screens and modes.)

@@ -59,6 +59,12 @@ description was found.
 
 Intro (battleship) → LEVEL 1 → play *(observed)*.
 
+In code the state [0x1601] is 7 intro, 0 level set-up, 1 LEVEL banner (90 frames), 2 play, 3 level
+clear, 4 all clear, 5 game over, 6 destroyed. When the player's energy [0x17C2] runs out, state 6
+shows a message for 90 frames and leads to 5 (game over, back to the menu). A level clear advances
+the level [0x1602]; after level 4 the all-clear message (state 4) ends the game *(code, bank 2,
+`spacesword_level_clear` 0x03030C, `spacesword_draw_explosion` 0x03182A)*: there are **4 levels**.
+
 ## Graphics
 
 *(observed)* A deep blue starfield with grey asteroids; a detailed battleship sprite set in the
@@ -77,6 +83,25 @@ None found; not searched.
 ## Notes for ports
 
 - Logic every second frame (wait argument 2).
+
+### Code map
+
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `spacesword_main` | 0x030000 | per-frame handler |
+| `spacesword_intro` | 0x037FB7 | state 7: battleship intro |
+| `spacesword_level_setup` | 0x0300C4 | state 0 |
+| `spacesword_draw_level_banner` | 0x0309D2 | state 1 |
+| `spacesword_play` | 0x0302ED | state 2: player, enemies, HUD |
+| `spacesword_draw_explosion` | 0x03182A | explosion; energy 0 → state 6 |
+| `spacesword_level_clear` | 0x03030C | state 3, level 4 → state 4 |
+| [0x1601] | RAM | state 0–7 |
+| [0x1602] | RAM | level, 0-based (4 levels) |
+| [0x160B]–[0x1611] | RAM | score |
+| [0x17C2] | RAM | player energy |
+| 0x1A0D–0x1A12 | RAM | intro battleship |
 - The handler sits at 0x030000, the start of a 64K-word segment, as does
   [Save The Fallen](267-save-the-fallen.md)'s (0x040000).
 

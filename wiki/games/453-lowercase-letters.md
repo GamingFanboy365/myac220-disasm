@@ -65,6 +65,19 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 7)* Same viewer as [Uppercase Letters](451-uppercase-letters.md#code-map), in its own
+copy (letter drawn at x 0xA3, y 0x81).
+
+| Routine | Address | Role |
+|---|---|---|
+| `lowercaseletters_main` | 0x036596 | per-frame handler |
+| `lowercaseletters_title_card` | 0x03664F | state 0 |
+| `lowercaseletters_input` | 0x03672B | as `uppercaseletters_input` |
+| `lowercaseletters_letter_screen` | 0x036799 | as `uppercaseletters_letter_screen` |
+
 ## Open questions
 
-- Whether the handler shares its drawing code with `uppercaseletters_main` was not checked.
+- (Answered by the code: it does not share it; it has its own copy of the same routines, at the
+  addresses above.)

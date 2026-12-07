@@ -54,7 +54,9 @@ Code entry points *(code, bank 2)*: case 255 of the program's main switch, at 0x
 
 | Button | Action |
 |--------|--------|
-| A | launch / confirm in the shop *(observed: launches and CONTINUE followed A presses)* |
+| A | launch / confirm in the shop *(observed: launches and CONTINUE followed A presses)*. Holding A makes the power [0x1631] bounce between 0 and 0x4A (the black gauge); releasing it fires *(code, `piratelanding_read_input` 0x053822)* |
+| Up / Down | before the launch: cannon angle [0x1629], 0–12 *(code)* |
+| Left / Right | in flight: steer value [0x168E] ±5, which turns the boat ([0x168D] clamped to ±0x1E) *(code; the meaning "spin" is inferred)* |
 | D-pad | move the shop cursor *(observed)* |
 | B | no effect seen *(observed)* |
 | Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
@@ -62,7 +64,15 @@ Code entry points *(code, bank 2)*: case 255 of the program's main switch, at 0x
 ## Screens and modes
 
 START → launch → SHOP → next day *(observed)*. What happens on reaching the X (a landing?) and
-how many days there are were not seen.
+how many days there are were not seen in play.
+
+In code *(bank 2)* the state [0x1600] is 0 day set-up, 1 flight, 2 messages (START, or the end
+message), 3 landing (the boat slows, then fade-out), 4 shop set-up, 5 shop, 6 ending countdown, 7
+ending scene. When the goal object (sea-object type 12) scrolls to x 0x140 the camera stops and the
+ending follows: an end scene, a blinking message for 180 frames, then back to the menu
+(`piratelanding_update_objects` 0x0525F8, `piratelanding_ending_init` 0x053BB4,
+`piratelanding_end_msg_then_exit` 0x06A54F). So there is no fixed number of days: the voyage ends
+when a flight reaches the goal *(code; that the goal object is the X on the map is inferred)*.
 
 ## Graphics
 
@@ -84,8 +94,43 @@ None found.
 ## Notes for ports
 
 - Frame wait argument 2 *(code)*.
+- Launch: the boat's angle comes from table 0x9B9A indexed by the cannon angle, its speed from the
+  power scaled by the upgrade in [0x1669], split into x/y velocities with the sine/cosine routines
+  *(code, `piratelanding_launch_boat` 0x053545)*. Flight uses 32-bit x/y with the camera speed
+  [0x1635]; distance [0x160B] and gold [0x1606] are counted during the flight
+  (`piratelanding_update_flight` 0x052F85).
+- Upgrades *(code, `piratelanding_shop_buy_item` 0x06AA6D)*: buying an item the gold can pay for
+  subtracts its price and sets the level in [0x1668] (ship), [0x1669], [0x166A] (mast) or [0x166B]
+  (wheel); by the shop's row order [0x1669] is the cannon *(inferred)*. The mast adds a sprite to
+  the boat; the wheel level sets the steer step to 3, 2 or 1 (`piratelanding_set_steer_by_wheel`
+  0x0528EB). Prices are in the shop table at [0x165A] (filled by `piratelanding_shop_init` 0x06A941;
+  the values were not read).
+- Six sea objects (stride 0x19 words at 0x1690) are respawned with a random type (rand(100)
+  thresholds) when they leave the screen *(code, `piratelanding_random_object_type` 0x05256E)*.
+
+### Code map
+
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `piratelanding_main` | 0x053C99 | per-frame handler |
+| `piratelanding_day_reset` / `piratelanding_day_setup_screen` | 0x0533EA / 0x053773 | state 0 |
+| `piratelanding_read_input` | 0x053822 | power, angle, steering |
+| `piratelanding_launch_boat` | 0x053545 | launch velocity |
+| `piratelanding_update_flight` | 0x052F85 | state 1 physics, distance and gold |
+| `piratelanding_update_objects` | 0x0525F8 | sea objects; goal → ending |
+| `piratelanding_shop_input` / `piratelanding_shop_buy_item` | 0x053901 / 0x06AA6D | state 5 |
+| [0x1600] / [0x1601] | RAM | state 0–7 / message sub-state |
+| [0x1606]/[0x1607] | RAM | gold |
+| [0x160B]/[0x160C] | RAM | distance |
+| [0x160D] | RAM | day − 1 |
+| [0x1629] / [0x1631] | RAM | cannon angle 0–12 / power 0–0x4A |
+| [0x1668]–[0x166B] | RAM | upgrade levels |
+| 0x1677 / 0x1690 | RAM | boat object / six sea objects |
 
 ## Open questions
 
-- How launch power and angle are set (the gauge), what each upgrade does, and their prices.
-- Is there a last day? Day counts above 12 were not tried.
+- The upgrade prices (table values not read) and the exact effect of the ship upgrade [0x1668].
+- How far the goal is (the map marker steps at progress thresholds 4, 8, 13, 19, 28, … in
+  [0x1671]; `piratelanding_draw_map_marker` 0x06A39D).

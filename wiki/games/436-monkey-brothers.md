@@ -55,12 +55,18 @@ Game articles.
 | Left / Right | walk *(observed)* |
 | Up | jump to the shelf above *(observed)* |
 | A | throw something forward *(observed once; not confirmed)* |
-| B | no visible effect *(observed)* |
+| B | no visible effect *(observed)*; not read by the input routine, which reads Up, Down, Left, Right and A only *(code, `monkeybrothers_read_input` 0x040000)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
 
 Level 1 → Start! → play *(observed)*.
+
+In code *(bank 5)* the state [0x1600] is 0 level set-up, 1 level banner, 2 Start! message, 3 play,
+4 level clear (message, then the next level); `monkeybrothers_check_level_end` (0x073816) picks one
+of three outcomes in play: next level (level [0x165A] + 1, state 4), state 5 with sound 8, or
+state 6 with sound 0x45, which sets the level back to 1. Which of 5 and 6 is the loss was not
+checked.
 
 ## Graphics
 
@@ -79,6 +85,22 @@ None found; not searched.
 ## Notes for ports
 
 - Logic every second frame (wait argument 2).
+
+### Code map
+
+*(code, bank 5)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `monkeybrothers_main` | 0x095697 | per-frame handler |
+| `monkeybrothers_level_setup` | 0x072A55 | state 0 |
+| `monkeybrothers_level_banner` / `monkeybrothers_msg_start` | 0x073043 / 0x07312B | states 1 / 2 |
+| `monkeybrothers_read_input` | 0x040000 | state 3: D-pad and A |
+| `monkeybrothers_check_level_end` | 0x073816 | level end outcomes |
+| `monkeybrothers_level_clear` | 0x073184 | state 4 |
+| `monkeybrothers_draw_scene` | 0x072AB6 | playfield, objects, HUD (score, hearts) |
+| [0x1600] | RAM | state 0–6 |
+| [0x165A] | RAM | level |
 
 ## Open questions
 

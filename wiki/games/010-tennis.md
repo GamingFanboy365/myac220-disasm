@@ -125,6 +125,19 @@ the ball physics.
 - The game logic runs every frame (wait argument 1, see Overview).
 - There is no player sprite to draw; the camera is the player.
 
+### Code map
+
+*(code, bank 0)* The settings screen is one copy of the common settings template (state [0x1600]:
+0 enter page, 1 page shown, 0xA back to the menu, 0xB start the game; values from 0x1602); the game
+side has few named routines yet.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `tennis_settings` | 0x090E56 | settings screen (catalog 110): A/B page forward/back, Up/Down row, Left/Right value |
+| `tennis_settings_write_handoff` | 0x091B94 | writes 0x03E7, 0x0378 and the chosen values to RAM 0x0000.. |
+| `tennis_main` | 0x05AC5D | per-frame game handler (screen 10) |
+| `tennis_init` | 0x05AD54 | first-frame set-up |
+
 ## Open questions
 
 - How are swing timing and shot direction decided? Does the D-pad aim shots?

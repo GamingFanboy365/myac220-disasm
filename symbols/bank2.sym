@@ -2299,8 +2299,8 @@
 0577AA ; with sprite 0x45 at top left (code; wiki: gift box with 3)
 0582C4 eatbean_read_input
 0582C4 ; while phase 0x1608 == 0: input_get_key on the D-pad (pressed state 3) sets the player's direction
-0582C4 ; and speed (0x195C/0x195D) at position 0x195A/0x195B and calls eatbean_player_turn; also times out
-0582C4 ; the power-up 0x1958 after 300 frames (code)
+0582C4 ; and speed (0x195C/0x195D) at position 0x195A/0x195B and calls eatbean_player_turn. B (0x058405) spends a
+0582C4 ; gift and starts the 300-tick gift timer [0x161D] (palette set 0x54, back to 0x42 at 0x05844F) (code)
 057F56 eatbean_player_turn
 057F56 ; 4 callers in eatbean_read_input: sets the player's step and target cell (0x1962-0x1964,
 057F56 ; 0x1969/0x196A) from position 0x195A/0x195B and direction 0x195C/0x195D (inferred from the
@@ -2392,8 +2392,8 @@
 08095C ; state 1: blinks message sprites 0x70 and 0x9C at the centre (3 blinks, counters 0x166A/0x166B); then
 08095C ; [0x1600] = 2 (code; wiki: START!!)
 0856C4 fruitfamily_play_input
-0856C4 ; state 2: reads the D-pad, A and B (15 input_get_key calls, held counters 0x166C-0x1671) and calls
-0856C4 ; the play routine sub_0857AB (code; wiki: D-pad moves the wand, A confirms, B uses a tool)
+0856C4 ; state 2: reads Up, Down, Left, Right and A (key 6), three input_get_key calls each (15 in all; B, key 7,
+0856C4 ; is not read), held counters 0x166C-0x1671, then calls the play routine sub_0857AB (code)
 080A44 fruitfamily_msg_lose_then_exit
 080A44 ; state 3: animates message sprite 0x66 at the centre; then exit_to_catalog ([0x2150] = catalog +
 080A44 ; 100), music stop, fade_out (code)
@@ -2484,8 +2484,8 @@
 078855 ; state 3: goal reached (0x1603 == 1) -> homewardjourney_level_done; fell off (0x1603 == 2) -> sfx 15
 078855 ; and back to state 0 with the same level (code; wiki: off the edge restarts the level)
 07F550 homewardjourney_level_done
-07F550 ; blinks sprite 0x2F frames 0/1; then level 0x1602 += 1 and state 0 (fade_out), after level 7 exits to
-07F550 ; the menu ([0x2150] = catalog + 100) (code)
+07F550 ; blinks sprite 0x2F frames 0/1; then, while the 0-based level 0x1602 <= 6, level += 1 and state 0
+07F550 ; (fade_out); after the eighth level (index 7) it exits to the menu ([0x2150] = catalog + 100) (code, 0x07F5A8)
 05B307 mazecombination_init_video
 05B307 ; ppu_init and resource_init (make_u32 arguments); mazecombination_main init (code)
 05A4A3 mazecombination_clear_ram
@@ -2846,11 +2846,11 @@
 053625 ; plays the cannon's firing animation (0x1627/0x1628, started by 0x162D) and calls
 053625 ; piratelanding_launch_boat; slots 0x15-0x18 (code)
 053545 piratelanding_launch_boat
-053545 ; sets the boat's angle 0x168B from table 0x9B9A[angle 0x1629], speed from power 0x1631 scaled by ship
-053545 ; type 0x1669, and the x/y velocity with sin_deg_x1000/cos_deg_x1000; sets 0x162C (launched) and
+053545 ; sets the boat's angle 0x168B from table 0x9B9A[angle 0x1629], speed from power 0x1631 scaled by the
+053545 ; cannon level 0x1669 (0x1668 is the ship; shop row order SHIP, CANNON, MAST, WHEEL), and the x/y velocity with sin_deg_x1000/cos_deg_x1000; sets 0x162C (launched) and
 053545 ; 0x167F (flying) (code)
 0536C9 piratelanding_draw_cannon
-0536C9 ; draws the cannon (sprite 0x10F or 0xDB by ship 0x1669) at the angle 0x1629 using offset table
+0536C9 ; draws the cannon (sprite 0x10F or 0xDB by cannon level 0x1669) at the angle 0x1629 using offset table
 0536C9 ; 0x9BA8, slots 0x60-0x63 (code)
 0522CA piratelanding_animate_objects
 0522CA ; for the 6 sea objects at 0x1690 (stride 0x19) steps the frame counter (+0x10/+0x11) and frame

@@ -48,12 +48,16 @@ Code entry points *(code, bank 2)*:
 |--------|--------|
 | D-pad | move the wand *(observed)* |
 | A | select a tile, per the Denver list *(a highlight was seen, not isolated)* |
-| B | use a tool, per the Denver list; no effect seen *(observed)* |
+| B | use a tool, per the Denver list; no effect seen *(observed)*. The play-state input routine reads only the D-pad and A (key code 6), each with a held counter, so B is not read there *(code, `fruitfamily_play_input` 0x0856C4)* |
 | Back (port C bit 11) | the shared "paused" box with resume / exit; Back at frame 800 opened it and A at 870 resumed play *(observed)* |
 
 ## Screens and modes
 
-START!! → play *(observed)*. No time display was found; level end was not reached.
+START!! → play *(observed)*. No time display was found; level end was not reached in play. In code
+the state [0x1600] is 0 level set-up, 1 START!! message, 2 play, 3 lose message (then back to the
+menu), 4 level clear (next level, fade-out), 5 all-clear message (then back to the menu) *(code,
+bank 2, `fruitfamily_run_state` 0x085ED1)*. The number of levels and what triggers state 3 (a time
+limit?) were not traced.
 
 ## Graphics
 
@@ -72,6 +76,25 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `fruitfamily_main` | 0x085E37 | per-frame handler |
+| `fruitfamily_run_state` | 0x085ED1 | switch on the state |
+| `fruitfamily_level_setup` | 0x084543 | state 0: board, HUD, cursor |
+| `fruitfamily_msg_start` | 0x08095C | state 1 |
+| `fruitfamily_play_input` | 0x0856C4 | state 2: D-pad and A, then the play routine sub_0857AB |
+| `fruitfamily_msg_lose_then_exit` | 0x080A44 | state 3 |
+| `fruitfamily_level_clear` / `fruitfamily_msg_all_clear_then_exit` | 0x080ADA / 0x080BA2 | states 4 / 5 |
+| [0x1600] | RAM | state 0–5 |
+| [0x1601] | RAM | frame counter |
+| [0x1602] | RAM | level, 0-based |
+| [0x166C]–[0x1671] | RAM | held-key counters |
+
 ## Open questions
 
-- Which tiles count as free; what the two tools do; where the time limit is shown.
+- Which tiles count as free; what the two tools do and how they are used (B is not read in play
+  *(code)*); where the time limit is shown, and what leads to the lose state 3.

@@ -59,6 +59,20 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 6)* This game's copy of the Learning card engine; RAM layout and sub-states as in
+[Learning Fruits](481-learning-fruits.md#code-map). Up acts like Left and Down like Right; B is not
+read *(code)*.
+
+| Routine | Address | Role |
+|---|---|---|
+| `learningshape_main` | 0x03706F | per-frame handler |
+| `learningshape_title` | 0x037115 | state 0: title card |
+| `learningshape_viewer` | 0x037177 | state 1: card viewer |
+| `learningshape_input` | 0x037351 | arrows, A, exit key |
+| `learningshape_card_update` | 0x0371D0 | card sub-states 0–4 |
+
 ## Open questions
 
 - See [Learning Fruits](481-learning-fruits.md#open-questions).

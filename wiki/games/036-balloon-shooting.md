@@ -37,7 +37,14 @@ Code entry points *(code, bank 2)*:
   upward from the boy. After one balloon burst the counter read **10/300**, so it counts points toward a
   level target of 300 *(inferred)*.
 - Other falling objects were seen: an alarm clock and a red gift box.
-- One heart turned blue during the scripted run (about frame 900); what took it was not seen.
+- One heart turned blue during the scripted run (about frame 900); what took it was not seen
+  *(observed)*. The hearts show the health [0x166E] at two points per heart (10 at the start), so a
+  blue heart may be a half-lost one *(inferred)*; health 0 or less gives the game-over message
+  (sound 0x18) *(code, bank 2, `balloonshooting_draw_hud` 0x073222,
+  `balloonshooting_check_game_over` 0x05C879)*.
+- **8 levels**: after the eighth level clear (level [0x166C] > 7) a final message ends the game
+  *(code, `balloonshooting_msg_clear_wait` 0x073668)*. Backgrounds and palettes cycle through four
+  sets (level mod 4).
 - The [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) says the same: shoot the balloons coming from both sides; enough must burst to go on.
 
 ## Controls
@@ -51,7 +58,10 @@ Code entry points *(code, bank 2)*:
 
 ## Screens and modes
 
-Play starts at once *(observed)*. Level end and game over were not reached.
+Play starts at once *(observed)*. Level end and game over were not reached in play. In code the
+state [0x165A] is 0 level set-up, 1 play, 2 messages; the message sub-state [0x165B] runs start
+(0/1), level clear (2/3), game over (4/5) and final (6/7) *(code, `balloonshooting_message_state`
+0x073755)*.
 
 ## Graphics
 
@@ -70,7 +80,26 @@ None found; not searched.
 
 - Logic every frame (wait argument 1) *(code)*.
 
+### Code map
+
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `balloonshooting_main` | 0x05D4F7 | per-frame handler |
+| `balloonshooting_read_settings_block` | 0x05BD04 | hand-off block (0x3E7, 0x378) → 0x1661, 0x1670–0x1672, else defaults |
+| `balloonshooting_level_reset` / `balloonshooting_level_setup_screen` | 0x05C5F5 / 0x05C6DC | state 0 |
+| `balloonshooting_read_input` | 0x05D447 | Left/Right walk, A shoots |
+| `balloonshooting_check_game_over` | 0x05C879 | health ≤ 0 |
+| `balloonshooting_level_clear` | 0x05C85D | level up, clear message |
+| `balloonshooting_message_state` | 0x073755 | state 2 messages |
+| [0x165A] / [0x165B] | RAM | state / message sub-state |
+| [0x166C] | RAM | level, 0-based (8 levels) |
+| [0x166E] | RAM | health, 2 per heart |
+| [0x166F] | RAM | score (counter toward the target) |
+| 0x16B2 | RAM | 10 objects, 0x24 words each |
+
 ## Open questions
 
-- What the clock and the gift box do, and what costs a heart.
+- What the clock and the gift box do, and what costs health.
 - Scores per balloon colour.

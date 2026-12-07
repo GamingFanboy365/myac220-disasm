@@ -76,6 +76,15 @@ None found.
 
 - Runs inside the menu bank; frame wait argument 2 *(code)*.
 
+### Code map
+
+*(code, bank 0)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `linkingpet_main` | 0x0A7265 | per-frame handler (screen 18) |
+| `linkingpet_init` | 0x09BECB | palettes 0x1A/6/0x21, game variables |
+
 ## Open questions
 
 - The exact pairing rule (path with bends or any two equal tiles), time per level, and what the

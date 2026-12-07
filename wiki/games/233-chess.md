@@ -51,7 +51,12 @@ Code entry points *(code, bank 2)*:
 ## Screens and modes
 
 Play only *(observed)*. Check, mate, illegal-move handling and any result screen were not
-reached.
+reached in play. The code has them: the game state [0x1602] is 3 new game (board set-up and
+screen), 5 start banner (180 frames), 6 play, 7 result and 10 a short pause before returning to play.
+In play a status value [0x160F] of 1–5 plays a sound; 1 and 2 blink a message for 45
+frames, 3–5 end the game (state 7), whose result message blinks for 180 frames; A (key code 6) then
+starts a new game *(code, bank 2, `chess_status_message` 0x020BA3, `chess_result_message` 0x020C97,
+`chess_wait_restart` 0x020CF9)*. Which status means check, mate or stalemate was not mapped.
 
 ## Graphics
 
@@ -72,8 +77,31 @@ None found; not searched.
 
 - 1-frame wait *(code)*. The computer's reply came within about 25 frames of the player's move
   in the emulator *(observed)*.
+- Move legality goes through one dispatcher on the piece type (0–5) with from/to row and column;
+  type 2 is the knight (1+2 step test) and type 4 the king (one step, otherwise a further check,
+  probably castling *(inferred)*) *(code)*. The other types were not mapped.
+
+### Code map
+
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `chess_main` | 0x08650F | per-frame handler |
+| `chess_new_game_setup` | 0x020422 | state 3: clears move/score variables, glove start, king squares |
+| `chess_pool_init` | 0x083C4F | 90 ten-word nodes at 0x190A in a free list (search work area *(inferred)*) |
+| `chess_move_glove` | 0x020615 | state 6: D-pad (press, or repeat after 12 frames held) moves the glove 20 px with wrap-around; A picks/places |
+| `chess_check_piece_move` | 0x020D24 | legality dispatcher by piece type; result in [0x161C] |
+| `chess_check_knight_move` / `chess_check_king_move` | 0x02137E / 0x0216BE | per-piece checks |
+| `chess_status_message` / `chess_result_message` | 0x020BA3 / 0x020C97 | in-game and final messages |
+| [0x1602] | RAM | game state (3, 5, 6, 7, 10) |
+| [0x1608]/[0x1609] | RAM | glove x/y |
+| [0x160B]/[0x160C] | RAM | glove row/column |
+| [0x160F] | RAM | status 1–5 |
+| [0x1629]–[0x162C] | RAM | king squares |
 
 ## Open questions
 
-- Meaning of Y and W; does the game enforce all rules (castling, en passant, promotion)? Is
-  there a difficulty setting?
+- Meaning of Y and W; which status number means check, mate or draw; does the game enforce all
+  rules (castling looks handled in the king check *(inferred)*; en passant, promotion)? No
+  difficulty selection was found in the state machine above (states 3–10 only) *(code)*.

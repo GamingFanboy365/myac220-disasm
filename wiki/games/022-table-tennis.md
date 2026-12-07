@@ -100,6 +100,19 @@ GAMES (used by Tennis), which would have fit. The 3/5/7 choice reads like a best
 - The default opponent differs between a start through the settings screen and a direct
   `-c 22` start, so the game's own default is not the settings screen's default.
 
+### Code map
+
+*(code, bank 0)* The settings screen is one copy of the common settings template (state [0x1600]:
+0 enter page, 1 page shown, 0xA back to the menu, 0xB start the game; values from 0x1602); the game
+side has few named routines yet.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `tabletennis_settings` | 0x082E44 | settings screen (catalog 122): A/B page forward/back, Up/Down row, Left/Right value |
+| `tabletennis_settings_write_handoff` | 0x084143 | writes 0x03E7, 0x0378 and the chosen values to RAM 0x0000.. |
+| `tabletennis_main` | 0x08C120 | per-frame game handler (screen 22) |
+| `tabletennis_init` | 0x08B3C9 | first-frame set-up |
+
 ## Open questions
 
 - **What the "innings" value controls in play.** The label itself is settled (see Unused content).

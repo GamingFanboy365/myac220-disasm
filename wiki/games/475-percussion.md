@@ -71,7 +71,22 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 7)*
+
+| Routine | Address | Role |
+|---|---|---|
+| `percussion_main` | 0x032C2A | per-frame handler |
+| `percussion_title_card` | 0x032DDB | stage 0 |
+| `percussion_input` | 0x032D30 | B moves the number selection; arrows and A pick an instrument (flags 0x1604–0x1606); exit key 0x0D |
+| `percussion_play` | 0x032E0E | stage 1 |
+| `percussion_instruments` | 0x032E29 | animates and plays the picked instrument; the number buttons restart a song |
+
 ## Open questions
 
-- What do the buttons 1–5 select?
-- Does the game ever judge the player's timing?
+- Which song each of the buttons 1–5 starts. In code a number button stops the music and starts a
+  song (`percussion_instruments`), so they select the backing track *(code; the songs were not
+  identified)*.
+- Does the game ever judge the player's timing? No scoring or timing check was found in the named
+  routines *(code)*.

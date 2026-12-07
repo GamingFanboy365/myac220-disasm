@@ -50,7 +50,7 @@ Code entry points *(code, bank 5)*:
 |--------|--------|
 | D-pad | move the arrow *(observed)* |
 | A | launch a red creature *(observed; how the arrow sets its path was not worked out)* |
-| B | no visible effect *(observed)* |
+| B | no visible effect *(observed)*, though the input routine does read B (key code 7) *(code, `earnstars_read_input` 0x0934E3)*; its effect was not traced |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
@@ -74,6 +74,23 @@ None found; not searched.
 ## Notes for ports
 
 - 2-frame wait *(code)*.
+
+### Code map
+
+*(code, bank 5)* One small frame-loop engine shared with the other games of this group (Polar Bear,
+Icecream, Happy Smile, Funny Face, Earn Stars): on entry the game RAM 0x1600.. (0x17F words) is
+cleared and the random generator seeded from the frame counter [0x2044]; then every frame the
+screen set-up (only while [0x1600] is 0), input, update and drawing run.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `earnstars_main` | 0x095B54 | per-frame handler |
+| `earnstars_init` | 0x095B7D | RAM clear, srand, music 5 |
+| `earnstars_screen_setup` | 0x093456 | palette, TEXT layer 0 map, start-up routines, fade-in |
+| `earnstars_read_input` | 0x0934E3 | reads the D-pad, A and B |
+| `earnstars_update` | 0x093695 | game logic step *(inferred from its place in the frame)* |
+| `earnstars_draw` | 0x0934A5 | sprite drawing |
+| [0x1600] | RAM | frame counter (0 = set up the screen) |
 
 ## Open questions
 

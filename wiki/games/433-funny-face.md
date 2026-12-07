@@ -78,6 +78,23 @@ None found; not searched.
 
 - 2-frame wait *(code)*. A press made just after the level banner was ignored *(observed)*.
 
+### Code map
+
+*(code, bank 5)* One small frame-loop engine shared with the other games of this group (Polar Bear,
+Icecream, Happy Smile, Funny Face, Earn Stars): on entry the game RAM 0x1600.. (0x3B words) is
+cleared and the random generator seeded from the frame counter [0x2044]; then every frame the
+screen set-up (only while [0x1600] is 0), input, update and drawing run.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `funnyface_main` | 0x095CA2 | per-frame handler |
+| `funnyface_init` | 0x095CCD | RAM clear, srand, music 10 |
+| `funnyface_screen_setup` | 0x09503E | palette, TEXT layer 0 map, start-up routines, fade-in |
+| `funnyface_read_input` | 0x0950BB | reads the D-pad, A and B |
+| `funnyface_update` | 0x09515F | game logic step *(inferred from its place in the frame)* |
+| `funnyface_draw` | 0x09508B | sprite drawing |
+| [0x1600] | RAM | frame counter (0 = set up the screen) |
+
 ## Open questions
 
 - Target picture (all faces or all stars); whether a flip limit or par exists.

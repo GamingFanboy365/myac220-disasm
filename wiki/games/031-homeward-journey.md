@@ -32,8 +32,11 @@ Code entry points *(code, bank 2)*: case 31 of the program's main switch, at 0x0
 - When a direction was pressed the sheep walked several squares in that direction without
   stopping. When it walked off the edge of the grid, the level restarted from the "LEVEL 1" banner
   with everything back in place. This happened five times in 3 000 frames of the scripted run.
-- Whether the sheep stops only when it meets an obstacle (a sliding puzzle) was not confirmed; the
-  goal was not reached.
+- Whether the sheep stops only when it meets an obstacle (a sliding puzzle) was not confirmed in
+  play; the goal was not reached *(observed)*. In code a direction press starts the sheep sliding
+  ([0x1603] = 2) and the move ends either at the goal ([0x1603] = 1, sound 12, next level) or when
+  the sheep leaves the screen (sound 15, same level again) *(code, bank 2, `homewardjourney_play`
+  0x0787DD, `homewardjourney_level_end` 0x078855)*.
 - With no input nothing happened and there was no timer.
 
 ## Controls
@@ -41,13 +44,16 @@ Code entry points *(code, bank 2)*: case 31 of the program's main switch, at 0x0
 | Button | Action |
 |--------|--------|
 | D-pad | send the sheep in that direction *(observed)* |
-| A, B | no effect seen *(observed)* |
+| A, B | no effect seen *(observed)*; the input routine reads only the four directions *(code, `homewardjourney_read_input` 0x078885)* |
 | Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
 
 ## Screens and modes
 
 LEVEL 1 → play → (sheep leaves the grid) → LEVEL 1 again *(observed)*. No level-clear screen
-was seen.
+was seen in play. In code the state [0x1600] is 0 level set-up, 1 LEVEL banner, 2 play, 3 level
+end; the level [0x1602] goes up after each goal and the game returns to the menu after the eighth
+level (index 7): there are **8 levels**, read from flash per level *(code,
+`homewardjourney_level_done` 0x07F550)*.
 
 ## Graphics
 
@@ -70,6 +76,24 @@ None found.
 
 - Frame wait argument 2 *(code)*.
 
+### Code map
+
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `homewardjourney_main` | 0x0785E7 | per-frame handler |
+| `homewardjourney_level_setup` | 0x0786A6 | state 0: screen, level data, sheep and grid objects |
+| `homewardjourney_level_read_data` | 0x078907 | reads the level grid from flash |
+| `homewardjourney_play` | 0x0787DD | state 2: input, sliding, goal/fall checks |
+| `homewardjourney_read_input` | 0x078885 | starts the slide in a direction |
+| `homewardjourney_level_end` / `homewardjourney_level_done` | 0x078855 / 0x07F550 | retry or next level; exit after 8 |
+| [0x1600] | RAM | state 0–3 |
+| [0x1602] | RAM | level, 0-based (8 levels) |
+| [0x1603] | RAM | move result: 0 idle, 1 goal, 2 sliding |
+| [0x165D]/[0x165E] | RAM | sheep x/y |
+| [0x165F]/[0x1660] | RAM | slide direction |
+
 ## Open questions
 
-- The exact movement rule (slide until blocked?), the goal, and the number of levels.
+- Whether obstacles stop the slide (the code only shows the goal and leaving-the-screen ends).

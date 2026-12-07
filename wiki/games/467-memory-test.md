@@ -57,6 +57,11 @@ Code entry points *(code, bank 7)*:
 Title → rounds of show / hide / choose, each ended by a tick *(observed: two rounds)*. The end of
 the game was not reached.
 
+In code *(bank 7)* a game has **3 units of 8 questions**: the handler counts the question; after the
+eighth it moves to the next unit and shows the Achievement screen (one star per right answer); after
+the third unit's Achievement screen the game returns to the menu list (catalog + 100). A wrong
+answer shows the cross and moves on to the next question; there is no second try *(code)*.
+
 ## Graphics
 
 *(observed)* Bright children's-book style: glossy fruit on white cards with cyan borders, a
@@ -77,7 +82,32 @@ None found; not searched.
 
 - 2-frame wait *(code)*. The only PUZZLE entry in bank 7.
 
+### Code map
+
+*(code, bank 7)* This game uses the quiz shell shared by the twenty question games of bank 7
+(feedback banner and Achievement block identical in all; see [Find The Largest
+Number](450-find-the-largest-number.md#code-map)).
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `memorytest_main` | 0x023972 | per-frame handler |
+| `memorytest_draw_screen` | 0x023A8F | draw_screen(n): blank palette, clears both TEXT maps and the sprites, TEXT1 = map 0 + … |
+| `memorytest_input` | 0x023BB9 | arrow keys (key_read_vk 0x25-0x28) move the cursor (0x1604) with sfx 3, A selects (sfx … |
+| `memorytest_play_unit` | 0x023C6A | stages 1-3: draw_screen(2) on the first frame (0x1600 == 0), then input and question each … |
+| `memorytest_question` | 0x023C85 | one memory question: shows cards (meta-sprite 0x2E) with sfx 0x5C, hides them, picks with … |
+| `memorytest_next_screen` | 0x023AF8 | after an answer: right/wrong banner or, after the eighth question, the Achievement screen |
+| `memorytest_feedback_update` | 0x039B8C | runs the banner or Achievement overlay; game logic is skipped meanwhile |
+| `memorytest_achievement_screen` | 0x0399D6 | stars per unit from the result bits; A closes it |
+| `memorytest_record_right_answer` | 0x039BFE | result word of the unit, one bit per right answer |
+| `memorytest_finish_and_exit` | 0x039C54 | after the last unit: clears results, back to catalog + 100 (the menu list) |
+| [0x1600] | RAM | frame counter of the current screen |
+| [0x1601] | RAM | stage: 0 title card, 1–3 the units |
+| [0x1603] | RAM | unit 0–2 |
+| [0x1602] | RAM | question 0–7 |
+| [0x1622] / [0x1623] | RAM | feedback mode (0x3F2 right, 0x3F3 wrong, 0x3F4 Achievement) / its frame counter |
+
 ## Open questions
 
-- How many rounds make a game; the effect of a wrong answer; whether difficulty (number of
-  cards) rises.
+- Whether difficulty (number of cards) rises between units (the card to find is picked with
+  rand(4) *(code, `memorytest_question` 0x023C85)*). A game is 3
+  units of 8 rounds, and a wrong answer just moves on with the cross *(code)*.

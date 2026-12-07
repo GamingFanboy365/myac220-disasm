@@ -42,7 +42,12 @@ Code entry points *(code, bank 2)*:
 - The mouse leaving one side of the screen came back at the other side *(inferred from frames
   800–900)*.
 - The clock runs at about real time (01:51 at frame 700, 01:41 at frame 1300, 01:19 at frame
-  2600). The time-out was not reached.
+   2600). The time-out was not reached.
+- The clock starts at 120 s per level and counts one second per 30 logic ticks; at 0 the time-up
+  message is shown (sound 0x31) and the game ends *(code, `springmice_tick_timer` 0x069972,
+  `springmice_phase_messages` 0x069A2C)*. A level clear advances the level number [0x160E] and fades
+  out to the next level; a final message ends the game after the last level *(code)*. What triggers
+  the level clear (an altitude target?) was not traced.
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to steer and A to jump, and describes climbing a tower.
 
@@ -51,7 +56,7 @@ the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblat
 | Button | Action |
 |--------|--------|
 | Left / Right | steer the mouse in the air *(observed)* |
-| A | jump *(from the Denver overview; the bouncing itself is automatic in the emulator)* |
+| A | the Denver overview gives "jump", but the input routine `springmice_read_input` (0x069731) reads only Left and Right (key codes 2/3: sprite and x speed −6/+6); the bounce is automatic *(code)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
@@ -76,6 +81,26 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2).
 
+### Code map
+
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `springmice_main` | 0x069B6C | per-frame handler |
+| `springmice_level_setup` | 0x07FF36 | per level: clock 120 s, LEVEL banner, ledge table from flash 0xCD8F |
+| `springmice_read_input` | 0x069731 | Left/Right steering |
+| `springmice_scroll_objects` | 0x0698F3 | scrolls the 20 ledge entries |
+| `springmice_tick_timer` | 0x069972 | one-second clock, time-up |
+| `springmice_phase_messages` | 0x069A2C | banners, level clear, end |
+| [0x160B] | RAM | exit flag |
+| [0x160C] / [0x160D] | RAM | clock (s) / tick counter |
+| [0x160E] / [0x160F] | RAM | level / level-set-up flag |
+| [0x1612] | RAM | phase: 0 play, 100 banner, 101 level clear, 102 final, 103 time up, 104 other end |
+| [0x1617] | RAM | gold (digits 0x1618–0x161C) |
+| [0x161E]/[0x161F] | RAM | altitude |
+| [0x17B3], [0x17B7], [0x17BB] | RAM | mouse state, x, x speed |
+
 ## Open questions
 
-- Is there a target altitude per level? Does A give a higher jump?
+- What ends a level (a target altitude per level?). A is not read by the input routine *(code)*.

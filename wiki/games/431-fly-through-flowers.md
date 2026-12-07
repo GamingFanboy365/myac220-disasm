@@ -82,6 +82,15 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2).
 
+### Code map
+
+*(code, bank 5)* Only the routines below are named so far; the game logic itself is not yet mapped.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `flythroughflowers_main` | 0x04D0EC | per-frame handler |
+| `flythroughflowers_init` | 0x04CC9D | on entry: resources, system_init, start values of 0x1600, 0x1601 and 0x1617 |
+
 ## Open questions
 
 - What does A do, and what refills the counter?

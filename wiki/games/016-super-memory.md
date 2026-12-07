@@ -76,6 +76,28 @@ None found.
 ## Notes for ports
 
 - Logic paced by the shared frame wait with argument 1 *(code)*.
+- All game RAM is one record addressed through the pointer [0x217E] = 0x1600 (offsets below are
+  from 0x1600) *(code, bank 0, `supermemory_init_vars` 0x04C481)*. Two card layout routines exist
+  (0x04C7E8 and 0x04CBE5), chosen by record word +0xA (`supermemory_layout_cards` 0x04C7CE); this
+  may be how the grid changes between levels *(inferred)*.
+
+### Code map
+
+*(code, bank 0)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `supermemory_main` | 0x04C441 | per-frame handler (screen 16) |
+| `supermemory_init_vars` | 0x04C481 | record set-up, 28-entry card pointer table at +0x115 |
+| `supermemory_update` | 0x04F900 | state +7 = 0 level set-up, else play logic 0x04DCFA |
+| `supermemory_layout_cards` | 0x04C7CE | one of two layouts by +0xA |
+| `supermemory_start_message` | 0x04F516 | message n, state +7 = 4 |
+| `supermemory_queue_sfx` / `supermemory_play_queued_sfx` | 0x04F96F / 0x04F9F7 | six-channel sound queue |
+| 0x1600 +5 | RAM | level |
+| 0x1600 +7 | RAM | game state (0 set-up, 4 message) |
+| 0x1600 +0xA | RAM | card layout selector |
+| 0x1600 +0x17F / +0x180 | RAM | message timer / message number |
+| 0x1600 +0x185.. | RAM | sound queue (busy, pending +0x18B, timer +0x191, id +0x197) |
 - When started with `-c`, both "GAME OVER" and the pause box's exit go to the main menu carousel,
   not back to the VENTURE list *(observed)*. Whether the real menu path returns to the list was
   not checked.

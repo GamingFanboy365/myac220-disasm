@@ -57,7 +57,12 @@ Code entry points *(code, bank 0)*:
 
 ## Screens and modes
 
-START → play *(observed)*. No game over was reached.
+START → play *(observed)*. No game over was reached in play. In code the state [0x1600] is 0 new
+game, 1 ready (START animation for 60 frames), 2 play, 3 lost (sound 0x13, 60 frames, fade-out), 4
+end screen. Play continues while the counter [0x1613] is above 0; it starts at 10, so two points
+per heart *(inferred from the five hearts)*. On the end screen A starts a new game and B returns to
+the menu *(code, bank 0, `upstairs_state_new_game` 0x0A5EC7, `upstairs_state_play` 0x0959CD,
+`upstairs_state_game_over` 0x0A6E91)*.
 
 ## Graphics
 
@@ -75,6 +80,21 @@ None found; not searched.
 ## Notes for ports
 
 - Logic every second frame (wait argument 2) *(code)*.
+
+### Code map
+
+*(code, bank 0)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `upstairs_main` | 0x0A5F47 | per-frame handler (screen 37) |
+| `upstairs_init` | 0x0A5E10 | fills 0x162C/0x1631 from a ROM table |
+| `upstairs_state_new_game` | 0x0A5EC7 | state 0 |
+| `upstairs_state_ready` | 0x096372 | state 1 |
+| `upstairs_state_play` | 0x0959CD | state 2 |
+| `upstairs_state_lost` / `upstairs_state_game_over` | 0x096440 / 0x0A6E91 | states 3 / 4 |
+| [0x1600] | RAM | state 0–4 |
+| [0x1613] | RAM | life counter, 10 at start; 0 ends the game |
 
 ## Open questions
 

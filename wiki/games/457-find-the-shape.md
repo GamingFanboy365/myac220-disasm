@@ -55,6 +55,11 @@ at 0x034BDB runs no game; it sets the next catalog from [0x215B] and calls `exit
 
 Title card → 8 questions → "Achievement" → unit 2 with five choices *(observed)*.
 
+In code *(bank 7)* a game has **3 units of 8 questions**: the handler counts the question; after the
+eighth it moves to the next unit and shows the Achievement screen (one star per right answer); after
+the third unit's Achievement screen the game returns to the menu list (catalog + 100). A wrong
+answer shows the cross and moves on to the next question; there is no second try *(code)*.
+
 ## Graphics
 
 *(observed)* Ornate golden door with turquoise rings and blue gems, purple brick walls; the
@@ -75,6 +80,30 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 7)* This game uses the quiz shell shared by the twenty question games of bank 7
+(feedback banner and Achievement block identical in all; see [Find The Largest
+Number](450-find-the-largest-number.md#code-map)).
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `findtheshape_main` | 0x00F86A | per-frame handler |
+| `findtheshape_input` | 0x00F9B5 | arrow keys move the cursor 0x1604 (wrapping with mod_s16), sfx 3; A and key 0x0D (port C … |
+| `findtheshape_draw_background` | 0x00FA52 | blank palette, clears both TEXT maps and the sprites, sprite_set_global_blend(1), palette … |
+| `findtheshape_unit1` | 0x00FA91 | stage 1: draw_background and question(0x8FB3, 0x8FC3, 0x8FBB) on the first frame, then … |
+| `findtheshape_unit2` | 0x00FABF | stage 2: as unit1 with the tables 0x8FCB/0x8FDB/0x8FD3 |
+| `findtheshape_next_screen` | 0x03DF1F | after an answer: right/wrong banner or, after the eighth question, the Achievement screen |
+| `findtheshape_feedback_update` | 0x03B1F2 | runs the banner or Achievement overlay; game logic is skipped meanwhile |
+| `findtheshape_achievement_screen` | 0x03B03E | stars per unit from the result bits; A closes it |
+| `findtheshape_record_right_answer` | 0x03B264 | result word of the unit, one bit per right answer |
+| `findtheshape_finish_and_exit` | 0x03B2BA | after the last unit: clears results, back to catalog + 100 (the menu list) |
+| [0x1600] | RAM | frame counter of the current screen |
+| [0x1601] | RAM | stage: 0 title card, 1–3 the units |
+| [0x1602] | RAM | unit 0–2 |
+| [0x1603] | RAM | question 0–7 |
+| [0x160E] / [0x160F] | RAM | feedback mode (0x3F2 right, 0x3F3 wrong, 0x3F4 Achievement) / its frame counter |
+
 ## Open questions
 
-- How many units are there?
+- (Answered by the code: 3 units of 8 questions; see Screens and modes.)

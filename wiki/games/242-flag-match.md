@@ -54,12 +54,21 @@ can change the result.
 | Button | Action |
 |--------|--------|
 | D-pad | move one tile per press *(observed: four Right taps and three Down taps moved the kid four tiles right and three down; holding a direction did not move him)* |
-| A | use an item *(from the Denver overview; no item was held in the tests)* |
+| A | use an item *(from the Denver overview; no item was held in the tests)*. In code A (key code 6) draws sprite 0x62 and plays sound 0x45 *(code, `flagmatch_read_input` 0x046169)*; whether that needs an item was not traced |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
 
 Play starts at once *(observed)*.
+
+From the code *(bank 2)*: when the time [0x1619] runs out, the player's flags [0x1639] are compared
+with the computer's [0x163A]. More flags win (sound 12, state 9, then the tally); otherwise the
+player loses (sound 15, state 8: message, then back to the menu) — a tie counts as a loss
+(`flagmatch_check_time_up` 0x047A40). The tally (state 6) adds the player's flag count to SCORE
+[0x1643] and moves to the next stage from a stage list ([0x1603]/[0x1604]); state 7 is a final
+message after the last stage (`flagmatch_stage_tally` 0x047AB5, `flagmatch_msg_all_clear_then_exit`
+0x047D26). States seen in code: 0 stage set-up, 5 play/time count, 6 tally, 7 all clear, 8 lose,
+9 win.
 
 ## Graphics
 
@@ -78,10 +87,30 @@ None found; not searched.
 ## Notes for ports
 
 - Logic every frame (wait argument 1).
-- Movement reacts to new presses only (no auto-repeat seen).
+- Movement reacts to new presses only (no auto-repeat seen). Each press moves the kid one
+  16-pixel tile, clamped to the grid *(code)*.
+
+### Code map
+
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `flagmatch_main` | 0x04550D | per-frame handler |
+| `flagmatch_stage_setup` | 0x0455E4 | state 0: HUD and grid |
+| `flagmatch_read_input` | 0x046169 | D-pad step, A |
+| `flagmatch_check_time_up` | 0x047A40 | time count, flag comparison |
+| `flagmatch_stage_tally` | 0x047AB5 | state 6: score, next stage |
+| `flagmatch_msg_lose_then_exit` | 0x047CE9 | state 8 |
+| [0x1601] | RAM | state |
+| [0x1603]/[0x1604] | RAM | stage indices |
+| [0x1619] | RAM | time left |
+| [0x161C]/[0x161D] | RAM | player kid y/x |
+| [0x1639] / [0x163A] | RAM | player's / computer's flags |
+| [0x1643] | RAM | score (sum of the player's flags over stages) |
 
 ## Open questions
 
 - Why the player's count stayed so low while the kid was moving (is a flag planted only on some
   tiles, or does it take time?).
-- What the animals do, and what SCORE counts.
+- What the animals do. (SCORE is the sum of the player's flag counts at each won stage *(code)*.)

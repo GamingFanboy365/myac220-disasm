@@ -47,13 +47,24 @@ which calls **`findfault_main` (0x0A134B)**, then the battery icon routine, then
 |--------|--------|
 | D-pad | move the pointer *(observed)* |
 | A | mark the spot under the pointer *(observed: wrong spots cost a life)* |
-| B | probably use a magnifier hint *(inferred; the count stayed 05 in the runs)* |
+| B | probably use a magnifier hint *(inferred; the count stayed 05 in the runs)*. The code sends B (key code 7) to a routine at 0x06FCF1, which was not traced *(code, `findfault_input` 0x06FEB9)* |
 | Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
 
 ## Screens and modes
 
 LEVEL 01 → START! → play → GAME OVER! → main menu *(observed)*. Level clear and time-out were not
-reached.
+reached in play. From the code *(bank 0)*:
+
+- The game state [0x1600] is 0 level set-up, 1 play (sub-state 0 the LEVEL/START! intro, 1 play),
+  2 messages (with sounds 0x48, 0x13, 0x12; game over leaves to the settings slot, catalog + 100), 3
+  level end (`findfault_state_message` 0x0A11B9, `findfault_state_level_end` 0x0A130C).
+- **10 levels**: after level 10 a final message is shown (`findfault_next_level` 0x0A117E).
+- At the start of a game two random orders of the pictures 0–9 are drawn into 0x1623[0..19]; each
+  level takes its picture from table 0x98B5 through that order (`findfault_shuffle_pictures`
+  0x0A0DB9, `findfault_level_init` 0x0A1030). So a game shows ten pictures in random order, from a
+  set of at least ten *(inferred from the table index)*.
+- Both HUD counters start at 5: lives [0x160B] and the magnifier count [0x1609]
+  (`findfault_new_game` 0x0A0EE9).
 
 ## Graphics
 
@@ -73,8 +84,30 @@ None found.
 
 - Runs in program 0x01; frame wait argument 2 *(code)*.
 - A wrong mark costs one life *(observed)*.
+- The pointer speed [0x1622] grows from 1 to 5 the longer the D-pad is held ([0x1621]) *(code,
+  `findfault_input`)*. The pointer starts each level at (0xE8, 0x7E).
+
+### Code map
+
+*(code, bank 0)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `findfault_main` | 0x0A134B | per-frame handler (screen 38) |
+| `findfault_new_game` / `findfault_shuffle_pictures` | 0x0A0EE9 / 0x0A0DB9 | counters, picture order |
+| `findfault_level_init` | 0x0A1030 | state 0: picture, pointer, level data |
+| `findfault_state_play` | 0x0A114F | state 1 |
+| `findfault_input` / `findfault_move_pointer` | 0x06FEB9 / 0x06F894 | A mark, B (0x06FCF1), D-pad |
+| `findfault_state_message` | 0x0A11B9 | state 2 |
+| `findfault_next_level` | 0x0A117E | level + 1; final after 10 |
+| [0x1600] / [0x1603] | RAM | game state / sub-state |
+| [0x1601] | RAM | level, 0-based (10 levels) |
+| [0x1602] | RAM | picture number |
+| [0x1607]/[0x1608] | RAM | pointer x/y |
+| [0x1609] / [0x160B] | RAM | magnifier count / lives |
+| 0x1623[0..19] | RAM | picture order |
 
 ## Open questions
 
 - Differences per picture, points per find, the timer length, and the magnifier's effect.
-- How many pictures there are.
+- How many pictures there are in all (a game uses ten).

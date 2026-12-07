@@ -51,6 +51,11 @@ at 0x034C07 runs no game; it sets the next catalog from [0x215B] and calls `exit
 Title card → questions → (right: big card) → next question *(observed)*. The "Achievement" screen
 was not reached (three questions in 1 500 frames).
 
+In code *(bank 7)* a game has **3 units of 8 questions**: the handler counts the question; after the
+eighth it moves to the next unit and shows the Achievement screen (one star per right answer); after
+the third unit's Achievement screen the game returns to the menu list (catalog + 100). Right answers
+set a bit in the unit's result word *(code)*.
+
 ## Graphics
 
 *(observed)* A sea and sandy beach with a red post box at the right; frosted glass panels; the
@@ -70,8 +75,30 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 7)* This game uses the quiz shell shared by the twenty question games of bank 7
+(feedback banner and Achievement block identical in all; see [Find The Largest
+Number](450-find-the-largest-number.md#code-map)).
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `findthedifferences_main` | 0x031FE9 | per-frame handler |
+| `findthedifferences_draw_background` | 0x032135 | blank palette, clears TEXT1 and the sprites, palette set 6, TEXT1 = map 0 and map 1, … |
+| `findthedifferences_unit1` | 0x032199 | stage 1: draw_background and question(0x907C, 0x9094) on the first frame, then input and … |
+| `findthedifferences_unit2` | 0x0321CA | stage 2: as unit1 with the tables 0x9084/0x909C |
+| `findthedifferences_unit3` | 0x0321FB | stage 3: as unit1 with the tables 0x908C/0x90A4 |
+| `findthedifferences_next_screen` | 0x03D64E | after an answer: right/wrong banner or, after the eighth question, the Achievement screen |
+| `findthedifferences_feedback_update` | 0x0391EB | runs the banner or Achievement overlay; game logic is skipped meanwhile |
+| `findthedifferences_achievement_screen` | 0x039035 | stars per unit from the result bits; A closes it |
+| `findthedifferences_record_right_answer` | 0x03925D | result word of the unit, one bit per right answer |
+| `findthedifferences_finish_and_exit` | 0x0392B3 | after the last unit: clears results, back to catalog + 100 (the menu list) |
+| [0x1600] | RAM | frame counter of the current screen |
+| [0x1603] | RAM | question 0–7 |
+| [0x160F] / [0x1610] | RAM | feedback mode (0x3F2 right, 0x3F3 wrong, 0x3F4 Achievement) / its frame counter |
+
 ## Open questions
 
-- How many questions per unit?
+- (Answered by the code: 8 questions per unit, 3 units; see Screens and modes.)
 - Is the fourth picture in the hat question meant to be wearing a hat (making the backpack the odd
   one)? The small sprite was hard to read *(observed)*.

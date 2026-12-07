@@ -51,7 +51,7 @@ Code entry points *(code, bank 5)*:
 | Left / Right / Up | hop to the neighbouring pad *(observed for Left)* |
 | Down | no hop seen at the corner *(observed; not understood)* |
 | B | restart the stage *(observed in the generic run; not isolated from a failure)* |
-| A | no visible effect *(observed)* |
+| A | no visible effect *(observed)*; not read: the input routine reads the D-pad and B only *(code, `buttonjumper_read_input` 0x07F06C)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
@@ -76,6 +76,18 @@ None found; not searched.
 ## Notes for ports
 
 - 2-frame wait *(code)*. Hops take some frames; presses during a hop were dropped *(observed)*.
+
+### Code map
+
+*(code, bank 5)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `buttonjumper_main` | 0x07F174 | per-frame handler |
+| `buttonjumper_init` | 0x07E6D5 | on entry: video, RAM clear, start values 0x174D/0x174E, music 1 |
+| `buttonjumper_read_input` | 0x07F06C | D-pad and B into the key bits [0x173C] |
+| `buttonjumper_draw` | 0x057155 | six drawing routines; sprite count in [0x1606] |
+| [0x173C] | RAM | key bits of the frame (masked to the low byte by the handler) |
 
 ## Open questions
 

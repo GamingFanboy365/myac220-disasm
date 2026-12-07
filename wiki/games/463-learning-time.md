@@ -49,6 +49,11 @@ at 0x034C33 runs no game; it sets the next catalog from [0x215B] and calls `exit
 
 Title card → questions *(observed)*. The "Achievement" screen was not reached.
 
+In code *(bank 7)* a game has **3 units of 8 questions**: the handler counts the question; after the
+eighth it moves to the next unit and shows the Achievement screen (one star per right answer); after
+the third unit's Achievement screen the game returns to the menu list (catalog + 100). A wrong
+answer shows the cross and moves on to the next question; there is no second try *(code)*.
+
 ## Graphics
 
 *(observed)* An orange evening sky with clouds and a small house behind a hill; cards with a thin
@@ -67,6 +72,30 @@ None found; not searched.
 ## Notes for ports
 
 - Logic every second frame (wait argument 2) *(code)*.
+
+### Code map
+
+*(code, bank 7)* This game uses the quiz shell shared by the twenty question games of bank 7
+(feedback banner and Achievement block identical in all; see [Find The Largest
+Number](450-find-the-largest-number.md#code-map)).
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `learningtime_main` | 0x026EEA | per-frame handler |
+| `learningtime_draw_screen` | 0x026FCC | draw_screen(n): blank palette, clears both maps and the sprites; n == 1: TEXT1 = map 1 … |
+| `learningtime_play_unit` | 0x027068 | stages 1-3: draw_screen(2) on the first frame, then input and question |
+| `learningtime_question` | 0x027083 | one clock question: draws the clock (0x55) and hands (0x52) and the answer choices; right … |
+| `learningtime_input` | 0x027476 | Up/Left and Down/Right move the cursor 0x160D (sfx 3), A answers (sfx 4); key 0x0D (port … |
+| `learningtime_next_screen` | 0x027504 | after an answer: right/wrong banner or, after the eighth question, the Achievement screen |
+| `learningtime_feedback_update` | 0x03A526 | runs the banner or Achievement overlay; game logic is skipped meanwhile |
+| `learningtime_achievement_screen` | 0x03A372 | stars per unit from the result bits; A closes it |
+| `learningtime_record_right_answer` | 0x03A598 | result word of the unit, one bit per right answer |
+| `learningtime_finish_and_exit` | 0x03A5EE | after the last unit: clears results, back to catalog + 100 (the menu list) |
+| [0x1600] | RAM | frame counter of the current screen |
+| [0x1601] | RAM | stage: 0 title card, 1–3 the units |
+| [0x1602] | RAM | unit 0–2 |
+| [0x1603] | RAM | question 0–7 |
+| [0x160F] / [0x1610] | RAM | feedback mode (0x3F2 right, 0x3F3 wrong, 0x3F4 Achievement) / its frame counter |
 
 ## Open questions
 

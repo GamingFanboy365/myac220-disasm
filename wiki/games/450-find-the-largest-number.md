@@ -63,6 +63,11 @@ Presses during the fade between questions were ignored *(observed: two Right pre
 Title card → eight questions (question → tick or cross → fade) → "Achievement" star screen →
 next unit *(observed)*. No menu, level choice or ending was seen.
 
+In code *(bank 7)* a game has **3 units of 8 questions**: the handler counts the question; after the
+eighth it moves to the next unit and shows the Achievement screen (one star per right answer); after
+the third unit's Achievement screen the game returns to the menu list (catalog + 100). A wrong
+answer shows the cross and moves on to the next question; there is no second try *(code)*.
+
 ## Graphics
 
 *(observed)* Pale blue sky with snowflakes, snowy hills, a gingerbread-style house with a
@@ -88,7 +93,33 @@ None found; not searched.
   feedback time *(observed)*; whether that is intended or an emulator layer problem was not
   determined.
 
+### Code map
+
+*(code, bank 7)* Twenty question games of bank 7 share this quiz shell: a title card (stage 0),
+units 1–3, a per-question clear of the game RAM that keeps the stage, unit, question and result
+words, and the same feedback block (tick or cross banner, then the Achievement screen). Their
+addresses and RAM words differ; each article lists its own.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `findthelargestnumber_main` | 0x02439B | per-frame handler |
+| `findthelargestnumber_say_number` | 0x0244E4 | say_number(table_lo, table_hi): looks up the number of the current question (0x1603) in … |
+| `findthelargestnumber_input` | 0x024562 | while input is enabled (0x160B == 1): Left/Right/Up/Down (key_read_vk 0x25-0x28 newly … |
+| `findthelargestnumber_question_screen` | 0x0245F4 | on a new question: blank palette, clears both TEXT maps and the sprites, palette set 6, … |
+| `findthelargestnumber_unit1` | 0x0246B4 | stage 1: question_screen and two_card_question(0x88D9, 0x88F9) on the first frame (0x1600 … |
+| `findthelargestnumber_next_screen` | 0x03DD78 | after an answer: right/wrong banner or, after the eighth question, the Achievement screen |
+| `findthelargestnumber_feedback_update` | 0x039EC0 | runs the banner or Achievement overlay; game logic is skipped meanwhile |
+| `findthelargestnumber_achievement_screen` | 0x039D0B | stars per unit from the result bits; A closes it |
+| `findthelargestnumber_record_right_answer` | 0x039F32 | result word of the unit, one bit per right answer |
+| `findthelargestnumber_finish_and_exit` | 0x039F88 | after the last unit: clears results, back to catalog + 100 (the menu list) |
+| [0x1600] | RAM | frame counter of the current screen |
+| [0x1601] | RAM | stage: 0 title card, 1–3 the units |
+| [0x1602] | RAM | unit 0–2 |
+| [0x1603] | RAM | question 0–7 |
+| [0x1611] / [0x1612] | RAM | feedback mode (0x3F2 right, 0x3F3 wrong, 0x3F4 Achievement) / its frame counter |
+
 ## Open questions
 
-- How many units are there, and what comes after the last one?
+- (Answered by the code: 3 units; after the third Achievement screen the game returns to the
+  menu list. See Screens and modes.)
 - Do the numbers grow beyond 9 in later units?

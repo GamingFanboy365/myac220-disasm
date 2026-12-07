@@ -101,6 +101,19 @@ but worth noting: slot 145 is a real settings screen although its table entry eq
 - Settings hand-over through RAM 0x0000 with markers 0x03E7 / 0x0378.
 - Because Boxing lives in program 0x01, starting it from the menu does not switch banks.
 
+### Code map
+
+*(code, bank 0)* The settings screen is one copy of the common settings template (state [0x1600]:
+0 enter page, 1 page shown, 0xA back to the menu, 0xB start the game; values from 0x1602); the game
+side has few named routines yet.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `boxing_settings` | 0x00F86A | settings screen (catalog 145): A/B page forward/back, Up/Down row, Left/Right value |
+| `boxing_settings_write_handoff` | 0x00FF8A | writes 0x03E7, 0x0378 and the chosen values to RAM 0x0000.. |
+| `boxing_main` | 0x07BA40 | per-frame game handler (screen 45) |
+| `boxing_init` | 0x07A0D8 | first-frame set-up |
+
 ## Open questions
 
 - Which buttons punch, block and dodge?

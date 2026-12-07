@@ -57,6 +57,13 @@ the obstacles on the way.
 
 LEVEL 1 → play *(observed)*.
 
+From the code *(bank 5)*: the state [0x1600] is 0 level set-up, 100 LEVEL banner (86 frames), 1
+ball rolling, 2 ball falls into a hole (sound 10, back to the start, state 1 again), 101 ball sinks
+into the goal (sound 12, next level) and 1000 exit to the menu. There are **18 levels**: when the
+level [0x1602] is past 17 the banner state shows an ending picture (sprite 0x28) instead and the
+game returns to the menu (`balanceball_level_banner` 0x03AB85). There is no game over: a fall
+only restarts the ball (`balanceball_ball_fall` 0x03AE33).
+
 ## Graphics
 
 *(observed)* A wood-grain board with shaded grooves for the walls, a glossy silver ball sprite,
@@ -78,8 +85,29 @@ None found; not searched.
 ## Notes for ports
 
 - Logic every second frame (wait argument 2).
-- The ball keeps its speed after the button is released (momentum).
+- The ball keeps its speed after the button is released (momentum) *(observed)*. Its position is
+  32-bit (x [0x1633]/[0x1634], y [0x1635]/[0x1636]), moved by the speeds [0x1819]/[0x181A] with a
+  32-bit arithmetic shift as scaling *(code, `balanceball_update_ball` 0x03C044)*.
+
+### Code map
+
+*(code, bank 5)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `balanceball_main` | 0x03AD92 | per-frame handler |
+| `balanceball_level_setup` | 0x03B0C4 | state 0: board, walls |
+| `balanceball_level_banner` | 0x03AB85 | state 100; ending after level 18 |
+| `balanceball_update_ball` | 0x03C044 | state 1: movement and walls |
+| `balanceball_ball_fall` | 0x03AE33 | state 2: trap hole |
+| `balanceball_ball_goal` | 0x03D3B3 | state 101: goal hole |
+| [0x1600] | RAM | state (0, 1, 2, 100, 101, 1000) |
+| [0x1602] | RAM | level, 0-based (18 levels) |
+| [0x1603] | RAM | fade request (0x5A in, 0x5B out) |
+| [0x1633]–[0x1636] | RAM | ball x/y, 32 bits each |
+| [0x1819]/[0x181A] | RAM | ball speeds |
 
 ## Open questions
 
-- Is the hole the goal? Are there other holes or obstacles in later levels?
+- Which hole on level 1 is which: the code has both trap holes (state 2) and a goal hole (state
+  101) *(code; the trap/goal reading is inferred from the sounds)*.

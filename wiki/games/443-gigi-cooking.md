@@ -45,13 +45,21 @@ Code entry points *(code, bank 5)*: case 443 of the program's main switch, at 0x
 |--------|--------|
 | Left / Right | move the yellow outline along the tool rack *(observed)* |
 | A | use the chosen tool *(observed: the cooking steps followed A presses)* |
-| Up, Down, B | effect not determined |
+| Up, Down, B | not read: the input routine reads only Right, Left and A *(code, `gigicooking_read_input` 0x0926DD)* |
 | Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
 
 ## Screens and modes
 
 START → missions → GAME OVER → main menu *(observed)*. Mission 2 was not finished, so the level
-clear screen and level 2 were not seen.
+clear screen and level 2 were not seen in play.
+
+In code *(bank 5, `gigicooking_run_state` 0x095799)* the state [0x1602] is 0 round set-up (round
+data from tables 0xEF82/0xEFA0 by the round [0x1603], sound 0x68), 1 play (input, update, draw), 2
+round end, 3 exit after a failure. At a round end the game either returns to the menu or keeps
+the best value [0x1607] = max([0x1607], [0x1606]), plays sound 0x69 and goes on to the next round;
+the round number wraps after 0x1D, so there are **30 rounds** in the table, played in a loop
+*(code, `gigicooking_round_end` 0x0928C1)*. How rounds map to the LEVEL and MISSION numbers on
+screen was not traced.
 
 ## Graphics
 
@@ -72,6 +80,25 @@ None found.
 ## Notes for ports
 
 - Frame wait argument 2 *(code)*.
+- The game RAM 0x1600–0x16FC is cleared at start and the random generator is seeded from the
+  frame counter [0x2044] *(code, `gigicooking_init` 0x09571B)*.
+
+### Code map
+
+*(code, bank 5)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `gigicooking_main` | 0x0956F8 | per-frame handler |
+| `gigicooking_run_state` | 0x095799 | switch on the state |
+| `gigicooking_round_setup` | 0x0927BB | state 0 |
+| `gigicooking_read_input` / `gigicooking_draw` | 0x0926DD / 0x092733 | state 1 |
+| `gigicooking_round_end` | 0x0928C1 | state 2 |
+| `gigicooking_exit_after_fail` | 0x092960 | state 3 |
+| [0x1600] | RAM | frame counter |
+| [0x1602] | RAM | state 0–3 |
+| [0x1603] | RAM | round 0–29 |
+| [0x1606] / [0x1607] | RAM | value of this round / best value |
 
 ## Open questions
 

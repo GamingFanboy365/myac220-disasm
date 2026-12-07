@@ -99,6 +99,19 @@ whether more than six holes exist in the data, and whether the characters differ
 - Settings hand-over through RAM 0x0000 with markers 0x03E7 / 0x0378 (see Settings screen and the
   Tennis article for the layout of that block).
 
+### Code map
+
+*(code, bank 0)* The settings screen is one copy of the common settings template (state [0x1600]:
+0 enter page, 1 page shown, 0xA back to the menu, 0xB start the game; values from 0x1602); the game
+side has few named routines yet.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `golf_settings` | 0x09F7B9 | settings screen (catalog 112): A/B page forward/back, Up/Down row, Left/Right value |
+| `golf_settings_write_handoff` | 0x09FE78 | writes 0x03E7, 0x0378 and the chosen values to RAM 0x0000.. |
+| `golf_main` | 0x05CC41 | per-frame game handler (screen 12) |
+| `golf_init` | 0x0A4E37 | first-frame set-up |
+
 ## Open questions
 
 - How many presses make a swing, and what do power and accuracy depend on?

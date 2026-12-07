@@ -75,6 +75,11 @@ None found; not searched.
 
 - 1-frame wait *(code)*.
 
+### Code map
+
+*(code, bank 2)* Only the handler `classictangram_main` (0x00E339) is named so far; the symbol file has no routine
+or RAM notes for this game yet.
+
 ## Open questions
 
 - How a piece is picked, turned and flipped; how RESTART is reached (a glove target, or B?);

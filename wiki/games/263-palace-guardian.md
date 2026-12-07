@@ -42,15 +42,20 @@ Code entry points *(code, bank 2)*: case 263 of the program's main switch, at 0x
 | Button | Action |
 |--------|--------|
 | Left / Right | move the block along the top *(observed: Right)* |
-| A | drop the block *(observed)* |
-| B | restarts the level: the try counter [0x1605] is reset, the score [0x160B] is restored from
+| A | drop the block *(observed)*; but the game's code never reads A (see Notes for ports), so this needs re-checking |
+| B | restarts the level: the level-set-up flag [0x1605] is cleared, the score [0x160B] is restored from
   the level-start copy [0x160C], and the screen fades out *(code, bank 2)* |
-| Up, Down | not determined |
+| Up, Down | with Left and Right, a newly pressed direction sets the block's step direction while it is standing still ([0x161F] x / [0x1620] y) *(code, `palaceguardian_read_input` 0x062298)* |
 | Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
 
 ## Screens and modes
 
 LEVEL 01 → play → LEVEL 01 again *(observed)*. No level clear was reached.
+
+In code the phase [0x1608] is 0 during play and 100 + n for messages: 100 LEVEL banner, 101 level
+clear (next level, fade-out), 102 final message after level 10 (exit), 104 another end message
+(exit), 105 win animation (then 101, or 102 after level 10). There are **10 levels** *(code, bank 2,
+`palaceguardian_phase_messages` 0x062A17, `palaceguardian_msg_blink` 0x0629A2)*.
 
 ## Graphics
 
@@ -69,12 +74,31 @@ None found.
 ## Notes for ports
 
 - Frame wait argument 2 *(code)*.
+- The only key reads in the game's code (0x061700–0x062C00 and 0x070000–0x070B00) are the four
+  directions in `palaceguardian_read_input` and B in `palaceguardian_level_setup`; A is not read
+  *(code)*. Earlier play suggested A drops the block; the code shows the block stepping in the
+  pressed direction instead, so the drop seen was probably a Down step *(inferred)*.
+
+### Code map
+
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `palaceguardian_main` | 0x062BE0 | per-frame handler |
+| `palaceguardian_level_setup` | 0x070A25 | per level; B restarts the level; screen shake from 0x9F00 |
+| `palaceguardian_level_load` | 0x0700BF | room for the level |
+| `palaceguardian_read_input` | 0x062298 | D-pad step direction |
+| `palaceguardian_phase_messages` | 0x062A17 | banners, win animation, end messages |
+| [0x1601] | RAM | exit flag |
+| [0x1604] / [0x1605] | RAM | level (10 in all) / level-set-up flag |
+| [0x1608] | RAM | phase: 0 play, 100–105 messages |
+| [0x160B] / [0x160C] | RAM | score / score at level start |
+| [0x1613] | RAM | room map |
+| [0x1614]/[0x1615] | RAM | shake offsets |
+| [0x161D]–[0x1620] | RAM | player block position and step |
 
 ## Open questions
-
-- Code facts for whoever picks this up *(code, bank 2)*: level [0x1604], 10 levels; phase
-  [0x1608] = 100 banner, 101 level clear, 102 final, 105 win animation; screen-shake table at
-  0x9F00.
 
 - The goal (crush, trap or protect the creatures?), the role of the arrow bricks, and what ends a
   try.

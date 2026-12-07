@@ -55,7 +55,11 @@ Code entry points *(code, bank 2)*:
 
 ## Screens and modes
 
-GET READY → play → GAME OVER → main menu *(observed)*.
+GET READY → play → GAME OVER → main menu *(observed)*. In code the state [0x1601] is 0 level set-up,
+1 GET READY, 2 play, 3 game over (sound 0x5E, message, then the menu) and 4 level clear (sound 12,
+message, next level). The level [0x1603] starts at 1; clearing level 7 shows a different, final
+message (sprite 0x75): there are **7 levels** *(code, bank 2, `wonderfulpompon_level_clear`
+0x07E306; that the game then ends was not traced)*.
 
 ## Graphics
 
@@ -73,6 +77,26 @@ None found; not searched.
 ## Notes for ports
 
 - Logic every second frame (wait argument 2) *(code)*.
+- The player starts at (0xA0, 0x78), the centre of the screen; unused ball slots hold −0x32 *(code,
+  `wonderfulpompon_level_reset` 0x07E413)*.
+
+### Code map
+
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `wonderfulpompon_main` | 0x07DF47 | per-frame handler |
+| `wonderfulpompon_level_setup` / `wonderfulpompon_level_reset` | 0x07E012 / 0x07E413 | state 0 |
+| `wonderfulpompon_get_ready` | 0x07E0A4 | state 1 |
+| `wonderfulpompon_play` | 0x07E0C4 | state 2: player, balls, bombs, items, HUD |
+| `wonderfulpompon_msg_game_over_then_exit` | 0x07E274 | state 3 |
+| `wonderfulpompon_level_clear` | 0x07E306 | state 4 |
+| [0x1601] | RAM | state 0–4 |
+| [0x1603] | RAM | level, from 1 (7 levels) |
+| [0x160B] | RAM | play paused flag (play routines skipped while set) *(inferred)* |
+| [0x160C]/[0x160D] | RAM | player x/y |
+| 0x170B–0x1734 | RAM | ball tables |
 
 ## Open questions
 

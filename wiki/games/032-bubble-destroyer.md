@@ -48,12 +48,19 @@ Code entry points *(code, bank 2)*:
 |--------|--------|
 | Left / Right | walk *(observed)* |
 | A | shoot the rope *(observed)* |
-| B, Up, Down | no effect seen *(observed)* |
+| B, Up, Down | no effect seen *(observed)*; B newly pressed only skips the rest of the input routine for that frame *(code, 0x06668A)* |
 | Back (port C bit 11) | the shared "paused" box with resume / exit; Back at frame 800 opened it and A at 870 resumed play *(observed)* |
 
 ## Screens and modes
 
 READY → GO! → play *(observed)*. Level clear and game over were not reached in 2 000 frames.
+
+In code *(bank 2)*: a level is cleared when none of the level's balls (table at 0x1671, 0x23 words
+each, count [0x1639]) is left; the level [0x1632] then goes up, and after the eighth level a final
+message ends the game: there are **8 levels** (`bubbledestroyer_check_level_clear` 0x0655EF). When
+the lives [0x1634] run out the game-over message is shown and the game returns to the menu. The
+message sub-state [0x1621] sequences LEVEL n → READY → GO! (0/1, 8/9, 2/3), game over (4/5) and the
+final message (6/7) (`bubbledestroyer_message_state` 0x076A52).
 
 ## Graphics
 
@@ -71,8 +78,35 @@ None found; not searched.
 ## Notes for ports
 
 - Logic every frame (wait argument 1) *(code)*.
+- The rope starts at y 0xA4 at the player's x and its tip moves by the speed −0x12 each frame
+  (upward; the unit was not checked), sound 0x10 *(code, `bubbledestroyer_fire_rope` 0x065C86)*.
+- At start the game reads the settings hand-off block (marker 0x3E7, 0x378) into 0x1627 and 0x163A,
+  else defaults, as Hare Fighter does *(code, `bubbledestroyer_read_settings_block` 0x065460)*;
+  there is no settings screen, so the defaults apply *(inferred)*.
+
+### Code map
+
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `bubbledestroyer_main` | 0x066721 | per-frame handler |
+| `bubbledestroyer_level_reset` | 0x065FC1 | state 0: level variables and balls |
+| `bubbledestroyer_read_input` | 0x066673 | Left/Right walk, A fires |
+| `bubbledestroyer_update_rope` | 0x0654D8 | rope movement and drawing |
+| `bubbledestroyer_check_level_clear` | 0x0655EF | level clear; final after level 8 |
+| `bubbledestroyer_message_state` | 0x076A52 | state 2 messages |
+| `bubbledestroyer_draw_hud` | 0x0766BC | LEVEL, score, LIVES |
+| [0x1600] | RAM | rope out flag |
+| [0x1603]/[0x1604]/[0x1607] | RAM | rope x / tip y / speed |
+| [0x1620] / [0x1621] | RAM | state (1 play, 2 messages) / message sub-state |
+| [0x1632] | RAM | level, 0-based (8 levels) |
+| [0x1634] | RAM | lives |
+| [0x1635]/[0x1636] | RAM | score |
+| 0x1671 | RAM | balls, 0x23 words each |
 
 ## Open questions
 
-- How many splits a ball has, and how many balls a level holds.
+- How many splits a ball has, and how many balls each level starts with (built by sub_065E4E,
+  not traced).
 - Are there items (none seen)?

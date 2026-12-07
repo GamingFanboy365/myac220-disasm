@@ -51,7 +51,7 @@ Code entry points *(code, bank 5)*:
 |--------|--------|
 | D-pad (held) | move the cursor *(observed)* |
 | A | no visible effect in the runs *(observed)* |
-| B | restart the level *(observed)* |
+| B | restart the level *(observed)*; the handler itself reads B (key code 7) *(code, `telescopepole_main` 0x06EED3)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
@@ -75,6 +75,15 @@ None found; not searched.
 ## Notes for ports
 
 - 2-frame wait *(code)*.
+
+### Code map
+
+*(code, bank 5)* Only two routines are named so far.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `telescopepole_main` | 0x06EED3 | per-frame handler |
+| `telescopepole_init` | 0x06EDFF | on entry: 7 palette sets, TEXT map, start values 0x1600–0x1615 |
 
 ## Open questions
 

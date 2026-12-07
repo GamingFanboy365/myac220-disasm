@@ -48,6 +48,11 @@ at 0x034CE3 runs no game; it sets the next catalog from [0x215B] and calls `exit
 
 Title card → questions *(observed)*. The "Achievement" screen was not reached.
 
+In code *(bank 7)* a game has **3 units of 8 questions**: the handler counts the question; after the
+eighth it moves to the next unit and shows the Achievement screen (one star per right answer); after
+the third unit's Achievement screen the game returns to the menu list (catalog + 100). A wrong
+answer shows the cross and moves on to the next question; there is no second try *(code)*.
+
 ## Graphics
 
 *(observed)* Aged-paper background; flat silhouettes on bright cards with perforated edges.
@@ -65,6 +70,30 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 7)* This game uses the quiz shell shared by the twenty question games of bank 7
+(feedback banner and Achievement block identical in all; see [Find The Largest
+Number](450-find-the-largest-number.md#code-map)).
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `findthefigure_main` | 0x033D9A | per-frame handler |
+| `findthefigure_input` | 0x033EE4 | arrow keys move the cursor 0x1604 over three choices (mod 3), sfx 3; A and key 0x0D (port … |
+| `findthefigure_draw_background` | 0x033F81 | blank palette, clears both TEXT maps and the sprites, palette set 6, TEXT1 = map 0 |
+| `findthefigure_unit1` | 0x033FBB | stage 1: draw_background and question(0x967A, 0x9682) on the first frame, then input and … |
+| `findthefigure_unit2` | 0x033FE3 | stage 2: as unit1 with the tables 0x968A/0x9692 |
+| `findthefigure_next_screen` | 0x03DA28 | after an answer: right/wrong banner or, after the eighth question, the Achievement screen |
+| `findthefigure_feedback_update` | 0x03A859 | runs the banner or Achievement overlay; game logic is skipped meanwhile |
+| `findthefigure_achievement_screen` | 0x03A6A5 | stars per unit from the result bits; A closes it |
+| `findthefigure_record_right_answer` | 0x03A8CB | result word of the unit, one bit per right answer |
+| `findthefigure_finish_and_exit` | 0x03A921 | after the last unit: clears results, back to catalog + 100 (the menu list) |
+| [0x1600] | RAM | frame counter of the current screen |
+| [0x1601] | RAM | stage: 0 title card, 1–3 the units |
+| [0x1602] | RAM | unit 0–2 |
+| [0x1603] | RAM | question 0–7 |
+| [0x160D] / [0x160E] | RAM | feedback mode (0x3F2 right, 0x3F3 wrong, 0x3F4 Achievement) / its frame counter |
+
 ## Open questions
 
-- How many questions per unit?
+- (Answered by the code: 8 questions per unit, 3 units; see Screens and modes.)

@@ -102,6 +102,19 @@ oddity, not unused content: the "CHOOSE COURTS" heading on a baseball screen.
   next to the history buffer (seen in gdb: `fprintf` called with a PC value as the stream). Any
   game hits this after enough frames; Baseball's idle loop just gets there first.
 
+### Code map
+
+*(code, bank 0)* The settings screen is one copy of the common settings template (state [0x1600]:
+0 enter page, 1 page shown, 0xA back to the menu, 0xB start the game; values from 0x1602); the game
+side has few named routines yet.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `baseball_settings` | 0x09AC8B | settings screen (catalog 111): A/B page forward/back, Up/Down row, Left/Right value |
+| `baseball_settings_write_handoff` | 0x09B57D | writes 0x03E7, 0x0378 and the chosen values to RAM 0x0000.. |
+| `baseball_main` | 0x065686 | per-frame game handler (screen 11) |
+| `baseball_init` | 0x062D30 | first-frame set-up |
+
 ## Open questions
 
 - Does the player ever pitch or field, or is it batting only?

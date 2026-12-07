@@ -44,7 +44,7 @@ the frame wait 0x0A6E50 with argument 1 (call at 0x0A1875).
 
 | Button | Action |
 |--------|--------|
-| D-pad | move the cursor one point *(observed)* |
+| D-pad | move the cursor one point *(observed)*; repeats after 16 ticks held, and wraps around the 15 × 15 board *(code, `gobang_read_input` 0x0579E1, `gobang_move_cursor` 0x057AB2)* |
 | A | place a black stone *(observed)* |
 | B | take back the last move pair *(observed twice)* |
 | Back | the shared "paused" box *(observed)* |
@@ -73,9 +73,35 @@ None found; not searched.
 
 - 1-frame wait in the menu bank *(code)*.
 - The computer replies within the frame window of the press (no visible thinking delay)
-  *(observed)*.
+  *(observed)*. Its move comes from a rating of every empty point for both colours into the
+  tables 0x1676 and 0x1838 *(code, `gobang_evaluate_board` 0x058334; the purpose is inferred)*.
+- The input routine translates the keys into PC keyboard scan codes (Up 0x48, Down 0x50, Left
+  0x4B, Right 0x4D, A 0x39 space, B 0x30) before the game logic sees them *(code,
+  `gobang_read_input`)*: the game logic was apparently written for a PC keyboard *(inferred)*.
+- The clock counts seconds and minutes up to 59:59 *(code, `gobang_clock_tick` 0x059802,
+  partly inferred)*.
+
+### Code map
+
+*(code, bank 0)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `gobang_main` | 0x056933 | per-frame handler (screen 35) |
+| `gobang_init_vars` | 0x056A18 | game RAM 0x1604–0x161D |
+| `gobang_update` | 0x056BE1 | game state machine (record 0x19FA) |
+| `gobang_update_display` | 0x057551 | display state machine (record 0x19FB) |
+| `gobang_read_input` / `gobang_move_cursor` | 0x0579E1 / 0x057AB2 | keys as scan codes; cursor |
+| `gobang_set_state` | 0x0597AC | record = state \| sub-state << 8 |
+| `gobang_evaluate_board` | 0x058334 | computer move rating |
+| `gobang_clock_tick` | 0x059802 | clock |
+| 0x19FA / 0x19FB | RAM | game / display state records |
+| 0x1A44 | RAM | 15 × 15 board |
+| [0x1DD5]/[0x1DD6] | RAM | cursor column/row 0–14 |
+| [0x1612] / [0x1613] | RAM | clock seconds / minutes |
 
 ## Open questions
 
 - Which line rule is used (exactly five, or five or more)? Does the computer ever move first?
-  What does the clock measure (whole game or per turn)?
+   What does the clock measure (whole game or per turn)? It counts up to 59:59 *(code)*; whether it
+  restarts per turn was not traced.

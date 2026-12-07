@@ -46,14 +46,16 @@ at 0x0349BA runs no game; it sets the next catalog from [0x215B] and calls `exit
 | Button | Action |
 |--------|--------|
 | Right | move the glove to the next bubble *(observed; a second Right 30 frames later was ignored)* |
-| Left | back to the previous bubble *(inferred; the only Left press fell in a fade)* |
-| Down | not determined (pressed only during a fade) |
+| Left / Up | back to the previous bubble, wrapping (mod 3) *(code, `whatgoestogether_input` 0x031CF6)* |
+| Down | like Right: next bubble *(code)* |
 | A | choose *(observed)* |
 | Back | "paused" box *(observed)* |
 
 ## Screens and modes
 
-Title card → 8 questions → "Achievement" → unit 2 *(observed)*.
+Title card → 8 questions → "Achievement" → unit 2 *(observed)*. The code has **3 units of 8
+questions** (unit [0x1602] 0–2); after the third unit's Achievement screen the game returns to the
+menu *(code, bank 6, same engine as [Sound](460-sound.md); `whatgoestogether_exit` 0x039176)*.
 
 ## Graphics
 
@@ -72,7 +74,27 @@ None found; not searched.
 ## Notes for ports
 
 - Logic every second frame (wait argument 2) *(code)*.
+- The answer check compares the chosen bubble [0x1606] with the 3-word question record at 0x93DE
+  *(code, `whatgoestogether_check_answer` 0x031DBD)*. Input is ignored while an answer is locked,
+  which explains the ignored second Right *(inferred)*.
+
+### Code map
+
+*(code, bank 6)* RAM as in [Sound](460-sound.md#code-map).
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `whatgoestogether_main` | 0x031723 | per-frame handler |
+| `whatgoestogether_round` | 0x03188B | modes 1–3 (one per unit) |
+| `whatgoestogether_question_update` | 0x0318E6 | sub-states 0–5 |
+| `whatgoestogether_input` | 0x031CF6 | bubble cursor, A, exit key 0x0D |
+| `whatgoestogether_check_answer` | 0x031DBD | answer check |
+| `whatgoestogether_achievement` | 0x038EF8 | star screen |
+| `whatgoestogether_record_right` | 0x039120 | [0x1610 + unit] \|= 1 << question |
+| [0x1602] / [0x1603] | RAM | unit 0–2 / question 0–7 |
+| [0x1606] | RAM | chosen bubble 0–2 |
+| [0x1607] | RAM | question sub-state |
 
 ## Open questions
 
-- How many units are there?
+- (Answered by the code: 3 units of 8 questions.)

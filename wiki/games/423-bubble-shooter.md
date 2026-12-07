@@ -77,6 +77,14 @@ None found.
 
 - Frame wait argument 2 *(code)*.
 
+### Code map
+
+*(code, bank 5)* Only the routines below are named so far; the game logic itself is not yet mapped.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `bubbleshooter_main` | 0x092BD6 | per-frame handler |
+
 ## Open questions
 
 - Scoring rule, the bomb's effect, whether the ceiling drops, and how many levels the selector

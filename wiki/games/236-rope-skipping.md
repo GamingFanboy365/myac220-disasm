@@ -72,6 +72,11 @@ None found; not searched. A "FASTER" message is likely but was not seen *(inferr
 
 - Logic every second frame (wait argument 2).
 
+### Code map
+
+*(code, bank 2)* Only the handler `ropeskipping_main` (0x085CF2) is named so far; the symbol file has no routine
+or RAM notes for this game yet.
+
 ## Open questions
 
 - What happens on reaching GOAL 15 (next level, faster rope)? How is RECORDS kept?

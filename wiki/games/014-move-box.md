@@ -71,6 +71,15 @@ None found; not searched.
 - 2-frame wait *(code)*; A = one-step undo, B = restart, so the game keeps a move history
   *(inferred)*.
 
+### Code map
+
+*(code, bank 0)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `movebox_main` | 0x060000 | per-frame handler (screen 14) |
+| `movebox_init_vars` | 0x06015F | clear_ram_1600, state words 0x17B9–0x17C4 |
+
 ## Open questions
 
 - How many levels can SELECT LEVEL reach at first (are later ones locked)? Does solving a level

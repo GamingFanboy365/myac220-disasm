@@ -82,6 +82,17 @@ was dealt in the runs); SPLIT and DOUBLE were not tried.
 
 - Runs in program 0x01 with frame-wait argument 1 *(code)*.
 
+### Code map
+
+*(code, bank 0)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `blackjack_main` | 0x0A4DD1 | per-frame handler (screen 39) |
+| `blackjack_init` | 0x0A4C89 | first frame set-up |
+| `blackjack_update` | 0x0A4C58 | switch on the state [0x1601] (0–5) |
+| [0x1601] | RAM | game state 0–5 (the meaning of each was not mapped) |
+
 ## Open questions
 
 - Are SPLIT, DOUBLE and insurance implemented? Does a natural blackjack pay 3 to 2 as printed?

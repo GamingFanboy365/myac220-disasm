@@ -64,6 +64,18 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 7)* Same viewer as [Uppercase Letters](451-uppercase-letters.md#code-map), in its own
+copy, for the digits.
+
+| Routine | Address | Role |
+|---|---|---|
+| `numbers_main` | 0x0369F0 | per-frame handler |
+| `numbers_title_card` | 0x036AA4 | state 0 |
+| `numbers_input` | 0x036B80 | as `uppercaseletters_input` |
+| `numbers_digit_screen` | 0x036BEE | as `uppercaseletters_letter_screen` |
+
 ## Open questions
 
 - None beyond those of Uppercase Letters.

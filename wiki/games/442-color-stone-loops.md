@@ -82,6 +82,15 @@ None found.
 - Frame wait argument 2 *(code)*.
 - The shooter fires only vertically, so aiming is by position, not angle *(observed)*.
 
+### Code map
+
+*(code, bank 5)* Only the routines below are named so far; the game logic itself is not yet mapped.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `colorstoneloops_main` | 0x07B02E | per-frame handler |
+| `colorstoneloops_init` | 0x07B081 | on entry: five resource pointers, system_init, sub_07B13A, start values 0x1600–0x1604 and 0x1977–0x197D |
+
 ## Open questions
 
 - The meaning of the NEXT bar, the special marbles' effects, how many levels there are, and

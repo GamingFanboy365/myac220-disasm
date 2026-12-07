@@ -79,6 +79,15 @@ None found; not searched.
 
 - 2-frame wait *(code)*. No background music *(observed, see Sound)*.
 
+### Code map
+
+*(code, bank 5)* Only the routines below are named so far; the game logic itself is not yet mapped.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `passmazeroad_main` | 0x08E577 | per-frame handler |
+| `passmazeroad_init` | 0x08E079 | on entry: video, RAM clear, set-up (sub_08DEDC, sub_08DF57), start values 0x1602/0x1603 and 0x1651–0x1664 |
+
 ## Open questions
 
 - Does the ball move one cell per press or roll until it stops? (The run into a hole after one

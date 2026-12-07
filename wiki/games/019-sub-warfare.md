@@ -74,6 +74,16 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 0)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `subwarfare_main` | 0x03E868 | per-frame handler (screen 19) |
+| `subwarfare_init` | 0x03E807 | system_init |
+| `subwarfare_reset_vars` | 0x0397EB | start values of 0x1600–0x1639, called on the first frame and again from a later state (a restart *(inferred)*) |
+
 ## Open questions
 
 - What ends a level; does the depth of a submarine change its score?

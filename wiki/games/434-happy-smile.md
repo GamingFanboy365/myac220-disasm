@@ -77,6 +77,23 @@ None found; not searched.
 
 - 2-frame wait *(code)*. The exact neighbour set of the staggered rows was not mapped.
 
+### Code map
+
+*(code, bank 5)* One small frame-loop engine shared with the other games of this group (Polar Bear,
+Icecream, Happy Smile, Funny Face, Earn Stars): on entry the game RAM 0x1600.. (0x6C words) is
+cleared and the random generator seeded from the frame counter [0x2044]; then every frame the
+screen set-up (only while [0x1600] is 0), input, update and drawing run.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `happysmile_main` | 0x095BFB | per-frame handler |
+| `happysmile_init` | 0x095C26 | RAM clear, srand, music 11 |
+| `happysmile_screen_setup` | 0x094917 | palette, TEXT layer 0 map, start-up routines, fade-in |
+| `happysmile_read_input` | 0x094994 | reads the D-pad, A and B |
+| `happysmile_update` | 0x094A7C | game logic step *(inferred from its place in the frame)* |
+| `happysmile_draw` | 0x094964 | sprite drawing |
+| [0x1600] | RAM | frame counter (0 = set up the screen) |
+
 ## Open questions
 
 - Which heads count as neighbours; whether all-smiling is the goal; how many levels.

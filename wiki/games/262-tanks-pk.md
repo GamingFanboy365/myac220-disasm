@@ -56,7 +56,12 @@ the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblat
 
 ## Screens and modes
 
-STAGE 1 → turns *(observed)*.
+STAGE 1 → turns *(observed)*. In code the state [0x1600] runs 0 stage set-up → 1 STAGE banner →
+2 play; from play it goes to 3 (lose message, then back to the menu after 110 frames), 4 (stage
+clear: next stage, back to 0) or 5 (final message, then back to the menu) *(code, bank 2,
+`tankspk_run_state` 0x085F95)*. The stage counter [0x1617] is shown +1 and is only advanced while it
+is 3 or less, so stage numbers stop at STAGE 5 *(code, `tankspk_stage_clear` 0x07A274)*; that the
+win message follows the last stage is *(inferred)*.
 
 ## Graphics
 
@@ -75,8 +80,30 @@ None found; not searched.
 ## Notes for ports
 
 - Logic every second frame (wait argument 2).
+- Input in play reads Up, Down, Left, Right, A (key code 6) and B (key code 7), each with a
+  held-frame counter (0x161E–0x1623) *(code, `tankspk_play_input` 0x083560)*; what B does was not traced.
+
+### Code map
+
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `tankspk_main` | 0x085F02 | per-frame handler |
+| `tankspk_run_state` | 0x085F95 | switch on the state |
+| `tankspk_stage_setup` | 0x0840EE | state 0: map, vehicles, objects for the stage |
+| `tankspk_stage_banner` | 0x07A114 | state 1 |
+| `tankspk_play_input` | 0x083560 | state 2: aiming, power, firing |
+| `tankspk_msg_lose_then_exit` | 0x07A1D1 | state 3 |
+| `tankspk_stage_clear` | 0x07A274 | state 4 |
+| `tankspk_msg_win_then_exit` | 0x07A2EF | state 5 |
+| [0x1600] | RAM | state 0–5 |
+| [0x1601] | RAM | frame counter |
+| [0x1617] | RAM | stage, 0-based (max 4) |
+| [0x1618] | RAM | turn |
 
 ## Open questions
 
 - What does the parachute crate give? Does wind exist?
-- How many stages (the tower and obstacles may change)?
+- How many stages: the counter allows at most five (see Screens and modes) *(code)*; whether the
+  win comes after the fifth was not checked.

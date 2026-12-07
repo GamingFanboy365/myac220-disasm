@@ -49,7 +49,7 @@ frames from frame 400)*
 | Button | Action |
 |--------|--------|
 | A | swing the mallet *(observed)* |
-| D-pad | not determined (no visible effect seen from Right, Down and Left in the scripted run) |
+| D-pad | no visible effect seen from Right, Down and Left in the scripted run *(observed)*; the input routine reads only A and the exit key 0x0D *(code, `learningrhythm_input` 0x034450)* |
 | Back | "paused" box *(observed)* |
 
 ## Screens and modes
@@ -74,7 +74,22 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 7)*
+
+| Routine | Address | Role |
+|---|---|---|
+| `learningrhythm_main` | 0x0342FA | per-frame handler |
+| `learningrhythm_init` | 0x034341 | first frame; no music (the mole notes are the only sound) |
+| `learningrhythm_title_card` | 0x03438B | stage 0 |
+| `learningrhythm_input` | 0x034450 | A, exit key 0x0D |
+| `learningrhythm_play` | 0x034492 | stage 1 |
+| `learningrhythm_mole_game` | 0x0344AA | moles from holes picked with rand(4), each with a note; mallet on A (sound 0x6E) |
+
 ## Open questions
 
 - What does the counter count, and why does it go back to 00?
-- Does the mallet follow the D-pad or always strike the mole that is up?
+- Does the mallet always strike the mole that is up? The D-pad is not read by the input routine
+  *(code)*, so it does not steer the mallet *(inferred: the mole routine itself was not traced for
+  key reads)*.

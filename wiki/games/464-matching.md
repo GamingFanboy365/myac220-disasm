@@ -50,6 +50,11 @@ at 0x034C49 runs no game; it sets the next catalog from [0x215B] and calls `exit
 
 Title card → questions *(observed)*. The "Achievement" screen was not reached.
 
+In code *(bank 7)* a game has **3 units of 8 questions**: the handler counts the question; after the
+eighth it moves to the next unit and shows the Achievement screen (one star per right answer); after
+the third unit's Achievement screen the game returns to the menu list (catalog + 100). A wrong
+answer shows the cross and moves on to the next question; there is no second try *(code)*.
+
 ## Graphics
 
 *(observed)* Sky and clouds over a green hill; glossy coloured geometric pieces.
@@ -68,6 +73,29 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 7)* This game uses the quiz shell shared by the twenty question games of bank 7
+(feedback banner and Achievement block identical in all; see [Find The Largest
+Number](450-find-the-largest-number.md#code-map)).
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `matching_main` | 0x035298 | per-frame handler |
+| `matching_play_unit` | 0x0353DB | stages 1-3: draw_background on the first frame, input, question |
+| `matching_question` | 0x0353F7 | question state machine (switch on 0x1607): matching_draw_items, fade in, step routines; … |
+| `matching_draw_background` | 0x03C39B | clears sprites and maps, TEXT1 = map 0, palette set 6 |
+| `matching_draw_items` | 0x03C3DE | draws the question picture (x 0x55, y 0x4F) and four answer pictures along y 0xBB |
+| `matching_next_screen` | 0x03C2DA | after an answer: right/wrong banner or, after the eighth question, the Achievement screen |
+| `matching_feedback_update` | 0x038EB5 | runs the banner or Achievement overlay; game logic is skipped meanwhile |
+| `matching_achievement_screen` | 0x038CFF | stars per unit from the result bits; A closes it |
+| `matching_record_right_answer` | 0x038F27 | result word of the unit, one bit per right answer |
+| `matching_finish_and_exit` | 0x038F7D | after the last unit: clears results, back to catalog + 100 (the menu list) |
+| [0x1600] | RAM | frame counter of the current screen |
+| [0x1602] | RAM | unit 0–2 |
+| [0x1603] | RAM | question 0–7 |
+| [0x160E] / [0x160F] | RAM | feedback mode (0x3F2 right, 0x3F3 wrong, 0x3F4 Achievement) / its frame counter |
+
 ## Open questions
 
-- How many questions per unit?
+- (Answered by the code: 8 questions per unit, 3 units; see Screens and modes.)

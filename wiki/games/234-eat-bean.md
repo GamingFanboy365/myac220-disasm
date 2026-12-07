@@ -39,8 +39,17 @@ Code entry points *(code, bank 2)*:
 - The maze is made of red, blue and orange blocks on grass; its paths hold small dots and fruit
   (strawberries, grapes, apples, pears and others). Red bug enemies walk the paths.
 - Right held moved the creature along the top row and the score rose as it ate (00010, 00020, 00090 …).
-- "POWER UP" text and white rings around the creature or an enemy were seen; what they mean was not
-  determined. The gift count dropped from 3 to 2 early in the scripted run.
+- "POWER UP" text and white rings around the creature or an enemy were seen *(observed)*. The gift
+  count dropped from 3 to 2 early in the scripted run *(observed)*. The code shows why: B (key code 7,
+  newly pressed) spends one gift when the count [0x161C] is above 0 and no gift is running — sound
+  0x4A, gift-box animation, and palette set 0x54 for 300 logic ticks (10 s), after which palette set
+  0x42 returns *(code, bank 2, 0x058405–0x058459)*. What the gift does to the creature or the bugs
+  beyond the colour change was not traced.
+- Six stages: when no maze cell holds a bean, the stage is cleared; after stage 6 a final message
+  is shown and the game exits *(code, `eatbean_update_maze` 0x0580E3, `eatbean_phase_messages`
+  0x05898C)*.
+- The clock starts at 120 s each stage and counts one second per 30 logic ticks; at 0 the "time up"
+  message is shown and the game ends *(code, `eatbean_tick_timer` 0x0588F3)*.
 - With no input the creature lost its lives; "GAME OVER" showed at about frame 1 600 and the main menu
   at about 1 700.
 - The [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move.
@@ -50,12 +59,15 @@ Code entry points *(code, bank 2)*:
 | Button | Action |
 |--------|--------|
 | D-pad | move *(observed)* |
-| A, B | no effect seen *(observed)* |
+| A | no effect seen *(observed)* |
+| B | spends a gift (see Gameplay) *(code)*; earlier play noted no effect from B, but the gift count did drop in that run |
 | Back (port C bit 11) | the shared "paused" box with resume / exit; Back at frame 800 opened it and A at 870 resumed play *(observed)* |
 
 ## Screens and modes
 
-STAGE 1 → play → GAME OVER → main menu *(observed)*.
+STAGE 1 → play → GAME OVER → main menu *(observed)*. In code the phase variable [0x1608] is 0 during
+play and 100 + n for the messages: 100 STAGE banner (88 ticks), 101 stage clear, 102 all stages done,
+103 time up, 104 lose *(code, `eatbean_phase_messages` 0x05898C)*.
 
 ## Graphics
 
@@ -74,6 +86,29 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `eatbean_main` | 0x058AA0 | per-frame handler |
+| `eatbean_stage_setup` / `eatbean_stage_load` | 0x07EFDE / 0x07EBB3 | per-stage set-up: clock, maze maps, player and enemies |
+| `eatbean_read_input` | 0x0582C4 | D-pad steering, B gift |
+| `eatbean_update_maze` | 0x0580E3 | walks the maze, detects stage clear |
+| `eatbean_tick_timer` | 0x0588F3 | one-second clock |
+| `eatbean_phase_messages` | 0x05898C | banners and end messages |
+| [0x1601] | RAM | 0 playing, 1 exit |
+| [0x1602] / [0x1603] | RAM | clock in seconds (120 at start) / tick counter |
+| [0x1604] | RAM | stage (6 in all) |
+| [0x1608] | RAM | phase: 0 play, 100–104 messages |
+| [0x160D]–[0x1616] | RAM | score digits |
+| [0x161B] | RAM | lives |
+| [0x161C] / [0x161D] | RAM | gifts left / gift timer (300 ticks) |
+| 0x1622 | RAM | maze, 13 × 21 cells, row stride 0x15; value 2 = bean |
+| 0x195A–0x196C | RAM | player position, direction, step |
+
 ## Open questions
 
-- What the gift count and POWER UP do; what happens at 00:00.
+- What a gift does besides the palette change, and what POWER UP does (the 300-tick timer at
+  0x1958 is read by the input routine). Time-out at 00:00 ends the game *(code; answered above)*.

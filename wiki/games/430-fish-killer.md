@@ -46,7 +46,7 @@ Code entry points *(code, bank 5)*: case 430 of the program's main switch, at 0x
 | Button | Action |
 |--------|--------|
 | D-pad | swim *(observed)* |
-| A, B | not determined (perhaps a dash using POWER *(inferred from the label only)*) |
+| A, B | no effect: the input routine reads only the D-pad (28 reads, into [0x160B]–[0x160E]) *(code, `fishkiller_read_input` 0x087FFC)*. Earlier notes guessed a POWER dash on A or B; the code shows neither key is read there |
 | Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
 
 ## Screens and modes
@@ -69,6 +69,17 @@ None found.
 ## Notes for ports
 
 - Frame wait argument 2 *(code)*.
+
+### Code map
+
+*(code, bank 5)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `fishkiller_main` | 0x0888BB | per-frame handler |
+| `fishkiller_init` | 0x087ED8 | on entry: video, RAM clear, set-up, table 0x17D9–0x17E1, [0x1604] |
+| `fishkiller_read_input` | 0x087FFC | D-pad into [0x160B]–[0x160E] |
+| [0x160B]–[0x160E] | RAM | direction key states |
 
 ## Open questions
 

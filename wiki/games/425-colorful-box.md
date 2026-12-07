@@ -68,6 +68,14 @@ None found.
 
 - Frame wait argument 2 *(code)*.
 
+### Code map
+
+*(code, bank 5)* Only the routines below are named so far; the game logic itself is not yet mapped.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `colorfulbox_main` | 0x095831 | per-frame handler |
+
 ## Open questions
 
 - The clearing rule (colour groups or full rows?), what the side gauge measures, and scoring.

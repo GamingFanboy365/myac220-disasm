@@ -52,6 +52,11 @@ at 0x034BAF runs no game; it sets the next catalog from [0x215B] and calls `exit
 
 Title card → 8 questions → "Achievement" → unit 2 with two blanks *(observed)*.
 
+In code *(bank 7)* a game has **3 units of 8 questions**: the handler counts the question; after the
+eighth it moves to the next unit and shows the Achievement screen (one star per right answer); after
+the third unit's Achievement screen the game returns to the menu list (catalog + 100). A wrong
+answer shows the cross and moves on to the next question; there is no second try *(code)*.
+
 ## Graphics
 
 *(observed)* Pink blossom branches over a stone wall, a round white frame for the picture, small
@@ -72,6 +77,30 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 7)* This game uses the quiz shell shared by the twenty question games of bank 7
+(feedback banner and Achievement block identical in all; see [Find The Largest
+Number](450-find-the-largest-number.md#code-map)).
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `missingletters_main` | 0x00D6EF | per-frame handler |
+| `missingletters_draw_background` | 0x00D84A | blank palette, clears both TEXT maps and the sprites, TEXT1 = map 0, palette set 0x14 |
+| `missingletters_input` | 0x00D884 | arrow keys move the letter cursor (sfx 3; calls missingletters_cursor_limit), A answers … |
+| `missingletters_play_unit` | 0x00DBFE | stages 1-3: draw_background, input, then the question routines |
+| `missingletters_cursor_limit` | 0x00E5AE | computes the cursor position limit 0x1608 from the current word (0x1603, … *(inferred)* |
+| `missingletters_next_screen` | 0x00DB3D | after an answer: right/wrong banner or, after the eighth question, the Achievement screen |
+| `missingletters_feedback_update` | 0x038849 | runs the banner or Achievement overlay; game logic is skipped meanwhile |
+| `missingletters_achievement_screen` | 0x038693 | stars per unit from the result bits; A closes it |
+| `missingletters_record_right_answer` | 0x0388BB | result word of the unit, one bit per right answer |
+| `missingletters_finish_and_exit` | 0x038911 | after the last unit: clears results, back to catalog + 100 (the menu list) |
+| [0x1600] | RAM | frame counter of the current screen |
+| [0x1601] | RAM | stage: 0 title card, 1–3 the units |
+| [0x1602] | RAM | unit 0–2 |
+| [0x1603] | RAM | question 0–7 |
+| [0x161D] / [0x161E] | RAM | feedback mode (0x3F2 right, 0x3F3 wrong, 0x3F4 Achievement) / its frame counter |
+
 ## Open questions
 
-- How many units are there?
+- (Answered by the code: 3 units of 8 questions; see Screens and modes.)

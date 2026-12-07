@@ -44,7 +44,7 @@ Code entry points *(code, bank 5)*: case 439 of the program's main switch, at 0x
 |--------|--------|
 | D-pad | move the mallet; it moves freely, not only between holes *(observed)* |
 | A | strike *(observed)* |
-| B | not determined |
+| B | not read: the input routine reads only the D-pad and A *(code, `polarbear_read_input` 0x0669D8)* |
 | Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
 
 ## Screens and modes
@@ -68,6 +68,23 @@ None found.
 ## Notes for ports
 
 - Frame wait argument 2 *(code)*.
+
+### Code map
+
+*(code, bank 5)* One small frame-loop engine shared with the other games of this group (Polar Bear,
+Icecream, Happy Smile, Funny Face, Earn Stars): on entry the game RAM 0x1600.. (0x97 words) is
+cleared and the random generator seeded from the frame counter [0x2044]; then every frame the
+screen set-up (only while [0x1600] is 0), input, update and drawing run.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `polarbear_main` | 0x095A06 | per-frame handler |
+| `polarbear_init` | 0x095A31 | RAM clear, srand, music 15 |
+| `polarbear_screen_setup` | 0x066936 | palette, TEXT layer 0 map, start-up routines, fade-in |
+| `polarbear_read_input` | 0x0669D8 | reads the D-pad and A |
+| `polarbear_update` | 0x066A72 | game logic step *(inferred from its place in the frame)* |
+| `polarbear_draw` | 0x066997 | sprite drawing |
+| [0x1600] | RAM | frame counter (0 = set up the screen) |
 
 ## Open questions
 

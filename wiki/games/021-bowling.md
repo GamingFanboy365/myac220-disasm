@@ -94,6 +94,20 @@ None found yet. Checked: all four heads are selectable.
   would never throw.
 - Settings hand-over through RAM 0x0000 with markers 0x03E7 / 0x0378.
 
+### Code map
+
+*(code, bank 0)* The settings screen is one copy of the common settings template (state [0x1600]:
+0 enter page, 1 page shown, 0xA back to the menu, 0xB start the game; values from 0x1602); the game
+side has few named routines yet.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `bowling_settings` | 0x098EF5 | settings screen (catalog 121): A/B page forward/back, Up/Down row, Left/Right value |
+| `bowling_settings_write_handoff` | 0x09990D | writes 0x03E7, 0x0378 and the chosen values to RAM 0x0000.. |
+| `bowling_main` | 0x0276E9 | per-frame game handler (screen 21) |
+| `bowling_init_vars` | 0x020601 | first-frame set-up |
+| [0x217D] = 0x1600 | RAM | pointer to the game record; +0x1E6 a 10-entry pointer table (0x21-word items from +0x9C), +0x24D.. six-channel sound queue, +0x26D/+0x26E pending fade |
+
 ## Open questions
 
 - What decides the throw's power or spin: the moment A is released, or how long it is held?

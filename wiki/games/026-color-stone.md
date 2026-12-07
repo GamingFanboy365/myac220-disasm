@@ -76,6 +76,18 @@ None found; not searched.
 - When blocks are joined they move as a unit; the join check must run after all blocks have
   moved (*inferred* from the hold-Right sequence).
 
+### Code map
+
+*(code, bank 0)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `colorstone_main` | 0x0A5AB7 | per-frame handler (screen 26) |
+| `colorstone_init` / `colorstone_init_vars` | 0x0A5A54 / 0x0A5949 | state words 0x1600–0x1606 and 0x182F cleared, [0x1838] = 0x32/0x3C, metasprites |
+| `colorstone_update` | 0x04B37E | every frame while [0x1603] == 0, state machine on [0x1604] and [0x160A] |
+| [0x1603] | RAM | 0 while the game runs |
+| [0x1604], [0x160A] | RAM | state variables |
+
 ## Open questions
 
 - Exact meaning of B; whether the stage target is always "one piece" or a given shape; what the

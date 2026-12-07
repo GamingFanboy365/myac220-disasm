@@ -41,8 +41,9 @@ Code entry points *(code, bank 2)*:
 - The dogs appear a moment after the start (about frame 400). Each is a puppy with a coloured
   patch or collar, and none sits on its own colour (for example the blue-marked puppy is on the
   brown platform).
-- HUD: **000000** at top left (score *(inferred)*) and **00/50** at top right (moves out of 50
-  *(inferred)*).
+- HUD: **000000** at top left and **00/50** at top right *(observed)*. The code draws the 32-bit
+  score [0x1607]/[0x1608] as the six digits and the move count [0x1606] as the two digits *(code,
+  bank 2, `dogs_draw_score` 0x04F489, `dogs_draw_moves` 0x04F6CC)*.
 - A white glove moves between the platforms with the D-pad (it reached the empty bottom
   platform with Down). Pressing A or B with the glove on a dog or on the empty platform moved
   nothing in five scripted runs, and the counter stayed 00/50.
@@ -52,12 +53,17 @@ Code entry points *(code, bank 2)*:
 | Button | Action |
 |--------|--------|
 | D-pad | move the glove between platforms *(observed)* |
-| A, B | no effect seen *(observed)*; the move input was not found |
+| A | no effect seen *(observed)*; the code does read it: A (key code 6) acts on the platform under the glove through sub_07280B *(code, `dogs_read_input` 0x072634)*, so the right press sequence was probably not found in play *(inferred)* |
+| B | no effect seen *(observed)*; not read by the input routine *(code)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
 
-Play starts at once *(observed)*. No move, level end or later level was reached.
+Play starts at once *(observed)*. No move, level end or later level was reached. In code the state
+[0x1601] is 0 level set-up (level data read from flash), 1 messages (level banner for 90 frames,
+start, level clear, game over), 2 play, 3 level done (the level bonus is counted into the score,
+then the next level) *(code, `dogs_message_state` 0x04F75B, `dogs_level_done` 0x072A3C)*. Game over
+returns to the menu.
 
 ## Graphics
 
@@ -77,7 +83,26 @@ None found; not searched.
 
 - 2-frame wait *(code)*.
 
+### Code map
+
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `dogs_main` | 0x085DE2 | per-frame handler |
+| `dogs_level_reset` / `dogs_level_read_data` | 0x0724AA / 0x07239E | state 0: cursor, moves, level data from flash |
+| `dogs_message_state` | 0x04F75B | state 1: banners and results |
+| `dogs_read_input` | 0x072634 | D-pad glove, A acts |
+| `dogs_update` | 0x04FA7C | state 2: dog moves, level-end check *(inferred)* |
+| `dogs_level_done` | 0x072A3C | state 3: bonus, next level |
+| [0x1601] | RAM | state 0–3 |
+| [0x1605] | RAM | level, 0-based |
+| [0x1606] | RAM | moves |
+| [0x1607]/[0x1608] | RAM | score (32 bits) |
+| [0x1609]/[0x160A] | RAM | glove x/y |
+| [0x1611] | RAM | message selector |
+
 ## Open questions
 
-- How a dog is moved (a press sequence not tried, perhaps A on a dog then A on the empty
-  platform next to it along a path), and whether only path-linked moves are allowed.
+- How a dog is moved (A is read and handled by sub_07280B, not traced; perhaps A on a dog then A
+  on the empty platform), whether only path-linked moves are allowed, and the number of levels.

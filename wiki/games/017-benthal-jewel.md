@@ -70,6 +70,18 @@ None found. The capsule counter (× 0) was never used, so the item it counts was
 
 - Runs inside the menu bank; frame wait argument 1 *(code)*.
 
+### Code map
+
+*(code, bank 0)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `benthaljewel_main` | 0x044650 | per-frame handler (screen 17) |
+| `benthaljewel_state_setup` | 0x044B0C | state 0, background and board, [0x1603] = 12, then state 1 |
+| `benthaljewel_state_play` | 0x04517A | state 1, play routines every frame |
+| `benthaljewel_play_queued_sfx` / `benthaljewel_sfx_timers` | 0x0487C1 / 0x0487F7 | six-channel sound queue (pending 0x1D86[n], sound 0x1D92[n], busy 0x1D80[n], timer 0x1D8C[n]) |
+| [0x1600] | RAM | state (0 set-up, 1 play) |
+
 ## Open questions
 
 - Scoring, the capsule item, speed-up per level, and the exact key for rotating the jewels.

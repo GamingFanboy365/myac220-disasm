@@ -77,6 +77,19 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2).
 
+### Code map
+
+*(code, bank 5)* Only the routines below are named so far; the game logic itself is not yet mapped.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `fullmoonnight_main` | 0x07539D | per-frame handler |
+| `fullmoonnight_init` | 0x07540A | on entry: system_init, RAM clear, sub_0754B1, 12 palette sets |
+| `fullmoonnight_clear_unused_sprites` | 0x07566C | frees sprite slots used last frame but not this one |
+| `fullmoonnight_do_pending_fade` | 0x0754DB | fade request [0x168E]: 0x5A in, 0x5B out |
+| [0x1600] / [0x1601] | RAM | sprite slots used last frame / this frame |
+| [0x168E] | RAM | fade request |
+
 ## Open questions
 
 - What does the potion do (a transformation, given the title and the werewolf)?

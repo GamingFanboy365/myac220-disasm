@@ -81,6 +81,15 @@ None found; not searched.
 
 - 2-frame wait *(code)*. No background music *(observed)*.
 
+### Code map
+
+*(code, bank 5)* Only the routines below are named so far; the game logic itself is not yet mapped.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `returncapsule_main` | 0x0889F5 | per-frame handler |
+| `returncapsule_init` | 0x088915 | on entry: 13 palette sets, TEXT map, sprite clear, start values 0x1601–0x1628 |
+
 ## Open questions
 
 - Whether landing on the pad is enough or the capsule must also be stopped there by a block; how

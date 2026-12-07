@@ -80,6 +80,19 @@ None found; not searched.
 - The run ends on the first fall; BEST is kept between runs in RAM at least (saved or not was not
   checked).
 
+### Code map
+
+*(code, bank 5)* Only the routines below are named so far; the game logic itself is not yet mapped.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `dudurush_main` | 0x08B811 | per-frame handler |
+| `dudurush_init` | 0x08B9E8 | on entry: system_init, RAM clear, sub_08BEE8, 11 palette sets, 0x161B/0x161C |
+| `dudurush_clear_unused_sprites` | 0x08BFD4 | frees sprite slots used last frame but not this one |
+| `dudurush_do_pending_fade` | 0x08BEF6 | fade request [0x1604]: 0x5A in, 0x5B out |
+| [0x1600] / [0x1601] | RAM | sprite slots used last frame / this frame |
+| [0x1604] | RAM | fade request |
+
 ## Open questions
 
 - What are the stars for, and are there other obstacles further on?

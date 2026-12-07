@@ -45,12 +45,25 @@ Code entry points *(code, bank 2)*: case 55 of the program's main switch, at 0x0
 | Left / Right | move the cursor between stacks *(observed)* |
 | Up / Down | move the cursor up and down a stack *(observed)* |
 | A | pick up / drop a drum *(inferred from the moving drums)* |
-| B | not determined |
+| B | not determined (no named input routine was found for this game) |
 | Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
 
 ## Screens and modes
 
-LEVEL 01 → play *(observed)*. Goal, time-out and game over were not reached.
+LEVEL 01 → play *(observed)*. Goal, time-out and game over were not reached in play. From the code
+*(bank 2)*:
+
+- The level is cleared as soon as the score [0x1605] reaches the goal [0x1604]
+  (`cartoonmatch_check_goal` 0x073FE6).
+- The clock [0x1603] counts down once a second (sound 0x30 near the end); at 0 the time-up message
+  (sound 0x31) is followed by GAME OVER and the menu (`cartoonmatch_play` 0x062F1B,
+  `cartoonmatch_msg_time_up` 0x063A09).
+- The game is also over when all five stacks are higher than 12 drums (counting the drums about to
+  fall) (`cartoonmatch_check_all_stacks_high` 0x064028), or, it seems, when the stacks can no longer
+  take the new drums (`cartoonmatch_check_stacks_full` 0x063ECE *(inferred)*).
+- **16 levels**: after the sixteenth clear a final message returns to the menu
+  (`cartoonmatch_msg_level_clear` 0x063143). The state [0x1601] is 0 set-up, 1 banner, 2 play, 3
+  level clear, 4 final, 5 time up, 6 game over.
 
 ## Graphics
 
@@ -71,7 +84,26 @@ None found.
 
 - Frame wait argument 2 *(code)*.
 
+### Code map
+
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `cartoonmatch_main` | 0x062C2A | per-frame handler |
+| `cartoonmatch_level_setup` | 0x062CF1 | state 0: HUD, pedestals, drums |
+| `cartoonmatch_play` | 0x062F1B | state 2: clock, stacks, cursor |
+| `cartoonmatch_check_goal` | 0x073FE6 | score ≥ goal → level clear |
+| `cartoonmatch_check_all_stacks_high` | 0x064028 | all stacks > 12 → game over |
+| `cartoonmatch_msg_level_clear` | 0x063143 | state 3; final after level 16 |
+| [0x1601] | RAM | state 0–6 |
+| [0x1602] | RAM | level, 0-based (16 levels) |
+| [0x1603] | RAM | time left in seconds |
+| [0x1604] / [0x1605] | RAM | goal / score |
+| [0x172A]–[0x172E] | RAM | heights of the five stacks |
+| [0x172F] | RAM | drums about to drop *(inferred)* |
+
 ## Open questions
 
-- The match rule (how many drums of the same animal, in a stack or across stacks), points per
-  match, and the fail condition.
+- The match rule (how many drums of the same animal, in a stack or across stacks) and points per
+  match. (The fail conditions are the clock and the stack heights *(code)*.)

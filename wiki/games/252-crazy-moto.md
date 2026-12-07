@@ -61,7 +61,18 @@ None.
 
 ## Screens and modes
 
-Countdown → race *(observed)*. No title, results or retry screen was reached.
+Countdown → race *(observed)*. No title, results or retry screen was reached in play.
+
+The code has them *(bank 6)*. The outer state [0x1A33] is 0 load, 5 race, 0xA results, each with
+a sub-state [0x1A34]. Race sub-states: 5 set-up, 10 intro (one of four palette sets picked at
+random), 15 countdown (3-2-1 once a second, then GO!), 20 race frames, 25 finished (after the
+message, 0x28 frames, then the results) (`crazymoto_state_race` 0x039D72). The results screen
+orders the six racers and blinks rows; A (key code 6) newly pressed then either starts the next
+race (race number [0x19EA] + 1) when [0x1756] is 0, or shows a final message — message 6 when
+race [0x19EA] is 3 and the place [0x1749] is 1 or better, otherwise message 5 — and returns to the
+menu (`crazymoto_results_input` 0x00FE75, `crazymoto_results_exit` 0x00FF4A). So a game is a
+series of races; finishing first in race 3 (the fourth, counting from 0) gives the special
+message *(code; reading message 6 as a championship win is inferred)*.
 
 ## Graphics
 
@@ -99,8 +110,31 @@ run.
 - Logic every frame (wait argument 1).
 - Bank 6 keeps the catalog number in RAM 0x214F.
 - The race clock runs at real time at 60 frames per second in the emulator.
+- The game queues sounds in six words 0x184A–0x184F, played and cleared every frame
+  (`crazymoto_play_queued_sfx` 0x033CC6, `crazymoto_sfx_queue_clear` 0x025F6F).
+
+### Code map
+
+*(code, bank 6)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `crazymoto_main` | 0x03B116 | per-frame handler |
+| `crazymoto_state_load` | 0x025FAB | outer state 0: race tables |
+| `crazymoto_state_race` | 0x039D72 | outer state 5: sub-states 5–25 |
+| `crazymoto_countdown` | 0x039E63 | 3-2-1 and GO! |
+| `crazymoto_race_frame` | 0x039FDD | bike, road, opponents, HUD |
+| `crazymoto_message_update` | 0x039EDC | messages 1–6 |
+| `crazymoto_state_results` / `crazymoto_results_input` | 0x00F86A / 0x00FE75 | outer state 0xA |
+| [0x1A33] / [0x1A34] | RAM | outer state / sub-state |
+| [0x1641] | RAM | frame/timer word |
+| [0x1749] | RAM | player's place |
+| [0x1756] | RAM | 0 = another race follows |
+| [0x1862] | RAM | message number 1–6 (timer [0x1860], length [0x1861]) |
+| [0x19EA] | RAM | race number, from 0 |
+| 0x184A–0x184F | RAM | sound queue |
 
 ## Open questions
 
-- Number of laps and what ends the race.
+- Number of laps and what ends a race; what sets [0x1756] (the end of the series).
 - Is there a brake, boost or jump?

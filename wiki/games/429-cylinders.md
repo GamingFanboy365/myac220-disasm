@@ -80,6 +80,22 @@ None found; not searched.
 
 - 2-frame wait *(code)*.
 
+### Code map
+
+*(code, bank 5)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `cylinders_main` | 0x0933F3 | per-frame handler |
+| `cylinders_init` | 0x09320D | on entry: video, game RAM 0x1600.. (0x357 words) cleared, [0x1602] = 1, music 1 |
+| `cylinders_translate_input` | 0x09329E | first active key → a PC virtual-key code in [0x161C] (0x25 Left, 0x26 Up, 0x27 Right, 0x28 Down, 0x41 A, 0x42 B), its state (1 released, 2 held, 3 pressed) in [0x161D]; skipped while the mode [0x1603] is 1 |
+| [0x1600]/[0x1601] | RAM | 32-bit frame counter |
+| [0x1603] | RAM | mode |
+| [0x161C] / [0x161D] | RAM | key code / key state of the frame |
+
+The translation to Windows virtual-key codes suggests the game logic was first written for a PC
+*(inferred)*.
+
 ## Open questions
 
 - The rule that ends a level (does water run from the valve through the cylinders?); whether

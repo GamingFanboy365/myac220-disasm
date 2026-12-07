@@ -44,13 +44,21 @@ Code entry points *(code, bank 5)*: case 438 of the program's main switch, at 0x
 
 | Button | Action |
 |--------|--------|
-| Left / Right | probably the left and right flippers *(inferred: a flipper was seen raised during the scripted presses)* |
-| A, B, Up, Down | not determined (one may launch or nudge) |
+| Left or A | left flipper (sound 0x4C) *(code, `pinball_read_flippers` 0x02780D; a raised flipper was observed during the scripted presses)* |
+| Right or B | right flipper *(code)* |
+| Up, Down | not read by the flipper routine *(code)*; a launch key was not found |
 | Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
 
 ## Screens and modes
 
 Play → (balls gone) → main menu *(observed)*.
+
+From the code *(bank 5)*: the state [0x1605] runs from 0x258 (600) upward: 0x258 stage set-up (the
+stage [0x160B] starts at −1 and is raised to 0), 0x25E STAGE banner (STAGE and the number
+[0x160B] + 1 blink for 45 frames, then an animation and sound 0x49), 0x259 play, 0x25D/0x25F/0x260
+messages that lead to the next stage (0x258) or out to the menu (0x25B) (`pinball_main` 0x027E5E,
+`pinball_stage_banner` 0x027D39, `pinball_msg_then_next` 0x027DF3). The large "1" seen over the
+vase at the start is probably this STAGE number *(inferred)*. What clears a stage was not traced.
 
 ## Graphics
 
@@ -69,6 +77,27 @@ None found.
 
 - Frame wait argument 2 *(code)*.
 
+### Code map
+
+*(code, bank 5)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `pinball_main` | 0x027E5E | per-frame handler; switch on [0x1605] − 0x258 |
+| `pinball_init` | 0x026395 | state 0x258, stage −1, [0x160C] = 4, music 14 |
+| `pinball_stage_setup` | 0x0267CE | stage + 1, table objects |
+| `pinball_stage_banner` | 0x027D39 | STAGE n |
+| `pinball_play` | 0x027D29 | flippers, ball (sub_05C2E1), drawing |
+| `pinball_read_flippers` | 0x02780D | Left/A and Right/B |
+| `pinball_msg_then_next` | 0x027DF3 | messages, next stage or exit |
+| [0x1602] | RAM | fade request (0x3DE in, 0x3DF out) |
+| [0x1605] | RAM | state (0x258–0x260) |
+| [0x160B] | RAM | stage, 0-based |
+| [0x160C] | RAM | set to 4 at start (meaning not traced) |
+| [0x1610] | RAM | message frame |
+| [0x1616]–[0x1619] | RAM | flipper states |
+
 ## Open questions
 
-- The exact flipper and launch keys, target values, and what the big number at the start means.
+- The launch key (if any), target values, what clears a stage, and what the "3" over the vase
+  means. The flipper keys are settled *(code)*.

@@ -54,12 +54,18 @@ Code entry points *(code, bank 2)*:
 | Button | Action |
 |--------|--------|
 | D-pad | tip/roll the block one step *(observed)* |
-| A, B | no visible effect *(observed)* |
+| A, B | no visible effect *(observed)*; the input routine reads only the D-pad (press or hold) *(code, `rollingbox_read_input` 0x07D827)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
 
 LEVEL nn banner → play → (fall: restart) / (hole: next level) *(observed for level 1 → 2)*.
+
+In code the state [0x1600] is 0 level load (board read from flash), 1 LEVEL banner, 2 play, 3 level
+done (drop into the hole with sounds 13 and 0x2C, 100 frames, then the next level). After the
+sixteenth level a final picture (sprite 0xF8) is shown and the game returns to the menu: there are
+**16 levels** *(code, bank 2, `rollingbox_level_done` 0x07D65E)*. There is no game over: falling off
+only restarts the level.
 
 ## Graphics
 
@@ -77,13 +83,32 @@ None found; not searched.
 
 ## Notes for ports
 
-- 2-frame wait *(code)*. Inputs during a roll animation (about 30 frames) were not tested; the
-  scripts used 45-frame gaps.
+- 2-frame wait *(code)*. Inputs during a roll animation (about 30 frames) were not tested in the
+  emulator; the code ignores the D-pad while a roll runs ([0x160D] ≠ 0) *(code)*.
+- MOVE is a plain counter: each roll adds 1 to [0x1604], shown as four digits and capped at 9 999
+  *(code, `rollingbox_draw_moves` 0x07D79C)*; it is not reset per level.
+
+### Code map
+
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `rollingbox_main` | 0x07D12C | per-frame handler |
+| `rollingbox_level_load` / `rollingbox_level_read_data` | 0x06EFC1 / 0x06F971 | state 0: board from flash |
+| `rollingbox_level_banner` | 0x07D27F | state 1 |
+| `rollingbox_play` | 0x07D5D9 | state 2: input, roll/fall animation |
+| `rollingbox_read_input` | 0x07D827 | roll direction, move count |
+| `rollingbox_level_done` | 0x07D65E | state 3; final after level 16 |
+| [0x1600] | RAM | state 0–3 |
+| [0x1602] | RAM | level, 0-based (16 levels) |
+| [0x1604] | RAM | moves (max 9 999) |
+| [0x160D] | RAM | roll running |
+| [0x1611] | RAM | roll direction 0–3 |
 
 ## Open questions
 
-- What the X tile on level 2 does; how many levels there are; whether MOVE is a score or just a
-  counter.
+- What the X tile on level 2 does. (16 levels; MOVE is only a counter *(code)*.)
 - Repro of the level 1 clear: `-i C:0x100:250:256 -i C:0x100:295:301 -i C:0x40:340:346 -i
   C:0x100:385:391 -i C:0x100:430:436 -i C:0x40:475:481 -i C:0x20:520:526 -i C:0x100:565:571 -i
   C:0x40:610:616` with `-c 54 -f 1300`.

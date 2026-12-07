@@ -79,6 +79,17 @@ None found; not searched.
 - The size of the white circle while A is held probably sets the reach of the shock wave
   *(inferred, not measured)*.
 
+### Code map
+
+*(code, bank 5)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `earthshaker_main` | 0x06A2DC | per-frame handler |
+| `earthshaker_init` | 0x0688EA | on entry: video, RAM clear, set-up (sub_068856, sub_06972A, sub_068F43), music |
+| `earthshaker_read_input` | 0x068A38 | D-pad and A (25 reads) into [0x160C]–[0x1611]; B is not read |
+| [0x160C]–[0x1611] | RAM | key words |
+
 ## Open questions
 
 - Does a longer charge give a wider wave? What costs a life exactly?

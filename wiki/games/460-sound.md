@@ -49,7 +49,15 @@ at 0x0349A4 runs no game; it sets the next catalog from [0x215B] and calls `exit
 
 ## Screens and modes
 
-Title card → questions *(observed)*. The "Achievement" screen was not reached.
+Title card → questions *(observed)*. The "Achievement" screen was not reached in play.
+
+In code *(bank 6)* the game has **3 units of 8 questions** (unit [0x1602] 0–2, question [0x1603]
+0–7). Each right answer sets one bit in [0x1610 + unit]; after a unit the "Achievement" screen
+shows one row per unit with a star per right answer, A (after 20 ticks) closes it, and after the
+last unit the game returns to the menu (`sound_quiz_achievement` 0x038BC2, `sound_quiz_exit`
+0x038E40). A wrong answer moves on to the next question with the cross; there is no retry
+(`sound_quiz_next_question` 0x03980E). The question sub-state [0x1607] is 0 draw, 1 sound and
+cursor, 2 check, 3 right-answer card, 4 record and next, 5 wrong.
 
 ## Graphics
 
@@ -69,7 +77,33 @@ None found; not searched.
 ## Notes for ports
 
 - Logic every second frame (wait argument 2) *(code)*.
+- Left/Right toggle the column and Up/Down the row of the 2 × 2 grid (so Left from the top-left
+  picture reaches the top-right one) *(code, `sound_quiz_input` 0x0399D9)*. Key 0x0D (the exit key
+  of the learning engines) fades out and leaves the game.
+- This game and [What Goes Together](461-what-goes-together.md) are two copies of one picture-quiz
+  engine; the Sound copy's routines are named `sound_quiz_*` to keep them apart from the SPU
+  wrappers.
+
+### Code map
+
+*(code, bank 6)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `sound_main` | 0x032D2A | per-frame handler |
+| `sound_quiz_question_update` | 0x032E92 | question sub-states 0–5 |
+| `sound_quiz_play_sound` | 0x032F43 | speaker animation, animal sound every 40 ticks |
+| `sound_quiz_input` | 0x0399D9 | grid cursor, A, exit key |
+| `sound_quiz_check_answer` | 0x032F16 | answer field of the 5-word question record at 0x935E |
+| `sound_quiz_achievement` | 0x038BC2 | star screen |
+| [0x1600] | RAM | mode (0 title, then question rounds) |
+| [0x1602] / [0x1603] | RAM | unit 0–2 / question 0–7 |
+| [0x1605] / [0x1606] | RAM | 0x41 when A chose / chosen picture |
+| [0x1607] | RAM | question sub-state |
+| [0x160E] / [0x160F] | RAM | overlay (0x3F2 right, 0x3F3 wrong, 0x3F4 achievement) / overlay tick |
+| [0x1610]–[0x1612] | RAM | right answers per unit, one bit per question |
 
 ## Open questions
 
-- Can the player replay the sound with the speaker button?
+- (Answered by the code: the sound replays by itself every 40 ticks while SPU channel 1 is idle;
+  the input routine has no key for the speaker (`sound_quiz_play_sound`, `sound_quiz_input`).)

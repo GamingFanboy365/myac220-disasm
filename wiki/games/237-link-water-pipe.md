@@ -73,6 +73,11 @@ None found; not searched.
 
 - 1-frame wait *(code)*.
 
+### Code map
+
+*(code, bank 2)* Only the handler `linkwaterpipe_main` (0x053D35) is named so far; the symbol file has no routine
+or RAM notes for this game yet.
+
 ## Open questions
 
 - Is there a time limit (the duckling might be a timer)? What do the lifebuoys count? Does the

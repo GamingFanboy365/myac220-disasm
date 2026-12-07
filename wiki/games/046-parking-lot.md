@@ -42,8 +42,9 @@ Code entry points *(code, bank 2)*:
   the red car's row. Outside: a pavement with red-and-white parasols and a palm bush.
 - Vehicles on level 1: the red car (row 2, at the left wall), lime-green cars, two blue vans and
   three long orange trucks.
-- HUD: a number at top left (**0**; probably the score *(inferred)*) and **00 / 50** at top right
-  (moves used out of 50 *(inferred)*).
+- HUD: a number at top left (**0**) and **00 / 50** at top right *(observed)*. The code confirms
+  the top-left number is the score [0x1613] and the pair is the moves used [0x161B] out of the
+  level's limit [0x161A] *(code, bank 2, `parkinglot_draw_hud` 0x07700E)*.
 - A white glove moves one cell per D-pad press. A on an empty cell does nothing. A on a car hid
   the glove (the car is taken *(inferred)*); a second A, after a Right press, brought the glove
   back and the counter went **00 → 01**. Where exactly the car went was not made out in the
@@ -53,15 +54,26 @@ Code entry points *(code, bank 2)*:
 
 | Button | Action |
 |--------|--------|
-| D-pad | move the glove one cell *(observed)*; slide a held car *(inferred)* |
-| A | take a car / let it go *(observed: glove hides and returns, move counter +1)* |
+| D-pad | move the glove one cell *(observed)*; while a car is held, slide it *(code, `parkinglot_input_move_vehicle` 0x0650E6)* |
+| A | take a car / let it go *(observed: glove hides and returns, move counter +1)*; letting go counts one move *(code)* |
 | B | no effect seen *(observed)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
 
 LEVEL nn → play *(observed)*. Freeing the red car, running out of the 50 moves and later levels
-were not reached.
+were not reached in play. From the code *(bank 2)*:
+
+- Releasing a car when the moves already exceed the limit gives the game-over message and the game
+  returns to the menu (`parkinglot_input_move_vehicle`). A second game-over test fires when
+  [0x1612] drops to −10 or below (`parkinglot_check_game_over` 0x064F08; what [0x1612] counts was
+  not traced).
+- When the red car's exit condition holds, the level clear shows a bonus of (limit − moves used) ×
+  50, added to the score in steps of 150 (`parkinglot_msg_clear_init` 0x0771D4).
+- **8 levels**: after the eighth a final message ends the game (`parkinglot_update_vehicles`
+  0x064634). The 20 puzzles are put in a random order at start: entries 0–19, with five random
+  swaps between the first and second halves (`parkinglot_shuffle_puzzles` 0x06538F), so a game
+  plays 8 of 20 layouts *(inferred from the order table and the level count)*.
 
 ## Graphics
 
@@ -81,7 +93,25 @@ None found; not searched.
 
 - 1-frame wait *(code)*.
 
+### Code map
+
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `parkinglot_main` | 0x065400 | per-frame handler |
+| `parkinglot_shuffle_puzzles` | 0x06538F | puzzle order 0x1630[0..19] |
+| `parkinglot_level_reset` | 0x064B0B | cursor, move limit, vehicles of the level |
+| `parkinglot_input_glove` / `parkinglot_input_move_vehicle` | 0x064FAF / 0x0650E6 | glove mode / held-car mode |
+| `parkinglot_update_vehicles` | 0x064634 | sliding, exit test, level clear |
+| `parkinglot_message_state` | 0x077390 | state 2 messages |
+| [0x1600] / [0x1601] | RAM | state / message sub-state |
+| [0x1610] | RAM | level, 0-based (8 levels) |
+| [0x1613] / [0x1614] | RAM | score / level bonus |
+| [0x161A] / [0x161B] | RAM | move limit / moves used |
+| [0x161D] | RAM | 1 while a car is held |
+| 0x1804 | RAM | 16 vehicles, 0x1A words each |
+
 ## Open questions
 
-- Exact meaning of the two HUD numbers; what happens at 50 moves; how a car is slid (D-pad while
-  held, presumably).
+- What [0x1612] counts (the second game-over test).

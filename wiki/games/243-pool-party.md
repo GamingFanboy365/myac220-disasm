@@ -79,6 +79,11 @@ checked.
 - Logic every frame (wait argument 1).
 - A results table with five ranks.
 
+### Code map
+
+*(code, bank 2)* Only the handler `poolparty_main` (0x03B894) is named so far; the symbol file has no routine
+or RAM notes for this game yet.
+
 ## Open questions
 
 - Where is the results table kept, and is it preset?

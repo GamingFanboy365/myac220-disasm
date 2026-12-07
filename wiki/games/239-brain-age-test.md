@@ -75,6 +75,11 @@ None found.
 
 - Frame wait argument 1 *(code)*.
 
+### Code map
+
+*(code, bank 2)* Only the handler `brainagetest_main` (0x05D568) is named so far; the symbol file has no routine
+or RAM notes for this game yet.
+
 ## Open questions
 
 - What does a right answer give, how many tests are there, and is there a final score or "age"?

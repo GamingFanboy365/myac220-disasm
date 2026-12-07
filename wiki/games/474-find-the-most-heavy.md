@@ -47,6 +47,11 @@ at 0x034D25 runs no game; it sets the next catalog from [0x215B] and calls `exit
 
 Title card → questions *(observed)*. The "Achievement" screen was not reached.
 
+In code *(bank 7)* a game has **3 units of 8 questions**: the handler counts the question; after the
+eighth it moves to the next unit and shows the Achievement screen (one star per right answer); after
+the third unit's Achievement screen the game returns to the menu list (catalog + 100). A wrong
+answer shows the cross and moves on to the next question; there is no second try *(code)*.
+
 ## Graphics
 
 *(observed)* Orange cartoon trees framing the screen, white clouds, grass at the bottom.
@@ -65,6 +70,30 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 7)* This game uses the quiz shell shared by the twenty question games of bank 7
+(feedback banner and Achievement block identical in all; see [Find The Largest
+Number](450-find-the-largest-number.md#code-map)).
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `findthemostheavy_main` | 0x022DFC | per-frame handler |
+| `findthemostheavy_input` | 0x022F46 | arrow keys move the cursor 0x1604 over three choices (mod 3) with sfx 3, A answers (sfx … |
+| `findthemostheavy_draw_background` | 0x023036 | blank palette, clears both TEXT maps and the sprites, palette set 0x0F, TEXT1 = map 0 |
+| `findthemostheavy_unit1` | 0x023070 | stage 1: draw_background and balance_question(0x9870, 0x9878, 0x98E0, 0x9930) on the … |
+| `findthemostheavy_unit2` | 0x0230A4 | stage 2: as unit1 with scales_question and the tables 0x9880/0x9888/0x98F0/0x98A0/0x9930 |
+| `findthemostheavy_next_screen` | 0x03D880 | after an answer: right/wrong banner or, after the eighth question, the Achievement screen |
+| `findthemostheavy_feedback_update` | 0x03A1F3 | runs the banner or Achievement overlay; game logic is skipped meanwhile |
+| `findthemostheavy_achievement_screen` | 0x03A03F | stars per unit from the result bits; A closes it |
+| `findthemostheavy_record_right_answer` | 0x03A265 | result word of the unit, one bit per right answer |
+| `findthemostheavy_finish_and_exit` | 0x03A2BB | after the last unit: clears results, back to catalog + 100 (the menu list) |
+| [0x1600] | RAM | frame counter of the current screen |
+| [0x1601] | RAM | stage: 0 title card, 1–3 the units |
+| [0x1602] | RAM | unit 0–2 |
+| [0x1603] | RAM | question 0–7 |
+| [0x1610] / [0x1611] | RAM | feedback mode (0x3F2 right, 0x3F3 wrong, 0x3F4 Achievement) / its frame counter |
+
 ## Oddities
 
 - In the elephant–giraffe question the see-saw is drawn with the giraffe's end down, and choosing
@@ -77,4 +106,4 @@ None found; not searched.
 
 ## Open questions
 
-- How many questions per unit?
+- (Answered by the code: 8 questions per unit, 3 units; see Screens and modes.)

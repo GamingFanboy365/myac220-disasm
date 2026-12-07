@@ -43,7 +43,10 @@ Code entry points *(code, bank 2)*:
 - Touching an enemy kills the rabbit: it turns into a black silhouette and a life is lost.
 - With 0 lives "GAME OVER" was shown at about frame 2100. The game then left by itself to the
   menu (`bank 2 -> 0 … game=0000` at frame 2234 with `-c 33`).
-- Clearing level 1 was not reached, so the level count and any bonus are not known.
+- Clearing level 1 was not reached in play *(observed)*. The code has **8 levels**: the level
+  [0x16C6] goes up at each clear and after the eighth a final message ends the game *(code, bank 2,
+  `harefighter_level_clear` 0x0510E9)*. The background map cycles through four (level mod 4)
+  *(code, `harefighter_draw_background` 0x050934)*.
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) describes this title as a rabbit game in the style of the earlier "Snow Brothers"
 arcade game, where the rabbit jumps and attacks monsters. That comparison is the document's,
@@ -65,7 +68,10 @@ emulator shows A = attack, B = jump.
 ## Screens and modes
 
 READY → GO! → play → GAME OVER → back to the menu *(observed)*. No title screen, level-clear
-screen or high-score table was seen.
+screen or high-score table was seen. In code the state [0x16B4] is 0 level set-up, 1 play, 2
+messages; the message sub-state [0x16B5] runs READY (0/1), GO! (2/3), game over (4/5, when the lives
+[0x16C8] run out) and the final message after level 8 (6/7) *(code, `harefighter_message_state`
+0x07B948)*.
 
 ## Graphics
 
@@ -87,8 +93,32 @@ None found. The handler was not searched for unused states.
 
 - Logic every frame (wait argument 1).
 - At game over the game exits on its own; the return catalog comes from RAM 0x215B.
+- The player's x is a fixed-point value with 6 fraction bits (Left moves [0x175F] by −0x40, one
+  pixel, a frame) *(code and emulator watch, `harefighter_level_reset` 0x050CB7)*.
+- At start the game reads the settings hand-off block (marker 0x3E7, 0x378) and copies four
+  words into 0x16CB, 0x16BB, 0x16CC, 0x16CD; without it the defaults 0, 0, 1, 0 are used *(code,
+  `harefighter_read_settings_block` 0x050000)*. What they control was not traced.
+
+### Code map
+
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `harefighter_main` | 0x051EB2 | per-frame handler |
+| `harefighter_level_reset` / `harefighter_level_setup_screen` | 0x050CB7 / 0x050DEF | state 0 |
+| `harefighter_read_input` | 0x051DFC | Left/Right walk, A throw, B jump |
+| `harefighter_draw_player` | 0x050D99 | rabbit sprite; blinks while [0x1779] counts down |
+| `harefighter_level_clear` | 0x0510E9 | next level; final after 8 |
+| `harefighter_message_state` | 0x07B948 | state 2 messages |
+| [0x16B4] / [0x16B5] | RAM | state / message sub-state |
+| [0x16C6] | RAM | level, 0-based (8 levels) |
+| [0x16C8] | RAM | lives |
+| [0x16C9] | RAM | score |
+| [0x175F]/[0x1760] | RAM | player x/y (×64) |
+| 0x177C | RAM | 10 objects, 0x21 words each |
 
 ## Open questions
 
-- What ends a level (all enemies defeated?) and how many levels are there?
+- What ends a level (all enemies defeated?). There are 8 levels *(code)*.
 - Does the spiked ball stun or kill directly, and can it be thrown upwards?

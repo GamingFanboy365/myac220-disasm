@@ -77,6 +77,11 @@ None found; not searched. The start at "LEVEL 10" may be worth a look (a debug s
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 2)* Only the handler `blockconstruction_main` (0x042BEE) is named so far; the symbol file has no routine
+or RAM notes for this game yet.
+
 ## Open questions
 
 - Why the game starts at level 10.

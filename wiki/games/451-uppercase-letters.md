@@ -50,7 +50,7 @@ Left, A, B and Back)*
 | Right | next letter at once, even in the middle of the drawing; after Z comes A *(observed)* |
 | Left | previous letter *(observed, C → B)* |
 | A, B | no visible effect *(observed)* |
-| Up / Down | not tried |
+| Up / Down | restart the current letter's drawing; the input routine maps Up with Left and Down with Right to the step [0x1602], and the letter screen restarts the letter on Up/Down *(code, `uppercaseletters_input` 0x0362CA, `uppercaseletters_letter_screen` 0x036338; restart seen in an emulator watch)* |
 | Back | "paused" box with **resume** and **exit** *(observed)* |
 
 The player does not trace anything: the drawing runs by itself *(observed; no button made it
@@ -80,7 +80,23 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 7)* Uppercase Letters, [Lowercase Letters](453-lowercase-letters.md) and
+[Numbers](454-numbers.md) are three copies of one viewer: title card (state 0), then the letter
+screen (state 2).
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `uppercaseletters_main` | 0x03612F | per-frame handler |
+| `uppercaseletters_title_card` | 0x0361EC | state 0, then state 2 |
+| `uppercaseletters_input` | 0x0362CA | arrows set the step; exit key 0x0D |
+| `uppercaseletters_letter_screen` | 0x036338 | state 2: the letter drawing and its two samples |
+| [0x1600] | RAM | state (0 title, 2 letter screen) |
+| [0x1602] | RAM | step (previous/next letter) |
+
 ## Open questions
 
 - Is there any way to trace the letter yourself (the hardware has no touch input; none was found)?
-- Do Up and Down do anything?
+- (Up and Down restart the letter *(code)*; see Controls.) No key that draws was found: the input
+  routine reads only the arrows and the exit key *(code)*.

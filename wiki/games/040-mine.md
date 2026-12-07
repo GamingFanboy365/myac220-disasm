@@ -47,13 +47,22 @@ frame wait 0x0A6E50 with argument 2 (call at 0x0A18D0): logic every second frame
 |--------|--------|
 | D-pad | move the square cursor; menu selection *(observed)* |
 | A | uncover; confirm in menus *(observed)* |
-| B | place a flag *(observed; removing a flag not tried)* |
+| B | place a flag *(observed; removing a flag not tried)*; in menus, back (title → leave the game) *(code)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
 
 NEW GAME / RECORDS → DIFFICULTY → play → GAME OVER *(observed)*. RECORDS, EASY, HARD, a
-won game and what follows GAME OVER were not visited.
+won game and what follows GAME OVER were not visited in play. From the code *(bank 0)*:
+
+- The game state [0x1601] is 0 menus (title, difficulty, records by [0x17B9]), 3 new board, 4
+  play, 5 won, 6 lost, 8/9 after a won/lost game. After the game A deals a new board with the same
+  difficulty and B returns to the menus (`mine_state_after_game` 0x08C1F4). On the title screen B
+  leaves to the menu (`mine_menu_input` 0x05FDFD).
+- The game is won when every mine is flagged and no square is left, or when no safe square is left
+  (sound 0x12, smiley animation, message) (`mine_check_won` 0x08C4FF, `mine_state_won` 0x08C29E).
+- Field size and mine count come from two tables indexed by the difficulty [0x17BB] (0–2): sizes at
+  0x9A15/0x9A16, mines at 0x9A1B (`mine_new_board` 0x0A302C); the values were not read here.
 
 ## Graphics
 
@@ -72,10 +81,30 @@ None found; not searched.
 
 ## Notes for ports
 
-- Logic every second frame *(code: wait argument 2)*, but the clock still shows real seconds
-  *(observed)*, so it must count 30 game ticks per second or read another clock (not checked).
+- Logic every second frame *(code: wait argument 2)*, and the clock adds one second every 30
+  ticks, so it shows real seconds; it stops at 999 *(code, `mine_clock_update` 0x0A2CF7; observed)*.
+- The D-pad cursor repeats every 5 ticks while held *(code, `mine_move_cursor` 0x08CF65)*.
+
+### Code map
+
+*(code, bank 0)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `mine_main` | 0x0A7416 | per-frame handler (screen 40) |
+| `mine_menu_draw` / `mine_menu_input` | 0x05FDCF / 0x05FDFD | state 0 menus |
+| `mine_new_board` | 0x0A302C | state 3 |
+| `mine_play_input` | 0x08D0B5 | state 4: cursor, A/B handling (0x08CEB0) |
+| `mine_check_won` | 0x08C4FF | win test |
+| `mine_state_won` / `mine_state_lost` | 0x08C29E / 0x08C333 | states 5 / 6 |
+| `mine_clock_update` | 0x0A2CF7 | clock |
+| [0x1601] | RAM | game state |
+| [0x17B9] / [0x17BA] / [0x17BB] | RAM | menu screen / title cursor / difficulty 0–2 |
+| [0x17AB] / [0x17AC] / [0x17AD] | RAM | mines left / squares / safe squares left |
+| [0x17AF]/[0x17B0] | RAM | cursor x/y |
+| [0x17B7] | RAM | clock (three 5-bit digits) |
 
 ## Open questions
 
-- Field size and mine count for EASY and HARD; what RECORDS stores (in RAM only, or kept?);
-  whether the first uncovered square can be a mine.
+- The field sizes and mine counts in the tables at 0x9A15 and 0x9A1B; what RECORDS stores (in
+  RAM only, or kept?); whether the first uncovered square can be a mine.

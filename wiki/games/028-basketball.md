@@ -92,7 +92,25 @@ effects on top (0x13FD3B, 0x1407B5 after shots; 0x0DA0F5 and 0x0D6993 near the e
 ## Notes for ports
 
 - Logic at 30 Hz (wait argument 2).
-- No settings hand-over: Basketball starts the same way from slot 28 and slot 128.
+- No settings screen: Basketball starts the same way from slot 28 and slot 128. Earlier notes
+  said there is no settings hand-over at all; the code shows the game does check for one: on its
+  first frame, if RAM 0x0000/0x0001 hold the markers 0x03E7/0x0378 it copies word 0x0002 to
+  [0x166D] (else 0), and `basketball_main` then sets [0x166B] to 4 or 0 from it *(code, bank 0,
+  `basketball_read_handoff` 0x09F016)*. Since no screen writes such a block for Basketball, a block
+  left in RAM by another game's settings screen could be picked up *(inferred; not tested)*. What
+  [0x166B] controls was not traced.
+
+### Code map
+
+*(code, bank 0)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `basketball_main` | 0x09F732 | per-frame handler (screen 28) |
+| `basketball_init` | 0x09F5DF | ppu_init, resource_init |
+| `basketball_read_handoff` | 0x09F016 | optional hand-off block → [0x166D] |
+| [0x166D] | RAM | hand-off word 2, or 0 |
+| [0x166B] | RAM | 4 or 0, set from [0x166D] |
 
 ## Open questions
 

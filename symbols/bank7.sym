@@ -1438,7 +1438,8 @@
 025CC5 ; (inferred) moves the chosen card into the gap and evaluates the answer (blend effects, 0x23); right ->
 025CC5 ; record_right_answer and next_screen(1) (code)
 03D954 numbersequence_next_screen
-03D954 ; same code as memorytest_next_screen (stage/unit words here 0x1604/0x1605) (code)
+03D954 ; same code as memorytest_next_screen; in numbersequence_main [0x1601] is the stage, [0x1604] the question
+03D954 ; counter (compared with 7) and [0x1605] the unit (wraps at 2) (code)
 03DA1C numbersequence_exit_to_catalog
 03DA1C ; wrapper: calls exit_to_catalog (code)
 # --- Learning Time (catalog 463) ---

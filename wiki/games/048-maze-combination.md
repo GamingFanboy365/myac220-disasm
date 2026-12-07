@@ -53,7 +53,17 @@ Code entry points *(code, bank 2)*:
 
 ## Screens and modes
 
-Play starts at once *(observed)*. Solving a board and running out of moves were not reached.
+Play starts at once *(observed)*. Solving a board and running out of moves were not reached in
+play. From the code *(bank 2, `mazecombination_update_blocks` 0x05B101,
+`mazecombination_msg_clear_init` 0x077B0A)*:
+
+- The counter is a **move limit**: when the moves [0x161B] exceed the limit [0x161A] the game-over
+  message is shown and the game returns to the menu.
+- When the board matches the target picture the level is cleared; a bonus proportional to the
+  unused moves is counted into the score in steps of 100.
+- **17 levels**: after the seventeenth clear a final message ends the game. The puzzle order comes
+  from the same 20-entry shuffle as [Parking Lot](046-parking-lot.md) (`mazecombination_shuffle_puzzles`
+  0x05BC28).
 
 ## Graphics
 
@@ -71,8 +81,27 @@ None found; not searched.
 ## Notes for ports
 
 - Logic every frame (wait argument 1) *(code)*.
+- This game and [Parking Lot](046-parking-lot.md) share most of their code (glove, HUD, message
+  state, bonus count, shuffle) *(code)*.
+
+### Code map
+
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `mazecombination_main` | 0x05BC99 | per-frame handler |
+| `mazecombination_shuffle_puzzles` | 0x05BC28 | puzzle order 0x1630[0..19] |
+| `mazecombination_level_reset` | 0x05B5DD | cursor, moves, board |
+| `mazecombination_read_input` | 0x05BB7B | D-pad glove, A pushes a row/column |
+| `mazecombination_update_blocks` | 0x05B101 | block moves, match test, move limit |
+| `mazecombination_message_state` | 0x077CA7 | state 2 messages |
+| [0x1600] / [0x1601] | RAM | state / message sub-state |
+| [0x1610] | RAM | level, 0-based (17 levels) |
+| [0x1613] / [0x1614] | RAM | score / level bonus |
+| [0x161A] / [0x161B] | RAM | move limit / moves used |
 
 ## Open questions
 
-- Is 10 a move limit (failure at 10/10?) or a level count?
-- What the top-left number counts.
+- Whether the limit is 10 on every level. (10 is a move limit, and the top-left number is the
+  score [0x1613] *(code, `mazecombination_draw_hud` 0x077944)*.)

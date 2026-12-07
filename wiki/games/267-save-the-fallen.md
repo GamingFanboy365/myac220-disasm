@@ -59,6 +59,13 @@ the game ends when health runs out.
 
 LEVEL 01 → play *(observed)*.
 
+In code the state [0x1601] is 0 level set-up, 1 LEVEL banner (90 frames), 2 play, 3 level clear,
+4 all clear (back to the menu), 5 game over (back to the menu), 6 time up, 7 player down. Time-up
+(state 6) leads through 7 to 5, so running out of time ends the game; so does the player's damage
+reaching 15 *(code, bank 2, `savethefallen_tick_timer` 0x040A96, `savethefallen_msg_player_down`
+0x0408F3)*. After level 6 the all-clear message ends the game: there are **6 levels**
+*(code, `savethefallen_level_clear` 0x04039C)*.
+
 ## Graphics
 
 *(observed)* Snowy grey rocks, bare trees and blue mountains under a bright sky; small soldier
@@ -76,7 +83,30 @@ None found; not searched.
 ## Notes for ports
 
 - Logic every second frame (wait argument 2).
+- Delivering a soldier: when the carried soldier is within 5 pixels of the camp's x position
+  (per-level table at 0xBC8E) the rescued count [0x16E8] goes up with sound 0x46; when it reaches
+  the level's target (table at 0xBFE8) the level is cleared *(code, `savethefallen_check_soldier_delivered`
+  0x041928)*.
+
+### Code map
+
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `savethefallen_main` | 0x040000 | per-frame handler |
+| `savethefallen_level_setup` | 0x0400CE | state 0: map, scroll limit and camp position from tables 0xBC81/0xBC87/0xBC8E |
+| `savethefallen_play` | 0x040361 | state 2: player, soldiers, shells, camp, HUD, scroll |
+| `savethefallen_tick_timer` | 0x040A96 | clock; 0 → state 6 |
+| `savethefallen_check_soldier_delivered` | 0x041928 | rescue count, level clear |
+| `savethefallen_level_clear` | 0x04039C | state 3; after level 6 → state 4 |
+| [0x1600] | RAM | frame counter |
+| [0x1601] | RAM | state 0–7 |
+| [0x1602] | RAM | level, 0-based (6 levels) |
+| [0x1607] | RAM | clock in seconds |
+| [0x16E8] | RAM | soldiers rescued this level |
 
 ## Open questions
 
-- How is a wounded soldier picked up and dropped at the tent, and what scores?
+- How a wounded soldier is picked up, and what scores. Dropping happens automatically near the
+  camp (see Notes for ports) *(code)*.

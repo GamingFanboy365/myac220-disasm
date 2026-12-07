@@ -60,7 +60,14 @@ the game reads RAM 0x0001 at 0x085A7D (bank 2). Same marker scheme as Tennis.
 ## Screens and modes
 
 Settings → LEVEL 1 → CHOOSE LURE → surface view → underwater view → CHOOSE LURE *(observed)*.
-A landed fish, level 2 and time-out were not reached.
+A landed fish, level 2 and time-out were not reached in play.
+
+In code *(bank 2, `fishing_run_state` 0x085B3F)* the state [0x1600] is 0 level set-up, 1 LEVEL
+banner, 2 and 6 play (one input routine, sub_084EAF), 3 lose message (sound 15, then the menu), 4
+level clear (sound 12, next level), 5 final message (then the menu) and 7 catch message (sound
+0x51; the fish and lure variables 0x1AB1–0x1AC2 are reset and play goes on). The level count and
+what leads to states 3–5 were not traced. The settings block's word 2 (the character) is copied
+to [0x1642] (`fishing_read_settings` 0x085A68).
 
 ## Graphics
 
@@ -88,6 +95,26 @@ None found yet. Checked: both characters are selectable; several lures can be cy
 
 - Logic at 30 Hz (wait argument 2).
 - Settings hand-over through RAM 0x0000 with markers 0x03E7 / 0x0378.
+
+### Code map
+
+*(code; settings in bank 0, game in bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `fishing_settings` | 0x09993A (bank 0) | settings screen (catalog 354) |
+| `fishing_settings_write_handoff` | 0x09A2C9 (bank 0) | writes the block at RAM 0 |
+| `fishing_main` | 0x085AA0 | per-frame handler |
+| `fishing_read_settings` | 0x085A68 | block word 2 → [0x1642] |
+| `fishing_run_state` | 0x085B3F | switch on the state |
+| `fishing_level_banner` | 0x082755 | state 1 |
+| `fishing_msg_catch` | 0x08294C | state 7 |
+| `fishing_msg_level_clear` / `fishing_msg_lose_then_exit` | 0x082869 / 0x0827EF | states 4 / 3 |
+| [0x1600] | RAM | state 0–7 |
+| [0x1601] | RAM | frame counter |
+| [0x1602] | RAM | level, 0-based |
+| [0x1642] | RAM | character from the settings |
+| 0x1AB1–0x1AC2 | RAM | current fish and lure |
 
 ## Open questions
 

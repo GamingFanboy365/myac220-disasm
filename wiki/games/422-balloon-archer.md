@@ -77,6 +77,14 @@ None found. Only level 1 was played; whether levels 2–18 are locked was not ch
 
 - Logic every second frame (wait argument 2).
 
+### Code map
+
+*(code, bank 5)* Only the routines below are named so far; the game logic itself is not yet mapped.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `balloonarcher_main` | 0x0959C0 | per-frame handler |
+
 ## Open questions
 
 - How are the special arrows earned, and do the balloon figures differ per level?

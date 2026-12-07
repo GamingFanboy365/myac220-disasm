@@ -49,6 +49,11 @@ at 0x034CB7 runs no game; it sets the next catalog from [0x215B] and calls `exit
 
 Title card → questions *(observed)*. The "Achievement" screen was not reached.
 
+In code *(bank 7)* a game has **3 units of 8 questions**: the handler counts the question; after the
+eighth it moves to the next unit and shows the Achievement screen (one star per right answer); after
+the third unit's Achievement screen the game returns to the menu list (catalog + 100). A wrong
+answer shows the cross and moves on to the next question; there is no second try *(code)*.
+
 ## Graphics
 
 *(observed)* Wooden market stall with a red-and-cream awning, dark chalkboard, matches with red
@@ -67,6 +72,32 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 7)* This game uses the quiz shell shared by the twenty question games of bank 7
+(feedback banner and Achievement block identical in all; see [Find The Largest
+Number](450-find-the-largest-number.md#code-map)).
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `whichoneisredundant_main` | 0x0275D8 | per-frame handler |
+| `whichoneisredundant_input` | 0x027722 | input(table, ...): arrow keys move the cursor (wrapping with mod_s16) with sfx 3; A and … |
+| `whichoneisredundant_draw_background` | 0x027804 | blank palette, clears both TEXT maps and the sprites, palette set 6, TEXT1 = map 0 |
+| `whichoneisredundant_unit1` | 0x02783E | stage 1: draw_background and question(0x950B, 0x9553, 0x9563) on the first frame, then … |
+| `whichoneisredundant_unit2` | 0x027873 | stage 2: as unit1 with the tables 0x9573/0x95BB/0x95CB |
+| `whichoneisredundant_next_screen` | 0x03DBD0 | after an answer: right/wrong banner or, after the eighth question, the Achievement screen |
+| `whichoneisredundant_feedback_update` | 0x03B84D | runs the banner or Achievement overlay; game logic is skipped meanwhile |
+| `whichoneisredundant_achievement_screen` | 0x03B69D | stars per unit from the result bits; A closes it |
+| `whichoneisredundant_record_right_answer` | 0x03B8BF | result word of the unit, one bit per right answer |
+| `whichoneisredundant_finish_and_exit` | 0x03B915 | after the last unit: clears results, back to catalog + 100 (the menu list) |
+| [0x1600] | RAM | frame counter of the current screen |
+| [0x1601] | RAM | stage: 0 title card, 1–3 the units |
+| [0x1602] | RAM | unit 0–2 |
+| [0x1603] | RAM | question 0–7 |
+| [0x1610] / [0x1611] | RAM | feedback mode (0x3F2 right, 0x3F3 wrong, 0x3F4 Achievement) / its frame counter |
+
 ## Open questions
 
-- Can the cursor leave the boxed digit?
+- Can the cursor leave the boxed digit? The input routine wraps the cursor with a modulo over the
+  question's entries, so it cycles instead of running off *(code, `whichoneisredundant_input`
+  0x027722)*; that those entries are only the boxed digit's matches is *(inferred)* from play.

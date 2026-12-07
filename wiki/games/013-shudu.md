@@ -74,6 +74,15 @@ None found; not searched.
 
 - Runs in the menu bank with a 1-frame wait *(code)*.
 
+### Code map
+
+*(code, bank 0)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `shudu_main` | 0x06FFAE | per-frame handler (screen 13) |
+| `shudu_init` | 0x0A6BF6 | system_init, clears sprites, both text maps and palettes |
+
 ## Open questions
 
 - What "SENCA" means; how the four difficulties differ (number of givens?); what B does; what

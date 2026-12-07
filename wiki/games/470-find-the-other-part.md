@@ -51,6 +51,11 @@ at 0x034CCD runs no game; it sets the next catalog from [0x215B] and calls `exit
 
 Title card → questions *(observed)*. The "Achievement" screen was not reached.
 
+In code *(bank 7)* a game has **3 units of 8 questions**: the handler counts the question; after the
+eighth it moves to the next unit and shows the Achievement screen (one star per right answer); after
+the third unit's Achievement screen the game returns to the menu list (catalog + 100). Right answers
+set a bit in the unit's result word *(code)*.
+
 ## Graphics
 
 *(observed)* An ornate golden frame on a wooden wall; glossy coloured geometric halves.
@@ -67,6 +72,29 @@ None found; not searched.
 ## Notes for ports
 
 - Logic every second frame (wait argument 2) *(code)*.
+
+### Code map
+
+*(code, bank 7)* This game uses the quiz shell shared by the twenty question games of bank 7
+(feedback banner and Achievement block identical in all; see [Find The Largest
+Number](450-find-the-largest-number.md#code-map)).
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `findtheotherpart_main` | 0x033216 | per-frame handler |
+| `findtheotherpart_play_unit` | 0x033368 | stages 1-3: draw_background on the first frame, input, question |
+| `findtheotherpart_question` | 0x033384 | question state machine (switch on 0x1607): draw_scene, fade in, step routines; right → … |
+| `findtheotherpart_shuffle` | 0x0333DF | randomises the answer order of the current question with rand(6) *(inferred)* |
+| `findtheotherpart_draw_background` | 0x036FA4 | clears sprites and maps, TEXT1 = map 0, palette set 0x0D, then findtheotherpart_shuffle |
+| `findtheotherpart_next_screen` | 0x036E74 | after an answer: right/wrong banner or, after the eighth question, the Achievement screen |
+| `findtheotherpart_feedback_update` | 0x039857 | runs the banner or Achievement overlay; game logic is skipped meanwhile |
+| `findtheotherpart_achievement_screen` | 0x0396A1 | stars per unit from the result bits; A closes it |
+| `findtheotherpart_record_right_answer` | 0x0398C9 | result word of the unit, one bit per right answer |
+| `findtheotherpart_finish_and_exit` | 0x03991F | after the last unit: clears results, back to catalog + 100 (the menu list) |
+| [0x1600] | RAM | frame counter of the current screen |
+| [0x1602] | RAM | unit 0–2 |
+| [0x1603] | RAM | question 0–7 |
+| [0x1610] / [0x1611] | RAM | feedback mode (0x3F2 right, 0x3F3 wrong, 0x3F4 Achievement) / its frame counter |
 
 ## Open questions
 

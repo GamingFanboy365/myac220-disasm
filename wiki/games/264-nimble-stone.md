@@ -49,13 +49,18 @@ Code entry points *(code, bank 2)*:
 | Button | Action |
 |--------|--------|
 | D-pad | move the square *(observed for Down)* |
-| A | replay, per the Denver list; no effect seen *(observed)* |
-| B | no effect seen *(observed)* |
+| A | replay, per the Denver list; no effect seen *(observed)*. The play-state input routine reads only the D-pad *(code, `nimblestone_play_input` 0x085938)* |
+| B | no effect seen *(observed)*; not read in play *(code)* |
 | Back (port C bit 11) | the shared "paused" box with resume / exit; Back at frame 800 opened it and A at 870 resumed play *(observed)* |
 
 ## Screens and modes
 
 LEVEL 1 → play *(observed)*. Level clear was not reached.
+
+In code the state [0x1600] is 0 level set-up, 1 LEVEL banner (blinks three times), 2 play, 4 level
+clear (next level, fade-out, back to 0) and 5 all clear (message, then back to the menu); state 3
+does nothing. No game-over state exists, so deaths only count up *(code, bank 2,
+`nimblestone_run_state` 0x08605B)*.
 
 ## Graphics
 
@@ -74,6 +79,24 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `nimblestone_main` | 0x085FC8 | per-frame handler |
+| `nimblestone_run_state` | 0x08605B | switch on the state |
+| `nimblestone_level_banner` | 0x07E7F1 | state 1 |
+| `nimblestone_play_input` | 0x085938 | state 2: D-pad, move, collision, draw |
+| `nimblestone_level_clear` | 0x07E88E | state 4 |
+| `nimblestone_msg_all_clear_then_exit` | 0x07E902 | state 5 |
+| [0x1600] | RAM | state 0–5 |
+| [0x1601] | RAM | frame counter |
+| [0x1602] | RAM | level, 0-based |
+| [0x1606]–[0x1609] | RAM | D-pad states (1 pressed, 2 held) |
+
 ## Open questions
 
-- Number of levels; whether the death counter has any effect.
+- Number of levels (where state 5 is chosen was not traced). The death counter cannot end the
+  game: there is no game-over state *(code)*.

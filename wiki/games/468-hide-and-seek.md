@@ -49,6 +49,11 @@ at 0x034CA1 runs no game; it sets the next catalog from [0x215B] and calls `exit
 
 Title card → questions *(observed)*. The "Achievement" screen was not reached.
 
+In code *(bank 7)* a game has **3 units of 8 questions**: the handler counts the question; after the
+eighth it moves to the next unit and shows the Achievement screen (one star per right answer); after
+the third unit's Achievement screen the game returns to the menu list (catalog + 100). A wrong
+answer shows the cross and moves on to the next question; there is no second try *(code)*.
+
 ## Graphics
 
 *(observed)* Bright cartoon farm with a big tree and mountains behind; small animal sprites.
@@ -67,6 +72,30 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 7)* This game uses the quiz shell shared by the twenty question games of bank 7
+(feedback banner and Achievement block identical in all; see [Find The Largest
+Number](450-find-the-largest-number.md#code-map)).
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `hideandseek_main` | 0x030000 | per-frame handler |
+| `hideandseek_play_unit` | 0x030142 | stages 1-3: draw_background on the first frame, input, question |
+| `hideandseek_question` | 0x03015E | question state machine (switch on 0x1607): draws the scene (hideandseek_draw_scene), … |
+| `hideandseek_draw_background` | 0x031AB9 | clears sprites and maps; TEXT1 = map 0 (palette set 0x17) and map 1 (palette set 0x20) |
+| `hideandseek_draw_scene` | 0x031B1F | draws the hiding places and characters of the current question with … |
+| `hideandseek_next_screen` | 0x0319F8 | after an answer: right/wrong banner or, after the eighth question, the Achievement screen |
+| `hideandseek_feedback_update` | 0x038B7F | runs the banner or Achievement overlay; game logic is skipped meanwhile |
+| `hideandseek_achievement_screen` | 0x0389C9 | stars per unit from the result bits; A closes it |
+| `hideandseek_record_right_answer` | 0x038BF1 | result word of the unit, one bit per right answer |
+| `hideandseek_finish_and_exit` | 0x038C47 | after the last unit: clears results, back to catalog + 100 (the menu list) |
+| [0x1600] | RAM | frame counter of the current screen |
+| [0x1602] | RAM | unit 0–2 |
+| [0x1603] | RAM | question 0–7 |
+| [0x160B] / [0x160C] | RAM | feedback mode (0x3F2 right, 0x3F3 wrong, 0x3F4 Achievement) / its frame counter |
+
 ## Open questions
 
-- Can the sound be replayed?
+- Can the sound be replayed? No key for it was found: the input routine reads the arrow keys, A
+  and the exit key 0x0D only *(code, `hideandseek_input`)*.

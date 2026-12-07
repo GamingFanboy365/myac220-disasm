@@ -45,7 +45,7 @@ Code entry points *(code, bank 5)*: case 435 of the program's main switch, at 0x
 |--------|--------|
 | Up / Down | move the seller between counters *(observed)* |
 | A | probably serve *(inferred from Soda Pop; not seen)* |
-| Left, Right, B | no effect seen *(observed)* |
+| Left, Right, B | no effect seen *(observed)*; the input routine reads the whole D-pad and A, but not B *(code, `icecream_read_input` 0x0945EF)* |
 | Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
 
 ## Screens and modes
@@ -72,6 +72,23 @@ None found.
 ## Notes for ports
 
 - Frame wait argument 2 *(code)*.
+
+### Code map
+
+*(code, bank 5)* One small frame-loop engine shared with the other games of this group (Polar Bear,
+Icecream, Happy Smile, Funny Face, Earn Stars): on entry the game RAM 0x1600.. (0x8E words) is
+cleared and the random generator seeded from the frame counter [0x2044]; then every frame the
+screen set-up (only while [0x1600] is 0), input, update and drawing run.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `icecream_main` | 0x095AAD | per-frame handler |
+| `icecream_init` | 0x095AD8 | RAM clear, srand, music 12 |
+| `icecream_screen_setup` | 0x094555 | palette, TEXT layer 0 map, start-up routines, fade-in |
+| `icecream_read_input` | 0x0945EF | reads the D-pad and A |
+| `icecream_update` | 0x09470C | game logic step *(inferred from its place in the frame)* |
+| `icecream_draw` | 0x0945A2 | sprite drawing |
+| [0x1600] | RAM | frame counter (0 = set up the screen) |
 
 ## Open questions
 

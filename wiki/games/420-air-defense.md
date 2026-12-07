@@ -48,12 +48,23 @@ Code entry points *(code, bank 5)*: case 420 of the program's main switch, at 0x
 |--------|--------|
 | Left / Right | move the turret *(observed)* |
 | A | fire *(observed)* |
-| B, Up, Down | not determined |
+| B, Up, Down | not read in play (the play input reads A, Left and Right only) *(code, `airdefense_play_input` 0x0650DE)*; on the results panel B leaves the game *(code)* |
 | Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
 
 ## Screens and modes
 
-WAVE 01 → play *(observed)*. No game-over screen was seen.
+WAVE 01 → play *(observed)*. No game-over screen was seen in play. From the code *(bank 5)*:
+
+- The state [0x1600] is 0 game set-up, 1 WAVE banner, 2 play, 5 game over message, then 3/4
+  results panel (`airdefense_set_state` 0x0649D7).
+- A wave ends when the three enemy counts [0x1616], [0x1618] and [0x1619] are all 0; the next wave
+  banner follows (sound 8) (`airdefense_check_wave_end` 0x065F77).
+- The game is lost (sound 9, game-over message) when [0x1610] − ([0x1615] / 5) × 40 exceeds 0xBE
+  (190) (same routine). What the two variables count was not traced; [0x1610] growing towards a
+  limit suggests a damage or landing measure, with [0x1615] buying it back *(inferred)*.
+- The results panel shows two four-digit numbers (digits at 0x1623–0x1626 and 0x1627–0x162A);
+  then A starts a new game and B returns to the menu (`airdefense_draw_results` 0x066024,
+  `airdefense_results_input` 0x066217).
 
 ## Graphics
 
@@ -71,7 +82,29 @@ None found.
 ## Notes for ports
 
 - Frame wait argument 2 *(code)*.
+- Every state change goes through one routine that fades, clears sprites, sets the state and
+  resets the frame counter [0x1601] to −1 *(code, `airdefense_set_state`)*.
+
+### Code map
+
+*(code, bank 5)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `airdefense_main` | 0x09558B | per-frame handler |
+| `airdefense_set_state` | 0x0649D7 | state change with fades |
+| `airdefense_game_setup` | 0x064B5C | state 0: screen, four diamonds (sprite 0x8F), variables |
+| `airdefense_wave_banner` | 0x065018 | state 1 |
+| `airdefense_play_input` | 0x0650DE | state 2: Left/Right move, A fire |
+| `airdefense_check_wave_end` | 0x065F77 | wave end and lose test |
+| `airdefense_msg_game_over` | 0x065FCD | state 5 |
+| `airdefense_draw_results` / `airdefense_results_input` | 0x066024 / 0x066217 | states 3/4 |
+| [0x1600] / [0x1601] | RAM | state / frame counter |
+| [0x1606] | RAM | banner x |
+| [0x1610], [0x1615] | RAM | lose test operands |
+| [0x1616], [0x1618], [0x1619] | RAM | enemies left in the wave |
 
 ## Open questions
 
-- What the diamonds count, the enemies that land on the road, and the length of a wave.
+- What the diamonds count and what [0x1610] and [0x1615] measure (the lose test above); the
+  enemies that land on the road. A wave lasts until its three enemy counts are 0 *(code)*.

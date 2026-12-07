@@ -51,12 +51,17 @@ Code entry points *(code, bank 2)*:
 |--------|--------|
 | D-pad | move the current piece *(observed)* |
 | A | place the piece *(observed)* |
-| B | no effect seen; rotation was not found *(observed)* |
+| B | no effect seen; rotation was not found *(observed)*. The input routine reads only the D-pad and A *(code, `precipice_read_input` 0x07C1FF)*, so there is no rotation key |
 | Back (port C bit 11) | the shared "paused" box with resume / exit; Back at frame 800 opened it and A at 870 resumed play *(observed)* |
 
 ## Screens and modes
 
-LEVEL 01 → play *(observed)*. Completing the grid was not reached.
+LEVEL 01 → play *(observed)*. Completing the grid was not reached in play. In code the state
+[0x1601] is 0 level set-up, 1 messages, 2 play, 3 the boy walks across the filled grid; at the end
+of the walk the level-clear message (sprite 0x24, sound 12) is shown and the next level starts.
+After the sixteenth level a final message returns to the menu: there are **16 levels** *(code,
+bank 2, `precipice_walk_across` 0x07AD92, `precipice_message_state` 0x07AB8B)*. No game-over
+message exists in the message state (LEVEL banner, level clear, final only) *(code)*.
 
 ## Graphics
 
@@ -75,7 +80,26 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `precipice_main` | 0x085241 | per-frame handler |
+| `precipice_level_reset` | 0x07C18C | state 0: grid, counter, boy, piece |
+| `precipice_message_state` | 0x07AB8B | state 1: banner, level clear, final |
+| `precipice_read_input` | 0x07C1FF | D-pad moves the piece, A drops it |
+| `precipice_draw_counter` | 0x07AB0E | the 00/16 counter |
+| `precipice_walk_across` | 0x07AD92 | state 3: boy crosses, then level clear |
+| [0x1601] | RAM | state 0–3 |
+| [0x1602] | RAM | level, 0-based (16 levels) |
+| [0x1603] | RAM | counter shown at top right |
+| [0x1606]–[0x1608] | RAM | boy x, y, frame |
+| [0x1982]–[0x1985] | RAM | current piece |
+| [0x1987] | RAM | message selector (0 banner, 1 clear, 2 final) |
+
 ## Open questions
 
 - What the counter counts exactly; what happens when the grid is full.
-- Can pieces be rotated or taken back?
+- Can pieces be taken back? (No rotation key is read *(code)*.)
