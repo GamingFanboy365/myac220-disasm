@@ -1,0 +1,77 @@
+# Monkeys (MONKEYS)
+
+Markers used below: *(observed)* = seen in `myac220emu` with the user's own dump; *(code)* = read
+from the disassembly, with CPU addresses in the bank named; *(inferred)* = a conclusion not
+checked directly.
+
+## Overview
+
+| | |
+|---|---|
+| Catalog number | 51 |
+| Program ID | 0x21 |
+| Flash bank | 2 |
+| Menu path | Mini Game → TABLE, entry 8 of 27 ([docs/game-list.md](../../docs/game-list.md#mini-game--table)) |
+| Settings screen | none |
+| Start the game directly | `myac220emu ROM -c 51` |
+
+A feeding game in the jungle: three monkeys sit on branches of the left-hand tree, and the player's
+monkey climbs the right-hand tree and shoots bananas across to them *(observed)*.
+
+Program 0x21 is shared with 13 other games: [Homeward Journey](031-homeward-journey.md), [Bubble Destroyer](032-bubble-destroyer.md), [Hare Fighter](033-hare-fighter.md), [Balloon Shooting](036-balloon-shooting.md), [Parking Lot](046-parking-lot.md), [Dogs](047-dogs.md), [Maze Combination](048-maze-combination.md), [Precipice](049-precipice.md), [Minibee](053-minibee.md), [Rolling Box](054-rolling-box.md), [Cartoon Match](055-cartoon-match.md), [Pool Party](243-pool-party.md), [Pirate Landing](255-pirate-landing.md). Games in one program share
+its code and library routines *(code: one `main` dispatches all of them)*.
+
+Code entry points *(code, bank 2)*:
+
+- `main` case 51 at 0x080250 calls **`monkeys_main` (0x05ED29)**, then `menu_draw_battery`, sets
+  0x1FEE (commit flags, [docs/memory-map.md](../../docs/memory-map.md)) and calls `wait_frames` (0x085C3C) with argument 1: game logic runs every frame (60 times a second).
+- The twin case 151 at 0x08025E runs no game; it reads the return catalog from [0x215B] and calls
+  `exit_to_catalog` ([docs/menu.md](../../docs/menu.md)).
+
+## Gameplay
+
+*(observed)*
+
+- "LEVEL 1" banner. HUD: a heart counter **= 000** at the top.
+- On the left: a brown, a blue and a yellow monkey on three branches. Flames appear over their heads
+  after a while (they grow angry *(inferred)*).
+- On the right: the player's monkey in a blue spotted suit holds a horn and climbs up and down the trunk.
+  A fires a projectile to the left. Bananas fall through the middle.
+- In the scripted run a red heart floated across and the counter rose to 001, then 002.
+- With no input the run ended with "GAME OVER" (about frame 1 100) and the main menu by frame 1 300.
+- The [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the arrow keys to move and A to shoot; the aim is to get a banana into each monkey's
+  mouth before it gets angry.
+
+## Controls
+
+| Button | Action |
+|--------|--------|
+| Up / Down | climb *(observed)* |
+| A | shoot *(observed)* |
+| Left / Right, B | no effect seen *(observed)* |
+| Back (port C bit 11) | the shared "paused" box with resume / exit; Back at frame 800 opened it and A at 870 resumed play *(observed)* |
+
+## Screens and modes
+
+LEVEL 1 → play → GAME OVER → main menu *(observed)*.
+
+## Graphics
+
+*(observed)* Dense green jungle, two tall golden tree trunks with vines; cartoon monkeys; banana sprites.
+
+## Sound
+
+*(observed with `MYAC_SPU_TRACE=1`, `-c 51 -f 2400`, no input)* Sample starts per 300 frames: 96, 156, 118, 123, 79, 96, 104, 119;
+31 distinct waves; most started: 0x150DD1, 0x18FED2, 0x13AE39. Frames after about 1 300 of this count are the main menu. No drop-out.
+
+## Unused content
+
+None found; not searched.
+
+## Notes for ports
+
+- Logic every frame (wait argument 1) *(code)*.
+
+## Open questions
+
+- How the angry state leads to game over; what the heart counter is for.

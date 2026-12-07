@@ -1,0 +1,82 @@
+# Shape Switcher (SHAPE SWITCHER)
+
+Markers used below: *(observed)* = seen in `myac220emu` with the user's own dump; *(code)* = read
+from the disassembly, with CPU addresses in the bank named; *(inferred)* = a conclusion not
+checked directly.
+
+## Overview
+
+| | |
+|---|---|
+| Catalog number | 90 |
+| Program ID | 0x13 |
+| Flash bank | 1 |
+| Menu path | Mini Game → PUZZLE, entry 16 of 36 ([docs/game-list.md](../../docs/game-list.md#mini-game--puzzle)) |
+| Start it | `myac220emu ROM -c 90` |
+
+A timed maze: a green ball is steered along stone corridors past special tiles towards a heart at
+the right edge, within 30 seconds *(observed: layout and timer; the goal was not reached)*. The
+name and the shape-marked tiles suggest that the ball changes shape on some tiles and that gates
+let only one shape through *(inferred)*. Program 0x13 also runs
+[Maze Of Doors](092-maze-of-doors.md), [Crossing](084-crossing.md), [Soda Pop](088-soda-pop.md),
+[Follow Me](095-follow-me.md), [On Fire](096-on-fire.md),
+[Color Bead Loops](087-color-bead-loops.md), [Magnet Boy](099-magnet-boy.md),
+[Climbing Expert](094-climbing-expert.md), [Jack Adventure](097-jack-adventure.md),
+[Table Football](085-table-football.md), [Archery](086-archery.md),
+[Crazy Push](091-crazy-push.md) and Spin Match.
+
+Code entry points *(code, bank 1)*:
+
+- `main` case 90 at 0x0C3CB1 calls **`shapeswitcher_main` (0x0BFC0E)**, then the battery icon
+  routine, sets 0x1FEE and calls `wait_frames` (0x0CB886) with argument 2 (call at 0x0C3CBA).
+- The twin case 190 at 0x0C3CBF reads the return catalog from [0x215B] and calls
+  `exit_to_catalog`.
+
+## Gameplay
+
+*(observed)*
+
+- A maze of light-grey stone tiles on a dark teal grid, in a sci-fi frame. HUD at the right:
+  **LEVEL 01**, **SCORE 0000**, **TIME 00:30** counting down at about real time.
+- On level 1: the green glossy ball at the left; a red hourglass tile; a pale downward-pointing
+  triangle tile; a small yellow-and-green gate in the left corridor; a yellow tile with a red
+  right-pointing arrow; and a heart drawn in a rainbow outline at the right edge.
+- The D-pad moves the ball along the corridors (it does not move into the dark cells). Moving the
+  ball down through the gate gave **SCORE 0015**.
+- When TIME reached 00:00, green **GAME OVER** letters appeared (about frame 2 000 of the generic
+  run).
+
+## Controls
+
+| Button | Action |
+|--------|--------|
+| D-pad | move the ball *(observed)* |
+| A, B | no visible effect *(observed)* |
+| Back | the shared "paused" box *(observed)* |
+
+## Screens and modes
+
+Play → GAME OVER at time-out *(observed)*. Reaching the heart was not achieved.
+
+## Graphics
+
+*(observed)* Cool teal-and-grey palette, a glossy 3D-looking ball, glowing cyan HUD capsules with
+yellow digits.
+
+## Sound
+
+*(observed with `MYAC_SPU_TRACE=1`, 2 400 frames)* 63–87 sample starts per 300 frames, 20
+distinct waves; none while the pause box was up.
+
+## Unused content
+
+None found; not searched.
+
+## Notes for ports
+
+- 2-frame wait *(code)*; the 30-second timer still ran at real speed *(observed)*.
+
+## Open questions
+
+- What the hourglass (extra time?), triangle and arrow tiles do; whether the ball really changes
+  shape; what follows GAME OVER.

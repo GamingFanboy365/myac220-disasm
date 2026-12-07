@@ -1,0 +1,77 @@
+# Move Box (MOVE BOX)
+
+Markers used below: *(observed)* = seen in `myac220emu` with the user's own dump; *(code)* = read
+from the disassembly, with CPU addresses in the bank named; *(inferred)* = a conclusion not
+checked directly.
+
+## Overview
+
+| | |
+|---|---|
+| Catalog number | 14 |
+| Program ID | 0x02 |
+| Flash bank | 0 (the menu bank) |
+| Menu path | Mini Game → PUZZLE, entry 2 of 36 ([docs/game-list.md](../../docs/game-list.md#mini-game--puzzle)) |
+| Start it | `myac220emu ROM -c 14` |
+
+A box-pushing puzzle: a boy walks around a walled room and pushes wooden crates onto holes in
+the ground. This is the scheme of Sokoban, where boxes can only be pushed, never pulled, and
+the puzzle is solved when every box is on a storage square (checked with a web search:
+[Wikipedia, "Sokoban"](https://en.wikipedia.org/wiki/Sokoban)); no link between the two was
+checked. Program 0x02 also runs [Tennis](010-tennis.md), [Golf](012-golf.md),
+[Shudu](013-shudu.md), 100 Floor, [Benthal Jewel](017-benthal-jewel.md) and
+[Linking Pet](018-linking-pet.md).
+
+Code entry points *(code, bank 0)*: the menu's screen dispatcher sends screen 14 to 0x0A16AA,
+which calls **`movebox_main` (0x060000)**, then the battery icon routine, sets
+0x1FED/0x1FEE/0x1FEF, and calls the frame wait 0x0A6E50 with argument 2 (call at 0x0A16B9):
+logic every second frame.
+
+## Gameplay
+
+*(observed)*
+
+- **SELECT LEVEL** with a number (01) and arrows; A confirms. A "LEVEL 01" banner follows.
+- HUD at top right: **LEVEL 01** and **STEP 000**.
+- Level 1 is a small room of white stone blocks on a lawn: two crates side by side, two
+  round holes on the left, and the boy (red cap, blue overalls) below the crates.
+- Every step adds 1 to STEP. Walking against a wall does not count.
+- The level was not solved in the runs, so the clear screen was not seen.
+
+## Controls
+
+| Button | Action |
+|--------|--------|
+| D-pad | walk / push a crate *(observed)* |
+| A | take back one step (STEP 002 → 001, the boy moved back) *(observed)*; confirms the level choice |
+| B | restart the level (STEP back to 000, boy and crates at the start) *(observed)* |
+| Back | the shared "paused" box *(observed)* |
+
+## Screens and modes
+
+SELECT LEVEL → LEVEL nn → play *(observed)*. The number of levels and the level-clear screen
+were not checked.
+
+## Graphics
+
+*(observed)* A lawn with four-leaf clovers, purple mushrooms and flower borders; walls of white
+cobbles; the HUD in small blue and red pixel letters.
+
+## Sound
+
+*(observed with `MYAC_SPU_TRACE=1`, 2 400 frames)* 38–58 sample starts per 300 frames, 13
+distinct waves; none while the pause box was up.
+
+## Unused content
+
+None found; not searched.
+
+## Notes for ports
+
+- 2-frame wait *(code)*; A = one-step undo, B = restart, so the game keeps a move history
+  *(inferred)*.
+
+## Open questions
+
+- How many levels can SELECT LEVEL reach at first (are later ones locked)? Does solving a level
+  move on automatically?

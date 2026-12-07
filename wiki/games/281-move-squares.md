@@ -1,0 +1,83 @@
+# Move Squares (MOVE SQUARES)
+
+Markers used below: *(observed)* = seen in `myac220emu` with the user's own dump; *(code)* = read
+from the disassembly, with CPU addresses in the bank named; *(inferred)* = a conclusion not
+checked directly.
+
+## Overview
+
+| | |
+|---|---|
+| Catalog number | 281 |
+| Program ID | 0x31 |
+| Flash bank | 3 |
+| Menu path | Mini Game → PUZZLE, entry 26 of 36 ([docs/game-list.md](../../docs/game-list.md#mini-game--puzzle)) |
+| Start it | `myac220emu ROM -c 281` |
+
+A sliding puzzle on a 5 × 5 grid: each red square carries a number, which is how many single-cell
+moves it has left; the squares must be moved onto the target cells *(observed: numbers count
+down with each move and a square on a target changes colour; inferred: all targets must be
+covered)*. Program 0x31 also runs [Silversphere](272-silversphere.md),
+[Bomb Chain Unlimited](277-bomb-chain-unlimited.md), [Seven](280-seven.md),
+[Puzzle Ball](287-puzzle-ball.md), [Hell Marksman](269-hell-marksman.md),
+[Anti Gravity Robo](274-anti-gravity-robo.md), [IQ Cow](271-iq-cow.md),
+[Water Rescue](273-water-rescue.md) and other Mini Games.
+
+Code entry points *(code, bank 3)*:
+
+- `main` case 281 at 0x0B3C4F calls **`movesquares_main` (0x09CA37)**, then the battery icon
+  routine, sets 0x1FEE and calls `wait_frames` with argument 2 (call at 0x0B3C58).
+- The twin case 381 at 0x0B3C5D reads the return catalog from [0x2161] and calls
+  `exit_to_catalog`.
+
+## Gameplay
+
+*(observed)*
+
+- "LEVEL1" banner. A dark-blue 5 × 5 board in an icy frame; HUD below it: **STEPS: 06** and
+  **LEVEL 01**.
+- Level 1: red squares marked 3 (top right area), 2 (right) and 1 (bottom left); three target
+  cells drawn as concentric dark squares. The numbers add up to the STEPS count (3 + 2 + 1 = 6).
+- A cursor (a white glove in a dashed bracket) moves one cell per press. Holding A on a square
+  shows small yellow arrows on its sides; pressing a direction while A is held moves the square
+  one cell. STEPS drops by 1 and the square's number drops by 1 (2 → 1).
+- Square "1" moved right onto a target turned purple-blue (no number left).
+- A second direction press a few frames after the first, still holding A, did not move the
+  square again; release and press again seems to be needed *(inferred)*.
+
+## Controls
+
+| Button | Action |
+|--------|--------|
+| D-pad | move the cursor; with A held, move the square one cell *(observed)* |
+| A (hold) | grab the square under the cursor *(observed)* |
+| B | restart the level (screen dims, "LEVEL1" banner, STEPS back to 06) *(observed)* |
+| Back | the shared "paused" box *(observed)* |
+
+## Screens and modes
+
+LEVEL n → play *(observed)*. The level was not solved in the runs, so the clear screen was not
+seen.
+
+## Graphics
+
+*(observed)* An ice cave with icicles and two snowmen in hats and scarves; glossy red tiles with
+yellow numbers; white HUD lettering with orange digits.
+
+## Sound
+
+*(observed with `MYAC_SPU_TRACE=1`, 2 400 frames)* 81–96 sample starts per 300 frames, 18
+distinct waves; none while the pause box was up.
+
+## Unused content
+
+None found; not searched.
+
+## Notes for ports
+
+- 2-frame wait *(code)*.
+
+## Open questions
+
+- Must every square use up its number exactly, or only reach a target? What happens when STEPS
+  reaches 0 without a solution?
