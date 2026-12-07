@@ -1,0 +1,82 @@
+# Color Stone (COLOR STONE)
+
+Markers used below: *(observed)* = seen in `myac220emu` with the user's own dump; *(code)* = read
+from the disassembly, with CPU addresses in the bank named; *(inferred)* = a conclusion not
+checked directly.
+
+## Overview
+
+| | |
+|---|---|
+| Catalog number | 26 |
+| Program ID | 0x03 |
+| Flash bank | 0 (the menu bank) |
+| Menu path | Mini Game → PUZZLE, entry 3 of 36 ([docs/game-list.md](../../docs/game-list.md#mini-game--puzzle)) |
+| Start it | `myac220emu ROM -c 26` |
+
+A sliding-block puzzle: every magenta block on the board moves one cell at the same time with
+each D-pad press. Blocks stopped by a wall stay put while the others keep going, so the player
+uses the walls to herd the blocks together until they form one piece *(observed)*. Program
+0x03 also runs [Baseball](011-baseball.md), [Table Tennis](022-table-tennis.md),
+[Bowling](021-bowling.md), [Darts](027-darts.md), [Basketball](028-basketball.md),
+[Gobang](035-gobang.md), [Super Memory](016-super-memory.md), Sub Warfare and Up Stairs.
+
+Code entry points *(code, bank 0)*: the menu's screen dispatcher sends screen 26 to 0x0A17C9,
+which calls **`colorstone_main` (0x0A5AB7)**, then the battery icon routine, sets 0x1FEE, and
+calls the frame wait 0x0A6E50 with argument 1 (call at 0x0A17D2).
+
+## Gameplay
+
+*(observed)*
+
+- "STAGE 01" banner. The board is a red-framed grid over a tree picture; grey stone cells mark
+  the walls (on stage 1 a plain square ring). Stage 1 has four single magenta blocks in a loose
+  square.
+- HUD on the left: **STAGE 01**, a 4 × 5 panel of 20 grey stone icons, **TIME 00:00:00**
+  counting up, **MOVE 00000**.
+- Each press moves all blocks one cell and adds 1 to MOVE. Holding a direction repeats.
+- Holding Right pushed the right-hand pair against the wall; the left pair kept moving until it
+  touched them, flashed as outlines and from then on was drawn joined to them. Holding Up then
+  stacked the two pairs into a 2 × 2 square: **STAGE CLEARED** (10 moves, 3 seconds). The first
+  icon of the 20-icon panel turned pink, and stage 2 started with a new wall layout (four
+  vertical wall strips with blocks between them). The 20 icons are probably the stage count
+  *(inferred)*.
+
+## Controls
+
+| Button | Action |
+|--------|--------|
+| D-pad | move all blocks one cell; hold to repeat *(observed)* |
+| A | opens **RESTART?** YES / NO; Left/Right choose, A confirms; YES restarts the stage *(observed)* |
+| B | moved the blocks back down one cell after an Up move and counted as a move (an undo?) *(observed once; meaning not determined)* |
+| Back | the shared "paused" box *(observed)* |
+
+## Screens and modes
+
+STAGE nn banner → play → STAGE CLEARED → next stage *(observed for stage 1 → 2)*. No failure
+state was seen; the clock only counts up.
+
+## Graphics
+
+*(observed)* Bright cartoon style: an orange HUD panel with a riveted look, a blue oval clock
+with magenta digits, a green move counter; glossy magenta blocks.
+
+## Sound
+
+*(observed with `MYAC_SPU_TRACE=1`, 2 400 frames)* 55–69 sample starts per 300 frames through
+the run, 15 distinct waves; none while the pause box was up.
+
+## Unused content
+
+None found; not searched.
+
+## Notes for ports
+
+- 1-frame wait in the menu bank *(code)*.
+- When blocks are joined they move as a unit; the join check must run after all blocks have
+  moved (*inferred* from the hold-Right sequence).
+
+## Open questions
+
+- Exact meaning of B; whether the stage target is always "one piece" or a given shape; what the
+  stage list after 20 holds.
