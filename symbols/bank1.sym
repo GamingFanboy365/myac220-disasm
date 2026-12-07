@@ -3703,6 +3703,25 @@
 08B972 sodapop_read_input
 08B972 ; sodapop_main state 1, first call: input_get_key(6) (A), Down, Up, Left, Right (code)
 
+# --- brainchallenge: states [0x1601] 0 title, 1 LOGIC, 2 MATH, 3 MEMORY, 4 results, 5 leave; three one-minute rounds per session ---
+09CCE3 brainchallenge_logic_puzzle
+09CCE3 ; state 1: one frame of the LOGIC puzzle ("Choose the result."): new-puzzle setup, input/draw, sprite drawing, an empty stub,
+09CCE3 ; brainchallenge_update_clock (code; emulator catalog 82: [0x1601] = 1 at frame 3900, LOGIC screen at frame 4500)
+09C58B brainchallenge_memory_puzzle
+09C58B ; state 3: one frame of the MEMORY puzzle ("Which tile is missing?"), same layout as brainchallenge_logic_puzzle
+09C58B ; (code; emulator catalog 82: [0x1601] = 3 at frame 7700, MEMORY screen at frame 8000)
+09D05D brainchallenge_results
+09D05D ; state 4: "Summary" with Correct [0x1615], Incorrect [0x1616], Accuracy [0x1618] = correct * 100 / answered [0x1617] (float
+09D05D ; math), and the IQ Score; A (key 6) retries (state 0, round count cleared), B (key 7) leaves (state 5) (code; emulator catalog 82:
+09D05D ; [0x1601] = 4 at frame 11422 from 0x09D021, Summary / IQ Score screen at frame 11750)
+09CFD4 brainchallenge_update_clock
+09CFD4 ; end of every puzzle frame: the seconds [0x1613] drop by one every 31 calls (sub-counter [0x1614]); beep sfx 0x10 in the last
+09CFD4 ; 8 seconds; at 0: sfx 0x53, round count [0x161C]++, after the third round IQ [0x160C] /= 4 and state 4 (results), else state 0
+09CFD4 ; (next round title) (code; emulator: states 2 -> 0 at frame 3859 and 1 -> 0 at frame 7622, both from 0x09D029)
+09CF79 brainchallenge_add_iq_points
+09CF79 ; called by the three puzzles' answer checks: IQ [0x160C] += 5, 4, 3, 2 or 1 when the per-puzzle counter [0x160D] is
+09CF79 ; <= 30, <= 60, <= 90, <= 120 or <= 160, nothing above that (code)
+
 # --- crossing: game record at [0x218B] = 0x1600 (crossing_init); [0x1600] = level 0..7 (switch table 0xC798; 10 = leave), [0x1605] = level set up,
 #     [0x1607] = time (99), [0x1610] = lives (3), [0x160A]-[0x160E] = the five homes, [0x1604] = 100 while playing, [0x1606] = message code ---
 04BD59 crossing_level1_frame
@@ -3797,6 +3816,43 @@
 0C3065 ; draws the score as four digits (div_s16/mod_s16) (code)
 0C2FC1 elvishboy_draw_hud
 0C2FC1 ; draws the HUD labels (set 0x199 frames 0x0A at (0x14, 0x0A) and 0x0B at (0xF9, 0x0A)) and elvishboy_draw_lives / elvishboy_draw_hearts / elvishboy_draw_score from [0x19D2]-[0x19D4] (code)
+
+# --- forestadventure: same platform engine as elvishboy, player record 0x19AF-0x19C1 (0x1E below elvishboy's): [0x19AF] action,
+#     [0x19B4] lives, [0x19B5] hearts, [0x19B6] score, [0x19B7]/[0x19B8] screen X/Y; keys 0x19A8-0x19AD (forestadventure_read_keys) ---
+0A5CE9 forestadventure_player_update
+0A5CE9 ; state 2: the player's movement routines (sub_0A5D36 ... sub_0A6066), forestadventure_player_land, forestadventure_player_dying,
+0A5CE9 ; sub_0A6FA1, forestadventure_pickup_items, forestadventure_check_fall (code; same call layout as elvishboy_player_update)
+0A5C09 forestadventure_draw_player
+0A5C09 ; draws the player (sprites 0xD2-0xD5), blinking with sprite_set_blend_range, plus the power-up effect (code; 0.89 similar to elvishboy_draw_player)
+0A5FC1 forestadventure_player_land
+0A5FC1 ; moves the player down to the floor height and plays a sound / starts dying when no hearts are left (code; 0.90 similar to
+0A5FC1 ; elvishboy_player_land)
+0A600C forestadventure_player_dying
+0A600C ; action 5: lives [0x19B4]-- and forestadventure_draw_lives on the first frame, 5 animation frames of 12 ticks, then state 3 (game over)
+0A600C ; with no lives left, else action 6 with [0x19BD] = 0x3C (code)
+0A6392 forestadventure_check_fall
+0A6392 ; player Y [0x19B8] > 0x12B: sound_play_sfx(0x18, 0), lives [0x19B4]--, forestadventure_draw_lives; no lives -> state 3, else action 6 (code)
+0A6E20 forestadventure_pickup_items
+0A6E20 ; item pick-ups: extra life (forestadventure_draw_lives), heart (sound_play_sfx(0x27, 2)), points ([0x19B6] up to 9999,
+0A6E20 ; sound_play_sfx(0x26, 2), forestadventure_draw_score), power-up (sound_play_sfx(0x2A, 2)) (code; same sounds as elvishboy_pickup_items)
+05F983 forestadventure_draw_lives
+05F983 ; draws the lives digit (set 0x104) into sprite 0xE2 (code; same code as elvishboy_draw_lives)
+05F9A6 forestadventure_draw_hearts
+05F9A6 ; sprite_clear_range(0xDC, 0xE1), then set 0x12B for n hearts (code; 0.96 similar to elvishboy_draw_hearts)
+05F9DD forestadventure_draw_score
+05F9DD ; draws the score as four digits (div_s16/mod_s16, set 0x104, sprites 0xD8-0xDB) (code; same code as elvishboy_draw_score)
+
+# --- "game accepts input" tests of the crazypush/herculeanguy/jackadventure/followme template (called first by <game>_read_keys) ---
+02485D crazypush_input_allowed
+02485D ; returns 1 when the screen state [0x1601] is 1 (play) and [0x1723] is 0, else 0; crazypush_read_keys reads the keys only then;
+02485D ; also used by seven game routines (code)
+05143E herculeanguy_input_allowed
+05143E ; returns 1 when [0x1650] is 0, else 0; herculeanguy_read_keys reads the keys only then; also tested first by nine game routines (code)
+060696 jackadventure_input_allowed
+060696 ; returns 1 when [0x160A] is 0, else 0; jackadventure_read_keys reads the keys only when this returns 1 and 0x060669 (a
+060696 ; [0x1669] = 7..9 test) returns 0; also used by five game routines (code)
+087BC7 followme_input_allowed
+087BC7 ; returns 1 when [0x16EC] is 0, else 0; followme_read_keys reads the keys only then; also used by three game routines (code)
 
 # --- pairmatch: state [0x1607] low byte (switch table 0x998E), level = [0x1607] high byte (0-based, 10 levels);
 #     lives = [0x1608] low byte, hints = [0x1608] high byte, score = [0x1601]:[0x1602], timer = [0x1611]:[0x1612];
@@ -3917,6 +3973,83 @@
 0B421D ; same as draw_sprite_pair(set, frame, x, y, slot), but each sprite's X/Y are wrapped modulo 0x200 into -0x60..0x19F / -0x80..0x17F
 0B421D ; instead of clamped (code; diff against draw_sprite_pair; 3 callers in elvishboy, forestadventure, gtracing)
 
+# --- rally: mode [0x171F] 0 = start, 5 = run; run state [0x1720] (table 0x91BD): 0 begin, 5 load leg, 10 set up, 15 countdown, 20 race, 23 fade, 25 result ---
+0C42D4 rally_start
+0C42D4 ; rally_main mode 0 ([0x171F] == 0): three one-time setup calls, then [0x171F] = 5 (code)
+0C0DEA rally_update
+0C0DEA ; rally_main mode 5: switch on the run state [0x1720] (table 0x91BD: 0, 5, 10, 15, 20, 23, 25; anything else -> 5), then the
+0C0DEA ; frame counter [0x16FF]++ (wraps above 32000) (code)
+0C07CB rally_state_begin
+0C07CB ; run state 0: only sets [0x1720] = 5 (code)
+0C07D5 rally_leg_load
+0C07D5 ; run state 5: palette_fill_all(0), palette_upload, rally_clear_screen, rally_reset_race_vars, the leg setup chain
+0C07D5 ; (rally_leg_params ...), exit_overlay_allow, then state 10 (code)
+0C07F3 rally_leg_setup
+0C07F3 ; run state 10: places the cars (count [0x16E8], player position [0x16F3] = cars - 1), rand-based choices, palettes, fade_in, then
+0C07F3 ; state 15 (code; emulator catalog 41: [0x16F3] = 7 at frame 2 from 0x0C0A31, i.e. 8th of 8 at the start)
+0C0A79 rally_countdown
+0C0A79 ; run state 15: timer [0x1722] counts up; draws the count sprite 0x2D frames 0, 1, 2 with sound_play_sfx(0x0C, 1) each, then
+0C0A79 ; sprite_clear_range(0x3C, 0x45), state 20 (code; the wiki's "3, 2, 1" count is observed)
+0C0CF2 rally_race_frame
+0C0CF2 ; run state 20: one race frame; calls the car update (rally_update_cars), drawing, rally_check_finish, rally_finish_wait,
+0C0CF2 ; sets [0x184E] = 1 (rally_main then runs the palette routine 0x090B41 once); exit_overlay_allow while the leg is undecided ([0x184F] <= 0) (code)
+0A433D rally_check_finish
+0A433D ; when the leg is over ([0x160C] > 0) and still undecided: [0x184F] = 2 (lost) if the player's position [0x16F3] is worse than
+0A433D ; the leg's required position [0x16E9], else 1 (won); [0x18A5] counts lost legs in a row (max 10) (code)
+0A438E rally_finish_wait
+0A438E ; once [0x184F] > 0, counts [0x1850] to 300 frames, then exit_overlay_disallow, sound_music_stop, run state 23 (code)
+0C0DCC rally_leg_end_fade
+0C0DCC ; run state 23: fade_out(2), rally_clear_screen, black palette, [0x1722] = 0, state 25 (code)
+0C0D22 rally_leg_result
+0C0D22 ; run state 25: result picture (text_draw_map_w, palette set 0x1BC) with sfx 0x0A on a won leg, 0x0B on a lost one; A or B
+0C0D22 ; continues: lost -> the same leg again; won -> next leg [0x16E0]++, or after leg 15 ([0x16E0] > 13) exit_to_catalog(catalog + 100) (code)
+0C3E43 rally_leg_params
+0C3E43 ; switch on the leg [0x16E0] (0..14, table 0x91D7): per-leg constants such as the number of cars [0x16E8] (8, 8, 8, 6, 6, 6, 5 ...)
+0C3E43 ; and the required finishing position [0x16E9] (0-based: 4, 3, 2, 3, 2, 1, 2, 1, 0, 2, 1, 0, 0, 0, 0) (code)
+0C41F4 rally_reset_race_vars
+0C41F4 ; clears the record blocks 0x16F0/0x1705/0x1712 and 0x16E0 (keeping the leg number) and zeroes the result [0x184F] and other race flags (code)
+0A8F38 rally_clear_screen
+0A8F38 ; text_clear_map(0), text_clear_map(1), sprite_buffer_clear (code)
+0A43B9 rally_update_cars
+0A43B9 ; each race frame: position [0x16F3] = 0, then the player car update, the opponent loop and one more call (code)
+0A42F6 rally_update_opponents
+0A42F6 ; loops cars 1 .. [0x16E8]-1 with record pointer [0x1877] = 0x1600 + 0x14 * car, calling about a dozen per-car routines,
+0A42F6 ; among them rally_count_car_ahead (code)
+0A4137 rally_count_car_ahead
+0A4137 ; [0x16F3]++ when the current car [0x1877] is ahead of the player, so [0x16F3] ends as the player's 0-based position
+0A4137 ; (code; emulator catalog 41: [0x16F3] counts 0..7 from 0x0A41C9 every frame with the player 8th)
+
+# --- gtracing: mode [0x1725] 0 = start, 5 = run; run state [0x1726] (table 0x91F9): 0, 5, 10, 15, 20 race, 25 result, 30 next race ---
+0CA0BA gtracing_start
+0CA0BA ; gtracing_main mode 0 ([0x1725] == 0): gtracing_clear_screen and two setup calls, then [0x1725] = 5 (code)
+0C382F gtracing_update
+0C382F ; gtracing_main mode 5: switch on the run state [0x1726] (table 0x91F9: 0, 5, 10, 15, 20, 25, 30), then the frame counter
+0C382F ; [0x16FD]++ (wraps above 32000) (code; same layout as rally_update)
+0C32AB gtracing_state_begin
+0C32AB ; run state 0: only sets [0x1726] = 5 (code)
+0C32B5 gtracing_race_load
+0C32B5 ; run state 5: gtracing_clear_screen, race setup calls (one zeroes the result [0x1856]), exit_overlay_allow, then state 10 (code)
+0C32CC gtracing_race_setup
+0C32CC ; run state 10: places the cars, palettes, sound_play_music, fade_in, then state 15 (code)
+0C3499 gtracing_start_lights
+0C3499 ; run state 15: draws the stage sprite 0xAA frame [0x16E0] and the start lights (sprite 0x70 frames 0-3) with sound_play_sfx(0x0C, 1)
+0C3499 ; per light, then state 20 (code; the wiki's STAGE card and start lights are observed)
+0C367D gtracing_race_frame
+0C367D ; run state 20: one race frame (car updates, drawing, gtracing_check_finish, gtracing_finish_wait), sets [0x1855] = 1 for gtracing_main (code)
+06FD59 gtracing_check_finish
+06FD59 ; when the lap counter [0x160A] > 2 and the race is still undecided: [0x1856] = 1 (won, sfx 0x0D) if the position [0x16F1] is 0
+06FD59 ; (first place), else 2 (lost); sound_music_stop (code)
+06FD93 gtracing_finish_wait
+06FD93 ; once [0x1856] > 0, counts [0x1857] to 300 frames (sfx 5 on a lost race), sound_music_stop, run state 25 (code)
+0C36A2 gtracing_race_result
+0C36A2 ; run state 25: lost ([0x1856] == 2) -> banner sprite 0xAE frames 2/3 for 180 frames, then exit_to_catalog(catalog + 100);
+0C36A2 ; won -> frames 0/1 blinking for 150 frames, then the next stage ([0x16E0]++, state 30), or after stage 4 ([0x16E0] > 2)
+0C36A2 ; frames 4/5 for 400 frames and exit_to_catalog (code)
+0C3800 gtracing_next_race_clear
+0C3800 ; run state 30: text_clear_map, text_set_enable, sprite_clear_range, then state 5 (code)
+0B7BBB gtracing_clear_screen
+0B7BBB ; clears both text maps, text_set_enable, sprite_clear_range (code)
+
 # --- robotwar: all game variables live in the record at [0x218A] = 0x1600 (set by robotwar_init); offsets below are from 0x1600:
 #     +0x18 stage 1..4 (5 = leave; switch table 0xB2FA), +0x19 stage set up, +0x0B lives, +0x02 game-over flag, +0x1B/+0x1C sprite counts ---
 03D88F robotwar_stage1_frame
@@ -3974,6 +4107,35 @@
 03B9A3 robotwar_play_b_dispatch
 03B9A3 ; overrides the propagated name supermemory_layout_cards (bank 0 04C7CE tests record word +0xA; this copy, in robotwar's code, tests
 03B9A3 ; [0x1608] == 0x0A): calls sub_03B282 when [0x1608] = 10, else sub_03B033 (code; only caller sub_03BA4B, the robotwar_play_b branch)
+
+# --- seafight: state [0x1600] (table 0xB7A9): 0 set up level, 1 START, 2 player turn, 3 pirates, 4 game over, 5 level clear, 6 all clear ---
+07FE61 seafight_update_state
+07FE61 ; called every frame by seafight_main: switch on the state [0x1600] (jump table 0xB7A9, states 0-6) (code)
+072C2E seafight_draw_scene
+072C2E ; called every frame by seafight_main before seafight_update_state: a chain of drawing routines (scroll, sprites, seafight_draw_lives
+072C2E ; with [0x16BF], seafight_draw_score with [0x16BE]) (code)
+072A87 seafight_setup_level
+072A87 ; state 0: music, clears TEXT maps and sprites, black palette, level tables (0x190C-0x193A, ships sunk [0x190C], ships to sink
+072A87 ; [0x190D]) for the level [0x16BD], draws the scene, fade_in, state 1 (code)
+070709 seafight_start_banner
+070709 ; state 1: palettes and the START banner for a fixed time (timer [0x16BC]), then state 2 (code; "START" observed in the wiki)
+0707BB seafight_game_over_exit
+0707BB ; state 4: palette set 0x28, sound_play_sfx(5, 0), blinks banner sprite 0x32, then sound_music_stop, fade_out(2),
+0707BB ; exit_to_catalog(catalog + 100) (code)
+070854 seafight_level_clear
+070854 ; state 5: palette set 0x2B, sound_play_sfx(4, 0), banner 0x47 frames 0x0D/0x0E, then fade_out, level [0x16BD]++ and state 0 (code)
+070905 seafight_all_clear_exit
+070905 ; state 6 (after level 8): palette set 0x2B, sound_play_sfx(4, 0), banner 0x47 frame 0x0C, then exit_to_catalog(catalog + 100) (code)
+07F9CA seafight_ship_sunk
+07F9CA ; ships sunk [0x190C]++; when it reaches [0x190D]: state 5 (level clear), state 6 if the level [0x16BD] is 8, or state 4 when the
+07F9CA ; lives [0x16BF] are 0; otherwise may bring in more pirate ships (records 0x16CF + 0x42 * n) per a level switch (table 0xB791) (code)
+0706A5 seafight_draw_lives
+0706A5 ; draws one ship's-wheel icon (sprite 0x56) per life for lives 1-3 ([arg], [0x16BF]) at x 0x0C/0x23/0x3A and clears the rest
+0706A5 ; (code; lives start at 2, set at 0x07FE10, matching the wiki's two lit wheels)
+070503 seafight_draw_score
+070503 ; draws a 32-bit number in five digits (div_s32/mod_s32 by powers of ten); called with [0x16BE] (code; SCORE 00000 observed)
+07FDFB seafight_new_game
+07FDFB ; called by seafight_init: state [0x1600] = 0, [0x1601] = 0, level [0x16BD] = 1, score [0x16BE] = 0, lives [0x16BF] = 2 (code)
 
 # --- japanesesumo: main state [0x1600] -2..7 (switch table 0xB012), result sub-state [0x1601] 0..9 (table 0xB01C);
 #     wrestler records at 0x162A (player) and 0x164F (COM), record word +0x22 = strength (0x164C / 0x1671); [0x160A]/[0x160B] = rounds won by player/COM,
@@ -4159,6 +4321,21 @@
 09F749 ; [0x1600] = 2, banner state 4, COM points [0x1623]++, sub_09FD91 (code; caller sub_09F7EA)
 09F760 minisoccer_point_to_player
 09F760 ; [0x1600] = 2, banner state 2, player points [0x1621]++, sub_09FCE2 (code; caller sub_09F7EA)
+
+# --- trackracing: CHOOSE A CAR (state 6, the first state) and the start count (state 7) ---
+0409E3 trackracing_select_car
+0409E3 ; state 6 (set by trackracing_init): on its first frame black palette, clears TEXT maps and sprites, palette sets 0x35/0x3E/0x41,
+0409E3 ; the TEXT map 4 picture, car [0x1650] = 0, trackracing_select_car_draw, fade_in(2); every frame trackracing_select_car_input (code;
+0409E3 ; the CHOOSE A CAR screen is observed in the wiki)
+040A41 trackracing_select_car_input
+040A41 ; Left/Right (keys 2/3) step the car [0x1650] through 0..3 with sound_play_sfx(0, 4) and redraw; A (key 6): sound_play_sfx(1, 5),
+040A41 ; fade_out, redraw, the palette loader 0x040FFC, state 0 (first race); B (key 7): sound_music_stop, fade_out, exit_to_catalog(catalog + 100) (code)
+040B3F trackracing_select_car_draw
+040B3F ; draws the car picture and the SPEED/CONTROL bars of car [0x1650] (twelve draw_sprite_pair calls, four via 0x040C77); returns the
+040B3F ; sprite count in [0x1603] (code; inferred from the observed screen)
+0406D7 trackracing_start_count
+0406D7 ; state 7 (set by trackracing_race_intro): blinks count sprite 0x16F at ([0x160F], [0x1610]) with sound_play_sfx(0x0C, 0) every
+0406D7 ; 30 frames, sound_play_sfx(0x5F, 0) after frame 89, and at frame 110 state 2 (race) (code; the wiki's "3, 2, 1, GO!" is observed)
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
 # Names copied from other banks' hand-written names to routines with
