@@ -82,14 +82,14 @@
 0B87DE ; palette_fill(color, first, last) on the RAM palette buffer
 0B88FF palette_copy_rgb
 0B88FF ; (guess) per-entry RGB555 processing of a palette range
-0B89CF palette_fill_white
-0B89CF ; palette_fill(0xFFFF, first, last)
+0B89CF palette_fill_transparent
+0B89CF ; palette_fill(0xFFFF, first, last): 0xFFFF has bit 15 set = transparent (docs/ppu.md)
 0B89E8 palette_fill_all
 0B89E8 ; palette_fill(color, 0, 0xFF)
 0B8B3B fade_out
 0B8B3B ; (guess) 17 steps of palette_fade_level with wait_frame; used before leaving a game
-0B8BC3 fade_in
-0B8BC3 ; (guess) the reverse of fade_out
+0B8BC3 fade_out_range
+0B8BC3 ; (guess) palette_fade_level in mode 2 (as fade_out) over a range; the exit overlay uses it to darken
 0C0000 resource_init
 0C0000 ; (guess) reads a header through far_read and stores table base addresses (sound table etc.)
 0C0409 sound_get_volume
@@ -143,8 +143,8 @@
 0C6D98 power_off
 0C6D98 ; (guess) stops music, blanks the palette, waits for port C bit 0, then drives port C bit 5
 0C6D98 ; low and loops forever (power latch release)
-0C7227 key_state_update
-0C7227 ; (guess) switch(code - 8) through a jump table at 0x80C9 (not followed by the tracer)
+0C7227 key_read_vk
+0C7227 ; (guess) maps a virtual-key-style code to the key-state lookup; switch(code - 8) through a jump table at 0x80C9 (not followed by the tracer)
 0C7884 exit_overlay_open
 0C7884 ; pauses music, plays a sound, saves the palette, draws the overlay sprites
 0C791C exit_overlay_close
@@ -260,8 +260,8 @@
 0080C6 ; IRQ4 vector: CALL spu_beat_irq; RETI
 00F869 break_handler
 00F869 ; BREAK vector: RETI only
-0C7284 key_state_update_return_minus1
-0C7284 ; R1 = -1 and return: the shared exit of key_state_update's switch (its cases, in the
+0C7284 key_read_vk_unknown
+0C7284 ; R1 = -1 and return: the shared exit of key_read_vk's switch (its cases, in the
 0C7284 ; untraced words just before, are reached only through the jump table)
 0CAF64 call_far_ptr
 0CAF64 ; call_far_ptr(lo, hi): calls the far function at hi:lo by pushing a return frame and RETF
@@ -275,11 +275,12 @@
 08FFCD ; bank bits -> [0x0600], program id -> [0x0602], copy stub 0A76C2 to RAM 0500 and jump there
 0B3FDC sprite_clear_range
 0B3FDC ; (propagated from bank 0 089527)
-0B3FDC ; (guess) zeroes RAM sprite-buffer slots first..last (called with 0xFB, 0xFF)
+0B3FDC ; sprite_clear_range(first, last): zeroes sprite slots first..last in the main and extended RAM sprite buffers
 0B405A draw_sprite_pair
 0B405A ; (propagated from bank 0 0895A5)
 0B405A ; draw_sprite_pair(table_sel, index, x, y, slot): copies an 8-word two-sprite
 0B405A ; record from a ROM table into the RAM sprite buffer at `slot`
+0B405A ; (guess) the record comes from the meta-sprite tables of the loaded resource (0x1FF5/0x1FF7)
 0CA343 dma_copy
 0CA343 ; (propagated from bank 0 0A55B6)
 0CA343 ; dma_copy(dst, src32, len32): blocking copy through the DMA engine (0x7A80-0x7A86)

@@ -68,38 +68,38 @@
 0A796F ; mul32(a_lo, a_hi, b_lo, b_hi): low 32 bits of a 32x32 product
 0A7981 memcpy16
 0A7981 ; memcpy16(dst, src, n): copies n words, returns dst
-0A798D clz16
-0A798D ; clz16(x): leading zero bits of x (0 if bit 15 set), via EXP
-0A7998 udiv_steps
+0A798D count_sign_bits_s16
+0A798D ; count_sign_bits_s16(x): EXP of x (redundant sign bits); 0 when bit 15 is set
+0A7998 udiv16_loop
 0A7998 ; register-call helper: R3 shift-subtract division steps of R1 by R2, quotient bits into R4
-0A79A2 shl32
-0A79A2 ; shl32(lo, hi, n): 32-bit shift left
+0A79A2 lsl32
+0A79A2 ; lsl32(lo, hi, n): 32-bit shift left
 0A79AC asr32
 0A79AC ; asr32(lo, hi, n): 32-bit arithmetic shift right
 0A79B6 lsr32
 0A79B6 ; lsr32(lo, hi, n): 32-bit logical shift right
-0A79C0 shl16
-0A79C0 ; shl16(x, n): x << (n & 15)
+0A79C0 lsl16
+0A79C0 ; lsl16(x, n): x << (n & 15)
 0A79C8 asr16
 0A79C8 ; asr16(x, n): arithmetic x >> (n & 15)
 0A79D0 lsr16
 0A79D0 ; lsr16(x, n): logical x >> (n & 15)
 0A6762 labs32
 0A6762 ; labs32(lo, hi): absolute value of a signed 32-bit value
-0A5566 make_long
-0A5566 ; make_long(hi, lo): returns (hi << 16) + lo as a 32-bit value (used to build flash addresses)
-0A56B6 nop_stub
-0A56B6 ; empty function (called with 1 at the end of load_screen_resources)
-0A56BD memclr16
-0A56BD ; memclr16(ptr, n): zeroes n words
-0A56E0 clear_game_ram
-0A56E0 ; memclr16(0x1600, 0x800): clears the per-game work RAM 0x1600-0x1DFF
+0A5566 make_u32
+0A5566 ; make_u32(hi, lo): returns (hi << 16) + lo as a 32-bit value (used to build flash addresses)
+0A56B6 stub_empty_d
+0A56B6 ; empty function (called with 1 at the end of system_init)
+0A56BD mem_zero
+0A56BD ; mem_zero(ptr, n): zeroes n words
+0A56E0 clear_ram_1600
+0A56E0 ; mem_zero(0x1600, 0x800): clears the per-game work RAM 0x1600-0x1DFF
 0A5726 memset16
 0A5726 ; memset16(ptr, value, n): fills n words, returns ptr
-0A5665 dma_read
-0A5665 ; dma_read(src32, dst, n): dma_copy with the arguments reordered
-0A5684 rom_read_word
-0A5684 ; rom_read_word(addr32): one-word DMA read from flash, returns the word
+0A5665 far_read
+0A5665 ; far_read(src32, dst, n): dma_copy with the arguments reordered
+0A5684 far_read_word
+0A5684 ; far_read_word(addr32): one-word DMA read from flash, returns the word
 0A7661 draw_sprite_list
 0A7661 ; draw_sprite_list(&list, dx, dy, slot): draws (id, x, y) triples with draw_sprite_pair until a negative id; returns the next free slot
 07FFA7 div_u16
@@ -112,24 +112,24 @@
 0A748F ; (guess) unsigned 32-bit divide (0xFFFF on divide by zero)
 0A5340 format_number
 0A5340 ; (guess) splits a 32-bit number into decimal digits (constants 10..1000000) for display
-0A56F3 copy_words
-0A56F3 ; copy_words(dst, src, n): word copy loop, returns dst
-0A4B11 nop_stub2
+0A56F3 mem_copy
+0A56F3 ; mem_copy(dst, src, n): word copy loop, returns dst
+0A4B11 stub_empty_h
 0A4B11 ; empty function
 # --- video: PPU setup, frame sync and vblank IRQ ---
-0A5154 video_init
-0A5154 ; video_init(res32): reads the 12-word graphics resource header at res32 into 0x1FF3-0x1FFE (made absolute),
+0A5154 ppu_init
+0A5154 ; ppu_init(res32): reads the 12-word graphics resource header at res32 into 0x1FF3-0x1FFE (made absolute),
 0A5154 ; sets sprite buffer 0x1000/0x1400 (0x1FEA/0x1FEB) and palette buffer 0x1500 (0x1FEC), clears RAM 0x0000-0x0FFF,
 0A5154 ; resets TEXT1/TEXT2, sprites and scroll, programs the sprite segment, then enables the PPU and the vblank IRQ
-0A52DF load_screen_resources
-0A52DF ; load_screen_resources(gfx32, sfx32, music32): video_init + sound_init, DAC on (0x78F0 = 0xB000), clear_game_ram
-0A50A8 ppu_set_enable_bits
-0A50A8 ; ppu_set_enable_bits(10 flags): writes P_PPU_Enable 0x707F bit by bit (bits 0,2,3,4,5,6,7,8,9, 11:10)
-0A52C5 ppu_on
+0A52DF system_init
+0A52DF ; system_init(gfx32, sfx32, music32): ppu_init + resource_init, DAC on (0x78F0 = 0xB000), clear_ram_1600
+0A50A8 ppu_apply_enable_flags
+0A50A8 ; ppu_apply_enable_flags(10 flags): writes P_PPU_Enable 0x707F bit by bit (bits 0,2,3,4,5,6,7,8,9, 11:10)
+0A52C5 ppu_enable
 0A52C5 ; 0x707F |= 1
-0A52D2 ppu_off
+0A52D2 ppu_disable
 0A52D2 ; 0x707F &= ~1
-0A6DA0 ppu_on2
+0A6DA0 ppu_enable_2
 0A6DA0 ; 0x707F |= 1 (second copy)
 0A6DBE vblank_irq_enable
 0A6DBE ; P_PPU_IRQ_Control 0x7062 |= 1 (vblank), IRQ ON
@@ -137,64 +137,64 @@
 0A6DCE ; writes 1 to P_PPU_IRQ_Status 0x7063
 0A6DDA wait_frame
 0A6DDA ; waits until the vblank counter 0x2044 has moved one frame past 0x2045, then 0x2045 = 0x2044 (0x2046 = 1)
-0A6E50 frame_end
-0A6E50 ; frame_end(n): sets 0x1FF0 (vblank commits scroll, sprites and palette) and waits until n frames have passed since the last call
-0A6D8C set_vblank_hook
-0A6D8C ; set_vblank_hook(&farptr): stores a far function pointer in 0x2047/0x2048; vec_irq5 jumps to it each vblank
-0A6791 read_far_ptr
-0A6791 ; read_far_ptr(p): returns R1 = p[1] (offset), R2 = p[0] (segment)
+0A6E50 wait_frames
+0A6E50 ; wait_frames(n): sets 0x1FF0 (vblank commits scroll, sprites and palette) and waits until n frames have passed since the last call
+0A6D8C set_frame_callback
+0A6D8C ; set_frame_callback(&farptr): stores a far function pointer in 0x2047/0x2048; vec_irq5 jumps to it each vblank
+0A6791 load_u32
+0A6791 ; load_u32(p): returns R1 = p[1] (offset), R2 = p[0] (segment)
 0A679A call_far
 0A679A ; call_far(offset, segment): calls a far function pointer by pushing a return frame and RETF
-0A489F display_set_mode
-0A489F ; display_set_mode(mode, a, b): writes 9 words from table 0x8143 + 9*mode to the STN LCD registers 0x7080-0x7088 ([H] P_STN_*), then 0x703C = 0xF | (a?0x20) | (b?0x10)
-0A495A reg_703C_bit0_clear
+0A489F lcd_set_timing
+0A489F ; lcd_set_timing(mode, a, b): writes 9 words from table 0x8143 + 9*mode to the STN LCD registers 0x7080-0x7088 ([H] P_STN_*), then 0x703C = 0xF | (a?0x20) | (b?0x10)
+0A495A reg703c_bit0_clear
 0A495A ; 0x703C &= ~1 (register not named in [H])
-0A4967 reg_703C_bit0_set
+0A4967 reg703c_bit0_set
 0A4967 ; 0x703C |= 1
-0A4AC8 reg_703C_bit0_clear_w
-0A4AC8 ; wrapper of reg_703C_bit0_clear
-0A4AD4 reg_703C_bit0_set_w
-0A4AD4 ; wrapper of reg_703C_bit0_set
-0A4AE0 display_set_default_mode
-0A4AE0 ; display_set_mode(1, 0, 1)
-0A4AF3 display_set_mode_w
-0A4AF3 ; display_set_mode_w(mode, a, b): wrapper
+0A4AC8 reg703c_off
+0A4AC8 ; wrapper of reg703c_bit0_clear
+0A4AD4 reg703c_on
+0A4AD4 ; wrapper of reg703c_bit0_set
+0A4AE0 lcd_set_timing_default
+0A4AE0 ; lcd_set_timing(1, 0, 1)
+0A4AF3 lcd_set_timing_c
+0A4AF3 ; lcd_set_timing_c(mode, a, b): wrapper
 # --- sprites ---
 0894B4 sprite_set_coord_mode
 0894B4 ; sprite_set_coord_mode(v): P_Sp_Control 0x7042 bit 1 (COORD_SEL) = v
-0894D2 sprite_enable
-0894D2 ; sprite_enable(v): 0x7042 bit 0 (SP_EN) = v
-0894EE sprite_upload_now
+0894D2 sprite_set_enable
+0894D2 ; sprite_set_enable(v): 0x7042 bit 0 (SP_EN) = v
+0894EE sprite_buffer_upload
 0894EE ; immediate sprite DMA: 256 words from [0x1FEB] (0x707E = 1) and 1024 words from [0x1FEA] (0x707E = 0) to 0x7400
-08956E sprite_buffers_clear
+08956E sprite_buffer_clear
 08956E ; zeroes the RAM sprite buffers ([0x1FEA], 0x500 words; [0x1FEB], 0x100 words)
 08A166 sprite_set_palette_range
 08A166 ; sprite_set_palette_range(first, last, pal): sets ATTR0 bits 11:8 of sprites first..last in the RAM buffer
 08A22A sprite_set_blend_range
 08A22A ; sprite_set_blend_range(first, last, on): sets ATTR0 bit 14 (BLD) of sprites first..last
 # --- palette ---
-094F94 palette_upload_now
+094F94 palette_upload
 094F94 ; DMA 256 words from the palette buffer [0x1FEC] to palette RAM 0x7300
-09535D palette_buffer
+09535D palette_buffer_ptr
 09535D ; returns [0x1FEC], the RAM palette buffer
-095369 palette_ram
+095369 palette_hw_addr
 095369 ; returns 0x7300
 095374 palette_fill
 095374 ; palette_fill(color, first, last): fills palette buffer entries first..last
-095565 palette_clear_range
-095565 ; palette_clear_range(first, last): palette_fill(0xFFFF, first, last)
+095565 palette_fill_transparent
+095565 ; palette_fill_transparent(first, last): palette_fill(0xFFFF, first, last); bit 15 is the transparent flag (docs/ppu.md), so this is not white
 09557E palette_fill_all
 09557E ; palette_fill_all(color): palette_fill(color, 0, 255)
-095593 palette_clear_all
-095593 ; palette_clear_range(0, 255)
-094DE9 palette_fade_compute
-094DE9 ; palette_fade_compute(mode, level 0..16, first, last): writes a faded copy of the palette buffer to 0x204A (mode 2: c - c*level/16)
-0955A5 palette_fade_in
-0955A5 ; palette_fade_in(frames_per_step): 17 fade steps (mode 1) uploaded through 0x2049 at vblank; 0 = jump to the end
-0956D1 palette_fade_out
-0956D1 ; palette_fade_out(frames_per_step): 17 fade steps to black (mode 2)
-095759 palette_fade_out_ex
-095759 ; (guess) palette_fade_out variant with extra range arguments (mode 2)
+095593 palette_fill_transparent_all
+095593 ; palette_fill_transparent(0, 255)
+094DE9 palette_fade_level
+094DE9 ; palette_fade_level(mode, level 0..16, first, last): writes a faded copy of the palette buffer to 0x204A (mode 2: c - c*level/16)
+0955A5 fade_in
+0955A5 ; fade_in(frames_per_step): 17 fade steps (mode 1) uploaded through 0x2049 at vblank; 0 = jump to the end
+0956D1 fade_out
+0956D1 ; fade_out(frames_per_step): 17 fade steps to black (mode 2)
+095759 fade_out_range
+095759 ; (guess) fade_out_range(...): like fade_out (palette_fade_level mode 2, as fade_out) on a palette range; exit_overlay_open uses it to darken the screen
 0950A6 load_palette_set
 0950A6 ; load_palette_set(index): reads palette-set #index from the resource palette table ([0x1FFB]) and DMAs each 16-colour bank into the palette buffer
 095184 load_palette_set2
@@ -202,10 +202,10 @@
 09526B load_palette_set3
 09526B ; (guess) load_palette_set variant with two more arguments
 # --- TEXT layers (layer 0 = TEXT1, 1 = TEXT2) ---
-06D2B8 attr_tile_width
-06D2B8 ; attr_tile_width(attr): 8 << ((attr >> 4) & 3)
-06D2D1 attr_tile_height
-06D2D1 ; attr_tile_height(attr): 8 << ((attr >> 6) & 3)
+06D2B8 text_attr_char_width
+06D2B8 ; text_attr_char_width(attr): 8 << ((attr >> 4) & 3)
+06D2D1 text_attr_char_height
+06D2D1 ; text_attr_char_height(attr): 8 << ((attr >> 6) & 3)
 06D2EB text_apply_deferred_scroll
 06D2EB ; applies pending text_set_scroll_deferred values of both layers (flags 0x2001/0x2004)
 06D31D text_set_scroll_deferred
@@ -216,8 +216,8 @@
 06D4D1 ; text_get_ctrl(layer): reads 0x7013 or 0x7019
 06D4F4 text_set_ctrl
 06D4F4 ; text_set_ctrl(layer, v): writes 0x7013 or 0x7019
-06D6CF text_is_enabled
-06D6CF ; text_is_enabled(layer): control bit 3
+06D6CF text_get_enable
+06D6CF ; text_get_enable(layer): control bit 3
 06D725 text_set_regm
 06D725 ; text_set_regm(layer, v): control bit 1 (attribute from register instead of the attribute array)
 06D74B text_get_attr
@@ -226,10 +226,10 @@
 06D76E ; text_set_attr(layer, v): writes 0x7012 or 0x7018
 06D7AE text_set_depth
 06D7AE ; text_set_depth(layer, depth): attribute bits 13:12
-06D894 text_tile_width
-06D894 ; text_tile_width(layer)
-06D8AE text_tile_height
-06D8AE ; text_tile_height(layer)
+06D894 text_get_char_width
+06D894 ; text_get_char_width(layer)
+06D8AE text_get_char_height
+06D8AE ; text_get_char_height(layer)
 06D8C8 text_layer_init
 06D8C8 ; text_layer_init(layer, map_index): control 0x0A, attribute and segment from the resource tilemap entry, clears the map, scroll 0
 06D9C4 text_draw_map_w
@@ -238,8 +238,8 @@
 06D9F9 ; (guess) copies a rectangle of a resource tilemap into a layer's number array, with wrap-around
 06E432 text_clear_map
 06E432 ; text_clear_map(layer): zeroes the layer's number array (512/tile_w x 256/tile_h words) if the layer is enabled
-06E4A0 text_set_map_ptrs
-06E4A0 ; text_set_map_ptrs(n1, n2, a1, a2): number/attribute array pointers of TEXT1/TEXT2 (0x7014/0x701A/0x7015/0x701B), high words 0
+06E4A0 text_set_ptrs
+06E4A0 ; text_set_ptrs(n1, n2, a1, a2): number/attribute array pointers of TEXT1/TEXT2 (0x7014/0x701A/0x7015/0x701B), high words 0
 06E528 text_attr_array_ptr
 06E528 ; text_attr_array_ptr(layer): returns the attribute-array address 0x1FE8 (TEXT1) or 0x1FE9 (TEXT2)
 06E54A gfx_get_map_info
@@ -249,44 +249,44 @@
 06E84A text_wrap_rect
 06E84A ; (guess) normalises a rectangle against the layer size with mod/div
 # --- sound: game-side wrappers around the SPU driver ---
-09E09B sound_init
-09E09B ; sound_init(sfx_lib32, music_lib32): reads both resource libraries' headers into 0x2007-0x201C and starts the SPU driver (spu_init)
-09E4A4 get_music_volume
+09E09B resource_init
+09E09B ; resource_init(sfx_lib32, music_lib32): reads both resource libraries' headers into 0x2007-0x201C and starts the SPU driver (spu_init)
+09E4A4 sound_get_volume
 09E4A4 ; returns [0x214A]
-09E4B0 set_music_volume
-09E4B0 ; set_music_volume(v): [0x214A] = v and spu_set_music_volume(v)
-09E4C4 music_play
-09E4C4 ; music_play(song, loop): looks up entry `song` in the music library ([0x2007] + 4*song) and starts it (spu_music_start), volume [0x214A]
-09E543 music_stop
+09E4B0 sound_set_volume
+09E4B0 ; sound_set_volume(v): [0x214A] = v and spu_set_volume(v)
+09E4C4 sound_play_music
+09E4C4 ; sound_play_music(song, loop): looks up entry `song` in the music library ([0x2007] + 4*song) and starts it (spu_music_start), volume [0x214A]
+09E543 sound_music_stop
 09E543 ; wrapper of spu_music_stop
-09E54F music_pause
+09E54F sound_music_pause
 09E54F ; wrapper of spu_music_pause
-09E55B music_resume
+09E55B sound_music_resume
 09E55B ; wrapper of spu_music_resume
-09E567 music_is_playing
+09E567 sound_music_is_playing
 09E567 ; returns bit 0 of the driver status word 0x1EF8
-09E5B6 sfx_play
-09E5B6 ; sfx_play(id, channel): sfx_play_ex(id, channel, 0x3F, [0x214B])
-09E5D6 sfx_play_ex
-09E5D6 ; sfx_play_ex(id, channel, vol, master): stops the channel, looks up `id` in the sfx library ([0x200B] + 4*id) and starts it (spu_sfx_start); vol forced to 0 when [0x214B] == 0
-09E682 sfx_stop
-09E682 ; sfx_stop(channel): wrapper of spu_stop_channel
-09E7F6 get_volume
-09E7F6 ; returns the master volume level [0x214B] (0, 0x1F, 0x3F, 0x5F or 0x7F)
-09E802 set_volume
-09E802 ; set_volume(v): [0x214B] = v
-09E80D sfx_channel_idle
+09E5B6 sound_play_sfx
+09E5B6 ; sound_play_sfx(id, channel): sound_play_sfx_ex(id, channel, 0x3F, [0x214B])
+09E5D6 sound_play_sfx_ex
+09E5D6 ; sound_play_sfx_ex(id, channel, vol, sfx_vol): stops the channel, looks up `id` in the sfx library ([0x200B] + 4*id) and starts it (spu_play_sfx); vol forced to 0 when [0x214B] == 0
+09E682 sound_stop_channel
+09E682 ; sound_stop_channel(channel): wrapper of spu_stop_channel_c
+09E7F6 sound_get_sfx_volume
+09E7F6 ; returns the sound-effect volume [0x214B] (0 = muted); used only by the sfx functions
+09E802 sound_set_sfx_volume
+09E802 ; sound_set_sfx_volume(v): [0x214B] = v
+09E80D sound_channel_idle
 09E80D ; wrapper of spu_channel_idle
 # --- SPU driver (see docs/spu.md section 3) ---
 085235 spu_init
 085235 ; SPU init: clears all channel blocks, writes the global registers, ChEn = 0xFFFF (docs/spu.md section 4)
 0844EC spu_check_date_code
 0844EC ; sets 0x7BBD bit 15, compares 0x7BB1 with 0x0614; returns 0x7C14 or 0 (result unused)
-084556 spu_init_state
+084556 spu_driver_vars_init
 084556 ; (guess) clears the driver state block 0x1E00-0x1F24 at init
-0852BC spu_set_music_channels
-0852BC ; spu_set_music_channels(mask_lo16, mask_hi16): channel masks reserved for music (0x1E02 = ch 0-15, 0x1E00 = ch 16-31) and their count 0x1FE4
-085395 spu_set_music_volume
+0852BC spu_set_music_channel_mask
+0852BC ; spu_set_music_channel_mask(mask_lo16, mask_hi16): channel masks reserved for music (0x1E02 = ch 0-15, 0x1E00 = ch 16-31) and their count 0x1FE4
+085395 spu_set_volume
 085395 ; [0x1F23] = v & 0x7F
 084F80 spu_get_status
 084F80 ; returns the driver status word [0x1EF8] (bit 0 music playing, bit 9 loop, bit 10 paused)
@@ -294,7 +294,7 @@
 0852EF ; spu_channel_idle(ch): 1 when the channel's ChSts bit (0x7B8F/0x7BAF) is clear
 08491A spu_music_start
 08491A ; spu_music_start(lo, hi, loop): sets the song pointers 0x1EF9-0x1EFC, BeatBaseCnt 0x160, starts the beat counter (0x7B85 = 0xC030)
-084969 spu_music_setup
+084969 spu_music_init_tracks
 084969 ; (guess) per-song initialisation called by spu_music_start
 0849D6 spu_music_pause
 0849D6 ; stops the beat IRQ and all music channels, sets status bit 10 (paused)
@@ -302,17 +302,17 @@
 084A09 ; if paused, restarts the beat counter (0x7B85 = 0xC000) and clears status bit 10
 084A20 spu_music_stop
 084A20 ; clears status bits 0 and 9, stops the beat IRQ and every music channel
-084DD9 spu_stop_channel
-084DD9 ; spu_stop_channel(ch): calls spu_channel_off
-0850A2 spu_channel_off
+084DD9 spu_stop_channel_c
+084DD9 ; spu_stop_channel_c(ch): calls spu_stop_channel
+0850A2 spu_stop_channel
 0850A2 ; "stop" of docs/spu.md: stops channel R1 (ChEn / EnvRampDown / ToneRelease paths)
-08519D spu_stop_all_music_channels
+08519D spu_stop_music_channels
 08519D ; stops every channel set in the music masks 0x1E02/0x1E00 (called by the beat IRQ when 0x1FD8 = 0xFFFF)
-0841EB spu_sfx_start
+0841EB spu_play_sfx
 0841EB ; "sfx" of docs/spu.md: masks the beat IRQ, starts a one-shot sound (spu_sfx_setup_channel), clears the channel's stop bit (0x7B8B/0x7BAB)
 084438 spu_sfx_setup_channel
 084438 ; "sfx" of docs/spu.md: writes the attribute and phase blocks of the sfx channel
-08539F spu_read_stream_word
+08539F spu_load_sample_header
 08539F ; (guess) reads the next word of a sound stream through 0x7810 paging and DS
 084653 spu_beat_irq
 084653 ; IRQ4 handler (vector 0x80C6): acknowledges the beat IRQ, then RETIs into spu_beat_handler
@@ -321,64 +321,64 @@
 
 # --- main loop and screen manager ---
 0A1576 main
-0A1576 ; main(): main_init(), then forever: handoff_write, system_tick, input_scan, pause_check, battery_sample, switch on the current screen [0x214F] (table 0x8194), menu_draw_battery, set commit flags 0x1FED-0x1FEF, frame_end(n)
+0A1576 ; main(): main_init(), then forever: handoff_write_and_launch, system_service, input_scan, exit_overlay_poll, battery_sample, switch on the current screen [0x214F] (table 0x8194), menu_draw_battery, set commit flags 0x1FED-0x1FEF, wait_frames(n)
 0A14B4 main_init
 0A14B4 ; cold-start init: hardware/config, video, sound, input, screen state
 0A13CF hw_config_init
 0A13CF ; (guess) cold-start hardware setup: LCD panel, config record, serial-bus EEPROM read/write with block 0
 0A68E6 screen_entered
-0A68E6 ; returns [0x214E]: 0 on the first frame of a new screen (-1 written by screen_change), handlers run their init then
-0A68F2 screen_change
+0A68E6 ; returns [0x214E]: 0 on the first frame of a new screen (-1 written by exit_to_catalog), handlers run their init then
+0A68F2 exit_to_catalog
 0A68F2 ; [0x2151] = [0x214F] (previous), [0x214F] = [0x2150] (next), [0x214E] = -1, then calls the far exit hook in 0x2155/0x2156
-0A6919 get_screen
+0A6919 get_catalog_number
 0A6919 ; returns the current screen/catalog number [0x214F]
-0A6930 set_screen_exit_hook
-0A6930 ; set_screen_exit_hook(offset, segment) -> [0x2155]/[0x2156]
-0A6944 pause_disable
-0A6944 ; (guess) [0x2152] = 1 (pause_check does nothing while set)
-0A694E pause_enable
-0A694E ; (guess) [0x2152] = 0
-0A6958 pause_is_open
+0A6930 set_exit_callback
+0A6930 ; set_exit_callback(offset, segment) -> [0x2155]/[0x2156]
+0A6944 exit_overlay_allow
+0A6944 ; [0x2152] = 1: exit_overlay_poll opens the overlay on key 0x0C only while this is 1
+0A694E exit_overlay_disallow
+0A694E ; (guess) [0x2152] = 0: Back key no longer opens the exit overlay
+0A6958 exit_overlay_is_open
 0A6958 ; (guess) returns [0x2153] (pause dialog shown)
-0A6964 pause_get_cursor
+0A6964 exit_overlay_get_choice
 0A6964 ; (guess) returns [0x2154] (pause dialog selection)
-07FDE6 screen_exit_hook
-07FDE6 ; far hook installed in 0x2155/0x2156 (pointer at 0x00F2FF): compares catalog_program_id of the previous and new screen, sets [0x215A]
-07FE74 catalog_program_id
-07FE74 ; catalog_program_id(n): rom_read_word of the catalog table at flash 0x1ED1EE + n
+07FDE6 menu_exit_callback
+07FDE6 ; exit callback of the menu (set_exit_callback with the far pointer at 0x00F2FF): compares catalog_to_program_id of the previous and new screen, sets [0x215A]
+07FE74 catalog_to_program_id
+07FE74 ; catalog_to_program_id(n): far_read_word of the catalog table at flash 0x1ED1EE + n
 0A6666 srand
 0A6666 ; srand(seed): [0x214C] = seed (32-bit RNG state 0x214C/0x214D)
 0A6674 rand
 0A6674 ; rand(n): LCG step (adds 0x269EC3), returns ((state >> 16) & 0x7FFF) mod n
 
 # --- hand-off block between menu and games (see docs/menu.md) ---
-07FE16 handoff_write
+07FE16 handoff_write_and_launch
 07FE16 ; writes the hand-off block (screen, volumes, flags) each frame
-07FD69 boot_resume
+07FD69 handoff_read_on_boot
 07FD69 ; (guess) startup: reads the program id and the hand-off block, restores volumes and screen, relaunches a game if needed
-0A6517 handoff_block_ptr
-0A6517 ; returns 0x0410 (RAM address of the hand-off block)
-0A6522 handoff_sig_ptr
-0A6522 ; returns 0x0400 (RAM address of the hand-off signature)
-0A6621 handoff_write_signature
+0A6517 handoff_params_ptr
+0A6517 ; returns 0x0410 (RAM address of the hand-off parameters)
+0A6522 handoff_block_ptr
+0A6522 ; returns 0x0400 (RAM address of the hand-off block / signature)
+0A6621 handoff_signature
 0A6621 ; writes the four-letter signature to 0x0400
 0A65E8 handoff_check_signature
 0A65E8 ; (guess) returns nonzero when the signature at 0x0400 is present
 
 # --- system tick, input, volume keys, power ---
-0A3829 system_tick
+0A3829 system_service
 0A3829 ; per-frame system work: volume keys, auto power-off, port C bit 12 poll (flags in 0x215D)
-0A3868 poll_portc_bit12
+0A3868 display_switch_poll
 0A3868 ; (guess) every 4 frames copies port C bit 12 into 0x703C bit 0
-0A38A6 auto_power_off_check
+0A38A6 idle_timer_poll
 0A38A6 ; counts idle frames in 0x215E while keys (mask 0x0FE3) are released; powers down past 0x5DBF
-0A39AF volume_keys
-0A39AF ; key codes 0x1C/0x1D (port C bits 1/0): step the volume level 0/0x1F/0x3F/0x5F/0x7F via set_volume/set_music_volume
-0A3AFB power_down
-0A3AFB ; stops sound, black palette, then port C handshake or PPU off + enter_sleep
+0A39AF volume_keys_poll
+0A39AF ; key codes 0x1C/0x1D (port C bits 1/0): step the volume level 0/0x1F/0x3F/0x5F/0x7F via sound_set_sfx_volume/sound_set_volume
+0A3AFB power_off
+0A3AFB ; stops sound, black palette, then port C handshake or PPU off + run_ram_code_0400
 0A4518 request_power_off
-0A4518 ; (guess) flags a power-off request for system_tick
-0A73FE enter_sleep
+0A4518 ; (guess) flags a power-off request for system_service
+0A73FE run_ram_code_0400
 0A73FE ; copies the sleep stub (0A738C region) to RAM 0x0400 and enters it with RETF
 0A5F95 power_switch_check
 0A5F95 ; port B bit 6 high -> power down; else pulses port B bit 5 100 times; sets [0x2165]
@@ -387,59 +387,59 @@
 0A432D input_scan
 0A432D ; samples port C into 0x2005 (previous in 0x2006) and updates key states 0x201D+code (0 idle, 1 released, 2 held, 3 newly pressed)
 08FCFD key_read_vk
-08FCFD ; key_read_vk(code): port C bit for a PC-style virtual-key code (0x25-0x28 arrows, 'A', 'B', 0x08, 0x0D)
+08FCFD ; key_read_vk(code): switch(code - 8) via table 0x80C9 maps a PC-style virtual-key code (0x25-0x28 arrows, A, B, 0x08, 0x0D) to key_bit_state(bit); -1 for other codes. Same routine in banks 1-7
 08FDEA key_bit_state
 08FDEA ; key_bit_state(bit): pressed/released/held state from the current and previous port C snapshots
-0A4499 key_state
-0A4499 ; key_state(code): returns [0x201D + code] (3 = newly pressed)
-0A4547 vblank_hook
-0A4547 ; far vblank hook (pointer at 0x00F301, entered from vec_irq5 through 0x2047/0x2048)
+0A4499 input_get_key
+0A4499 ; input_get_key(code): returns [0x201D + code] (3 = newly pressed)
+0A4547 menu_frame_callback
+0A4547 ; frame callback of the menu (set_frame_callback with the far pointer at 0x00F301), called from irq5_frame_handler through 0x2047/0x2048
 
 # --- pause dialog (Back key 0x0C) ---
-0A44D1 pause_check
-0A44D1 ; key 0x0C opens the pause dialog (pause_open) or closes it (pause_close); skipped while [0x2152] set
-0A3F15 pause_open
-0A3F15 ; saves the palette, pauses music, draws the dialog (sprites 0xFB-0xFF, palette 0xF0-0xF9), darkens the screen
-0A3FAD pause_close
+0A44D1 exit_overlay_poll
+0A44D1 ; key 0x0C opens the pause dialog (exit_overlay_open) or closes it (exit_overlay_close); skipped while [0x2152] set
+0A3F15 exit_overlay_open
+0A3F15 ; checks the palettes with palette_buffer_is_blank/palette_hw_is_blank, pauses music, draws the dialog (sprites 0xFB-0xFF, palette 0xF0-0xF9), darkens the screen
+0A3FAD exit_overlay_close
 0A3FAD ; clears the dialog sprites and resumes music
-0A3FCF pause_quit
+0A3FCF exit_overlay_confirm
 0A3FCF ; stops music, fades out and changes screen to leave the game
-0A404B pause_draw_cursor
-0A404B ; redraws the dialog with the cursor at pause_get_cursor()
-0A406F pause_update
+0A404B exit_overlay_draw_cursor
+0A404B ; redraws the dialog with the cursor at exit_overlay_get_choice()
+0A406F exit_overlay_input
 0A406F ; keys 0/1 move the cursor, 4/6 confirm (resume or quit)
-0A41D5 palette_save
-0A41D5 ; (guess) copies the palette buffer to a save area
-0A421F palette_restore
-0A421F ; (guess) copies the save area back to palette RAM
-0A4540 nop_stub3
+0A41D5 palette_buffer_is_blank
+0A41D5 ; returns 1 if every palette-buffer entry is 0 or has bit 15 (transparent) set, else 0
+0A421F palette_hw_is_blank
+0A421F ; as palette_buffer_is_blank, for palette RAM
+0A4540 stub_empty_c
 0A4540 ; empty function
-0A3AED nop_stub4
+0A3AED stub_empty_e
 0A3AED ; empty function
-0A3AF4 nop_stub5
+0A3AF4 stub_empty_f
 0A3AF4 ; empty function
-07FFA0 nop_stub6
+07FFA0 stub_empty_g
 07FFA0 ; empty function
-082816 nop_stub7
+082816 stub_empty_a
 082816 ; empty function
-08281D nop_stub8
+08281D stub_empty_b
 08281D ; empty function
 
 # --- LCD panel and configuration record ---
 04FE4B lcd_panel_init
 04FE4B ; writes the TFT registers 0x7050-0x705B / 0x706C-0x706F for the panel type (switch table 0xF2BB)
-082912 lcd_write_cmd
-082912 ; (guess) lcd_write_cmd(cmd, data): serial command through 0x705B with 0x7050 = 0x81/0xA1 and port B bit 0
+082912 lcd_write_reg
+082912 ; (guess) lcd_write_reg(cmd, data): serial command through 0x705B with 0x7050 = 0x81/0xA1 and port B bit 0
 082938 lcd_write_cmd2
-082938 ; (guess) variant of lcd_write_cmd
+082938 ; (guess) variant of lcd_write_reg
 08294D lcd_write_cmd3
-08294D ; (guess) variant of lcd_write_cmd
+08294D ; (guess) variant of lcd_write_reg
 082DF6 delay_100
 082DF6 ; (guess) busy-wait delay(n), n*100 loop iterations
-082824 lcd_panel_setup_0d
+082824 lcd_config
 082824 ; (guess) panel-specific setup, only acts for panel type 0x0D
 04FD25 config_read
-04FD25 ; parses the configuration record (tag 0x88..) via rom_read_word into 0x2181-0x2186
+04FD25 ; parses the configuration record (tag 0x88..) via far_read_word into 0x2181-0x2186
 
 # --- software serial bus on port B bits 6/5 ---
 08E0C0 sbus_init
@@ -598,6 +598,18 @@
 0A7416 ; screen 40
 07BA40 boxing_main
 07BA40 ; screen 45
+
+# --- vectors and shared startup code (same routines as in banks 1-7) ---
+00F800 crt0_reset
+00F800 ; reset vector target (C start-up)
+00F869 break_handler
+00F869 ; BREAK vector target: just RETI
+00800B irq5_frame_handler
+00800B ; IRQ5 (frame) handler: counts frames in 0x2044, calls the frame callback in 0x2047/0x2048
+0080C6 irq4_spu_beat
+0080C6 ; IRQ4 (SPU beat) vector target: CALL spu_beat_irq, RETI
+095495 palette_copy_rgb
+095495 ; (guess) per-entry RGB555 processing of a palette range (name shared with bank 1)
 
 # --- switch jump tables (compiler-generated; entries are PCs in the caller's segment) ---
 00F2BB @data 0x44
