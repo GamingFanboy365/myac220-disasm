@@ -22,13 +22,13 @@ those stay out of the repository like everything else in the ROM.
 <!-- progress:start -->
 ## Progress
 
-**Overall: 50%** `[##########----------]`
+**Overall: 51%** `[##########----------]`
 
 | Area | Weight | Done | What is measured |
 |------|-------:|-----:|------------------|
 | Disassembly | 40% | 14% | routines found by `myac220dasm` in all 8 banks that have a name in `symbols/bankN.sym` (1771 / 12620 routines named) |
 | Emulator | 30% | 75% | checklist in [PROGRESS.md](PROGRESS.md#emulator-weight-30) (13.5 / 18 items) |
-| Documentation and tools | 30% | 73% | checklist in [PROGRESS.md](PROGRESS.md#documentation-and-tools-weight-30) (8.02727 / 11 items) |
+| Documentation and tools | 30% | 77% | checklist in [PROGRESS.md](PROGRESS.md#documentation-and-tools-weight-30) (8.5 / 11 items) |
 
 Measured with `tools/progress.py` on 2026-12-07; run it yourself with your own ROM dump (`tools/progress.py --rom ROM`).
 <!-- progress:end -->
@@ -50,3 +50,5 @@ is at the top of `src/main_emu.c`. Keep everything these commands write outside 
 Start here: [docs/menu.md](docs/menu.md) (how games are listed and launched),
 [docs/ppu.md](docs/ppu.md), [docs/spu.md](docs/spu.md), [docs/hardware.md](docs/hardware.md), and
 [the menu's unused content](wiki/menu/unused-content.md) (five hidden games and a test mode).
+Every game has a wiki article: [wiki/README.md](wiki/README.md) indexes all 220 menu titles
+and the five hidden games.

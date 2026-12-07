@@ -1,0 +1,74 @@
+# Overmaze (OVERMAZE)
+
+Markers used below: *(observed)* = seen in `myac220emu` with the user's own dump; *(code)* = read
+from the disassembly, with CPU addresses in the bank named; *(inferred)* = a conclusion not
+checked directly.
+
+## Overview
+
+| | |
+|---|---|
+| Catalog number | 279 |
+| Program ID | 0x31 |
+| Flash bank | 3 |
+| Menu path | Mini Game → TABLE, entry 26 of 27 ([docs/game-list.md](../../docs/game-list.md#mini-game--table)) |
+| Settings screen | none |
+| Start the game directly | `myac220emu ROM -c 279` |
+
+A dodging game on a line: a red square slides along a straight track to a green square while a large
+translucent shape moves across the track; touching it costs life *(observed)*.
+
+Program 0x31 is shared with 18 other games: [Hell Marksman](269-hell-marksman.md), [Cafeteria](270-cafeteria.md), [IQ Cow](271-iq-cow.md), [Silversphere](272-silversphere.md), [Water Rescue](273-water-rescue.md), [Anti Gravity Robo](274-anti-gravity-robo.md), [Piggy Golf](275-piggy-golf.md), [Heroboy](276-heroboy.md), [Bomb Chain Unlimited](277-bomb-chain-unlimited.md), [Block Squad](278-block-squad.md), [Seven](280-seven.md), [Move Squares](281-move-squares.md), [Four Boxes](282-four-boxes.md), [Airborne Alien](283-airborne-alien.md), [Gliding Apple Girl](284-gliding-apple-girl.md), [Throw the Coins](285-throw-the-coins.md), [Horse Racing](286-horse-racing.md), [Puzzle Ball](287-puzzle-ball.md). Games in one program share
+its code and library routines *(code: one `main` dispatches all of them)*.
+
+Code entry points *(code, bank 3)*:
+
+- `main` case 279 at 0x0B3C23 calls **`overmaze_main` (0x095DA7)**, then `menu_draw_battery`, sets
+  0x1FEE (commit flags, [docs/memory-map.md](../../docs/memory-map.md)) and calls `wait_frames` (0x0AFF98) with argument 2: game logic runs every second frame (30 times a second).
+- The twin case 379 at 0x0B3C31 runs no game; it reads the return catalog from [0x2161] and calls
+  `exit_to_catalog` ([docs/menu.md](../../docs/menu.md)).
+
+## Gameplay
+
+*(observed)*
+
+- "LEVEL 01". HUD: a **LEVEL 01** plate (top), **LIFE** bar and **SCORE 00000** (bottom).
+- Level 1: a magenta line from the red square (left) to the green square (right); a tall green-white box
+  moves back and forth across it. The line turns grey at times (meaning not determined).
+- Right and Left move the red square along the line. The LIFE bar got shorter during the run.
+- When the red square reached the green one: "COMPLETED!", SCORE **01000** (about frame 1 200), then
+  "LEVEL 02", where the obstacle is a square ring.
+- The [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move; the red square must not touch objects of changing shape and speed.
+
+## Controls
+
+| Button | Action |
+|--------|--------|
+| Left / Right | move the red square along the line *(observed)* |
+| A, B, Up, Down | no effect seen *(observed)* |
+| Back (port C bit 11) | the shared "paused" box with resume / exit; Back at frame 800 opened it and A at 870 resumed play *(observed)* |
+
+## Screens and modes
+
+LEVEL 01 → play → COMPLETED! → LEVEL 02 *(observed)*.
+
+## Graphics
+
+*(observed)* Dark stone texture with a riveted metal frame at top and bottom; flat coloured squares and lines.
+
+## Sound
+
+*(observed with `MYAC_SPU_TRACE=1`, `-c 279 -f 2400`, no input)* Sample starts per 300 frames: 117, 123, 112, 110, 110, 97, 107, 123;
+13 distinct waves; most started: 0x1AD710, 0x1D13D0, 0x1CBE1A. The starts never stop, so the music keeps going through the run (no drop-out).
+
+## Unused content
+
+None found; not searched.
+
+## Notes for ports
+
+- Logic every second frame (wait argument 2) *(code)*.
+
+## Open questions
+
+- How much a touch costs; number of levels.

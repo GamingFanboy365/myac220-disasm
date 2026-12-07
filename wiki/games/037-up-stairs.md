@@ -21,8 +21,8 @@ by himself, a held key sets the jump height, and the tower has conveyors and spr
 search: [Macintosh Repository, NS-Tower](https://www.macintoshrepository.org/4547-ns-tower)); no link
 between the two was checked. The descending counterpart in this collection is [100 Floor](015-100-floor.md).
 
-Program 0x03 is shared with 9 other games: [Baseball](011-baseball.md), [Super Memory](016-super-memory.md), [Sub Warfare](019-sub-warfare.md), [Bowling](021-bowling.md), [Table Tennis](022-table-tennis.md), [Color Stone](026-color-stone.md), [Darts](027-darts.md), [Basketball](028-basketball.md), [Gobang](035-gobang.md). Games in one program share
-its code and library routines *(code: one `main` dispatches all of them)*.
+Program 0x03 is shared with 9 other games: [Baseball](011-baseball.md), [Super Memory](016-super-memory.md), [Sub Warfare](019-sub-warfare.md), [Bowling](021-bowling.md), [Table Tennis](022-table-tennis.md), [Color Stone](026-color-stone.md), [Darts](027-darts.md), [Basketball](028-basketball.md), [Gobang](035-gobang.md). In bank 0 the menu's own main loop
+(0x0A1576) dispatches the menu and all of these games by screen number *(code)*.
 
 Code entry points *(code, bank 0)*:
 

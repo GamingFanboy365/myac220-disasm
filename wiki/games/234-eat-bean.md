@@ -20,7 +20,7 @@ while bugs chase it *(observed)*. The scheme is that of Namco's Pac-Man (1980), 
 maze of dots while ghosts pursue him (checked with a web search:
 [Wikipedia, "Pac-Man"](https://en.wikipedia.org/wiki/Pac-Man)); no link between the two was checked.
 
-Program 0x22 is shared with 7 other games: [Chess](233-chess.md), [Tanks Pk](262-tanks-pk.md), [Palace Guardian](263-palace-guardian.md), [Nimble Stone](264-nimble-stone.md), [Space Sword](265-space-sword.md), [Bombman](266-bombman.md), [Save The Fallen](267-save-the-fallen.md). Games in one program share
+Program 0x22 is shared with 7 other games: [Chess](233-chess.md), [Tanks PK](262-tanks-pk.md), [Palace Guardian](263-palace-guardian.md), [Nimble Stone](264-nimble-stone.md), [Space Sword](265-space-sword.md), [Bombman](266-bombman.md), [Save The Fallen](267-save-the-fallen.md). Games in one program share
 its code and library routines *(code: one `main` dispatches all of them)*.
 
 Code entry points *(code, bank 2)*:

@@ -18,8 +18,8 @@ checked directly.
 A depth-charge game: the player's ship sails on the surface and drops charges on submarines that pass
 below; the submarines shoot back upward *(observed)*.
 
-Program 0x03 is shared with 9 other games: [Baseball](011-baseball.md), [Super Memory](016-super-memory.md), [Bowling](021-bowling.md), [Table Tennis](022-table-tennis.md), [Color Stone](026-color-stone.md), [Darts](027-darts.md), [Basketball](028-basketball.md), [Gobang](035-gobang.md), [Up Stairs](037-up-stairs.md). Games in one program share
-its code and library routines *(code: one `main` dispatches all of them)*.
+Program 0x03 is shared with 9 other games: [Baseball](011-baseball.md), [Super Memory](016-super-memory.md), [Bowling](021-bowling.md), [Table Tennis](022-table-tennis.md), [Color Stone](026-color-stone.md), [Darts](027-darts.md), [Basketball](028-basketball.md), [Gobang](035-gobang.md), [Up Stairs](037-up-stairs.md). In bank 0 the menu's own main loop
+(0x0A1576) dispatches the menu and all of these games by screen number *(code)*.
 
 Code entry points *(code, bank 0)*:
 
@@ -37,7 +37,8 @@ Code entry points *(code, bank 0)*:
 - "LEVEL 01" banner, then play. HUD: **AMMO** with three charge icons (top left), **SCORE 000000**
   (top right), a ship icon with **×02** (bottom left, spare ships).
 - Grey and yellow submarines cross at several depths. Small objects rise from them toward the ship.
-- Each press of A or B dropped a charge and took one AMMO icon; the icons came back over time.
+- After the first A and B presses a charge sank from the ship and AMMO fell from three icons to two; it
+  was back to three later, so charges recharge over time *(inferred)*.
 - A sunk submarine gave 100 points (SCORE 000100 by frame 820, 000200 by frame 1 300 in the scripted run).
 - The ship was hit twice in 1 500 frames: ×02 → ×01 (about frame 560) → ×00 (about frame 1 300). The
   run ended before a game over.

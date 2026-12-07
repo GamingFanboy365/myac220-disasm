@@ -21,7 +21,7 @@ enemies, the scheme of Sega's Pengo (1982), where blocks are slid into enemies (
 [Wikipedia, "Pengo (video game)"](https://en.wikipedia.org/wiki/Pengo_(video_game))); no link between
 the two was checked.
 
-Program 0x11 is shared with 10 other games: [Rally](041-rally.md), [Gt Racing](042-gt-racing.md), [Pair Match](043-pair-match.md), [Jumping Mary](044-jumping-mary.md), [Brick Blaster](050-brick-blaster.md), [Gather Eggs](052-gather-eggs.md), [Elvish Boy](250-elvish-boy.md), [Forest Adventure](251-forest-adventure.md), [Japanese Sumo](260-japanese-sumo.md), [Paper Planes](261-paper-planes.md). Games in one program share
+Program 0x11 is shared with 10 other games: [Rally](041-rally.md), [GT Racing](042-gt-racing.md), [Pair Match](043-pair-match.md), [Jumping Mary](044-jumping-mary.md), [Brick Blaster](050-brick-blaster.md), [Gather Eggs](052-gather-eggs.md), [Elvish Boy](250-elvish-boy.md), [Forest Adventure](251-forest-adventure.md), [Japanese Sumo](260-japanese-sumo.md), [Paper Planes](261-paper-planes.md). Games in one program share
 its code and library routines *(code: one `main` dispatches all of them)*.
 
 Code entry points *(code, bank 1)*:

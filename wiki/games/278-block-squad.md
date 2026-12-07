@@ -1,0 +1,80 @@
+# Block Squad (BLOCK SQUAD)
+
+Markers used below: *(observed)* = seen in `myac220emu` with the user's own dump; *(code)* = read
+from the disassembly, with CPU addresses in the bank named; *(inferred)* = a conclusion not
+checked directly.
+
+## Overview
+
+| | |
+|---|---|
+| Catalog number | 278 |
+| Program ID | 0x31 |
+| Flash bank | 3 |
+| Menu path | Mini Game → TABLE, entry 25 of 27 ([docs/game-list.md](../../docs/game-list.md#mini-game--table)) |
+| Settings screen | none |
+| Start the game directly | `myac220emu ROM -c 278` |
+
+A routing puzzle: a small creature walks along a row of stone blocks, and the player places a limited
+number of direction arrows to lead it to the goal *(observed screen; the rule is from the Denver list)*.
+The Denver list for another handheld has no "Block Squad"; in the same place of its TABLE list (between
+Bomb Chain Unlimited and Overmaze, as in this catalog) it lists "Suicide Squad", with the same controls, so
+that is probably this game under another name *(inferred)*.
+
+Program 0x31 is shared with 18 other games: [Hell Marksman](269-hell-marksman.md), [Cafeteria](270-cafeteria.md), [IQ Cow](271-iq-cow.md), [Silversphere](272-silversphere.md), [Water Rescue](273-water-rescue.md), [Anti Gravity Robo](274-anti-gravity-robo.md), [Piggy Golf](275-piggy-golf.md), [Heroboy](276-heroboy.md), [Bomb Chain Unlimited](277-bomb-chain-unlimited.md), [Overmaze](279-overmaze.md), [Seven](280-seven.md), [Move Squares](281-move-squares.md), [Four Boxes](282-four-boxes.md), [Airborne Alien](283-airborne-alien.md), [Gliding Apple Girl](284-gliding-apple-girl.md), [Throw the Coins](285-throw-the-coins.md), [Horse Racing](286-horse-racing.md), [Puzzle Ball](287-puzzle-ball.md). Games in one program share
+its code and library routines *(code: one `main` dispatches all of them)*.
+
+Code entry points *(code, bank 3)*:
+
+- `main` case 278 at 0x0B3C0D calls **`blocksquad_main` (0x07F5CF)**, then `menu_draw_battery`, sets
+  0x1FEE (commit flags, [docs/memory-map.md](../../docs/memory-map.md)) and calls `wait_frames` (0x0AFF98) with argument 2: game logic runs every second frame (30 times a second).
+- The twin case 378 at 0x0B3C1B runs no game; it reads the return catalog from [0x2161] and calls
+  `exit_to_catalog` ([docs/menu.md](../../docs/menu.md)).
+
+## Gameplay
+
+*(observed)*
+
+- HUD along the bottom: **LEVEL 1**, four arrow buttons with counts (Up 1, Down 1, Right 1, Left 0) and a
+  round red button at the right.
+- A row of stone blocks crosses the screen with a gap that holds a red rope bridge. A small brown animal
+  stands on the right; a yellow figure stands at the far left. Two red corner marks float above, and
+  yellow arrows blink at three places (hints *(inferred)*).
+- A white hand cursor moves with the D-pad. Nothing was placed and nothing walked in the scripted runs.
+- The [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move and A to set the direction of an arrow; the text says Peter has lost
+  his rabbit and the arrows must show the way to it.
+
+## Controls
+
+| Button | Action |
+|--------|--------|
+| D-pad | move the cursor *(observed)* |
+| A | set an arrow, per the Denver list; not achieved here |
+| B | no effect seen *(observed)* |
+| Back (port C bit 11) | the shared "paused" box with resume / exit; Back at frame 800 opened it and A at 870 resumed play *(observed)* |
+
+## Screens and modes
+
+LEVEL 1 → play *(observed)*. A solved level was not reached.
+
+## Graphics
+
+*(observed)* Sepia background with engraved ring patterns; grey stone blocks; metal HUD bar with green arrow buttons.
+
+## Sound
+
+*(observed with `MYAC_SPU_TRACE=1`, `-c 278 -f 2400`, no input)* Sample starts per 300 frames: 62, 64, 59, 63, 61, 58, 67, 63;
+16 distinct waves; most started: 0x1AEA66, 0x1AE762, 0x1D13D0. The starts never stop, so the music keeps going through the run (no drop-out).
+
+## Unused content
+
+None found; not searched.
+
+## Notes for ports
+
+- Logic every second frame (wait argument 2) *(code)*.
+
+## Open questions
+
+- How arrows are chosen and placed; what the red button does (start the walk?).
+- Is the menu name or the Denver name the original?
