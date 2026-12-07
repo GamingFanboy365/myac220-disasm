@@ -4,13 +4,14 @@
 # --- runtime helpers ---
 0A55B6 dma_copy
 0A55B6 ; dma_copy(dst, src32, len32): blocking copy through the DMA engine (0x7A80-0x7A86)
-0A757D div_or_mod_s16
-0A757D ; (guess) signed 16-bit divide/modulo helper; used as counter % 90 by the battery blink
+0A757D mod_s16
+0A757D ; mod_s16(a, b): signed 16-bit remainder a % b (result takes the sign of a); used as counter % 90 by the battery blink
 089527 sprite_clear_range
-089527 ; (guess) zeroes RAM sprite-buffer slots first..last (called with 0xFB, 0xFF)
+089527 ; sprite_clear_range(first, last): zeroes sprite slots first..last in the main and extended RAM sprite buffers
 0895A5 draw_sprite_pair
 0895A5 ; draw_sprite_pair(table_sel, index, x, y, slot): copies an 8-word two-sprite
 0895A5 ; record from a ROM table into the RAM sprite buffer at `slot`
+0895A5 ; (guess) the record comes from the meta-sprite tables of the loaded resource (0x1FF5/0x1FF7)
 
 # --- battery ---
 09FE9E battery_reset
@@ -41,3 +42,2458 @@
 0A76EF ; bank bits -> [0x0600], program id -> [0x0602], copy stub 0A76C2 to RAM 0500 and jump there
 0A76C2 @data 0x2D
 0A76C2 ; launch stub (runs from RAM 0x0500): port D bank select, then jump via [0xFFF7]
+
+# --- C runtime helpers (compiler support library, 0A757D-0A79D7) ---
+0A75F2 div_s16
+0A75F2 ; div_s16(a, b): signed 16-bit quotient a / b (0x7FFF/0x8000 on divide by zero)
+0A7722 mod_u16
+0A7722 ; mod_u16(a, b): unsigned 16-bit remainder (0xFFFF on divide by zero)
+0A777F float_cmp
+0A777F ; (guess) compares two 32-bit floats; returns 0 (a<b), 1 (equal) or 2 (a>b)
+0A785C float_div_mantissa
+0A785C ; (guess) 27-step restoring division of two 32-bit mantissas with sticky bit (float divide core)
+0A789B s16_to_float
+0A789B ; (guess) converts a signed 16-bit integer to an IEEE single (exponent bias 0x3F80 in the high word)
+0A78CA udiv32_shift
+0A78CA ; (guess) shift-subtract 32-bit division loop, result then shifted right by lsr32
+0A78F6 sprite_set_global_blend
+0A78F6 ; sprite_set_global_blend(level): clears SP_BLDMODE (0x7042 bit 2) and sets P_Blending 0x702A bits 1:0
+0A791F udiv32_loop
+0A791F ; (guess) shift-subtract 32-bit unsigned division loop on stack arguments
+0A7947 clz32
+0A7947 ; clz32(lo, hi): count of leading zero bits of a 32-bit value (uses EXP)
+0A795B lsr32_sticky
+0A795B ; (guess) 32-bit logical shift right that ORs the lost bits into bit 0 (float rounding)
+0A796F mul32
+0A796F ; mul32(a_lo, a_hi, b_lo, b_hi): low 32 bits of a 32x32 product
+0A7981 memcpy16
+0A7981 ; memcpy16(dst, src, n): copies n words, returns dst
+0A798D clz16
+0A798D ; clz16(x): leading zero bits of x (0 if bit 15 set), via EXP
+0A7998 udiv_steps
+0A7998 ; register-call helper: R3 shift-subtract division steps of R1 by R2, quotient bits into R4
+0A79A2 shl32
+0A79A2 ; shl32(lo, hi, n): 32-bit shift left
+0A79AC asr32
+0A79AC ; asr32(lo, hi, n): 32-bit arithmetic shift right
+0A79B6 lsr32
+0A79B6 ; lsr32(lo, hi, n): 32-bit logical shift right
+0A79C0 shl16
+0A79C0 ; shl16(x, n): x << (n & 15)
+0A79C8 asr16
+0A79C8 ; asr16(x, n): arithmetic x >> (n & 15)
+0A79D0 lsr16
+0A79D0 ; lsr16(x, n): logical x >> (n & 15)
+0A6762 labs32
+0A6762 ; labs32(lo, hi): absolute value of a signed 32-bit value
+0A5566 make_long
+0A5566 ; make_long(hi, lo): returns (hi << 16) + lo as a 32-bit value (used to build flash addresses)
+0A56B6 nop_stub
+0A56B6 ; empty function (called with 1 at the end of load_screen_resources)
+0A56BD memclr16
+0A56BD ; memclr16(ptr, n): zeroes n words
+0A56E0 clear_game_ram
+0A56E0 ; memclr16(0x1600, 0x800): clears the per-game work RAM 0x1600-0x1DFF
+0A5726 memset16
+0A5726 ; memset16(ptr, value, n): fills n words, returns ptr
+0A5665 dma_read
+0A5665 ; dma_read(src32, dst, n): dma_copy with the arguments reordered
+0A5684 rom_read_word
+0A5684 ; rom_read_word(addr32): one-word DMA read from flash, returns the word
+0A7661 draw_sprite_list
+0A7661 ; draw_sprite_list(&list, dx, dy, slot): draws (id, x, y) triples with draw_sprite_pair until a negative id; returns the next free slot
+07FFA7 div_u16
+07FFA7 ; div_u16(a, b): unsigned 16-bit quotient (0xFFFF on divide by zero)
+0A7129 div_s32
+0A7129 ; (guess) signed 32-bit divide (0x7FFF/0x8000 results for divide by zero), uses clz32/udiv32_loop
+0A71C8 mod_s32
+0A71C8 ; (guess) signed 32-bit remainder, same structure as div_s32 but through udiv32_shift
+0A748F div_u32
+0A748F ; (guess) unsigned 32-bit divide (0xFFFF on divide by zero)
+0A5340 format_number
+0A5340 ; (guess) splits a 32-bit number into decimal digits (constants 10..1000000) for display
+0A56F3 copy_words
+0A56F3 ; copy_words(dst, src, n): word copy loop, returns dst
+0A4B11 nop_stub2
+0A4B11 ; empty function
+# --- video: PPU setup, frame sync and vblank IRQ ---
+0A5154 video_init
+0A5154 ; video_init(res32): reads the 12-word graphics resource header at res32 into 0x1FF3-0x1FFE (made absolute),
+0A5154 ; sets sprite buffer 0x1000/0x1400 (0x1FEA/0x1FEB) and palette buffer 0x1500 (0x1FEC), clears RAM 0x0000-0x0FFF,
+0A5154 ; resets TEXT1/TEXT2, sprites and scroll, programs the sprite segment, then enables the PPU and the vblank IRQ
+0A52DF load_screen_resources
+0A52DF ; load_screen_resources(gfx32, sfx32, music32): video_init + sound_init, DAC on (0x78F0 = 0xB000), clear_game_ram
+0A50A8 ppu_set_enable_bits
+0A50A8 ; ppu_set_enable_bits(10 flags): writes P_PPU_Enable 0x707F bit by bit (bits 0,2,3,4,5,6,7,8,9, 11:10)
+0A52C5 ppu_on
+0A52C5 ; 0x707F |= 1
+0A52D2 ppu_off
+0A52D2 ; 0x707F &= ~1
+0A6DA0 ppu_on2
+0A6DA0 ; 0x707F |= 1 (second copy)
+0A6DBE vblank_irq_enable
+0A6DBE ; P_PPU_IRQ_Control 0x7062 |= 1 (vblank), IRQ ON
+0A6DCE vblank_irq_ack
+0A6DCE ; writes 1 to P_PPU_IRQ_Status 0x7063
+0A6DDA wait_frame
+0A6DDA ; waits until the vblank counter 0x2044 has moved one frame past 0x2045, then 0x2045 = 0x2044 (0x2046 = 1)
+0A6E50 frame_end
+0A6E50 ; frame_end(n): sets 0x1FF0 (vblank commits scroll, sprites and palette) and waits until n frames have passed since the last call
+0A6D8C set_vblank_hook
+0A6D8C ; set_vblank_hook(&farptr): stores a far function pointer in 0x2047/0x2048; vec_irq5 jumps to it each vblank
+0A6791 read_far_ptr
+0A6791 ; read_far_ptr(p): returns R1 = p[1] (offset), R2 = p[0] (segment)
+0A679A call_far
+0A679A ; call_far(offset, segment): calls a far function pointer by pushing a return frame and RETF
+0A489F display_set_mode
+0A489F ; display_set_mode(mode, a, b): writes 9 words from table 0x8143 + 9*mode to the STN LCD registers 0x7080-0x7088 ([H] P_STN_*), then 0x703C = 0xF | (a?0x20) | (b?0x10)
+0A495A reg_703C_bit0_clear
+0A495A ; 0x703C &= ~1 (register not named in [H])
+0A4967 reg_703C_bit0_set
+0A4967 ; 0x703C |= 1
+0A4AC8 reg_703C_bit0_clear_w
+0A4AC8 ; wrapper of reg_703C_bit0_clear
+0A4AD4 reg_703C_bit0_set_w
+0A4AD4 ; wrapper of reg_703C_bit0_set
+0A4AE0 display_set_default_mode
+0A4AE0 ; display_set_mode(1, 0, 1)
+0A4AF3 display_set_mode_w
+0A4AF3 ; display_set_mode_w(mode, a, b): wrapper
+# --- sprites ---
+0894B4 sprite_set_coord_mode
+0894B4 ; sprite_set_coord_mode(v): P_Sp_Control 0x7042 bit 1 (COORD_SEL) = v
+0894D2 sprite_enable
+0894D2 ; sprite_enable(v): 0x7042 bit 0 (SP_EN) = v
+0894EE sprite_upload_now
+0894EE ; immediate sprite DMA: 256 words from [0x1FEB] (0x707E = 1) and 1024 words from [0x1FEA] (0x707E = 0) to 0x7400
+08956E sprite_buffers_clear
+08956E ; zeroes the RAM sprite buffers ([0x1FEA], 0x500 words; [0x1FEB], 0x100 words)
+08A166 sprite_set_palette_range
+08A166 ; sprite_set_palette_range(first, last, pal): sets ATTR0 bits 11:8 of sprites first..last in the RAM buffer
+08A22A sprite_set_blend_range
+08A22A ; sprite_set_blend_range(first, last, on): sets ATTR0 bit 14 (BLD) of sprites first..last
+# --- palette ---
+094F94 palette_upload_now
+094F94 ; DMA 256 words from the palette buffer [0x1FEC] to palette RAM 0x7300
+09535D palette_buffer
+09535D ; returns [0x1FEC], the RAM palette buffer
+095369 palette_ram
+095369 ; returns 0x7300
+095374 palette_fill
+095374 ; palette_fill(color, first, last): fills palette buffer entries first..last
+095565 palette_clear_range
+095565 ; palette_clear_range(first, last): palette_fill(0xFFFF, first, last)
+09557E palette_fill_all
+09557E ; palette_fill_all(color): palette_fill(color, 0, 255)
+095593 palette_clear_all
+095593 ; palette_clear_range(0, 255)
+094DE9 palette_fade_compute
+094DE9 ; palette_fade_compute(mode, level 0..16, first, last): writes a faded copy of the palette buffer to 0x204A (mode 2: c - c*level/16)
+0955A5 palette_fade_in
+0955A5 ; palette_fade_in(frames_per_step): 17 fade steps (mode 1) uploaded through 0x2049 at vblank; 0 = jump to the end
+0956D1 palette_fade_out
+0956D1 ; palette_fade_out(frames_per_step): 17 fade steps to black (mode 2)
+095759 palette_fade_out_ex
+095759 ; (guess) palette_fade_out variant with extra range arguments (mode 2)
+0950A6 load_palette_set
+0950A6 ; load_palette_set(index): reads palette-set #index from the resource palette table ([0x1FFB]) and DMAs each 16-colour bank into the palette buffer
+095184 load_palette_set2
+095184 ; (guess) load_palette_set variant with one more argument
+09526B load_palette_set3
+09526B ; (guess) load_palette_set variant with two more arguments
+# --- TEXT layers (layer 0 = TEXT1, 1 = TEXT2) ---
+06D2B8 attr_tile_width
+06D2B8 ; attr_tile_width(attr): 8 << ((attr >> 4) & 3)
+06D2D1 attr_tile_height
+06D2D1 ; attr_tile_height(attr): 8 << ((attr >> 6) & 3)
+06D2EB text_apply_deferred_scroll
+06D2EB ; applies pending text_set_scroll_deferred values of both layers (flags 0x2001/0x2004)
+06D31D text_set_scroll_deferred
+06D31D ; text_set_scroll_deferred(layer, x, y): shadow 0x1FFF/0x2000 or 0x2002/0x2003, flag 0x2001/0x2004
+06D38D text_set_scroll
+06D38D ; text_set_scroll(layer, x, y): shadow copy plus immediate write to 0x7010/0x7011 or 0x7016/0x7017
+06D4D1 text_get_ctrl
+06D4D1 ; text_get_ctrl(layer): reads 0x7013 or 0x7019
+06D4F4 text_set_ctrl
+06D4F4 ; text_set_ctrl(layer, v): writes 0x7013 or 0x7019
+06D6CF text_is_enabled
+06D6CF ; text_is_enabled(layer): control bit 3
+06D725 text_set_regm
+06D725 ; text_set_regm(layer, v): control bit 1 (attribute from register instead of the attribute array)
+06D74B text_get_attr
+06D74B ; text_get_attr(layer): reads 0x7012 or 0x7018
+06D76E text_set_attr
+06D76E ; text_set_attr(layer, v): writes 0x7012 or 0x7018
+06D7AE text_set_depth
+06D7AE ; text_set_depth(layer, depth): attribute bits 13:12
+06D894 text_tile_width
+06D894 ; text_tile_width(layer)
+06D8AE text_tile_height
+06D8AE ; text_tile_height(layer)
+06D8C8 text_layer_init
+06D8C8 ; text_layer_init(layer, map_index): control 0x0A, attribute and segment from the resource tilemap entry, clears the map, scroll 0
+06D9C4 text_draw_map_w
+06D9C4 ; text_draw_map_w(&args): wrapper that passes a 7-word argument block to text_draw_map
+06D9F9 text_draw_map
+06D9F9 ; (guess) copies a rectangle of a resource tilemap into a layer's number array, with wrap-around
+06E432 text_clear_map
+06E432 ; text_clear_map(layer): zeroes the layer's number array (512/tile_w x 256/tile_h words) if the layer is enabled
+06E4A0 text_set_map_ptrs
+06E4A0 ; text_set_map_ptrs(n1, n2, a1, a2): number/attribute array pointers of TEXT1/TEXT2 (0x7014/0x701A/0x7015/0x701B), high words 0
+06E528 text_attr_array_ptr
+06E528 ; text_attr_array_ptr(layer): returns the attribute-array address 0x1FE8 (TEXT1) or 0x1FE9 (TEXT2)
+06E54A gfx_get_map_info
+06E54A ; (guess) reads tilemap entry #n of the resource header table [0x1FF3] into a caller buffer (attribute, size, data address)
+06E619 line_offset_ram
+06E619 ; returns 0x7100 (per-line horizontal offset RAM)
+06E84A text_wrap_rect
+06E84A ; (guess) normalises a rectangle against the layer size with mod/div
+# --- sound: game-side wrappers around the SPU driver ---
+09E09B sound_init
+09E09B ; sound_init(sfx_lib32, music_lib32): reads both resource libraries' headers into 0x2007-0x201C and starts the SPU driver (spu_init)
+09E4A4 get_music_volume
+09E4A4 ; returns [0x214A]
+09E4B0 set_music_volume
+09E4B0 ; set_music_volume(v): [0x214A] = v and spu_set_music_volume(v)
+09E4C4 music_play
+09E4C4 ; music_play(song, loop): looks up entry `song` in the music library ([0x2007] + 4*song) and starts it (spu_music_start), volume [0x214A]
+09E543 music_stop
+09E543 ; wrapper of spu_music_stop
+09E54F music_pause
+09E54F ; wrapper of spu_music_pause
+09E55B music_resume
+09E55B ; wrapper of spu_music_resume
+09E567 music_is_playing
+09E567 ; returns bit 0 of the driver status word 0x1EF8
+09E5B6 sfx_play
+09E5B6 ; sfx_play(id, channel): sfx_play_ex(id, channel, 0x3F, [0x214B])
+09E5D6 sfx_play_ex
+09E5D6 ; sfx_play_ex(id, channel, vol, master): stops the channel, looks up `id` in the sfx library ([0x200B] + 4*id) and starts it (spu_sfx_start); vol forced to 0 when [0x214B] == 0
+09E682 sfx_stop
+09E682 ; sfx_stop(channel): wrapper of spu_stop_channel
+09E7F6 get_volume
+09E7F6 ; returns the master volume level [0x214B] (0, 0x1F, 0x3F, 0x5F or 0x7F)
+09E802 set_volume
+09E802 ; set_volume(v): [0x214B] = v
+09E80D sfx_channel_idle
+09E80D ; wrapper of spu_channel_idle
+# --- SPU driver (see docs/spu.md section 3) ---
+085235 spu_init
+085235 ; SPU init: clears all channel blocks, writes the global registers, ChEn = 0xFFFF (docs/spu.md section 4)
+0844EC spu_check_date_code
+0844EC ; sets 0x7BBD bit 15, compares 0x7BB1 with 0x0614; returns 0x7C14 or 0 (result unused)
+084556 spu_init_state
+084556 ; (guess) clears the driver state block 0x1E00-0x1F24 at init
+0852BC spu_set_music_channels
+0852BC ; spu_set_music_channels(mask_lo16, mask_hi16): channel masks reserved for music (0x1E02 = ch 0-15, 0x1E00 = ch 16-31) and their count 0x1FE4
+085395 spu_set_music_volume
+085395 ; [0x1F23] = v & 0x7F
+084F80 spu_get_status
+084F80 ; returns the driver status word [0x1EF8] (bit 0 music playing, bit 9 loop, bit 10 paused)
+0852EF spu_channel_idle
+0852EF ; spu_channel_idle(ch): 1 when the channel's ChSts bit (0x7B8F/0x7BAF) is clear
+08491A spu_music_start
+08491A ; spu_music_start(lo, hi, loop): sets the song pointers 0x1EF9-0x1EFC, BeatBaseCnt 0x160, starts the beat counter (0x7B85 = 0xC030)
+084969 spu_music_setup
+084969 ; (guess) per-song initialisation called by spu_music_start
+0849D6 spu_music_pause
+0849D6 ; stops the beat IRQ and all music channels, sets status bit 10 (paused)
+084A09 spu_music_resume
+084A09 ; if paused, restarts the beat counter (0x7B85 = 0xC000) and clears status bit 10
+084A20 spu_music_stop
+084A20 ; clears status bits 0 and 9, stops the beat IRQ and every music channel
+084DD9 spu_stop_channel
+084DD9 ; spu_stop_channel(ch): calls spu_channel_off
+0850A2 spu_channel_off
+0850A2 ; "stop" of docs/spu.md: stops channel R1 (ChEn / EnvRampDown / ToneRelease paths)
+08519D spu_stop_all_music_channels
+08519D ; stops every channel set in the music masks 0x1E02/0x1E00 (called by the beat IRQ when 0x1FD8 = 0xFFFF)
+0841EB spu_sfx_start
+0841EB ; "sfx" of docs/spu.md: masks the beat IRQ, starts a one-shot sound (spu_sfx_setup_channel), clears the channel's stop bit (0x7B8B/0x7BAB)
+084438 spu_sfx_setup_channel
+084438 ; "sfx" of docs/spu.md: writes the attribute and phase blocks of the sfx channel
+08539F spu_read_stream_word
+08539F ; (guess) reads the next word of a sound stream through 0x7810 paging and DS
+084653 spu_beat_irq
+084653 ; IRQ4 handler (vector 0x80C6): acknowledges the beat IRQ, then RETIs into spu_beat_handler
+08467A spu_beat_handler
+08467A ; deferred beat code entered by RETI from spu_beat_irq: runs the music event stream (note-on, tempo, end)
+
+# --- main loop and screen manager ---
+0A1576 main
+0A1576 ; main(): main_init(), then forever: handoff_write, system_tick, input_scan, pause_check, battery_sample, switch on the current screen [0x214F] (table 0x8194), menu_draw_battery, set commit flags 0x1FED-0x1FEF, frame_end(n)
+0A14B4 main_init
+0A14B4 ; cold-start init: hardware/config, video, sound, input, screen state
+0A13CF hw_config_init
+0A13CF ; (guess) cold-start hardware setup: LCD panel, config record, serial-bus EEPROM read/write with block 0
+0A68E6 screen_entered
+0A68E6 ; returns [0x214E]: 0 on the first frame of a new screen (-1 written by screen_change), handlers run their init then
+0A68F2 screen_change
+0A68F2 ; [0x2151] = [0x214F] (previous), [0x214F] = [0x2150] (next), [0x214E] = -1, then calls the far exit hook in 0x2155/0x2156
+0A6919 get_screen
+0A6919 ; returns the current screen/catalog number [0x214F]
+0A6930 set_screen_exit_hook
+0A6930 ; set_screen_exit_hook(offset, segment) -> [0x2155]/[0x2156]
+0A6944 pause_disable
+0A6944 ; (guess) [0x2152] = 1 (pause_check does nothing while set)
+0A694E pause_enable
+0A694E ; (guess) [0x2152] = 0
+0A6958 pause_is_open
+0A6958 ; (guess) returns [0x2153] (pause dialog shown)
+0A6964 pause_get_cursor
+0A6964 ; (guess) returns [0x2154] (pause dialog selection)
+07FDE6 screen_exit_hook
+07FDE6 ; far hook installed in 0x2155/0x2156 (pointer at 0x00F2FF): compares catalog_program_id of the previous and new screen, sets [0x215A]
+07FE74 catalog_program_id
+07FE74 ; catalog_program_id(n): rom_read_word of the catalog table at flash 0x1ED1EE + n
+0A6666 srand
+0A6666 ; srand(seed): [0x214C] = seed (32-bit RNG state 0x214C/0x214D)
+0A6674 rand
+0A6674 ; rand(n): LCG step (adds 0x269EC3), returns ((state >> 16) & 0x7FFF) mod n
+
+# --- hand-off block between menu and games (see docs/menu.md) ---
+07FE16 handoff_write
+07FE16 ; writes the hand-off block (screen, volumes, flags) each frame
+07FD69 boot_resume
+07FD69 ; (guess) startup: reads the program id and the hand-off block, restores volumes and screen, relaunches a game if needed
+0A6517 handoff_block_ptr
+0A6517 ; returns 0x0410 (RAM address of the hand-off block)
+0A6522 handoff_sig_ptr
+0A6522 ; returns 0x0400 (RAM address of the hand-off signature)
+0A6621 handoff_write_signature
+0A6621 ; writes the four-letter signature to 0x0400
+0A65E8 handoff_check_signature
+0A65E8 ; (guess) returns nonzero when the signature at 0x0400 is present
+
+# --- system tick, input, volume keys, power ---
+0A3829 system_tick
+0A3829 ; per-frame system work: volume keys, auto power-off, port C bit 12 poll (flags in 0x215D)
+0A3868 poll_portc_bit12
+0A3868 ; (guess) every 4 frames copies port C bit 12 into 0x703C bit 0
+0A38A6 auto_power_off_check
+0A38A6 ; counts idle frames in 0x215E while keys (mask 0x0FE3) are released; powers down past 0x5DBF
+0A39AF volume_keys
+0A39AF ; key codes 0x1C/0x1D (port C bits 1/0): step the volume level 0/0x1F/0x3F/0x5F/0x7F via set_volume/set_music_volume
+0A3AFB power_down
+0A3AFB ; stops sound, black palette, then port C handshake or PPU off + enter_sleep
+0A4518 request_power_off
+0A4518 ; (guess) flags a power-off request for system_tick
+0A73FE enter_sleep
+0A73FE ; copies the sleep stub (0A738C region) to RAM 0x0400 and enters it with RETF
+0A5F95 power_switch_check
+0A5F95 ; port B bit 6 high -> power down; else pulses port B bit 5 100 times; sets [0x2165]
+0A4269 input_init
+0A4269 ; clears key state 0x201D.., 0x2005/0x2006 and 0x203B-0x203E
+0A432D input_scan
+0A432D ; samples port C into 0x2005 (previous in 0x2006) and updates key states 0x201D+code (0 idle, 1 released, 2 held, 3 newly pressed)
+08FCFD key_read_vk
+08FCFD ; key_read_vk(code): port C bit for a PC-style virtual-key code (0x25-0x28 arrows, 'A', 'B', 0x08, 0x0D)
+08FDEA key_bit_state
+08FDEA ; key_bit_state(bit): pressed/released/held state from the current and previous port C snapshots
+0A4499 key_state
+0A4499 ; key_state(code): returns [0x201D + code] (3 = newly pressed)
+0A4547 vblank_hook
+0A4547 ; far vblank hook (pointer at 0x00F301, entered from vec_irq5 through 0x2047/0x2048)
+
+# --- pause dialog (Back key 0x0C) ---
+0A44D1 pause_check
+0A44D1 ; key 0x0C opens the pause dialog (pause_open) or closes it (pause_close); skipped while [0x2152] set
+0A3F15 pause_open
+0A3F15 ; saves the palette, pauses music, draws the dialog (sprites 0xFB-0xFF, palette 0xF0-0xF9), darkens the screen
+0A3FAD pause_close
+0A3FAD ; clears the dialog sprites and resumes music
+0A3FCF pause_quit
+0A3FCF ; stops music, fades out and changes screen to leave the game
+0A404B pause_draw_cursor
+0A404B ; redraws the dialog with the cursor at pause_get_cursor()
+0A406F pause_update
+0A406F ; keys 0/1 move the cursor, 4/6 confirm (resume or quit)
+0A41D5 palette_save
+0A41D5 ; (guess) copies the palette buffer to a save area
+0A421F palette_restore
+0A421F ; (guess) copies the save area back to palette RAM
+0A4540 nop_stub3
+0A4540 ; empty function
+0A3AED nop_stub4
+0A3AED ; empty function
+0A3AF4 nop_stub5
+0A3AF4 ; empty function
+07FFA0 nop_stub6
+07FFA0 ; empty function
+082816 nop_stub7
+082816 ; empty function
+08281D nop_stub8
+08281D ; empty function
+
+# --- LCD panel and configuration record ---
+04FE4B lcd_panel_init
+04FE4B ; writes the TFT registers 0x7050-0x705B / 0x706C-0x706F for the panel type (switch table 0xF2BB)
+082912 lcd_write_cmd
+082912 ; (guess) lcd_write_cmd(cmd, data): serial command through 0x705B with 0x7050 = 0x81/0xA1 and port B bit 0
+082938 lcd_write_cmd2
+082938 ; (guess) variant of lcd_write_cmd
+08294D lcd_write_cmd3
+08294D ; (guess) variant of lcd_write_cmd
+082DF6 delay_100
+082DF6 ; (guess) busy-wait delay(n), n*100 loop iterations
+082824 lcd_panel_setup_0d
+082824 ; (guess) panel-specific setup, only acts for panel type 0x0D
+04FD25 config_read
+04FD25 ; parses the configuration record (tag 0x88..) via rom_read_word into 0x2181-0x2186
+
+# --- software serial bus on port B bits 6/5 ---
+08E0C0 sbus_init
+08E0C0 ; sbus_init(port_letter): selects the GPIO port base from table 0x8B0B ('B' at startup)
+08DF90 sbus_set_line
+08DF90 ; (guess) drives one bus line
+08E03F sbus_read_line
+08E03F ; (guess) samples one bus line
+08E0A4 sbus_delay
+08E0A4 ; (guess) bit delay
+08E161 sbus_start
+08E161 ; (guess) start condition
+08E2EE sbus_stop
+08E2EE ; (guess) stop condition
+08E365 sbus_write_byte
+08E365 ; (guess)
+08E46F sbus_read_byte
+08E46F ; (guess)
+08E5FA sbus_wait_ack
+08E5FA ; (guess)
+08E688 sbus_send_ack
+08E688 ; (guess)
+08EBF8 sbus_read_block
+08EBF8 ; (guess) reads a block from the device with command byte 0xF5
+08ED06 sbus_write_block
+08ED06 ; (guess) writes a block to the device with command byte 0xF4
+
+# --- sprite and palette helpers (resource tables at 0x1FF1-0x1FFE) ---
+089903 sprite_put_clipped
+089903 ; copies a 4-word sprite record into the sprite buffer at 0x1FEA, hiding it when x is outside -0x60..0x19F
+094FAD palette_load
+094FAD ; (guess) palette_load(n, slot): DMA-copies a palette from the resource tables 0x1FFB/0x1FFD into the palette buffer
+
+# --- SPU driver internals ---
+084500 spu_mul16x16
+084500 ; (guess) 16x16 -> 32-bit multiply via 0x1FDE-0x1FE1
+084837 spu_music_note_on
+084837 ; music note-on: allocates a channel (spu_alloc_channel), records track/channel maps 0x1EC8/0x1ED8; track 9 goes to the drum path
+084B1A spu_start_note
+084B1A ; (guess) programs a channel's attribute block for a melodic note
+084CC9 spu_drum_note_on
+084CC9 ; (guess) note-on for track 9 (MIDI percussion channel)
+084DE1 spu_start_drum
+084DE1 ; (guess) programs a channel for a drum sample
+084EC1 spu_track_pitch
+084EC1 ; (guess) stores a per-track value in 0x1E33 and updates the channels of that track
+084F18 spu_track_level
+084F18 ; (guess) returns ([0x1E13+t] * [0x1E23+t]) >> 7
+084F27 spu_track_update_panvol
+084F27 ; (guess) recomputes ChPan/ChVolume (0x7C00+16x+3) for every channel of track R3
+084F3F spu_track_update_panvol2
+084F3F ; (guess) same loop as spu_track_update_panvol
+084F57 spu_music_read_word
+084F57 ; reads the next word of the music stream at 0x1EFB:0x1EFC (bank-switched via 0x7810)
+084F85 spu_alloc_channel
+084F85 ; finds a free channel (0xFFFF if none)
+085168 spu_apply_note_offs
+085168 ; ORs the pending note-off masks into the ramp-down registers 0x7B8A/0x7BAA and frees those channels
+0851E2 spu_min_note_time
+0851E2 ; (guess) smallest nonzero remaining time in 0x1EA5[]
+0851FB spu_advance_note_timers
+0851FB ; (guess) subtracts the elapsed time and collects expired notes into the note-off masks
+085338 spu_calc_panvol
+085338 ; computes the ChPan word (pan curve << 8 | volume product incl. music volume 0x1F23) into [0x1F21]
+0853F2 spu_set_beat_base
+0853F2 ; spu_set_beat_base(tempo, base): [0x1F24] = tempo; writes base to 0x7B84 when 15 <= tempo <= 0x7F0
+085402 spu_set_tempo
+085402 ; spu_set_tempo(tempo): spu_set_beat_base(tempo, [0x1FD7] * 0x160 / tempo)
+
+# --- menu screens (cases of the main screen switch, catalog numbers per docs/menu.md) ---
+09A2E8 screen_main_menu
+09A2E8 ; screen 0/100: main menu
+0A5C87 screen_title
+0A5C87 ; screen 1: title screen
+0766A7 screen_test_mode
+0766A7 ; screen 2: hidden test mode
+09D8B5 screen_minigame_category
+09D8B5 ; screen 3: Mini Game category screen
+0875AC screen_category_list
+0875AC ; screens 4 and 480: category list
+03FE69 screen_7
+03FE69 ; (guess) handler of screen 7
+# --- settings screens of the carousel sports games (screen 100 + N) ---
+090E56 tennis_settings
+090E56 ; screen 110
+09AC8B baseball_settings
+09AC8B ; screen 111
+09F7B9 golf_settings
+09F7B9 ; screen 112
+086614 fencing_settings
+086614 ; screen 120
+098EF5 bowling_settings
+098EF5 ; screen 121
+082E44 tabletennis_settings
+082E44 ; screen 122
+0A1EB1 run_settings
+0A1EB1 ; screen 123
+00F30D swim_settings
+00F30D ; screen 124
+09D098 darts_settings
+09D098 ; screen 127
+097A3E icehockey_settings
+097A3E ; screen 129
+0941DE curling_settings
+0941DE ; screen 130
+00F86A boxing_settings
+00F86A ; screen 145
+0984A2 trampoline_settings
+0984A2 ; screen 353
+09993A fishing_settings
+09993A ; screen 354
+# --- games in bank 0 (screen = catalog number; each: init on screen_entered() == 0, then switch on state [0x1600]) ---
+05AC5D tennis_main
+05AC5D ; screen 10
+065686 baseball_main
+065686 ; screen 11
+05CC41 golf_main
+05CC41 ; screen 12
+06FFAE shudu_main
+06FFAE ; screen 13
+060000 movebox_main
+060000 ; screen 14
+0A77C9 floor100_main
+0A77C9 ; screen 15 (100 Floor)
+0A6F91 floor100_load_resources
+0A6F91 ; (guess) loads the 100 Floor graphics resources at init
+04C441 supermemory_main
+04C441 ; screen 16
+044650 benthaljewel_main
+044650 ; screen 17
+0A7265 linkingpet_main
+0A7265 ; screen 18
+03E868 subwarfare_main
+03E868 ; screen 19
+0276E9 bowling_main
+0276E9 ; screen 21
+08C120 tabletennis_main
+08C120 ; screen 22
+0A5AB7 colorstone_main
+0A5AB7 ; screen 26
+0A6386 darts_main
+0A6386 ; screen 27
+09F732 basketball_main
+09F732 ; screen 28
+08859D freecell_main
+08859D ; screen 34 (hidden FreeCell)
+056933 gobang_main
+056933 ; screen 35
+0A5F47 upstairs_main
+0A5F47 ; screen 37
+0A134B findfault_main
+0A134B ; screen 38
+0A4DD1 blackjack_main
+0A4DD1 ; screen 39
+0A7416 mine_main
+0A7416 ; screen 40
+07BA40 boxing_main
+07BA40 ; screen 45
+
+# --- switch jump tables (compiler-generated; entries are PCs in the caller's segment) ---
+00F2BB @data 0x44
+00F2BB ; switch table of 04FEAF (index 1..0x44)
+04FEB5 @code
+04FEBD @code
+04FEC1 @code
+04FECC @code
+04FED7 @code
+04FEE2 @code
+04FEE4 @code
+04FEED @code
+04FEF6 @code
+04FEFF @code
+04FF08 @code
+04FF11 @code
+04FF1A @code
+04FF23 @code
+04FF2C @code
+04FF35 @code
+04FF3E @code
+04FF47 @code
+04FF50 @code
+04FF59 @code
+04FF62 @code
+04FF6B @code
+008B0B @data 0x25
+008B0B ; switch table of 08E0F8 (character code 0x41..0x65)
+08E0FE @code
+08E110 @code
+08E122 @code
+08E134 @code
+08E146 @code
+08E158 @code
+0080C9 @data 0x3B
+0080C9 ; switch table of 08FD0C (index 8..0x42)
+08FD12 @code
+08FD1B @code
+08FD24 @code
+08FD2D @code
+08FD36 @code
+08FD3F @code
+08FD48 @code
+08FD51 @code
+08FD5A @code
+008194 @data 0x245
+008194 ; main-loop screen dispatch on [0x214F] (catalog number 0..0x244), used at 0A159C
+0A15A2 @code
+0A15B0 @code
+0A15BE @code
+0A15CA @code
+0A15D8 @code
+0A15EC @code
+0A1600 @code
+0A1614 @code
+0A161C @code
+0A162D @code
+0A1641 @code
+0A1652 @code
+0A1666 @code
+0A167A @code
+0A168E @code
+0A16A2 @code
+0A16AA @code
+0A16BE @code
+0A16C6 @code
+0A16DA @code
+0A16E2 @code
+0A16F3 @code
+0A16FB @code
+0A170F @code
+0A1717 @code
+0A172B @code
+0A1733 @code
+0A1741 @code
+0A1749 @code
+0A175D @code
+0A176B @code
+0A177F @code
+0A178D @code
+0A17A1 @code
+0A17B5 @code
+0A17C9 @code
+0A17D7 @code
+0A17DF @code
+0A17ED @code
+0A1801 @code
+0A1812 @code
+0A182E @code
+0A1842 @code
+0A1856 @code
+0A1864 @code
+0A186C @code
+0A187A @code
+0A1882 @code
+0A1890 @code
+0A1898 @code
+0A18A9 @code
+0A18B1 @code
+0A18BF @code
+0A18C7 @code
+0A18D5 @code
+0A18DD @code
+0A18EE @code
+0A1902 @code
+0A1916 @code
+0A192A @code
+008FA6 @data 0xC
+008FA6 ; switch table of 00F32A (case 0..11)
+00F32B @code
+00F32F @code
+00F335 @code
+00F339 @code
+00F33D @code
+008BED @data 0xC
+008BED ; switch table of 00F887 (case 0..11)
+00F888 @code
+00F88C @code
+00F892 @code
+00F896 @code
+00F89A @code
+00E743 @data 0x4
+00E743 ; switch table of 02058C (case 0..3)
+02058D @code
+020596 @code
+02059F @code
+0205A8 @code
+00E747 @data 0x4
+00E747 ; switch table of 0205C2 (case 0..3)
+0205C3 @code
+0205CC @code
+0205D5 @code
+0205DE @code
+00E74B @data 0xA
+00E74B ; switch table of 022DBB (case 1..10)
+022DBC @code
+022DBE @code
+022DC0 @code
+022E6F @code
+02300B @code
+02305C @code
+023200 @code
+00E79E @data 0xC
+00E79E ; switch table of 025AF5 (case 0..11)
+025AF6 @code
+025B63 @code
+025C5B @code
+025C73 @code
+025C83 @code
+025C9A @code
+025CBC @code
+025CEA @code
+025DBC @code
+025E93 @code
+025F58 @code
+02601B @code
+00E977 @data 0x4
+00E977 ; switch table of 03E086 (case 0..3)
+03E087 @code
+03E08B @code
+03E08F @code
+03E093 @code
+00E97B @data 0xC
+00E97B ; switch table of 03E893 (case 0..11)
+03E894 @code
+03E8A1 @code
+03E8A7 @code
+03E8B7 @code
+03E8C7 @code
+03E8E4 @code
+03E8F2 @code
+03E908 @code
+03E919 @code
+03E93F @code
+03E955 @code
+00BCF6 @data 0x1D
+00BCF6 ; switch table of 03EAFD (case 0..28)
+03EAFE @code
+03EB06 @code
+03EB0A @code
+03EB37 @code
+03EB3F @code
+03EB46 @code
+00BD13 @data 0xA
+00BD13 ; switch table of 03EC94 (case 0..9)
+03EC95 @code
+03ECA9 @code
+03ECB0 @code
+00C01F @data 0x6
+00C01F ; switch table of 044EFA (case 0..5)
+044EFB @code
+044F32 @code
+04502C @code
+045083 @code
+0450F2 @code
+045129 @code
+00C025 @data 0x4
+00C025 ; switch table of 0458FA (case 0..3)
+0458FB @code
+0458FD @code
+045901 @code
+045905 @code
+00C029 @data 0x10
+00C029 ; switch table of 047A74 (case 1..16)
+047A75 @code
+047AE0 @code
+047B44 @code
+047B90 @code
+047BC2 @code
+047C41 @code
+00E7F2 @data 0x14
+00E7F2 ; switch table of 04891A (case 1..20)
+04891B @code
+04891F @code
+048929 @code
+048941 @code
+04894B @code
+048963 @code
+04896D @code
+048985 @code
+04898F @code
+0489A7 @code
+0489B1 @code
+0489C9 @code
+0489D3 @code
+0489EB @code
+0489F5 @code
+048A0D @code
+048A17 @code
+048A2F @code
+048A39 @code
+048A51 @code
+00E806 @data 0x5
+00E806 ; switch table of 048C93 (case 1..5)
+048C94 @code
+048CB2 @code
+048CD5 @code
+048CF8 @code
+048D1B @code
+00E80B @data 0x4
+00E80B ; switch table of 048DEB (case 0..3)
+048DEC @code
+048DF4 @code
+048E68 @code
+048EDE @code
+00E817 @data 0x6
+00E817 ; switch table of 04B34B (case 0..5)
+04B34C @code
+04B350 @code
+04B35A @code
+04B35E @code
+04B362 @code
+04B366 @code
+00E81D @data 0x6
+00E81D ; switch table of 04B3A1 (case 0..5)
+04B3A2 @code
+04B3A6 @code
+04B3D3 @code
+04B3D9 @code
+00E829 @data 0x4
+00E829 ; switch table of 04B50F (case 0..3)
+04B510 @code
+04B54E @code
+04B58C @code
+04B5CA @code
+00ECB6 @data 0x8
+00ECB6 ; switch table of 04C895 (case 11..18)
+04C896 @code
+04C91C @code
+04C9A2 @code
+04C9F4 @code
+00ECBE @data 0x4
+00ECBE ; switch table of 04D48F (case 1..4)
+04D490 @code
+04D568 @code
+04D647 @code
+04D71F @code
+00ECC2 @data 0x5
+00ECC2 ; switch table of 04D80F (case 0..4)
+04D810 @code
+04D8BC @code
+04D97A @code
+00ECC7 @data 0x8
+00ECC7 ; switch table of 04E519 (case 1..8)
+04E51A @code
+04E541 @code
+04E57B @code
+04E5D2 @code
+04E5E8 @code
+00ECCF @data 0x6
+00ECCF ; switch table of 04F631 (case 0..5)
+04F632 @code
+04F691 @code
+04F6EE @code
+04F7D4 @code
+04F862 @code
+04F88C @code
+00EBFF @data 0xD
+00EBFF ; switch table of 056C29 (case 1..13)
+056C2A @code
+056D02 @code
+056E51 @code
+0570DA @code
+057453 @code
+057484 @code
+0574B5 @code
+0574E1 @code
+057507 @code
+05754A @code
+00EC0C @data 0x6
+00EC0C ; switch table of 057600 (case 8..13)
+057601 @code
+057644 @code
+057791 @code
+057987 @code
+05799C @code
+0579D2 @code
+00BCB1 @data 0x4
+00BCB1 ; switch table of 059C71 (case 0..3)
+059C72 @code
+059CD1 @code
+059D0D @code
+059D26 @code
+00BCB5 @data 0xA
+00BCB5 ; switch table of 05A024 (case 0..9)
+05A025 @code
+05A0CD @code
+05A0E3 @code
+05A0F9 @code
+05A10F @code
+05A125 @code
+00BCCB @data 0x5
+00BCCB ; switch table of 05A9FA (case 0..4)
+05A9FB @code
+05AA45 @code
+05AA8F @code
+05AA91 @code
+05AADB @code
+00BCD0 @data 0x4
+00BCD0 ; switch table of 05B0BD (case 0..3)
+05B0BE @code
+05B0C8 @code
+05B0D2 @code
+05B0DC @code
+00BCD4 @data 0x4
+00BCD4 ; switch table of 05B173 (case 0..3)
+05B174 @code
+05B186 @code
+05B198 @code
+05B1AA @code
+00BCD8 @data 0x4
+00BCD8 ; switch table of 05B2AD (case 0..3)
+05B2AE @code
+05B2DE @code
+05B325 @code
+05B36C @code
+00BCDC @data 0x4
+00BCDC ; switch table of 05B3D4 (case 0..3)
+05B3D5 @code
+05B3DE @code
+05B3E7 @code
+05B3F0 @code
+00BCE0 @data 0x4
+00BCE0 ; switch table of 05B410 (case 0..3)
+05B411 @code
+05B45B @code
+05B4C4 @code
+05B50E @code
+00BCE4 @data 0x4
+00BCE4 ; switch table of 05BBD8 (case 0..3)
+05BBD9 @code
+05BBF9 @code
+05BC19 @code
+05BC33 @code
+00BCE8 @data 0xA
+00BCE8 ; switch table of 05C3A8 (case 0..9)
+05C3A9 @code
+05C4CB @code
+05C507 @code
+05C5F3 @code
+05C6DF @code
+05C746 @code
+05C7AD @code
+05C83E @code
+00BCF2 @data 0x4
+00BCF2 ; switch table of 05CAA5 (case 0..3)
+05CAA6 @code
+05CAB0 @code
+05CABA @code
+05CAC4 @code
+00B6CC @data 0x66
+00B6CC ; switch table of 05CC6D (case 0..101)
+05CC6E @code
+05CC7A @code
+05CC7E @code
+05CC82 @code
+05CC8E @code
+05CCC1 @code
+05CCD8 @code
+05CD3C @code
+05CD8F @code
+05CD9B @code
+05CDD0 @code
+05CE15 @code
+05CE31 @code
+05CE99 @code
+05CEA5 @code
+00BDAA @data 0x4
+00BDAA ; switch table of 060420 (case 0..3)
+060421 @code
+060428 @code
+06042F @code
+060436 @code
+00BDAE @data 0x144
+00BDAE ; switch table of 06058D (case 0..323)
+06058E @code
+06059A @code
+0605A6 @code
+0605B2 @code
+0605BE @code
+0605CA @code
+0605D6 @code
+0605E2 @code
+0605EE @code
+0605FA @code
+060606 @code
+060612 @code
+06061E @code
+06062A @code
+060636 @code
+060642 @code
+06064E @code
+06065A @code
+060666 @code
+060672 @code
+06067E @code
+06068A @code
+060696 @code
+0606A2 @code
+0606AE @code
+0606BA @code
+0606C6 @code
+0606D2 @code
+0606DE @code
+0606EA @code
+0606F6 @code
+060702 @code
+06070E @code
+06071A @code
+060726 @code
+060732 @code
+06073E @code
+06074A @code
+060756 @code
+060762 @code
+06076E @code
+06077A @code
+060786 @code
+060792 @code
+06079E @code
+0607AA @code
+0607B6 @code
+0607C2 @code
+0607CE @code
+0607DA @code
+0607E6 @code
+0607F2 @code
+0607FE @code
+06080A @code
+060816 @code
+060822 @code
+06082E @code
+06083A @code
+060846 @code
+060852 @code
+06085E @code
+06086A @code
+060876 @code
+060882 @code
+06088E @code
+06089A @code
+0608A6 @code
+0608B2 @code
+0608BE @code
+0608CA @code
+0608D6 @code
+0608E2 @code
+0608EE @code
+0608FA @code
+060906 @code
+060912 @code
+06091E @code
+06092A @code
+060936 @code
+060942 @code
+06094E @code
+06095A @code
+00BEF2 @data 0x6
+00BEF2 ; switch table of 060DC5 (case 1..6)
+060DC6 @code
+060E04 @code
+060E69 @code
+060EE1 @code
+060F99 @code
+061096 @code
+00BEF8 @data 0x4
+00BEF8 ; switch table of 06155D (case 0..3)
+06155E @code
+0615DD @code
+06165C @code
+0616D7 @code
+00BEFC @data 0x4
+00BEFC ; switch table of 061926 (case 0..3)
+061927 @code
+061975 @code
+0619BF @code
+061A0D @code
+00C75A @data 0x1E
+00C75A ; switch table of 0656BF (case 65529..65558)
+0656C0 @code
+0656C8 @code
+0656D4 @code
+0656E6 @code
+0656FC @code
+06570E @code
+065714 @code
+065734 @code
+065746 @code
+06574C @code
+065758 @code
+065770 @code
+065784 @code
+065788 @code
+06578C @code
+065790 @code
+00C0E8 @data 0x4
+00C0E8 ; switch table of 069380 (case 1..4)
+069381 @code
+069385 @code
+069389 @code
+06938D @code
+00C0EC @data 0x6
+00C0EC ; switch table of 06A089 (case 0..5)
+06A08A @code
+06A09D @code
+06A0B0 @code
+06A0C3 @code
+06A0D6 @code
+06A0EC @code
+00994C @data 0x37
+00994C ; switch table of 06D21E (case 0..54)
+06D21F @code
+06D221 @code
+06D228 @code
+06D22F @code
+06D236 @code
+06D23D @code
+06D244 @code
+06D24B @code
+06D252 @code
+06D259 @code
+06D260 @code
+06D267 @code
+06D26E @code
+06D275 @code
+06D27C @code
+06D283 @code
+06D28A @code
+06D291 @code
+06D298 @code
+06D29F @code
+06D2A6 @code
+06D2AD @code
+00BD3E @data 0x4
+00BD3E ; switch table of 06FFD1 (case 0..3)
+06FFD2 @code
+06FFD8 @code
+06FFDE @code
+06FFE4 @code
+00DA60 @data 0x6
+00DA60 ; switch table of 072816 (case 1..6)
+072817 @code
+07281B @code
+07281F @code
+072823 @code
+07288D @code
+0728DD @code
+00F274 @data 0xF
+00F274 ; switch table of 0766C2 (case 0..14)
+0766C3 @code
+0766C7 @code
+0766CB @code
+0766CF @code
+0766D3 @code
+0766D7 @code
+0766DB @code
+0766DF @code
+0766E3 @code
+00957E @data 0x4
+00957E ; switch table of 07BA6D (case 0..3)
+07BA6E @code
+07BA82 @code
+07BA8B @code
+07BAA9 @code
+0098D7 @data 0x4
+0098D7 ; switch table of 07E567 (case 0..3)
+07E568 @code
+07E58A @code
+07E5AE @code
+07E5D2 @code
+0098DB @data 0x6
+0098DB ; switch table of 07E6D1 (case 0..5)
+07E6D2 @code
+07E6F2 @code
+07E712 @code
+07E732 @code
+07E75A @code
+07E77A @code
+00BF57 @data 0x4
+00BF57 ; switch table of 07ED8E (case 0..3)
+07ED8F @code
+07EDBB @code
+07EDE8 @code
+07EE01 @code
+00BF5B @data 0x6
+00BF5B ; switch table of 07F414 (case 0..5)
+07F415 @code
+07F481 @code
+07F503 @code
+07F585 @code
+07F598 @code
+07F61B @code
+00B7DB @data 0x6
+00B7DB ; switch table of 080B48 (case 0..5)
+080B49 @code
+080B52 @code
+080B63 @code
+080B74 @code
+080B85 @code
+080B96 @code
+00B7E1 @data 0x6
+00B7E1 ; switch table of 080D08 (case 0..5)
+080D09 @code
+080D11 @code
+080D22 @code
+080D33 @code
+080D44 @code
+080D55 @code
+00B7E7 @data 0x7
+00B7E7 ; switch table of 080ECF (case 0..6)
+080ED0 @code
+080EE0 @code
+080EF2 @code
+080F02 @code
+080F11 @code
+080F22 @code
+080F33 @code
+00B7EE @data 0x7
+00B7EE ; switch table of 080F9A (case 0..6)
+080F9B @code
+080FAB @code
+080FBD @code
+080FCD @code
+080FDC @code
+080FED @code
+080FFE @code
+00B7F5 @data 0x6
+00B7F5 ; switch table of 081290 (case 0..5)
+081291 @code
+0812A0 @code
+0812D8 @code
+081317 @code
+081398 @code
+00B7FB @data 0x4
+00B7FB ; switch table of 0814FA (case 0..3)
+0814FB @code
+081534 @code
+08158C @code
+0815BE @code
+00B7FF @data 0x4
+00B7FF ; switch table of 08162A (case 0..3)
+08162B @code
+081668 @code
+08169E @code
+0816FA @code
+008F8E @data 0xC
+008F8E ; switch table of 082E61 (case 0..11)
+082E62 @code
+082E80 @code
+082EA0 @code
+082EA4 @code
+082EA8 @code
+00E7AA @data 0x4
+00E7AA ; switch table of 085491 (case 0..3)
+085492 @code
+0854A1 @code
+0854AB @code
+0854B5 @code
+00E7AE @data 0xA
+00E7AE ; switch table of 085CD7 (case 0..9)
+085CD8 @code
+085CDC @code
+085CFA @code
+085D19 @code
+085D4C @code
+085D7F @code
+085DB1 @code
+085DE4 @code
+085E17 @code
+085E4A @code
+008C97 @data 0xC
+008C97 ; switch table of 086631 (case 0..11)
+086632 @code
+086650 @code
+086670 @code
+086674 @code
+086678 @code
+008F6E @data 0xC
+008F6E ; switch table of 0875C9 (case 0..11)
+0875CA @code
+0875CE @code
+0875D4 @code
+0875D8 @code
+0875DC @code
+00EA61 @data 0xE
+00EA61 ; switch table of 088640 (case 1..14)
+088641 @code
+08867F @code
+0886A4 @code
+0887A0 @code
+0888BB @code
+08897F @code
+0889D3 @code
+088A2E @code
+088A82 @code
+088AC2 @code
+00EA73 @data 0xD
+00EA73 ; switch table of 088ADF (case 1..13)
+088AE0 @code
+088AEE @code
+088B07 @code
+088B88 @code
+088B8C @code
+088BBE @code
+088C48 @code
+088C8C @code
+088CF3 @code
+088D57 @code
+00E7E0 @data 0x12
+00E7E0 ; switch table of 08B2D3 (case 0..17)
+08B2D4 @code
+08B2D8 @code
+08B2DC @code
+08B2E0 @code
+08B2E4 @code
+08B2E8 @code
+08B2EC @code
+08B2F0 @code
+08B2F4 @code
+08B2F8 @code
+08B2FC @code
+08B300 @code
+08B304 @code
+08B308 @code
+08B30C @code
+08B310 @code
+08B314 @code
+08B318 @code
+00D9FA @data 0x66
+00D9FA ; switch table of 08C152 (case 0..101)
+08C155 @code
+08C15B @code
+08C161 @code
+08C179 @code
+08C18D @code
+08C1A5 @code
+08C1BB @code
+08C1BF @code
+08C1C5 @code
+08C1C9 @code
+08C1CD @code
+08C1D3 @code
+08C1DD @code
+08C1E7 @code
+08C1F1 @code
+00900D @data 0xC
+00900D ; switch table of 090E73 (case 0..11)
+090E74 @code
+090E88 @code
+090E9E @code
+090EA2 @code
+090EA6 @code
+00BF29 @data 0xA
+00BF29 ; switch table of 0928E5 (case 1..10)
+0928E6 @code
+092907 @code
+092928 @code
+092949 @code
+09296A @code
+00BF33 @data 0x6
+00BF33 ; switch table of 092AE1 (case 0..5)
+092AE2 @code
+092BD3 @code
+092CCA @code
+092DC1 @code
+092EB2 @code
+092FA9 @code
+00BF3F @data 0x4
+00BF3F ; switch table of 093453 (case 0..3)
+093454 @code
+093467 @code
+09347A @code
+09348D @code
+008C6B @data 0xC
+008C6B ; switch table of 0941FB (case 0..11)
+0941FC @code
+094210 @code
+094226 @code
+09422A @code
+09422E @code
+008D04 @data 0xC
+008D04 ; switch table of 097A5B (case 0..11)
+097A5C @code
+097A70 @code
+097A86 @code
+097A8A @code
+097A8E @code
+009019 @data 0xC
+009019 ; switch table of 0984BF (case 0..11)
+0984C0 @code
+0984D4 @code
+0984EA @code
+0984EE @code
+0984F2 @code
+008BCD @data 0xC
+008BCD ; switch table of 098F12 (case 0..11)
+098F13 @code
+098F27 @code
+098F3D @code
+098F41 @code
+098F45 @code
+008CA3 @data 0xC
+008CA3 ; switch table of 099957 (case 0..11)
+099958 @code
+09996C @code
+099982 @code
+099986 @code
+09998A @code
+008BB5 @data 0xC
+008BB5 ; switch table of 09ACA8 (case 0..11)
+09ACA9 @code
+09ACBD @code
+09ACD3 @code
+09ACD7 @code
+09ACDB @code
+00C0F2 @data 0x4
+00C0F2 ; switch table of 09C198 (case 0..3)
+09C199 @code
+09C1A0 @code
+09C1A7 @code
+09C1AE @code
+00C0F6 @data 0xF
+00C0F6 ; switch table of 09C1C4 (case 2..16)
+09C1C5 @code
+09C1CC @code
+09C1D3 @code
+09C1DA @code
+09C1E6 @code
+09C1F2 @code
+09C1FE @code
+09C20A @code
+09C218 @code
+09C224 @code
+09C230 @code
+09C23C @code
+09C248 @code
+09C256 @code
+09C262 @code
+00C105 @data 0xF
+00C105 ; switch table of 09C502 (case 2..16)
+09C503 @code
+09C508 @code
+09C50D @code
+09C512 @code
+09C51A @code
+09C51F @code
+09C524 @code
+09C529 @code
+09C532 @code
+09C537 @code
+09C53C @code
+09C541 @code
+09C54A @code
+09C54F @code
+09C554 @code
+008C77 @data 0xC
+008C77 ; switch table of 09D0B3 (case 0..11)
+09D0B4 @code
+09D0C8 @code
+09D0DE @code
+09D0E2 @code
+09D0E6 @code
+008C32 @data 0xC
+008C32 ; switch table of 09D8D2 (case 0..11)
+09D8D3 @code
+09D8D7 @code
+09D8DD @code
+09D8E1 @code
+09D8E5 @code
+008AF8 @data 0x6
+008AF8 ; switch table of 09EDA9 (case 0..5)
+09EDAA @code
+09EDEF @code
+09EE34 @code
+09EE79 @code
+09EEBE @code
+09EF03 @code
+008CF8 @data 0xC
+008CF8 ; switch table of 09F7D6 (case 0..11)
+09F7D7 @code
+09F7DB @code
+09F7E1 @code
+09F7E5 @code
+09F7E9 @code
+0098FE @data 0x4
+0098FE ; switch table of 0A1378 (case 0..3)
+0A1379 @code
+0A138C @code
+0A1392 @code
+0A1398 @code
+008F9A @data 0xC
+008F9A ; switch table of 0A1ECC (case 0..11)
+0A1ECD @code
+0A1ED1 @code
+0A1ED7 @code
+0A1EDB @code
+0A1EDF @code
+00BF49 @data 0x6
+00BF49 ; switch table of 0A25E7 (case 0..5)
+0A25E8 @code
+0A264D @code
+0A266E @code
+0A268F @code
+0A269F @code
+0A26BD @code
+00BF4F @data 0x4
+00BF4F ; switch table of 0A27E7 (case 0..3)
+0A27E8 @code
+0A27ED @code
+00BF53 @data 0x4
+00BF53 ; switch table of 0A2802 (case 0..3)
+0A2803 @code
+0A2808 @code
+0A280D @code
+00BD1D @data 0x5
+00BD1D ; switch table of 0A2884 (case 0..4)
+0A2885 @code
+0A2889 @code
+0A28A8 @code
+0A28AC @code
+0A28CC @code
+00BD22 @data 0x5
+00BD22 ; switch table of 0A28E6 (case 0..4)
+0A28E7 @code
+0A28F6 @code
+0A291C @code
+0A2926 @code
+0083DD @data 0x8
+0083DD ; switch table of 0A46DC (case 0..7)
+0A46DD @code
+0A46E6 @code
+0A46F4 @code
+0083E5 @data 0x7
+0083E5 ; switch table of 0A4718 (case 1..7)
+0A4719 @code
+0A4722 @code
+0A4730 @code
+0099FF @data 0x6
+0099FF ; switch table of 0A4C6B (case 0..5)
+0A4C6C @code
+0A4C70 @code
+0A4C74 @code
+0A4C78 @code
+0A4C7C @code
+0A4C80 @code
+00EC44 @data 0x5
+00EC44 ; switch table of 0A5F6A (case 0..4)
+0A5F6B @code
+0A5F71 @code
+0A5F75 @code
+0A5F79 @code
+0A5F7D @code
+0099FB @data 0x4
+0099FB ; switch table of 0A737A (case 0..3)
+0A737B @code
+0A737F @code
+0A7381 @code
+0A7385 @code
+009A33 @data 0xA
+009A33 ; switch table of 0A744A (case 0..9)
+0A744B @code
+0A7451 @code
+0A7455 @code
+0A7463 @code
+0A7467 @code
+0A746B @code
+0A7472 @code
+0A7479 @code
+00E73F @data 0x4
+00E73F ; switch table of 020411 (case 0..3)
+020412 @code
+020436 @code
+020455 @code
+020474 @code
+00E755 @data 0x4
+00E755 ; switch table of 02314B (case 0..3)
+02314C @code
+02318E @code
+0231DB @code
+0231FC @code
+00E759 @data 0x9
+00E759 ; switch table of 023754 (case 1..9)
+023755 @code
+02375D @code
+023765 @code
+02376D @code
+023775 @code
+02377D @code
+023785 @code
+02378D @code
+023795 @code
+00E762 @data 0x9
+00E762 ; switch table of 023884 (case 1..9)
+023885 @code
+02389A @code
+0238AF @code
+0238C4 @code
+0238DA @code
+0238F0 @code
+023906 @code
+02391C @code
+023932 @code
+00E76B @data 0x9
+00E76B ; switch table of 023978 (case 1..9)
+023979 @code
+023981 @code
+023989 @code
+023991 @code
+023999 @code
+0239A1 @code
+0239A9 @code
+0239B1 @code
+0239B9 @code
+00E774 @data 0x9
+00E774 ; switch table of 0239DB (case 1..9)
+0239DC @code
+0239E4 @code
+0239EC @code
+0239F4 @code
+0239FC @code
+023A04 @code
+023A0C @code
+023A14 @code
+023A1C @code
+00E795 @data 0x4
+00E795 ; switch table of 025732 (case 0..3)
+025733 @code
+025747 @code
+025788 @code
+02580D @code
+00E799 @data 0x5
+00E799 ; switch table of 02591F (case 0..4)
+025920 @code
+025959 @code
+0259AF @code
+025A2E @code
+025AA2 @code
+00C124 @data 0x4
+00C124 ; switch table of 033F8C (case 1..4)
+033F8D @code
+033FCF @code
+034051 @code
+0340D3 @code
+00C128 @data 0x5
+00C128 ; switch table of 03561E (case 0..4)
+03561F @code
+0356B7 @code
+03574E @code
+0357FA @code
+035892 @code
+00C12D @data 0x4
+00C12D ; switch table of 035A54 (case 0..3)
+035A55 @code
+035A95 @code
+035ACC @code
+035BCC @code
+00C131 @data 0x4
+00C131 ; switch table of 035D97 (case 1..4)
+035D98 @code
+035E16 @code
+035E97 @code
+035EC7 @code
+00E84D @data 0x10
+00E84D ; switch table of 0399D0 (case 1..16)
+0399D1 @code
+039A01 @code
+039A31 @code
+039A61 @code
+039A91 @code
+039AC2 @code
+039AF3 @code
+039B24 @code
+039B55 @code
+039B86 @code
+039BB7 @code
+039BE8 @code
+039C19 @code
+039C4A @code
+039C7B @code
+039CAC @code
+00E85D @data 0x4
+00E85D ; switch table of 03A0C5 (case 1..4)
+03A0C6 @code
+03A0DC @code
+03A0F2 @code
+03A108 @code
+00E861 @data 0x4
+00E861 ; switch table of 03A57C (case 0..3)
+03A57D @code
+03A5AA @code
+03A5D9 @code
+03A608 @code
+00E865 @data 0x4
+00E865 ; switch table of 03AEA0 (case 0..3)
+03AEA1 @code
+03AEB2 @code
+03AEE5 @code
+03AEF6 @code
+00E8B7 @data 0x6
+00E8B7 ; switch table of 03BB40 (case 0..5)
+03BB41 @code
+03BB5D @code
+03BB79 @code
+03BB95 @code
+03BBB1 @code
+03BBBF @code
+00E8BD @data 0x4
+00E8BD ; switch table of 03BBEE (case 0..3)
+03BBEF @code
+03BC11 @code
+03BE0F @code
+03BEB9 @code
+00E8C1 @data 0x6
+00E8C1 ; switch table of 03C985 (case 0..5)
+03C986 @code
+03C98E @code
+03C99B @code
+03C9AD @code
+03C9F6 @code
+03CA08 @code
+00E8C7 @data 0x6
+00E8C7 ; switch table of 03CDD6 (case 0..5)
+03CDD7 @code
+03CE08 @code
+03CE39 @code
+03CE6A @code
+03CE9B @code
+03CECC @code
+00E8CD @data 0x8
+00E8CD ; switch table of 03CF58 (case 0..7)
+03CF59 @code
+03CFB7 @code
+03D015 @code
+03D074 @code
+03D0D1 @code
+03D12E @code
+03D18F @code
+03D1EF @code
+00E8D5 @data 0x6
+00E8D5 ; switch table of 03D328 (case 0..5)
+03D329 @code
+03D35A @code
+03D38B @code
+03D3BB @code
+03D3EB @code
+03D418 @code
+00E8DB @data 0x25
+00E8DB ; switch table of 03D47B (case 20..56)
+03D47C @code
+03D4DB @code
+03D53A @code
+03D59A @code
+03D5FA @code
+00E900 @data 0x25
+00E900 ; switch table of 03D612 (case 20..56)
+03D613 @code
+03D672 @code
+03D6D1 @code
+03D730 @code
+03D790 @code
+00E925 @data 0x2A
+00E925 ; switch table of 03D7B4 (case 22..63)
+03D7B5 @code
+03D8BD @code
+03D9C0 @code
+03DAC4 @code
+03DBCB @code
+03DCD3 @code
+03DDD6 @code
+03DED9 @code
+03DFE1 @code
+009D47 @data 0x4
+009D47 ; switch table of 043A99 (case 0..3)
+043A9A @code
+043ABA @code
+043ADA @code
+043AFA @code
+00E823 @data 0x6
+00E823 ; switch table of 04B3B9 (case 1..6)
+04B3BA @code
+04B3C0 @code
+04B3C8 @code
+00E82D @data 0xC
+00E82D ; switch table of 04BDB6 (case 0..11)
+04BDB7 @code
+04BDCD @code
+04BDE3 @code
+04BDF9 @code
+04BE0F @code
+04BE25 @code
+04BE46 @code
+00D8BB @data 0x16
+00D8BB ; switch table of 050D7C (case 1..22)
+050D7D @code
+050D81 @code
+050D85 @code
+050D89 @code
+050D8D @code
+050D91 @code
+050D99 @code
+050D9D @code
+050DAE @code
+00B784 @data 0x4
+00B784 ; switch table of 055498 (case 0..3)
+055499 @code
+0554C8 @code
+0554F7 @code
+055526 @code
+00B788 @data 0x4
+00B788 ; switch table of 055563 (case 0..3)
+055564 @code
+055593 @code
+0555C2 @code
+0555F1 @code
+00B78C @data 0xA
+00B78C ; switch table of 0557BD (case 0..9)
+0557BE @code
+0557CC @code
+0557DA @code
+0557E8 @code
+0557F6 @code
+00B796 @data 0x5
+00B796 ; switch table of 056605 (case 0..4)
+056606 @code
+056630 @code
+05665A @code
+056684 @code
+0566AE @code
+00EC12 @data 0x21
+00EC12 ; switch table of 057AC6 (case 48..80)
+057AC7 @code
+057ADE @code
+057AF5 @code
+057B0C @code
+057B23 @code
+057B26 @code
+057B29 @code
+00EC37 @data 0x8
+00EC37 ; switch table of 059066 (case 0..7)
+059067 @code
+059145 @code
+059235 @code
+059313 @code
+059403 @code
+0594E1 @code
+0595D1 @code
+0596AF @code
+00BCBF @data 0x4
+00BCBF ; switch table of 05A044 (case 0..3)
+05A045 @code
+05A04E @code
+05A057 @code
+05A060 @code
+00BCC3 @data 0x4
+00BCC3 ; switch table of 05A094 (case 0..3)
+05A095 @code
+05A09E @code
+05A0A7 @code
+05A0B0 @code
+00BCC7 @data 0x4
+00BCC7 ; switch table of 05A72D (case 0..3)
+05A72E @code
+05A73E @code
+05A74C @code
+05A75A @code
+00B732 @data 0x4
+00B732 ; switch table of 05CD48 (case 0..3)
+05CD49 @code
+05CD53 @code
+05CD83 @code
+05CD87 @code
+00B736 @data 0xB
+00B736 ; switch table of 05CED1 (case 11..21)
+05CED2 @code
+05CEF6 @code
+05CF39 @code
+05CF43 @code
+05CF55 @code
+05CF8D @code
+05CF9A @code
+05CFD4 @code
+0099B8 @data 0x6
+0099B8 ; switch table of 067AE8 (case 0..5)
+067AE9 @code
+067AF3 @code
+067AFD @code
+067B07 @code
+067B11 @code
+067B1B @code
+0099BE @data 0x16
+0099BE ; switch table of 067B3B (case 0..21)
+067B3C @code
+067B83 @code
+067BBC @code
+067BE9 @code
+067C22 @code
+067C5C @code
+067C67 @code
+067C7A @code
+067C7F @code
+067C8D @code
+0099D4 @data 0x7
+0099D4 ; switch table of 067CA5 (case 0..6)
+067CA6 @code
+067CB0 @code
+067CBA @code
+067CC4 @code
+067CCE @code
+067CD8 @code
+067CDC @code
+00993C @data 0x4
+00993C ; switch table of 06B3AA (case 0..3)
+06B3AB @code
+06B3AF @code
+06B3B4 @code
+06B3B9 @code
+009940 @data 0x4
+009940 ; switch table of 06B485 (case 0..3)
+06B486 @code
+06B48A @code
+06B48F @code
+06B494 @code
+0098E1 @data 0x4
+0098E1 ; switch table of 06F8AA (case 0..3)
+06F8AB @code
+06F8B9 @code
+06F8C8 @code
+06F8D6 @code
+00EA47 @data 0x4
+00EA47 ; switch table of 070437 (case 0..3)
+070438 @code
+070566 @code
+0706A4 @code
+0707D2 @code
+00EA4B @data 0x8
+00EA4B ; switch table of 071133 (case 1..8)
+071134 @code
+071145 @code
+071157 @code
+07116E @code
+071185 @code
+0711A5 @code
+0711C6 @code
+0711E8 @code
+00EA53 @data 0xA
+00EA53 ; switch table of 07186D (case 1..10)
+07186E @code
+0718A8 @code
+0718E2 @code
+0718F9 @code
+071910 @code
+0719E3 @code
+0719F3 @code
+00EA5D @data 0x4
+00EA5D ; switch table of 071BB4 (case 0..3)
+071BB5 @code
+071BD1 @code
+071BED @code
+071C09 @code
+00DA66 @data 0x4
+00DA66 ; switch table of 072E56 (case 0..3)
+072E57 @code
+072E66 @code
+072E70 @code
+072E7A @code
+00F283 @data 0x4
+00F283 ; switch table of 0768AB (case 0..3)
+0768AC @code
+0768BC @code
+0768CC @code
+0768DC @code
+00F287 @data 0x4
+00F287 ; switch table of 076BE8 (case 0..3)
+076BE9 @code
+076C0F @code
+076C35 @code
+076C5B @code
+00F28F @data 0x6
+00F28F ; switch table of 0780C3 (case 0..5)
+0780C4 @code
+0780FC @code
+07813E @code
+078180 @code
+0781C1 @code
+078202 @code
+00BD27 @data 0x4
+00BD27 ; switch table of 07920B (case 0..3)
+07920C @code
+079218 @code
+079224 @code
+079230 @code
+009514 @data 0x11
+009514 ; switch table of 07AECB (case 2..18)
+07AECC @code
+07AEDA @code
+07AEE8 @code
+07AEEC @code
+07AEF0 @code
+07AEF4 @code
+07AEF8 @code
+07AF06 @code
+07AF14 @code
+07AF18 @code
+009536 @data 0x23
+009536 ; switch table of 07B4DB (case 3..37)
+07B4DC @code
+07B4E5 @code
+07B4EE @code
+07B4F7 @code
+07B500 @code
+07B509 @code
+07B512 @code
+009559 @data 0x25
+009559 ; switch table of 07B630 (case 20..56)
+07B631 @code
+07B644 @code
+07B659 @code
+07B671 @code
+07B67A @code
+00B77C @data 0x8
+00B77C ; switch table of 07C49E (case 0..7)
+07C49F @code
+07C4A5 @code
+07C4AB @code
+07C4B1 @code
+07C4B7 @code
+07C4BD @code
+07C4C3 @code
+07C4C9 @code
+0098BF @data 0x4
+0098BF ; switch table of 07DED6 (case 0..3)
+07DED7 @code
+07DEE5 @code
+07DEF3 @code
+07DF01 @code
+0098C3 @data 0x5
+0098C3 ; switch table of 07DF84 (case 0..4)
+07DF85 @code
+07E1E6 @code
+07E24C @code
+07E2B7 @code
+07E35C @code
+00EA6F @data 0x4
+00EA6F ; switch table of 088832 (case 0..3)
+088833 @code
+088856 @code
+088879 @code
+088899 @code
+00EA80 @data 0x8
+00EA80 ; switch table of 088B18 (case 5..12)
+088B19 @code
+088B27 @code
+088B42 @code
+088B52 @code
+088B60 @code
+088B70 @code
+088B7E @code
+009A05 @data 0x4
+009A05 ; switch table of 08CC01 (case 0..3)
+08CC02 @code
+08CC12 @code
+08CC22 @code
+08CC32 @code
+00BD36 @data 0x4
+00BD36 ; switch table of 090C14 (case 0..3)
+090C15 @code
+090C27 @code
+090C39 @code
+090C4B @code
+00BD3A @data 0x4
+00BD3A ; switch table of 090DF9 (case 0..3)
+090DFA @code
+090E0C @code
+090E1E @code
+090E30 @code
+00B778 @data 0x4
+00B778 ; switch table of 093C2A (case 0..3)
+093C2B @code
+093C5D @code
+093C67 @code
+093C71 @code
+00EC49 @data 0x4
+00EC49 ; switch table of 0963CC (case 0..3)
+0963CD @code
+0963E0 @code
+0963F3 @code
+096406 @code
+00EC4D @data 0x4
+00EC4D ; switch table of 096486 (case 0..3)
+096487 @code
+096499 @code
+0964AB @code
+0964BD @code
+00C778 @data 0x4
+00C778 ; switch table of 096832 (case 1..4)
+096833 @code
+096850 @code
+096884 @code
+0968CF @code
+00958C @data 0xE
+00958C ; switch table of 097A02 (case 0..13)
+097A03 @code
+097A07 @code
+097A0B @code
+097A0F @code
+097A13 @code
+097A17 @code
+097A1B @code
+097A1F @code
+097A23 @code
+097A27 @code
+097A2B @code
+097A2F @code
+097A33 @code
+097A37 @code
+00B7CE @data 0x4
+00B7CE ; switch table of 09CAC9 (case 0..3)
+09CACA @code
+09CAFC @code
+09CB06 @code
+09CB10 @code
+0098E5 @data 0xA
+0098E5 ; switch table of 0A1011 (case 0..9)
+0A1012 @code
+0A1017 @code
+0A101C @code
+0A1021 @code
+0A1026 @code
+0098EF @data 0xA
+0098EF ; switch table of 0A10D4 (case 0..9)
+0A10D5 @code
+0A10DB @code
+0A10E1 @code
+0A10E7 @code
+0A10ED @code
+0A10F3 @code
+0A10F9 @code
+0A10FF @code
+0A1105 @code
+0A110B @code
+0098F9 @data 0x5
+0098F9 ; switch table of 0A11E5 (case 0..4)
+0A11E6 @code
+0A11FB @code
+0A120F @code
+0A1223 @code
+0A122A @code
+00BF43 @data 0x6
+00BF43 ; switch table of 0A2558 (case 0..5)
+0A2559 @code
+0A2562 @code
+0A256B @code
+0A2574 @code
+0A257D @code
+00B7C8 @data 0x6
+00B7C8 ; switch table of 0A4F7A (case 0..5)
+0A4F7B @code
+0A4FAA @code
+0A4FD9 @code
+0A5008 @code
+0A5036 @code
+0A5065 @code
+00E94F @data 0x5
+00E94F ; switch table of 03D7CA (case 0..4)
+03D7CB @code
+03D7FB @code
+03D82A @code
+03D859 @code
+03D889 @code
+00E954 @data 0x5
+00E954 ; switch table of 03D8D2 (case 0..4)
+03D8D3 @code
+03D901 @code
+03D930 @code
+03D95F @code
+03D98E @code
+00E959 @data 0x5
+00E959 ; switch table of 03D9D5 (case 0..4)
+03D9D6 @code
+03DA04 @code
+03DA33 @code
+03DA62 @code
+03DA91 @code
+00E95E @data 0x5
+00E95E ; switch table of 03DAD9 (case 0..4)
+03DADA @code
+03DB0A @code
+03DB39 @code
+03DB68 @code
+03DB97 @code
+00E963 @data 0x5
+00E963 ; switch table of 03DBE0 (case 0..4)
+03DBE1 @code
+03DC11 @code
+03DC40 @code
+03DC6F @code
+03DC9F @code
+00E968 @data 0x5
+00E968 ; switch table of 03DCE8 (case 0..4)
+03DCE9 @code
+03DD17 @code
+03DD46 @code
+03DD75 @code
+03DDA4 @code
+00E96D @data 0x5
+00E96D ; switch table of 03DDEB (case 0..4)
+03DDEC @code
+03DE1A @code
+03DE49 @code
+03DE78 @code
+03DEA7 @code
+00E972 @data 0x5
+00E972 ; switch table of 03DEEE (case 0..4)
+03DEEF @code
+03DF1F @code
+03DF4E @code
+03DF7D @code
+03DFAD @code
+009D4B @data 0x4
+009D4B ; switch table of 043F43 (case 0..3)
+043F44 @code
+043F4D @code
+043F56 @code
+043F5F @code
+00E80F @data 0x4
+00E80F ; switch table of 049868 (case 1..4)
+049869 @code
+049C9A @code
+04A0CB @code
+04A4F7 @code
+00E813 @data 0x4
+00E813 ; switch table of 04A942 (case 1..4)
+04A943 @code
+04A99E @code
+04A9F9 @code
+04AA54 @code
+00E843 @data 0xA
+00E843 ; switch table of 04C2E9 (case 8..17)
+04C2EA @code
+04C2FB @code
+04C30C @code
+04C31D @code
+04C32E @code
+009983 @data 0x4
+009983 ; switch table of 066047 (case 1..4)
+066048 @code
+066074 @code
+0660A0 @code
+0660E4 @code
+009987 @data 0x15
+009987 ; switch table of 06637A (case 0..20)
+06637B @code
+066398 @code
+066432 @code
+066496 @code
+0664EC @code
+0664F4 @code
+066511 @code
+06653D @code
+066554 @code
+06656C @code
+066583 @code
+06659B @code
+0665B2 @code
+0665C5 @code
+0665CD @code
+00999C @data 0x10
+00999C ; switch table of 0669BB (case 0..15)
+0669BC @code
+066A19 @code
+066A21 @code
+066A9A @code
+066AA2 @code
+066AED @code
+066AF5 @code
+066AFA @code
+066AFF @code
+066B17 @code
+066B2E @code
+066B77 @code
+066B94 @code
+066BA7 @code
+0099E6 @data 0x15
+0099E6 ; switch table of 067F2A (case 0..20)
+067F2B @code
+067F44 @code
+067F59 @code
+067F6A @code
+067F87 @code
+0098C8 @data 0x5
+0098C8 ; switch table of 07DFED (case 0..4)
+07DFEE @code
+07E045 @code
+07E09C @code
+0098CD @data 0x5
+0098CD ; switch table of 07E15D (case 0..4)
+07E15E @code
+07E175 @code
+07E18C @code
+0098D2 @data 0x5
+0098D2 ; switch table of 07E2D5 (case 0..4)
+07E2D6 @code
+07E2ED @code
+07E304 @code
+00B760 @data 0x6
+00B760 ; switch table of 09236C (case 0..5)
+09236D @code
+09237B @code
+092389 @code
+092397 @code
+0923A5 @code
+00B766 @data 0x6
+00B766 ; switch table of 092468 (case 0..5)
+092469 @code
+092473 @code
+09247D @code
+092487 @code
+00B772 @data 0x6
+00B772 ; switch table of 092502 (case 0..5)
+092503 @code
+0926AD @code
+0099B4 @data 0x4
+0099B4 ; switch table of 067226 (case 0..3)
+067227 @code
+06722F @code
+0672B8 @code
+0672C9 @code
+0099DB @data 0xB
+0099DB ; switch table of 067CFC (case 0..10)
+067CFD @code
+067D1B @code
+067D51 @code
+067DB7 @code
+067DFF @code
+067E2D @code
+067E49 @code
+067E5D @code
+067E6C @code
+067E88 @code
+067E9C @code
+009948 @data 0x4
+009948 ; switch table of 06B670 (case 0..3)
+06B671 @code
+06B689 @code
+06B6A2 @code
+06B6BB @code
+00E77D @data 0x18
+00E77D ; switch table of 024642 (case 0..23)
+024643 @code
+024681 @code
+0246D9 @code
+0246FF @code
+02474C @code
+0247C6 @code
+02483D @code
+0248B4 @code
+02495B @code
+0249C5 @code
+009D4F @data 0x6
+009D4F ; switch table of 04428C (case 0..5)
+04428D @code
+044293 @code
+044299 @code
+04429F @code
+0442A5 @code
+0442AB @code
+009D55 @data 0x6
+009D55 ; switch table of 0442BF (case 0..5)
+0442C0 @code
+0442C6 @code
+0442CC @code
+0442D2 @code
+0442D8 @code
+0442DE @code
+00D8B0 @data 0xB
+00D8B0 ; switch table of 050BDC (case 6..16)
+050BDD @code
+050BE1 @code
+050BE5 @code
+050BE9 @code
+050BED @code
+050BF1 @code
+050BF5 @code
+050BF9 @code
+050BFD @code
+00D8D1 @data 0xC
+00D8D1 ; switch table of 05206E (case 6..17)
+05206F @code
+05209E @code
+0520CD @code
+0520FC @code
+05212B @code
+00EC33 @data 0x4
+00EC33 ; switch table of 057BEF (case 0..3)
+057BF0 @code
+057C89 @code
+057D3E @code
+057DD4 @code
+00B74B @data 0x9
+00B74B ; switch table of 05E2D4 (case 586..594)
+05E2D5 @code
+05E2DA @code
+05E2DF @code
+05E2E4 @code
+05E2E9 @code
+05E2EE @code
+05E2F3 @code
+00B754 @data 0x6
+00B754 ; switch table of 05EACE (case 0..5)
+05EACF @code
+05EAD4 @code
+05EAD9 @code
+05EADE @code
+05EAE3 @code
+05EAE8 @code
+00EA43 @data 0x4
+00EA43 ; switch table of 0702A3 (case 0..3)
+0702A4 @code
+0702C8 @code
+0702EC @code
+070310 @code
+009A1E @data 0x10
+009A1E ; switch table of 08F474 (case 0..15)
+08F475 @code
+08F479 @code
+08F47D @code
+08F482 @code
+08F487 @code
+08F48C @code
+08F491 @code
+08F496 @code
+08F49B @code
+08F4A0 @code
+08F4A5 @code
+08F4AA @code
+08F4AF @code
+08F4B4 @code
+08F4B9 @code
+08F4BE @code
+009A2E @data 0x5
+009A2E ; switch table of 08F649 (case 0..4)
+08F64A @code
+08F64E @code
+08F666 @code
+08F66A @code
+08F66E @code
+00B75A @data 0x6
+00B75A ; switch table of 091E07 (case 0..5)
+091E08 @code
+091E0E @code
+091E14 @code
+091E1A @code
+091E20 @code
+091E26 @code
+00B76C @data 0x6
+00B76C ; switch table of 0924D9 (case 0..5)
+0924DA @code
+0924DF @code
+0924E3 @code

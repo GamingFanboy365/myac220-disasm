@@ -22,13 +22,25 @@ The battery level is just this one input pin, not an ADC reading, so it has two 
 
 | Bit | Mask  | Button |
 |-----|-------|--------|
+| 0   | 0x001 | Volume key |
+| 1   | 0x002 | Volume key |
 | 5   | 0x020 | Up |
 | 6   | 0x040 | Down |
 | 7   | 0x080 | Left |
 | 8   | 0x100 | Right |
 | 9   | 0x200 | A |
 | 10  | 0x400 | B |
-| 11  | 0x800 | game key code 0x08 (probably Menu/Back) |
+| 11  | 0x800 | Back (opens the in-game pause/exit dialog) |
+| 12  | 0x1000 | unknown key; polled into 0x703C bit 0 when 0x215D bit 0 is set (read from the code) |
+
+Key state is kept per key at RAM 0x201D + index (0 idle, 1 released, 2 held, 3 newly
+pressed), and read by the lookup at 0x0A4499. Indices *confirmed* with the test-mode check:
+Up 0, Left 2, A 4, B 5, Back 0x0C, volume keys 0x1C and 0x1D. Separately, the port scan
+`input_scan` (0x0A432D) labels the buttons with numbers that follow the Windows virtual-key
+codes (0x25–0x28 arrows, 0x41 'A', 0x42 'B', 0x08 Back, 0x0D) (read from the code). The volume
+keys step the volume through 0, 0x1F, 0x3F, 0x5F and 0x7F (0x0A39AF, read from the code).
+Holding both at power-on opens the test mode (*confirmed*; see
+[menu.md](menu.md#test-mode-hidden)).
 
 ### Port D: flash bank select
 

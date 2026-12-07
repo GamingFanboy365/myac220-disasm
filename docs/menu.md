@@ -127,12 +127,13 @@ these pairs of key codes is held. The key states are in the array at RAM 0x201D,
 |-----------|---------|
 | 0 and 2 | Up + Left |
 | 4 and 5 | A + B |
-| 4 and 0x0C | A + the port C bit 11 key |
-| 0x1C and 0x1D | not found; no single port C bit 5–11 pair triggers it |
+| 4 and 0x0C | A + the Back key (port C bit 11) |
+| 0x1C and 0x1D | the two volume keys (port C bits 1 and 0) |
 
-On a real unit this should mean: hold Up + Left (or A + B) while switching on. That is inferred
-from the code and the emulator, not tried on hardware. The Memory Test item ends with
-"ROM Test: PASS" on a good dump.
+On a real unit this should mean: hold Up + Left, A + B, or both volume keys while switching on. That is inferred
+from the code and the emulator, not tried on hardware. The Memory Test item runs a RAM test and
+checks a 16-bit checksum for each of the eight flash banks, printing PASS per bank; a good dump
+passes all eight.
 
 ## Developer number list (unused)
 
@@ -148,6 +149,5 @@ They look like a developer test selector. See [the menu's unused content](../wik
 
 - What the 206 identical 1xx/3xx/5xx twins are for. The 14 that differ are settings screens;
   the rest may just be the same rule (100 + N) applied to every game.
-- Key codes 0x1C and 0x1D of the test-mode check: which inputs they are.
 - The meaning of the hand-off words 0x0410, 0x0411, 0x0413, 0x0416, 0x041B and 0x041C.
 - 0x7840's role. The stub keeps only its bit 0.
