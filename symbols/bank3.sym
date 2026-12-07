@@ -1,0 +1,404 @@
+# Symbols for flash bank 3.  Format: see src/dasm.c.
+# Addresses are 22-bit CPU word addresses.
+
+# ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
+# Names copied from other banks' hand-written names to routines with
+# the same normalised code.  Addresses in a copied comment are the
+# source bank's.  To rename one, write it above this block.
+0081DA irq5_frame_handler
+0081DA ; (propagated from bank 1 00800B)
+0081DA ; (guess: vblank) frame counter [frame_count]++, runs a pending far callback set by
+0081DA ; set_frame_callback, then flushes deferred palette/sprite DMA and TEXT-register writes
+008295 irq4_spu_beat
+008295 ; (propagated from bank 1 0080C6)
+008295 ; IRQ4 vector: CALL spu_beat_irq; RETI
+00F800 crt0_reset
+00F800 ; (propagated from bank 1 00F800)
+00F800 ; C start-up at the reset vector: INT OFF, SP = 0x2FFF, clock/PLL (0x7807, 0x7817),
+00F800 ; memory wait states (0x7820-0x7824), cache (0x7819), copies the init-data table at 0x8000, then calls main
+00F869 break_handler
+00F869 ; (propagated from bank 1 00F869)
+00F869 ; BREAK vector: RETI only
+0826F2 text_set_scroll
+0826F2 ; (propagated from bank 1 082771)
+0826F2 ; (guess) layer 0/1: X/Y position of TEXT1 (0x7010/0x7011) or TEXT2 (0x7016/0x7017), kept in shadow RAM
+082859 text_set_ctrl
+082859 ; (propagated from bank 1 0828D8)
+082859 ; (guess) layer 0/1: writes TEXT1 (0x7013) or TEXT2 (0x7019) control
+083805 text_set_ptrs
+083805 ; (propagated from bank 1 083884)
+083805 ; (guess) number/attribute array pointers 0x7014/0x7015/0x701A/0x701B and high halves 0x70B4-0x70B7
+094177 stub_empty_a
+094177 ; (propagated from bank 1 0A28B4)
+094177 ; empty function
+09417E stub_empty_b
+09417E ; (propagated from bank 1 0A28BB)
+09417E ; empty function
+094185 lcd_config
+094185 ; (propagated from bank 1 0A28C2)
+094185 ; (guess) if arg == 0x0D: lcd_write_reg(0x10, 0x0534)
+094273 lcd_write_reg
+094273 ; (propagated from bank 1 0A29B0)
+094273 ; (guess) lcd_write_reg(a, b): port B bit 0 low, 0x705B = a, 0x7050 = 0x81; port B bit 0
+094273 ; high, 0x705B = b, 0x7050 = 0xA1 (GPL951 header names: P_TFT_Ctrl 0x7050, P_TFT_MemMode_WCmd 0x705B)
+09DDEF spu_play_sfx
+09DDEF ; (propagated from bank 1 0A9957)
+09DDEF ; spu_play_sfx(ch, seg, off, pan, vol): stop ch, load the 20-word sample header,
+09DDEF ; program the channel, clear its stop bit (0x7B8B/0x7BAB); returns ch or 0xFFFE
+09E03C spu_sfx_setup_channel
+09E03C ; (propagated from bank 1 0A9BA4)
+09E03C ; writes the attribute and phase blocks of the SFX channel (docs/spu.md 3)
+09E0F0 spu_check_date_code
+09E0F0 ; (propagated from bank 1 0A9C58)
+09E0F0 ; sets 0x7BBD bit 15, returns 0x7C14 if 0x7BB1 == 0x0614 else 0
+09E15A spu_driver_vars_init
+09E15A ; (propagated from bank 1 0A9CC2)
+09E15A ; clears driver RAM, master volume 0x7F, 32 channels
+09E257 spu_beat_irq
+09E257 ; (propagated from bank 1 0A9DBF)
+09E257 ; IRQ4 (beat) handler body: acknowledges 0x7B85, continues in deferred code by RETI
+09E5DA spu_music_pause
+09E5DA ; (propagated from bank 1 0AA142)
+09E5DA ; (guess) beat IRQ off (0x7B85 = 0x4000), stops music channels, sets paused flag
+09E60D spu_music_resume
+09E60D ; (propagated from bank 1 0AA175)
+09E60D ; (guess) if paused: 0x7B85 = 0xC000, clears paused flag
+09E624 spu_music_stop
+09E624 ; (propagated from bank 1 0AA18C)
+09E624 ; clears the playing flags, beat IRQ off, stops music channels
+09E9DD spu_stop_channel_c
+09E9DD ; (propagated from bank 1 0AA545)
+09E9DD ; C-callable wrapper of spu_stop_channel
+09ECA6 spu_stop_channel
+09ECA6 ; (propagated from bank 1 0AA80E)
+09ECA6 ; stop channel R1: ramp-down via 0x7B8A/0x7BAA if busy (docs/spu.md 'stop')
+09EDA1 spu_stop_music_channels
+09EDA1 ; (propagated from bank 1 0AA909)
+09EDA1 ; (guess) stops every channel that is in the music channel masks
+09EE39 spu_init
+09EE39 ; (propagated from bank 1 0AA9A1)
+09EE39 ; SPU init: driver variables, clears 32 attribute/phase blocks, writes the globals (docs/spu.md 3)
+09EEC0 spu_set_music_channel_mask
+09EEC0 ; (propagated from bank 1 0AAA28)
+09EEC0 ; (guess) stores the two 16-bit channel masks and counts their bits
+09EF99 spu_set_volume
+09EF99 ; (propagated from bank 1 0AAB01)
+09EF99 ; (guess) stores arg & 0x7F as driver volume
+09EFA3 spu_load_sample_header
+09EFA3 ; (propagated from bank 1 0AAB0B)
+09EFA3 ; copies the 20-word sample header from the far address in RAM to the driver
+0A61AC sprite_set_coord_mode
+0A61AC ; (propagated from bank 1 0B3F69)
+0A61AC ; P_Sp_Control 0x7042 bit 1 (COORD_SEL) = arg
+0A61CA sprite_set_enable
+0A61CA ; (propagated from bank 1 0B3F87)
+0A61CA ; P_Sp_Control 0x7042 bit 0 (SP_EN) = arg
+0A61E6 sprite_buffer_upload
+0A61E6 ; (propagated from bank 1 0B3FA3)
+0A61E6 ; sprite DMA (0x7070-0x7072) of the two RAM sprite buffers to 0x7400, RAM bank 1 then 0 (0x707E)
+0A621F sprite_clear_range
+0A621F ; (propagated from bank 0 089527)
+0A621F ; (guess) zeroes RAM sprite-buffer slots first..last (called with 0xFB, 0xFF)
+0A6266 sprite_buffer_clear
+0A6266 ; (propagated from bank 1 0B4023)
+0A6266 ; zeroes the RAM sprite buffers (0x500 and 0x100 words)
+0A629D draw_sprite_pair
+0A629D ; (propagated from bank 0 0895A5)
+0A629D ; draw_sprite_pair(table_sel, index, x, y, slot): copies an 8-word two-sprite
+0A629D ; record from a ROM table into the RAM sprite buffer at `slot`
+0AC0F1 palette_fade_level
+0AC0F1 ; (propagated from bank 1 0B8253)
+0AC0F1 ; (guess) palette_fade_level(mode, level 0..16, first, last)
+0AC29C palette_upload
+0AC29C ; (propagated from bank 1 0B83FE)
+0AC29C ; dma_copy(0x7300, palette buffer, 0x100)
+0AC2B5 palette_load
+0AC2B5 ; (propagated from bank 1 0B8417)
+0AC2B5 ; (guess) loads a 0x21-word palette record by index from the resource table
+0AC665 palette_buffer_ptr
+0AC665 ; (propagated from bank 1 0B87C7)
+0AC665 ; returns the RAM palette-buffer address
+0AC671 palette_hw_addr
+0AC671 ; (propagated from bank 1 0B87D3)
+0AC671 ; returns 0x7300
+0AC67C palette_fill
+0AC67C ; (propagated from bank 1 0B87DE)
+0AC67C ; palette_fill(color, first, last) on the RAM palette buffer
+0AC79D palette_copy_rgb
+0AC79D ; (propagated from bank 1 0B88FF)
+0AC79D ; (guess) per-entry RGB555 processing of a palette range
+0AC86D palette_fill_white
+0AC86D ; (propagated from bank 1 0B89CF)
+0AC86D ; palette_fill(0xFFFF, first, last)
+0AC886 palette_fill_all
+0AC886 ; (propagated from bank 1 0B89E8)
+0AC886 ; palette_fill(color, 0, 0xFF)
+0AC9D9 fade_out
+0AC9D9 ; (propagated from bank 1 0B8B3B)
+0AC9D9 ; (guess) 17 steps of palette_fade_level with wait_frame; used before leaving a game
+0ACA61 fade_in
+0ACA61 ; (propagated from bank 1 0B8BC3)
+0ACA61 ; (guess) the reverse of fade_out
+0AF709 resource_init
+0AF709 ; (propagated from bank 1 0C0000)
+0AF709 ; (guess) reads a header through far_read and stores table base addresses (sound table etc.)
+0AFB12 sound_get_volume
+0AFB12 ; (propagated from bank 1 0C0409)
+0AFB12 ; (guess) returns the volume setting (menu RAM 0x214A, hand-off 0x041C)
+0AFB1E sound_set_volume
+0AFB1E ; (propagated from bank 1 0C0415)
+0AFB1E ; (guess) stores the volume setting and calls spu_set_volume
+0AFBB1 sound_music_stop
+0AFBB1 ; (propagated from bank 1 0C04A8)
+0AFBB1 ; C wrapper of spu_music_stop
+0AFBBD sound_music_pause
+0AFBBD ; (propagated from bank 1 0C04B4)
+0AFBBD ; C wrapper of spu_music_pause
+0AFBC9 sound_music_resume
+0AFBC9 ; (propagated from bank 1 0C04C0)
+0AFBC9 ; C wrapper of spu_music_resume
+0AFC24 sound_play_sfx
+0AFC24 ; (propagated from bank 1 0C051B)
+0AFC24 ; sound_play_sfx(id, ch) = sound_play_sfx_ex(id, ch, 0x3F, sfx volume)
+0AFC44 sound_play_sfx_ex
+0AFC44 ; (propagated from bank 1 0C053B)
+0AFC44 ; sound_play_sfx_ex(id, ch, pan, vol): reads entry id of the sound table with far_read,
+0AFC44 ; then spu_play_sfx
+0AFCF0 sound_stop_channel
+0AFCF0 ; (propagated from bank 1 0C05E7)
+0AFCF0 ; C wrapper of spu_stop_channel_c
+0AFE64 sound_get_sfx_volume
+0AFE64 ; (propagated from bank 1 0C075B)
+0AFE64 ; (guess) returns the sound-effect volume (0 = muted)
+0AFE70 sound_set_sfx_volume
+0AFE70 ; (propagated from bank 1 0C0767)
+0AFE70 ; (guess)
+0AFED4 set_frame_callback
+0AFED4 ; (propagated from bank 1 0CB7C2)
+0AFED4 ; set_frame_callback(ptr): stores a far function pointer that irq5_frame_handler calls
+0AFEE8 ppu_enable_2
+0AFEE8 ; (propagated from bank 1 0CB7D6)
+0AFEE8 ; second copy of ppu_enable
+0AFF06 vblank_irq_enable
+0AFF06 ; (propagated from bank 1 0CB7F4)
+0AFF06 ; sets P_PPU_IRQ_Control (0x7062) bit 0 (VBLANK) and IRQ ON
+0AFF16 vblank_irq_ack
+0AFF16 ; (propagated from bank 1 0CB804)
+0AFF16 ; writes 1 to P_PPU_IRQ_Status (0x7063)
+0AFF22 wait_frame
+0AFF22 ; (propagated from bank 1 0CB810)
+0AFF22 ; busy-waits until the frame counter advances; wraps the counter at 60000
+0AFF98 wait_frames
+0AFF98 ; (propagated from bank 1 0CB886)
+0AFF98 ; wait_frames(n): as wait_frame, n frames
+0B3954 lcd_detect_panel
+0B3954 ; (propagated from bank 1 0C3871)
+0B3954 ; (guess) reads port D bit 4 as input and calls lcd_set_timing_c with mode 1 or 4
+0B39FF main_init
+0B39FF ; (propagated from bank 1 0C391C)
+0B39FF ; (guess) start-up: handoff_read_on_boot, display/PPU init, battery_reset, exit callback;
+0B39FF ; with catalog 0 checks the test-mode key pairs (0+2, 4+5, 4+0x0C, 0x1C+0x1D) as the menu does
+0B3AB7 main
+0B3AB7 ; (propagated from bank 1 0C39D4)
+0B3AB7 ; main loop: main_init, then each frame handoff_write_and_launch, system_service, input_scan,
+0B3AB7 ; exit_overlay_poll, battery_sample; unless the exit overlay is open, switch on the catalog number
+0B3AB7 ; (get_catalog_number, 0..0x169) through a jump table at 0x8194 to the game's code (the tracer does not
+0B3AB7 ; follow this table, so the game code itself is not discovered).  Bank 0's copy is at 0x0A1576
+0B3D92 main_case_out_of_range
+0B3D92 ; (propagated from bank 1 0C3DF1)
+0B3D92 ; main's switch default: catalog number > 0x169 -> catalog 0
+0B415E system_service
+0B415E ; (propagated from bank 1 0C6AC6)
+0B415E ; per-frame service, by the flags word copied from hand-off 0x041B: bit 0 display_switch_poll
+0B415E ; (every 4 frames), bit 1 idle_timer_poll, bit 2 volume_keys_poll
+0B419D display_switch_poll
+0B419D ; (propagated from bank 1 0C6B05)
+0B419D ; (guess) samples port C bit 12 and sets/clears bit 0 of 0x703C accordingly
+0B41DB idle_timer_poll
+0B41DB ; (propagated from bank 1 0C6B43)
+0B41DB ; counts frames while no button (port C mask 0x0FE3) is pressed; after 24000 frames
+0B41DB ; (about 6.7 minutes) calls power_off
+0B42E4 volume_keys_poll
+0B42E4 ; (propagated from bank 1 0C6C4C)
+0B42E4 ; (guess) key codes 0x1C/0x1D step the volume (sound_get_sfx_volume, sound_set_volume,
+0B42E4 ; sound_set_sfx_volume, range 0..0x3F); hand-off flag bit 6 swaps the two keys
+0B4422 stub_empty_e
+0B4422 ; (propagated from bank 1 0C6D8A)
+0B4422 ; empty function
+0B4429 stub_empty_f
+0B4429 ; (propagated from bank 1 0C6D91)
+0B4429 ; empty function
+0B4430 power_off
+0B4430 ; (propagated from bank 1 0C6D98)
+0B4430 ; (guess) stops music, blanks the palette, waits for port C bit 0, then drives port C bit 5
+0B4430 ; low and loops forever (power latch release)
+0B4546 key_state_update
+0B4546 ; (propagated from bank 1 0C7227)
+0B4546 ; (guess) switch(code - 8) through a jump table at 0x80C9 (not followed by the tracer)
+0B4845 exit_overlay_open
+0B4845 ; (propagated from bank 1 0C7884)
+0B4845 ; pauses music, plays a sound, saves the palette, draws the overlay sprites
+0B48DD exit_overlay_close
+0B48DD ; (propagated from bank 1 0C791C)
+0B48DD ; clears the overlay sprites and resumes music
+0B48FF exit_overlay_confirm
+0B48FF ; (propagated from bank 1 0C793E)
+0B48FF ; stops music, fades out, then picks the return catalog: 0, or 100 + current catalog
+0B48FF ; for the sports games that have a settings screen (docs/menu.md), and calls exit_to_catalog
+0B497B exit_overlay_draw_cursor
+0B497B ; (propagated from bank 1 0C79BA)
+0B497B ; draw_sprite_pair(6, choice, 0xA0, 0x7A, 0xFB)
+0B499F exit_overlay_input
+0B499F ; (propagated from bank 1 0C79DE)
+0B499F ; moves the overlay cursor with the keys and confirms or cancels
+0B4B05 palette_buffer_is_blank
+0B4B05 ; (propagated from bank 1 0C7B44)
+0B4B05 ; (guess) 1 if every RAM palette-buffer entry is 0 or has bit 15 set
+0B4B4F palette_hw_is_blank
+0B4B4F ; (propagated from bank 1 0C7B8E)
+0B4B4F ; (guess) as palette_buffer_is_blank, for palette RAM 0x7300
+0B4B99 input_init
+0B4B99 ; (propagated from bank 1 0C7BD8)
+0B4B99 ; (guess) port C 0x7870-0x7873: bits 0-11 input with pull-ups; clears key state
+0B4C5D input_scan
+0B4C5D ; (propagated from bank 1 0C7C9C)
+0B4C5D ; reads port C bits 0-11 and updates the key-state array (input_get_key)
+0B4DC9 input_get_key
+0B4DC9 ; (propagated from bank 1 0C7E08)
+0B4DC9 ; input_get_key(code): key-state array entry (menu: 0x201D + code); 3 = newly pressed
+0B4E01 exit_overlay_poll
+0B4E01 ; (propagated from bank 1 0C7E40)
+0B4E01 ; key 0x0C newly pressed (state 3): open or close the exit overlay; counts frames
+0B4E70 stub_empty_c
+0B4E70 ; (propagated from bank 1 0C7EAF)
+0B4E70 ; empty function
+0B54BA lcd_set_timing
+0B54BA ; (propagated from bank 1 0C8A9E)
+0B54BA ; (guess) 0x703C = 0, then 0x7080-0x7088 from a 9-word table row selected by arg 0
+0B5575 reg703c_bit0_clear
+0B5575 ; (propagated from bank 1 0C8B59)
+0B5575 ; clears bit 0 of 0x703C (meaning unknown)
+0B5582 reg703c_bit0_set
+0B5582 ; (propagated from bank 1 0C8B66)
+0B5582 ; sets bit 0 of 0x703C (meaning unknown)
+0B56E3 reg703c_off
+0B56E3 ; (propagated from bank 1 0C8CC7)
+0B56E3 ; wrapper of reg703c_bit0_clear
+0B56EF reg703c_on
+0B56EF ; (propagated from bank 1 0C8CD3)
+0B56EF ; wrapper of reg703c_bit0_set
+0B56FB lcd_set_timing_default
+0B56FB ; (propagated from bank 1 0C8CDF)
+0B56FB ; lcd_set_timing(1, 0, 1)
+0B570E lcd_set_timing_c
+0B570E ; (propagated from bank 1 0C8CF2)
+0B570E ; lcd_set_timing(a, b, c)
+0B5776 ppu_apply_enable_flags
+0B5776 ; (propagated from bank 1 0C92BE)
+0B5776 ; writes P_PPU_Enable 0x707F bit by bit from a settings record (docs/ppu.md 7.4)
+0B5822 ppu_init
+0B5822 ; (propagated from bank 1 0C936A)
+0B5822 ; (guess) sets up the RAM sprite/palette buffers, TEXT layers, sprite segment 0x7022 and 0x707F
+0B5993 ppu_enable
+0B5993 ; (propagated from bank 1 0C94DB)
+0B5993 ; sets P_PPU_Enable (0x707F) bit 0
+0B59A0 ppu_disable
+0B59A0 ; (propagated from bank 1 0C94E8)
+0B59A0 ; clears P_PPU_Enable (0x707F) bit 0
+0B59AD system_init
+0B59AD ; (propagated from bank 1 0C94F5)
+0B59AD ; (guess) lcd timing, ppu_init, resource_init, clear_ram_1600; writes 0x78F0 (audio DAC)
+0B5A0E handoff_read_on_boot
+0B5A0E ; (propagated from bank 1 0C9C64)
+0B5A0E ; boot_read_program_id; if the CHIP signature is present copy hand-off words
+0B5A0E ; 0x0410-0x041C (catalog number from 0x0412) into RAM, else catalog 0; clears the signature; without it,
+0B5A0E ; launches the program of catalog 0 (the menu) via menu_launch
+0B5ABB handoff_write_and_launch
+0B5ABB ; (propagated from bank 1 0C9D11)
+0B5ABB ; if an exit/launch is pending: fill hand-off block 0x0410-0x041C, set the CHIP
+0B5ABB ; signature, look up the program of the target catalog and launch it (menu_launch)
+0B5B19 catalog_to_program_id
+0B5B19 ; (propagated from bank 1 0C9D6F)
+0B5B19 ; catalog_to_program_id(n): one-word far read of the catalog table (menu: 0x1ED1EE,
+0B5B19 ; docs/menu.md; each game bank has its own copy of the table)
+0B5C45 stub_empty_g
+0B5C45 ; (propagated from bank 1 0C9E9B)
+0B5C45 ; empty function
+0B66F9 make_u32
+0B66F9 ; (propagated from bank 1 0CA2F3)
+0B66F9 ; (guess) builds a 32-bit value from two 16-bit arguments
+0B6749 dma_copy
+0B6749 ; (propagated from bank 0 0A55B6)
+0B6749 ; dma_copy(dst, src32, len32): blocking copy through the DMA engine (0x7A80-0x7A86)
+0B67F8 far_read
+0B67F8 ; (propagated from bank 1 0CA3F2)
+0B67F8 ; far_read(src32, dst, n): dma_copy(dst, src32, n)
+0B6817 far_read_word
+0B6817 ; (propagated from bank 1 0CA411)
+0B6817 ; far_read_word(src32): returns one word read with far_read
+0B6849 stub_empty_d
+0B6849 ; (propagated from bank 1 0CA443)
+0B6849 ; empty function
+0B6850 mem_zero
+0B6850 ; (propagated from bank 1 0CA44A)
+0B6850 ; mem_zero(dst, n)
+0B6873 clear_ram_1600
+0B6873 ; (propagated from bank 1 0CA46D)
+0B6873 ; (guess) mem_zero(0x1600, 0x800)
+0B6886 mem_copy
+0B6886 ; (propagated from bank 1 0CA480)
+0B6886 ; mem_copy(dst, src, n): returns dst
+0B6A64 battery_reset
+0B6A64 ; (propagated from bank 0 09FE9E)
+0B6ACA battery_sample
+0B6ACA ; (propagated from bank 0 09FF04)
+0B6ACA ; reads port B bit 5 (1 = low battery) -> fake voltage 0xF7/0xFD in [0x2042],
+0B6ACA ; buckets against thresholds at 0x8B07..0x8B0A, every 3 samples picks the
+0B6ACA ; most frequent bucket into [0x203F]  (see docs/hardware.md)
+0B6D24 handoff_params_ptr
+0B6D24 ; (propagated from bank 1 0CAB97)
+0B6D24 ; returns 0x0410, the parameter words of the hand-off block (docs/menu.md)
+0B6D2F handoff_block_ptr
+0B6D2F ; (propagated from bank 1 0CABA2)
+0B6D2F ; returns 0x0400, the hand-off block
+0B6D3A boot_relaunch
+0B6D3A ; (propagated from bank 0 0A652D)
+0B6D50 boot_read_program_id
+0B6D50 ; (propagated from bank 0 0A6543)
+0B6D50 ; 0x7841 == 0x1FF -> cold boot (0x215C = 0); else 0x215C = [0x0602]
+0B6D89 menu_launch
+0B6D89 ; (propagated from bank 0 0A657C)
+0B6D89 ; menu_launch(program_id): if it differs from [0x215C], store it and launch_program()
+0B6DF5 handoff_check_signature
+0B6DF5 ; (propagated from bank 1 0CAC68)
+0B6DF5 ; returns 1 if RAM 0x0400-0x0403 hold 'C','H','I','P'
+0B6E2E handoff_signature
+0B6E2E ; (propagated from bank 1 0CACA1)
+0B6E2E ; handoff_signature(set): set = 1 writes 'CHIP' to 0x0400-0x0403; 0 only reads it
+0B70E7 load_u32
+0B70E7 ; (propagated from bank 1 0CAF5B)
+0B70E7 ; (guess) returns the two words at p as a 32-bit value (R1 = p[1], R2 = p[0])
+0B710E exit_to_catalog
+0B710E ; (propagated from bank 1 0CB1FE)
+0B710E ; (guess) previous catalog = current; current = return catalog; calls the exit callback if set
+0B7135 get_catalog_number
+0B7135 ; (propagated from bank 1 0CB225)
+0B7135 ; returns the current catalog number (menu: RAM 0x214F)
+0B714C set_exit_callback
+0B714C ; (propagated from bank 1 0CB23C)
+0B714C ; (guess) stores a far pointer (from load_u32) at the exit-callback variable used by exit_to_catalog
+0B7174 exit_overlay_is_open
+0B7174 ; (propagated from bank 1 0CB264)
+0B7174 ; returns the overlay-open flag set by exit_overlay_open
+0B7180 exit_overlay_get_choice
+0B7180 ; (propagated from bank 1 0CB270)
+0B734A run_ram_code_0400
+0B734A ; (propagated from bank 1 0CC0B3)
+0B734A ; (guess) IRQ/FIQ off, copies 0x300 words from ROM to RAM 0x0400-0x06FF and jumps to 0x0400
+0B75D3 launch_program
+0B75D3 ; (propagated from bank 0 0A76EF)
+0B75D3 ; bank bits -> [0x0600], program id -> [0x0602], copy stub 0A76C2 to RAM 0500 and jump there
+0B7773 lsr32
+0B7773 ; (propagated from bank 1 0CC490)
+0B7773 ; lsr32(x32, n): 32-bit logical shift right
+# ---- END propagated ----
