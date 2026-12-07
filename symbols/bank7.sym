@@ -1,6 +1,516 @@
 # Symbols for flash bank 7.  Format: see src/dasm.c.
 # Addresses are 22-bit CPU word addresses.
 
+# --- main's catalog-number switch (docs/game-list.csv; each case calls the game's
+#     top-level handler once per frame; the handlers mostly start with
+#     screen_entered() == 0 -> init, then switch on a state variable) ---
+0349A2 main
+0349A2 ; main loop (bank 1 copy: 0x0C39D4): main_init, then each frame handoff_write_and_launch,
+0349A2 ; system_service, input_scan, exit_overlay_poll, battery_sample; unless the exit overlay is
+0349A2 ; open, dispatch on get_catalog_number() through a compiled compare tree (no jump table)
+034D59 main_case_out_of_range
+034D59 ; main's switch default (every catalog number this bank has no case for) -> catalog 0;
+034D59 ; same code and name as bank 1's 0C3DF1, although here there is no range check, only the compare tree's default
+035C63 screen_dev_number_list
+035C63 ; case 0 and 100: developer number list of this bank's catalog numbers
+035C63 ; (wiki/menu/unused-content.md; shown on a warm boot with program ID 0)
+02439B findthelargestnumber_main
+02439B ; catalog 450 (FIND THE LARGEST NUMBER; menu string cut to "FIND THE LARGEST NUMBE")
+03612F uppercaseletters_main
+03612F ; catalog 451
+02563D numbersequence_main
+02563D ; catalog 452
+036596 lowercaseletters_main
+036596 ; catalog 453
+0369F0 numbers_main
+0369F0 ; catalog 454
+00D6EF missingletters_main
+00D6EF ; catalog 455
+030CF4 findthepicture_main
+030CF4 ; catalog 456
+00F86A findtheshape_main
+00F86A ; catalog 457
+025EE8 colors_main
+025EE8 ; catalog 458
+031FE9 findthedifferences_main
+031FE9 ; catalog 459
+0342FA learningrhythm_main
+0342FA ; catalog 462
+026EEA learningtime_main
+026EEA ; catalog 463
+035298 matching_main
+035298 ; catalog 464
+03067B findtheword_main
+03067B ; catalog 465
+03260D findthelaw_main
+03260D ; catalog 466
+023972 memorytest_main
+023972 ; catalog 467
+030000 hideandseek_main
+030000 ; catalog 468
+0275D8 whichoneisredundant_main
+0275D8 ; catalog 469
+033216 findtheotherpart_main
+033216 ; catalog 470
+033D9A findthefigure_main
+033D9A ; catalog 471
+031368 tangram_main
+031368 ; catalog 472
+035791 dividecookiesevenly_main
+035791 ; catalog 473
+022DFC findthemostheavy_main
+022DFC ; catalog 474
+032C2A percussion_main
+032C2A ; catalog 475
+0337ED whatisthemost_main
+0337ED ; catalog 476
+
+# main's case blocks (inside main; 1xx/3xx/5xx twins run no game)
+034B25 ; main case 0,100: calls screen_dev_number_list
+034B33 ; main case 450: calls findthelargestnumber_main
+034B41 ; main case 550: no game; sets the next catalog from [0x215B] and calls exit_to_catalog
+034B49 ; main case 451: calls uppercaseletters_main
+034B57 ; main case 551: no game; sets the next catalog from [0x215B] and calls exit_to_catalog
+034B5F ; main case 452: calls numbersequence_main
+034B6D ; main case 552: no game; sets the next catalog from [0x215B] and calls exit_to_catalog
+034B75 ; main case 453: calls lowercaseletters_main
+034B83 ; main case 553: no game; sets the next catalog from [0x215B] and calls exit_to_catalog
+034B8B ; main case 454: calls numbers_main
+034B99 ; main case 554: no game; sets the next catalog from [0x215B] and calls exit_to_catalog
+034BA1 ; main case 455: calls missingletters_main
+034BAF ; main case 555: no game; sets the next catalog from [0x215B] and calls exit_to_catalog
+034BB7 ; main case 456: calls findthepicture_main
+034BC5 ; main case 556: no game; sets the next catalog from [0x215B] and calls exit_to_catalog
+034BCD ; main case 457: calls findtheshape_main
+034BDB ; main case 557: no game; sets the next catalog from [0x215B] and calls exit_to_catalog
+034BE3 ; main case 458: calls colors_main
+034BF1 ; main case 558: no game; sets the next catalog from [0x215B] and calls exit_to_catalog
+034BF9 ; main case 459: calls findthedifferences_main
+034C07 ; main case 559: no game; sets the next catalog from [0x215B] and calls exit_to_catalog
+034C0F ; main case 462: calls learningrhythm_main
+034C1D ; main case 562: no game; sets the next catalog from [0x215B] and calls exit_to_catalog
+034C25 ; main case 463: calls learningtime_main
+034C33 ; main case 563: no game; sets the next catalog from [0x215B] and calls exit_to_catalog
+034C3B ; main case 464: calls matching_main
+034C49 ; main case 564: no game; sets the next catalog from [0x215B] and calls exit_to_catalog
+034C51 ; main case 465: calls findtheword_main
+034C5F ; main case 565: no game; sets the next catalog from [0x215B] and calls exit_to_catalog
+034C67 ; main case 466: calls findthelaw_main
+034C75 ; main case 566: no game; sets the next catalog from [0x215B] and calls exit_to_catalog
+034C7D ; main case 467: calls memorytest_main
+034C8B ; main case 567: no game; sets the next catalog from [0x215B] and calls exit_to_catalog
+034C93 ; main case 468: calls hideandseek_main
+034CA1 ; main case 568: no game; sets the next catalog from [0x215B] and calls exit_to_catalog
+034CA9 ; main case 469: calls whichoneisredundant_main
+034CB7 ; main case 569: no game; sets the next catalog from [0x215B] and calls exit_to_catalog
+034CBF ; main case 470: calls findtheotherpart_main
+034CCD ; main case 570: no game; sets the next catalog from [0x215B] and calls exit_to_catalog
+034CD5 ; main case 471: calls findthefigure_main
+034CE3 ; main case 571: no game; sets the next catalog from [0x215B] and calls exit_to_catalog
+034CEB ; main case 472: calls tangram_main
+034CF9 ; main case 572: no game; sets the next catalog from [0x215B] and calls exit_to_catalog
+034D01 ; main case 473: calls dividecookiesevenly_main
+034D0F ; main case 573: no game; sets the next catalog from [0x215B] and calls exit_to_catalog
+034D17 ; main case 474: calls findthemostheavy_main
+034D25 ; main case 574: no game; sets the next catalog from [0x215B] and calls exit_to_catalog
+034D2D ; main case 475: calls percussion_main
+034D3B ; main case 575: no game; sets the next catalog from [0x215B] and calls exit_to_catalog
+034D43 ; main case 476: calls whatisthemost_main
+034D51 ; main case 576: no game; sets the next catalog from [0x215B] and calls exit_to_catalog
+
+# --- switch jump tables (compiler-generated; found by following each "PC = Rn" dispatch;
+#     entries are PCs in the dispatching code's segment; "switch table of X" = address of the dispatch) ---
+008F19 @data 0x4
+008F19 ; switch table of 00D744 (case 0..3)
+00D745 @code
+00D749 @code
+00D74D @code
+00D751 @code
+008F1D @data 0x4
+008F1D ; switch table of 00DF3D (case 0..3)
+00DF3E @code
+00E08F @code
+00E116 @code
+00E127 @code
+008F21 @data 0x4
+008F21 ; switch table of 00E3D8 (case 0..3)
+00E3D9 @code
+00E4C1 @code
+00E544 @code
+00E555 @code
+008FFE @data 0x4
+008FFE ; switch table of 00F8BC (case 0..3)
+00F8BD @code
+00F8C1 @code
+00F8C5 @code
+00F8C9 @code
+009002 @data 0x9
+009002 ; switch table of 00FBA4 (case 0..8)
+00FBA5 @code
+00FCCF @code
+00FD1F @code
+00FD63 @code
+00FD8D @code
+00FE09 @code
+00FE5C @code
+00FF3E @code
+00FF7B @code
+009938 @data 0x4
+009938 ; switch table of 022E4E (case 0..3)
+022E4F @code
+022E53 @code
+022E57 @code
+022E5B @code
+00993C @data 0x8
+00993C ; switch table of 023163 (case 0..7)
+023164 @code
+0232A2 @code
+0232D5 @code
+0233A8 @code
+0233EF @code
+02341F @code
+023434 @code
+02345C @code
+009944 @data 0x8
+009944 ; switch table of 0234C7 (case 0..7)
+0234C8 @code
+0236C5 @code
+023726 @code
+0238A4 @code
+0238EB @code
+02391B @code
+023930 @code
+023958 @code
+0092F2 @data 0x4
+0092F2 ; switch table of 0239CA (case 0..3)
+0239CB @code
+0239CF @code
+0239D3 @code
+0239D7 @code
+0092F6 @data 0xB
+0092F6 ; switch table of 023D88 (case 0..10)
+023D89 @code
+023DA2 @code
+023EBC @code
+023ED2 @code
+023FA5 @code
+0240BB @code
+0240D1 @code
+024172 @code
+0241C8 @code
+0242D3 @code
+024350 @code
+008967 @data 0x4
+008967 ; switch table of 0243ED (case 0..3)
+0243EE @code
+0243F2 @code
+0243F6 @code
+0243FA @code
+00896B @data 0x9
+00896B ; switch table of 02450B (case 1..9)
+02450C @code
+024515 @code
+02451E @code
+024527 @code
+024530 @code
+024539 @code
+024542 @code
+02454B @code
+024554 @code
+008974 @data 0x8
+008974 ; switch table of 024763 (case 0..7)
+024764 @code
+0247EB @code
+0248AB @code
+0248C7 @code
+0248F1 @code
+02494E @code
+024964 @code
+0249DB @code
+00897C @data 0x8
+00897C ; switch table of 024A5C (case 0..7)
+024A5D @code
+024AD6 @code
+024B7D @code
+024B95 @code
+024BBA @code
+024BF4 @code
+024C0A @code
+024C7E @code
+008B9A @data 0x4
+008B9A ; switch table of 02568F (case 0..3)
+025690 @code
+025694 @code
+025698 @code
+02569C @code
+008B9E @data 0x4
+008B9E ; switch table of 0259D1 (case 0..3)
+0259D2 @code
+025AC3 @code
+025C2C @code
+025C85 @code
+00906E @data 0x4
+00906E ; switch table of 025F3D (case 0..3)
+025F3E @code
+025F42 @code
+025F46 @code
+025F4A @code
+009072 @data 0x4
+009072 ; switch table of 0262D0 (case 0..3)
+0262D1 @code
+026321 @code
+02633B @code
+026353 @code
+009076 @data 0x6
+009076 ; switch table of 0264AC (case 0..5)
+0264AD @code
+02651A @code
+02655A @code
+0265AA @code
+026610 @code
+026631 @code
+009182 @data 0x4
+009182 ; switch table of 026F3C (case 0..3)
+026F3D @code
+026F41 @code
+026F45 @code
+026F49 @code
+009186 @data 0x4
+009186 ; switch table of 027205 (case 0..3)
+027206 @code
+02727B @code
+0272EB @code
+02743E @code
+009643 @data 0x4
+009643 ; switch table of 02762A (case 0..3)
+02762B @code
+02762F @code
+027633 @code
+027637 @code
+009647 @data 0x7
+009647 ; switch table of 02799D (case 0..6)
+02799E @code
+027A89 @code
+027A93 @code
+027B28 @code
+027B7E @code
+027BB1 @code
+027C85 @code
+0094C9 @data 0x8
+0094C9 ; switch table of 030171 (case 0..7)
+030172 @code
+030180 @code
+030186 @code
+03018A @code
+03018E @code
+030192 @code
+030196 @code
+0301B4 @code
+0094D1 @data 0x4
+0094D1 ; switch table of 03043F (case 0..3)
+030440 @code
+03045E @code
+03047B @code
+030497 @code
+0094D5 @data 0x4
+0094D5 ; switch table of 0305E3 (case 0..3)
+0305E4 @code
+0305F2 @code
+030600 @code
+03060E @code
+00926E @data 0x4
+00926E ; switch table of 0306CD (case 0..3)
+0306CE @code
+0306D2 @code
+0306D6 @code
+0306DA @code
+008FAF @data 0x4
+008FAF ; switch table of 030D46 (case 0..3)
+030D47 @code
+030D4B @code
+030D4F @code
+030D53 @code
+0097F4 @data 0x8
+0097F4 ; switch table of 0314C7 (case 0..7)
+0314C8 @code
+0314D9 @code
+0314E7 @code
+0097FC @data 0x8
+0097FC ; switch table of 031519 (case 0..7)
+03151A @code
+03152B @code
+031539 @code
+009804 @data 0x8
+009804 ; switch table of 0315E8 (case 0..7)
+0315E9 @code
+0315F4 @code
+0315FF @code
+03160A @code
+031615 @code
+031620 @code
+03162B @code
+031636 @code
+00980C @data 0x8
+00980C ; switch table of 03166F (case 0..7)
+031670 @code
+031689 @code
+0316A1 @code
+009814 @data 0x8
+009814 ; switch table of 0316C8 (case 0..7)
+0316C9 @code
+0316D2 @code
+0316DB @code
+0316E4 @code
+0316ED @code
+0316F6 @code
+0316FF @code
+031708 @code
+00981C @data 0xA
+00981C ; switch table of 03179F (case 0..9)
+0317A0 @code
+0317BD @code
+03182C @code
+03184F @code
+0318B9 @code
+0318E1 @code
+031948 @code
+03195C @code
+031972 @code
+031999 @code
+009826 @data 0x8
+009826 ; switch table of 03185E (case 0..7)
+03185F @code
+031873 @code
+031887 @code
+0090CC @data 0x4
+0090CC ; switch table of 03203A (case 0..3)
+03203B @code
+03203F @code
+032043 @code
+032047 @code
+0090D0 @data 0x6
+0090D0 ; switch table of 03228A (case 0..5)
+03228B @code
+032315 @code
+03239D @code
+0323B7 @code
+032442 @code
+032456 @code
+0092B3 @data 0x4
+0092B3 ; switch table of 03265F (case 0..3)
+032660 @code
+032664 @code
+032668 @code
+03266C @code
+009672 @data 0x8
+009672 ; switch table of 033397 (case 0..7)
+033398 @code
+0333AA @code
+0333AE @code
+0333B2 @code
+0333B6 @code
+0333BA @code
+0333BE @code
+0333D3 @code
+0099B6 @data 0x4
+0099B6 ; switch table of 03383F (case 0..3)
+033840 @code
+033844 @code
+033848 @code
+03384C @code
+0099BA @data 0x6
+0099BA ; switch table of 033B61 (case 0..5)
+033B62 @code
+033C26 @code
+033C9C @code
+033CB8 @code
+033D0B @code
+033D67 @code
+0096AA @data 0x4
+0096AA ; switch table of 033DEC (case 0..3)
+033DED @code
+033DF1 @code
+033DF5 @code
+033DF9 @code
+0096AE @data 0x8
+0096AE ; switch table of 034072 (case 0..7)
+034073 @code
+034139 @code
+03417D @code
+0341A7 @code
+0341DC @code
+034221 @code
+03427C @code
+0342E0 @code
+0090FF @data 0x5
+0090FF ; switch table of 0345C2 (case 0..4)
+0345C3 @code
+034635 @code
+034725 @code
+03476A @code
+034783 @code
+0091DA @data 0xA
+0091DA ; switch table of 03540A (case 0..9)
+03540B @code
+035419 @code
+03541D @code
+035421 @code
+035425 @code
+035429 @code
+03542D @code
+035431 @code
+035446 @code
+03544A @code
+009866 @data 0x4
+009866 ; switch table of 0357E3 (case 0..3)
+0357E4 @code
+0357E8 @code
+0357EC @code
+0357F0 @code
+00986A @data 0x6
+00986A ; switch table of 035B15 (case 0..5)
+035B16 @code
+035B95 @code
+035BDC @code
+035C0C @code
+035C21 @code
+035C49 @code
+008194 @data 0x4
+008194 ; switch table of 035C80 (case 0..3)
+035C81 @code
+035C85 @code
+035C8B @code
+035C8F @code
+008198 @data 0x4
+008198 ; switch table of 035F50 (case 0..3)
+035F51 @code
+035F77 @code
+035F9D @code
+035FC3 @code
+0080C9 @data 0x3B
+0080C9 ; switch table of 037617 (case 8..66)
+037618 @code
+037621 @code
+03762A @code
+037633 @code
+03763C @code
+037645 @code
+03764E @code
+037657 @code
+037660 @code
+0081B6 @data 0x4
+0081B6 ; switch table of 037AEC (case 0..3)
+037AED @code
+037AF1 @code
+037AF9 @code
+037B01 @code
+0090D6 @data 0x4
+0090D6 ; switch table of 03D6A2 (case 0..3)
+03D6A3 @code
+03D6A5 @code
+03D6E2 @code
+03D709 @code
+
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
 # Names copied from other banks' hand-written names to routines with
 # the same normalised code.  Addresses in a copied comment are the
@@ -190,6 +700,9 @@
 0229AD palette_fill_all
 0229AD ; (propagated from bank 0 09557E)
 0229AD ; palette_fill_all(color): palette_fill(color, 0, 255)
+0229C2 palette_fill_transparent_all
+0229C2 ; (propagated from bank 0 095593)
+0229C2 ; palette_fill_transparent(0, 255)
 0229D4 fade_in
 0229D4 ; (propagated from bank 0 0955A5)
 0229D4 ; fade_in(frames_per_step): 17 fade steps (mode 1) uploaded through 0x2049 at vblank; 0 = jump to the end
@@ -267,8 +780,11 @@
 0374ED ; (propagated from bank 0 0A3AFB)
 0374ED ; stops sound, black palette, then port C handshake or PPU off + run_ram_code_0400
 037603 key_read_vk
-037603 ; (propagated from bank 1 0C7227)
-037603 ; (guess) maps a virtual-key-style code to the key-state lookup; switch(code - 8) through a jump table at 0x80C9 (not followed by the tracer)
+037603 ; (propagated from bank 0 08FCFD)
+037603 ; key_read_vk(code): switch(code - 8) via table 0x80C9 maps a PC-style virtual-key code (0x25-0x28 arrows, A, B, 0x08, 0x0D) to key_bit_state(bit); -1 for other codes. Same routine in banks 1-7
+0376F0 key_bit_state
+0376F0 ; (propagated from bank 0 08FDEA)
+0376F0 ; key_bit_state(bit): pressed/released/held state from the current and previous port C snapshots
 037902 exit_overlay_open
 037902 ; (propagated from bank 0 0A3F15)
 037902 ; checks the palettes with palette_buffer_is_blank/palette_hw_is_blank, pauses music, draws the dialog (sprites 0xFB-0xFF, palette 0xF0-0xF9), darkens the screen
@@ -284,6 +800,10 @@
 037A5C exit_overlay_input
 037A5C ; (propagated from bank 0 0A406F)
 037A5C ; keys 0/1 move the cursor, 4/6 confirm (resume or quit)
+037ACA menu_draw_battery
+037ACA ; (propagated from bank 0 0A40DD)
+037ACA ; switch on battery state [0x203F] via jump table 0x83D9; blinks with a
+037ACA ; frame counter mod 90 (hidden when > 60)
 037BC2 palette_buffer_is_blank
 037BC2 ; (propagated from bank 0 0A41D5)
 037BC2 ; returns 1 if every palette-buffer entry is 0 or has bit 15 (transparent) set, else 0
@@ -421,6 +941,9 @@
 03D503 call_far_ptr_cs3
 03D503 ; (propagated from bank 6 03ABA5)
 03D503 ; as bank 1 call_far_ptr: calls the far function given as (lo, hi) via a pushed frame and RETF
+03D515 screen_entered
+03D515 ; (propagated from bank 0 0A68E6)
+03D515 ; returns [0x214E]: 0 on the first frame of a new screen (-1 written by exit_to_catalog), handlers run their init then
 03D521 exit_to_catalog
 03D521 ; (propagated from bank 0 0A68F2)
 03D521 ; [0x2151] = [0x214F] (previous), [0x214F] = [0x2150] (next), [0x214E] = -1, then calls the far exit hook in 0x2155/0x2156

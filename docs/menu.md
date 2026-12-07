@@ -147,7 +147,10 @@ They look like a developer test selector. See [the menu's unused content](../wik
 
 ## Open questions
 
-- What the 206 identical 1xx/3xx/5xx twins are for. The 14 that differ are settings screens;
-  the rest may just be the same rule (100 + N) applied to every game.
+- What the 206 identical 1xx/3xx/5xx twins are for. The 14 that differ are settings screens.
+  In the game banks (read from the code) a twin case runs no game: most set the next catalog from
+  [0x215B] ([0x2161] in bank 3) and call `exit_to_catalog`; five (125, 141, 142, 352, 356) first check
+  the previous catalog and, coming from game N, exit onward, otherwise stop the music and go to N.
+  So the twins look like "after game N" / "go to game N" routing entries.
 - The meaning of the hand-off words 0x0410, 0x0411, 0x0413, 0x0416, 0x041B and 0x041C.
 - 0x7840's role. The stub keeps only its bit 0.

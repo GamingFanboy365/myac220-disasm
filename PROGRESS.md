@@ -20,12 +20,9 @@ Tick an item only when it works (emulator) or is written and committed (docs).
 
 Measured by `tools/progress.py --rom ROM`; nothing to tick here.
 
-Read the per-bank figures with care. The tracer does not follow switch jump tables, so a bank
-only shows the code reachable without them. Bank 0's 220 tables have been marked by hand
-(`@data`/`@code` in `symbols/bank0.sym`), so its count includes its games. Banks 1–4 show
-about 98–100% named only because their game code, which sits behind the main switch
-(e.g. the table at 0x8194), is not traced yet. The figure will drop when those tables are
-marked.
+The tracer does not follow switch jump tables by itself. Every compiler switch table in all
+eight banks has been marked by hand (`@data`/`@code` in `symbols/bankN.sym`), so each bank's
+count includes its games. Most game-internal routines are still unnamed.
 
 ## Emulator (weight 30%)
 
@@ -62,4 +59,4 @@ marked.
 - [~] BYOR asset dumper (extracts from your own dump, writes nothing to the repo): `myac220emu -H DIR` harvests what the game draws; static dumper still to do
 - [~] Meta-sprite compiler: `-H` composes the sprite-record blocks the game DMAs from ROM (menu verified); games that build sprites with CPU writes still to do
 
-<!-- disasm-cache: date=2026-12-07 bank0=279/1984 bank1=128/128 bank2=126/128 bank3=126/128 bank4=126/128 bank5=177/913 bank6=157/342 bank7=161/495 -->
+<!-- disasm-cache: date=2026-12-07 bank0=279/1984 bank1=234/2644 bank2=217/1680 bank3=215/1744 bank4=219/2098 bank5=216/1228 bank6=198/573 bank7=193/669 -->
