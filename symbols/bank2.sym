@@ -3317,6 +3317,9 @@
 03FFE5 clz32
 03FFE5 ; (propagated from bank 0 0A7947)
 03FFE5 ; clz32(lo, hi): count of leading zero bits of a 32-bit value (uses EXP)
+04AD40 silversphere_state_play
+04AD40 ; (propagated from bank 3 079DCE)
+04AD40 ; state 601: six game updates, then silversphere_draw_scene (code)
 04CCDE text_attr_char_width
 04CCDE ; (propagated from bank 0 06D2B8)
 04CCDE ; text_attr_char_width(attr): 8 << ((attr >> 4) & 3)
@@ -3332,15 +3335,26 @@
 04CDB3 text_set_scroll
 04CDB3 ; (propagated from bank 0 06D38D)
 04CDB3 ; text_set_scroll(layer, x, y): shadow copy plus immediate write to 0x7010/0x7011 or 0x7016/0x7017
+04CE5E text_scroll_by_deferred
+04CE5E ; (propagated from bank 1 08281C)
+04CE5E ; text_scroll_by_deferred(layer, dx, dy): adds to the text_set_scroll_deferred shadows 0x1FFF/0x2000 (layer 0) or
+04CE5E ; 0x2002/0x2003 (layer 1) and sets the pending flag 0x2001/0x2004 for text_apply_deferred_scroll (code)
 04CEF7 text_get_ctrl
 04CEF7 ; (propagated from bank 0 06D4D1)
 04CEF7 ; text_get_ctrl(layer): reads 0x7013 or 0x7019
 04CF1A text_set_ctrl
 04CF1A ; (propagated from bank 0 06D4F4)
 04CF1A ; text_set_ctrl(layer, v): writes 0x7013 or 0x7019
+04D07A text_set_line_scroll
+04D07A ; (propagated from bank 0 06D654)
+04D07A ; text_set_line_scroll(layer, on): TEXT control bit 4 (TXN_MVE, per-line horizontal offsets) = on; when on also
+04D07A ; clears the mode bits (6:5 for TEXT2, 6 for TEXT1); then zeroes the line-offset RAM 0x7100-0x71FF (code, docs/ppu.md 1.1)
 04D0F5 text_get_enable
 04D0F5 ; (propagated from bank 0 06D6CF)
 04D0F5 ; text_get_enable(layer): control bit 3
+04D10D text_set_enable
+04D10D ; (propagated from bank 0 06D6E7)
+04D10D ; text_set_enable(layer, on): TEXT control bit 3 (TXN_EN) = on, via text_get_ctrl/text_set_ctrl (code)
 04D171 text_get_attr
 04D171 ; (propagated from bank 0 06D74B)
 04D171 ; text_get_attr(layer): reads 0x7012 or 0x7018
@@ -3380,6 +3394,24 @@
 04E270 text_wrap_rect
 04E270 ; (propagated from bank 0 06E84A)
 04E270 ; (guess) normalises a rectangle against the layer size with mod/div
+04E36E map_view_init
+04E36E ; (propagated from bank 1 083D2C)
+04E36E ; map_view_init(view, layer, map_index, x, y, ...): binds a resource tilemap to a TEXT layer as a scrolling view:
+04E36E ; reads text_get_char_width/height (stored in view[7]/[8]), gfx_get_map_info, initial window via div_s16 by the screen
+04E36E ; size 0x140 x 0xF0 and layer size 0x200 x 0x100 (code; 23 callers) (inferred: parameter order past y)
+04E723 map_view_step_y
+04E723 ; (propagated from bank 1 0840E1)
+04E723 ; map_view_step_y(view, dy): one vertical scroll step of at most one tile: copies the newly exposed tile row with
+04E723 ; text_wrap_rect/dma_copy, then text_set_scroll(_deferred) (code; only called by map_view_scroll_y)
+04EB58 map_view_scroll_y
+04EB58 ; (propagated from bank 1 084516)
+04EB58 ; map_view_scroll_y(view, dy): calls map_view_step_y in steps of view[8] (char height) until the rest fits (code; 35 callers)
+04EC6D map_view_step_x
+04EC6D ; (propagated from bank 1 08462B)
+04EC6D ; map_view_step_x(view, dx): horizontal twin of map_view_step_y (copies the exposed tile column) (code)
+04F0C4 map_view_scroll_x
+04F0C4 ; (propagated from bank 1 084A82)
+04F0C4 ; map_view_scroll_x(view, dx): calls map_view_step_x in steps of view[7] (char width) (code; 12 callers)
 05FFD3 udiv32_shift
 05FFD3 ; (propagated from bank 0 0A78CA)
 05FFD3 ; (guess) shift-subtract 32-bit division loop, result then shifted right by lsr32
@@ -3418,12 +3450,28 @@
 06B0FD sprite_put_clipped
 06B0FD ; (propagated from bank 0 089903)
 06B0FD ; copies a 4-word sprite record into the sprite buffer at 0x1FEA, hiding it when x is outside -0x60..0x19F
+06B7AF metasprite_load
+06B7AF ; (propagated from bank 0 089FB5)
+06B7AF ; (inferred) metasprite_load(set, frame, &hdr, buf): dma_copy of the 2-word frame header from the meta-sprite
+06B7AF ; table [0x1FF5] into hdr, then hdr[1] 4-word sprite records from [0x1FF7] + 4*hdr[0] into buf; hdr[0] = buf (code)
 06B960 sprite_set_palette_range
 06B960 ; (propagated from bank 0 08A166)
 06B960 ; sprite_set_palette_range(first, last, pal): sets ATTR0 bits 11:8 of sprites first..last in the RAM buffer
+06B9C2 sprite_set_depth_range
+06B9C2 ; (propagated from bank 1 0B4C7D)
+06B9C2 ; sprite_set_depth_range(first, last, depth): sets ATTR0 bits 13:12 of sprites first..last in the RAM buffer [0x1FEA]
+06B9C2 ; (code; same pattern as sprite_set_palette_range; 11 callers)
 06BA24 sprite_set_blend_range
 06BA24 ; (propagated from bank 0 08A22A)
 06BA24 ; sprite_set_blend_range(first, last, on): sets ATTR0 bit 14 (BLD) of sprites first..last
+06BA87 sprite_move_range
+06BA87 ; (propagated from bank 0 08A28D)
+06BA87 ; sprite_move_range(first, last, dx, dy): adds dx/dy to the X/Y words of sprites first..last in the RAM buffer
+06BA87 ; [0x1FEA], wrapping X to -0x60..0x19F and Y to -0x80..0x17F (code)
+06BB1C sprite_move_x_range
+06BB1C ; (propagated from bank 1 0B4DD7)
+06BB1C ; sprite_move_x_range(first, last, dx): adds dx to the X word of sprites first..last in [0x1FEA], wrapping X
+06BB1C ; to the range -0x60..0x19F (code; 7 callers)
 06E3DD palette_fade_level
 06E3DD ; (propagated from bank 0 094DE9)
 06E3DD ; palette_fade_level(mode, level 0..16, first, last): writes a faded copy of the palette buffer to 0x204A (mode 2: c - c*level/16)
@@ -3469,12 +3517,42 @@
 06ED4D fade_out_range
 06ED4D ; (propagated from bank 0 095759)
 06ED4D ; (guess) fade_out_range(...): like fade_out (palette_fade_level mode 2, as fade_out) on a palette range; exit_overlay_open uses it to darken the screen
+06FB51 dev_number_list_init
+06FB51 ; (propagated from bank 1 0C432B)
+06FB51 ; clear_ram_1600, ppu_init, resource_init (code; first call of screen_dev_number_list)
+06FB7F dev_number_list_count
+06FB7F ; (propagated from bank 1 0C4359)
+06FB7F ; counts the catalog-number table at 0x8306 up to the 0xFFFF terminator into [0x1602]; clears 0x1600/0x1601/0x1603 (code)
+06FBA9 dev_number_list_setup
+06FBA9 ; (propagated from bank 1 0C4383)
+06FBA9 ; state 1: palette_fill_transparent_all, palette_upload, text_clear_map(0/1), sprite_buffer_clear, load_palette_set(0) (code)
+06FBD1 dev_number_list_draw
+06FBD1 ; (propagated from bank 1 0C43AB)
+06FBD1 ; sprite_clear_range(0, 0xFA), then draws the list with dev_draw_number, blinking the selected entry [0x1603] (code)
+06FC9C dev_number_list_input
+06FC9C ; (propagated from bank 1 0C4476)
+06FC9C ; input_get_key: Up/Down move the selection [0x1603] by 1 (wrapping over the [0x1602] entries), Left/Right by 10 (only if still in range);
+06FC9C ; A sets state 2 (launch), or state 3 when the selected index [0x1603] is 45 (code)
+06FD29 dev_number_list_launch
+06FD29 ; (propagated from bank 1 0C4503)
+06FD29 ; fade_out(2), [0x215B] = get_catalog_number(), [0x2150] = selected entry, exit_to_catalog (code)
+06FDCD dev_draw_number
+06FDCD ; (propagated from bank 1 0C45A7)
+06FDCD ; dev_draw_number(v, x, y, ...): splits v into up to 5 decimal digits (div/mod 10000, 1000, 100, 10) and draws
+06FDCD ; each with draw_sprite_pair (code; 4 callers, all in the number list)
 06FFD9 lsr32_sticky
 06FFD9 ; (propagated from bank 0 0A795B)
 06FFD9 ; (guess) 32-bit logical shift right that ORs the lost bits into bit 0 (float rounding)
 06FFED mul32
 06FFED ; (propagated from bank 0 0A796F)
 06FFED ; mul32(a_lo, a_hi, b_lo, b_hi): low 32 bits of a 32x32 product
+07218F abs16_c
+07218F ; (propagated from bank 1 0B1018)
+07218F ; third copy of abs16: negates the argument slot in place, then returns it (code; 6 callers)
+079795 point_in_rect
+079795 ; (propagated from bank 1 0BE36E)
+079795 ; point_in_rect(rect, pt): returns 1 if rect[0] <= pt[0] <= rect[2] and rect[1] <= pt[1] <= rect[3] (signed, inclusive), else 0
+079795 ; (code; 10 callers; shared copy in six banks)
 07C961 resource_init
 07C961 ; (propagated from bank 0 09E09B)
 07C961 ; resource_init(sfx_lib32, music_lib32): reads both resource libraries' headers into 0x2007-0x201C and starts the SPU driver (spu_init)
@@ -3604,6 +3682,10 @@
 0834FF system_init
 0834FF ; (propagated from bank 0 0A52DF)
 0834FF ; system_init(gfx32, sfx32, music32): ppu_init + resource_init, DAC on (0x78F0 = 0xB000), clear_ram_1600
+0837DE decimal_digit
+0837DE ; (propagated from bank 1 0CA519)
+0837DE ; decimal_digit(v, i): digit i of v (i = 0: v % 10, 1: (v % 100) / 10, 2: hundreds, 3: thousands, 4: v / 10000; else 0) via mod_s16/div_s16
+0837DE ; (code; 4 callers; switch table 0xDF14)
 083E8D handoff_read_on_boot
 083E8D ; (propagated from bank 0 07FD69)
 083E8D ; (guess) startup: reads the program id and the hand-off block, restores volumes and screen, relaunches a game if needed
@@ -3676,6 +3758,9 @@
 085448 rand
 085448 ; (propagated from bank 0 0A6674)
 085448 ; rand(n): LCG step (adds 0x269EC3), returns ((state >> 16) & 0x7FFF) mod n
+08551D abs16
+08551D ; (propagated from bank 0 0A6749)
+08551D ; abs16(x): returns -x for negative x, else x (code)
 085536 labs32
 085536 ; (propagated from bank 0 0A6762)
 085536 ; labs32(lo, hi): absolute value of a signed 32-bit value
@@ -3721,6 +3806,10 @@
 085C3C wait_frames
 085C3C ; (propagated from bank 0 0A6E50)
 085C3C ; wait_frames(n): sets 0x1FF0 (vblank commits scroll, sprites and palette) and waits until n frames have passed since the last call
+085C7D balloonboy_init
+085C7D ; (propagated from bank 4 04A247)
+085C7D ; run when screen_entered() == 0: system_init(resource), clear_ram_1600, level/state 0, [0x1606] = 3;
+085C7D ; balloonboy_main then starts music 0x12 (code)
 08608E div_s32
 08608E ; (propagated from bank 0 0A7129)
 08608E ; (guess) signed 32-bit divide (0x7FFF/0x8000 results for divide by zero), uses clz32/udiv32_loop
@@ -3736,6 +3825,9 @@
 0863B8 mod_s16
 0863B8 ; (propagated from bank 0 0A757D)
 0863B8 ; mod_s16(a, b): signed 16-bit remainder a % b (result takes the sign of a); used as counter % 90 by the battery blink
+08642D s32_to_float
+08642D ; (propagated from bank 3 0B74C4)
+08642D ; converts a signed 32-bit integer to an IEEE single (sign 0x8000, EXP to normalise, exponent 0x7F + 31 - n) (code)
 0864A0 div_s16
 0864A0 ; (propagated from bank 0 0A75F2)
 0864A0 ; div_s16(a, b): signed 16-bit quotient a / b (0x7FFF/0x8000 on divide by zero)

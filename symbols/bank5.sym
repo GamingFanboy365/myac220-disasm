@@ -2427,6 +2427,10 @@
 03FFC9 launch_program
 03FFC9 ; (propagated from bank 0 0A76EF)
 03FFC9 ; bank bits -> [0x0600], program id -> [0x0602], copy stub 0A76C2 to RAM 0500 and jump there
+04FEBD float_mul
+04FEBD ; (propagated from bank 4 091FB2)
+04FEBD ; soft-float multiply: result sign = sign a ^ sign b, special cases for exponent 0 and 0x7F80, mantissa
+04FEBD ; product with four MR multiplies (code)
 05C50E text_apply_deferred_scroll
 05C50E ; (propagated from bank 0 06D2EB)
 05C50E ; applies pending text_set_scroll_deferred values of both layers (flags 0x2001/0x2004)
@@ -2436,6 +2440,9 @@
 05C717 text_set_ctrl
 05C717 ; (propagated from bank 0 06D4F4)
 05C717 ; text_set_ctrl(layer, v): writes 0x7013 or 0x7019
+05C90A text_set_enable
+05C90A ; (propagated from bank 0 06D6E7)
+05C90A ; text_set_enable(layer, on): TEXT control bit 3 (TXN_EN) = on, via text_get_ctrl/text_set_ctrl (code)
 05C9D1 text_set_depth
 05C9D1 ; (propagated from bank 0 06D7AE)
 05C9D1 ; text_set_depth(layer, depth): attribute bits 13:12
@@ -2460,6 +2467,30 @@
 05DA6D text_wrap_rect
 05DA6D ; (propagated from bank 0 06E84A)
 05DA6D ; (guess) normalises a rectangle against the layer size with mod/div
+05DB6B map_view_init
+05DB6B ; (propagated from bank 1 083D2C)
+05DB6B ; map_view_init(view, layer, map_index, x, y, ...): binds a resource tilemap to a TEXT layer as a scrolling view:
+05DB6B ; reads text_get_char_width/height (stored in view[7]/[8]), gfx_get_map_info, initial window via div_s16 by the screen
+05DB6B ; size 0x140 x 0xF0 and layer size 0x200 x 0x100 (code; 23 callers) (inferred: parameter order past y)
+05DECA map_view_scroll
+05DECA ; (propagated from bank 1 08408B)
+05DECA ; map_view_scroll(view, dx, dy): map_view_scroll_x then map_view_scroll_y (code)
+05DF20 map_view_step_y
+05DF20 ; (propagated from bank 1 0840E1)
+05DF20 ; map_view_step_y(view, dy): one vertical scroll step of at most one tile: copies the newly exposed tile row with
+05DF20 ; text_wrap_rect/dma_copy, then text_set_scroll(_deferred) (code; only called by map_view_scroll_y)
+05E355 map_view_scroll_y
+05E355 ; (propagated from bank 1 084516)
+05E355 ; map_view_scroll_y(view, dy): calls map_view_step_y in steps of view[8] (char height) until the rest fits (code; 35 callers)
+05E46A map_view_step_x
+05E46A ; (propagated from bank 1 08462B)
+05E46A ; map_view_step_x(view, dx): horizontal twin of map_view_step_y (copies the exposed tile column) (code)
+05E8C1 map_view_scroll_x
+05E8C1 ; (propagated from bank 1 084A82)
+05E8C1 ; map_view_scroll_x(view, dx): calls map_view_step_x in steps of view[7] (char width) (code; 12 callers)
+05E9D6 map_view_scroll_to
+05E9D6 ; (propagated from bank 1 084B97)
+05E9D6 ; map_view_scroll_to(view, x, y): map_view_scroll(view, x - view[2], y - view[3]) (code)
 05FFA0 mod_u16
 05FFA0 ; (propagated from bank 0 0A7722)
 05FFA0 ; mod_u16(a, b): unsigned 16-bit remainder (0xFFFF on divide by zero)
@@ -2552,12 +2583,24 @@
 0813C0 sprite_put_clipped
 0813C0 ; (propagated from bank 0 089903)
 0813C0 ; copies a 4-word sprite record into the sprite buffer at 0x1FEA, hiding it when x is outside -0x60..0x19F
+081A72 metasprite_load
+081A72 ; (propagated from bank 0 089FB5)
+081A72 ; (inferred) metasprite_load(set, frame, &hdr, buf): dma_copy of the 2-word frame header from the meta-sprite
+081A72 ; table [0x1FF5] into hdr, then hdr[1] 4-word sprite records from [0x1FF7] + 4*hdr[0] into buf; hdr[0] = buf (code)
 081C23 sprite_set_palette_range
 081C23 ; (propagated from bank 0 08A166)
 081C23 ; sprite_set_palette_range(first, last, pal): sets ATTR0 bits 11:8 of sprites first..last in the RAM buffer
+081C85 sprite_set_depth_range
+081C85 ; (propagated from bank 1 0B4C7D)
+081C85 ; sprite_set_depth_range(first, last, depth): sets ATTR0 bits 13:12 of sprites first..last in the RAM buffer [0x1FEA]
+081C85 ; (code; same pattern as sprite_set_palette_range; 11 callers)
 081CE7 sprite_set_blend_range
 081CE7 ; (propagated from bank 0 08A22A)
 081CE7 ; sprite_set_blend_range(first, last, on): sets ATTR0 bit 14 (BLD) of sprites first..last
+081DDF sprite_move_x_range
+081DDF ; (propagated from bank 1 0B4DD7)
+081DDF ; sprite_move_x_range(first, last, dx): adds dx to the X word of sprites first..last in [0x1FEA], wrapping X
+081DDF ; to the range -0x60..0x19F (code; 7 callers)
 084467 palette_fade_level
 084467 ; (propagated from bank 0 094DE9)
 084467 ; palette_fade_level(mode, level 0..16, first, last): writes a faded copy of the palette buffer to 0x204A (mode 2: c - c*level/16)
@@ -2603,6 +2646,13 @@
 084DD7 fade_out_range
 084DD7 ; (propagated from bank 0 095759)
 084DD7 ; (guess) fade_out_range(...): like fade_out (palette_fade_level mode 2, as fade_out) on a palette range; exit_overlay_open uses it to darken the screen
+08930D palaceguardian_draw_level
+08930D ; (propagated from bank 2 06175A)
+08930D ; draws LEVEL and the two digits of 0x1604 (div/mod 10) (code; wiki: LEVEL 01 at top left)
+08A741 point_in_rect
+08A741 ; (propagated from bank 1 0BE36E)
+08A741 ; point_in_rect(rect, pt): returns 1 if rect[0] <= pt[0] <= rect[2] and rect[1] <= pt[1] <= rect[3] (signed, inclusive), else 0
+08A741 ; (code; 10 callers; shared copy in six banks)
 08C7C9 resource_init
 08C7C9 ; (propagated from bank 0 09E09B)
 08C7C9 ; resource_init(sfx_lib32, music_lib32): reads both resource libraries' headers into 0x2007-0x201C and starts the SPU driver (spu_init)
@@ -2664,6 +2714,29 @@
 08FFF5 lsl32
 08FFF5 ; (propagated from bank 0 0A79A2)
 08FFF5 ; lsl32(lo, hi, n): 32-bit shift left
+090567 dev_number_list_init
+090567 ; (propagated from bank 1 0C432B)
+090567 ; clear_ram_1600, ppu_init, resource_init (code; first call of screen_dev_number_list)
+090595 dev_number_list_count
+090595 ; (propagated from bank 1 0C4359)
+090595 ; counts the catalog-number table at 0x8306 up to the 0xFFFF terminator into [0x1602]; clears 0x1600/0x1601/0x1603 (code)
+0905BF dev_number_list_setup
+0905BF ; (propagated from bank 1 0C4383)
+0905BF ; state 1: palette_fill_transparent_all, palette_upload, text_clear_map(0/1), sprite_buffer_clear, load_palette_set(0) (code)
+0905E7 dev_number_list_draw
+0905E7 ; (propagated from bank 1 0C43AB)
+0905E7 ; sprite_clear_range(0, 0xFA), then draws the list with dev_draw_number, blinking the selected entry [0x1603] (code)
+0906B2 dev_number_list_input
+0906B2 ; (propagated from bank 1 0C4476)
+0906B2 ; input_get_key: Up/Down move the selection [0x1603] by 1 (wrapping over the [0x1602] entries), Left/Right by 10 (only if still in range);
+0906B2 ; A sets state 2 (launch), or state 3 when the selected index [0x1603] is 45 (code)
+09073F dev_number_list_launch
+09073F ; (propagated from bank 1 0C4503)
+09073F ; fade_out(2), [0x215B] = get_catalog_number(), [0x2150] = selected entry, exit_to_catalog (code)
+0907E3 dev_draw_number
+0907E3 ; (propagated from bank 1 0C45A7)
+0907E3 ; dev_draw_number(v, x, y, ...): splits v into up to 5 decimal digits (div/mod 10000, 1000, 100, 10) and draws
+0907E3 ; each with draw_sprite_pair (code; 4 callers, all in the number list)
 091632 system_service
 091632 ; (propagated from bank 0 0A3829)
 091632 ; per-frame system work: volume keys, auto power-off, port C bit 12 poll (flags in 0x215D)
@@ -2685,6 +2758,9 @@
 091904 power_off
 091904 ; (propagated from bank 0 0A3AFB)
 091904 ; stops sound, black palette, then port C handshake or PPU off + run_ram_code_0400
+091A0D fruitfamily_msg_reset
+091A0D ; (propagated from bank 2 084586)
+091A0D ; 5 callers (reset and the four message states): clears the message counters 0x166A/0x166B (code)
 091A1A key_read_vk
 091A1A ; (propagated from bank 0 08FCFD)
 091A1A ; key_read_vk(code): switch(code - 8) via table 0x80C9 maps a PC-style virtual-key code (0x25-0x28 arrows, A, B, 0x08, 0x0D) to key_bit_state(bit); -1 for other codes. Same routine in banks 1-7
@@ -2769,9 +2845,6 @@
 09316D system_init
 09316D ; (propagated from bank 0 0A52DF)
 09316D ; system_init(gfx32, sfx32, music32): ppu_init + resource_init, DAC on (0x78F0 = 0xB000), clear_ram_1600
-093B23 format_number
-093B23 ; (propagated from bank 0 0A5340)
-093B23 ; (guess) splits a 32-bit number into decimal digits (constants 10..1000000) for display
 094158 make_u32
 094158 ; (propagated from bank 0 0A5566)
 094158 ; make_u32(hi, lo): returns (hi << 16) + lo as a 32-bit value (used to build flash addresses)
@@ -2806,6 +2879,10 @@
 094C95 ; reads port B bit 5 (1 = low battery) -> fake voltage 0xF7/0xFD in [0x2042],
 094C95 ; buckets against thresholds at 0x8B07..0x8B0A, every 3 samples picks the
 094C95 ; most frequent bucket into [0x203F]  (see docs/hardware.md)
+094D95 float_add
+094D95 ; (propagated from bank 3 0B6BCA)
+094D95 ; soft-float add of two IEEE single floats (lo, hi each): sign, exponent 0x7F80, mantissa 0x007F handling,
+094D95 ; aligns the smaller operand, uses lsr32_sticky for rounding (code; same code as bank 4 0x091BD0)
 094EEF handoff_params_ptr
 094EEF ; (propagated from bank 0 0A6517)
 094EEF ; returns 0x0410 (RAM address of the hand-off parameters)
@@ -2832,6 +2909,9 @@
 095194 rand
 095194 ; (propagated from bank 0 0A6674)
 095194 ; rand(n): LCG step (adds 0x269EC3), returns ((state >> 16) & 0x7FFF) mod n
+095269 abs16
+095269 ; (propagated from bank 0 0A6749)
+095269 ; abs16(x): returns -x for negative x, else x (code)
 095282 labs32
 095282 ; (propagated from bank 0 0A6762)
 095282 ; labs32(lo, hi): absolute value of a signed 32-bit value
@@ -2856,6 +2936,10 @@
 09534A exit_overlay_get_choice
 09534A ; (propagated from bank 0 0A6964)
 09534A ; (guess) returns [0x2154] (pause dialog selection)
+095405 float_div
+095405 ; (propagated from bank 4 05FED9)
+095405 ; soft-float divide: result sign = sign a ^ sign b, exponent 0/0x7F80 special cases, mantissa quotient by
+095405 ; float_div_mantissa (code)
 095D48 div_s32
 095D48 ; (propagated from bank 0 0A7129)
 095D48 ; (guess) signed 32-bit divide (0x7FFF/0x8000 results for divide by zero), uses clz32/udiv32_loop
@@ -2865,6 +2949,9 @@
 095EFB mod_s16
 095EFB ; (propagated from bank 0 0A757D)
 095EFB ; mod_s16(a, b): signed 16-bit remainder a % b (result takes the sign of a); used as counter % 90 by the battery blink
+095F70 s32_to_float
+095F70 ; (propagated from bank 3 0B74C4)
+095F70 ; converts a signed 32-bit integer to an IEEE single (sign 0x8000, EXP to normalise, exponent 0x7F + 31 - n) (code)
 096052 div_u16
 096052 ; (propagated from bank 0 07FFA7)
 096052 ; div_u16(a, b): unsigned 16-bit quotient (0xFFFF on divide by zero)

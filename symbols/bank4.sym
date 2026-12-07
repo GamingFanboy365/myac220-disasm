@@ -2508,7 +2508,7 @@
 020D97 get_nibble
 020D97 ; get_nibble(v, i): returns bits 4i+3..4i of v (i = 0..3), else 0 (code; Panda Labyrinth maze cells)
 0914CC decimal_digit
-0914CC ; decimal_digit(ptr, i): returns decimal digit i (0 = units .. 4 = ten-thousands) of *ptr via mod/div by
+0914CC ; decimal_digit(v, i): returns decimal digit i (0 = units .. 4 = ten-thousands) of the value v via mod/div by
 0914CC ; 10, 100, 1000, 10000 (code; same code as gasstation 0x03C243 and bank 3 0x07F666)
 
 # --- Super Porter (catalog 225, superporter_main); state [0x1600] ---
@@ -2703,6 +2703,25 @@
 03FFB8 wait_frames
 03FFB8 ; (propagated from bank 0 0A6E50)
 03FFB8 ; wait_frames(n): sets 0x1FF0 (vblank commits scroll, sprites and palette) and waits until n frames have passed since the last call
+042393 mazeofdoors_mem_zero
+042393 ; (propagated from bank 1 08BAA2)
+042393 ; mazeofdoors_mem_zero(ptr, n32): game-local copy of mem_zero, writes n zero words from ptr (code)
+042AFA heroicprince_set_event
+042AFA ; (propagated from bank 5 035B2F)
+042AFA ; stores arg0 in 0x1C87 (after sub_03064E on it); 5 callers, value 4 at HP 0 (code; meaning of the
+042AFA ; values inferred: screen events)
+042BE5 mazeofdoors_read_keys
+042BE5 ; (propagated from bank 1 08C13D)
+042BE5 ; zeroes the key-state block 0x17C2 with mazeofdoors_mem_zero, then (unconditionally) stores input_get_key(6), (7), (2 Left),
+042BE5 ; (3 Right), (0 Up), (1 Down) into its six words (code)
+04367B crazypush_screen_transitions
+04367B ; (propagated from bank 1 027BE2)
+04367B ; switch on the screen state (0..3): 0 = load palettes, fade_in(2), exit_overlay_allow, go to the play state; 2 = exit_overlay_disallow,
+04367B ; fade_out(2), clear sprites 0..0x80 and both TEXT layers (text_clear_map, text_set_enable 0); 3 = sound_music_stop, fade_out,
+04367B ; palette_fill_all(0), [0x2150] = catalog number + 100, exit_to_catalog (code; same template in all six games)
+047B46 abs16_c
+047B46 ; (propagated from bank 1 0B1018)
+047B46 ; third copy of abs16: negates the argument slot in place, then returns it (code; 6 callers)
 04FD42 lcd_set_timing
 04FD42 ; (propagated from bank 0 0A489F)
 04FD42 ; lcd_set_timing(mode, a, b): writes 9 words from table 0x8143 + 9*mode to the STN LCD registers 0x7080-0x7088 ([H] P_STN_*), then 0x703C = 0xF | (a?0x20) | (b?0x10)
@@ -2724,6 +2743,23 @@
 04FF96 lcd_set_timing_c
 04FF96 ; (propagated from bank 0 0A4AF3)
 04FF96 ; lcd_set_timing_c(mode, a, b): wrapper
+055CD5 bombman_draw_number_centered
+055CD5 ; (propagated from bank 2 071112)
+055CD5 ; same code as piratelanding_draw_number_centered (code)
+055FA8 bombman_msg_stage_blink
+055FA8 ; (propagated from bank 2 071580)
+055FA8 ; blinks the stage banner with the number 0x1606+1 (bombman_draw_number_centered) for 60 frames,
+055FA8 ; returns 2 when done (code)
+056016 golf_settings_defaults
+056016 ; (propagated from bank 0 09F872)
+056016 ; initial settings values (0x1602..) and state [0x1600] = 0, [0x1601] = 0 (code)
+056160 minibee_msg_final_then_exit
+056160 ; (propagated from bank 2 0388C4)
+056160 ; shows frame 3 (60 frames) then frame 4 (until 160 frames), then exits to the menu like
+056160 ; minibee_msg_then_exit (code)
+05623A fruitfamily_msg_reset
+05623A ; (propagated from bank 2 084586)
+05623A ; 5 callers (reset and the four message states): clears the message counters 0x166A/0x166B (code)
 057F8B text_attr_char_width
 057F8B ; (propagated from bank 0 06D2B8)
 057F8B ; text_attr_char_width(attr): 8 << ((attr >> 4) & 3)
@@ -2745,9 +2781,16 @@
 0581C7 text_set_ctrl
 0581C7 ; (propagated from bank 0 06D4F4)
 0581C7 ; text_set_ctrl(layer, v): writes 0x7013 or 0x7019
+058327 text_set_line_scroll
+058327 ; (propagated from bank 0 06D654)
+058327 ; text_set_line_scroll(layer, on): TEXT control bit 4 (TXN_MVE, per-line horizontal offsets) = on; when on also
+058327 ; clears the mode bits (6:5 for TEXT2, 6 for TEXT1); then zeroes the line-offset RAM 0x7100-0x71FF (code, docs/ppu.md 1.1)
 0583A2 text_get_enable
 0583A2 ; (propagated from bank 0 06D6CF)
 0583A2 ; text_get_enable(layer): control bit 3
+0583BA text_set_enable
+0583BA ; (propagated from bank 0 06D6E7)
+0583BA ; text_set_enable(layer, on): TEXT control bit 3 (TXN_EN) = on, via text_get_ctrl/text_set_ctrl (code)
 0583F8 text_set_regm
 0583F8 ; (propagated from bank 0 06D725)
 0583F8 ; text_set_regm(layer, v): control bit 1 (attribute from register instead of the attribute array)
@@ -2787,9 +2830,52 @@
 0592EC line_offset_ram
 0592EC ; (propagated from bank 0 06E619)
 0592EC ; returns 0x7100 (per-line horizontal offset RAM)
+059302 tilemap_open_layer
+059302 ; (propagated from bank 0 06E62F)
+059302 ; tilemap_open_layer(&desc, layer): desc = {layer, 512, 256, char_w, char_h, ptr32, cur32}: size of the layer
+059302 ; in pixels, character size from the layer attribute (0x7012/0x7018), data pointer from 0x7014/0x701A (code)
+05939E tilemap_open_resource
+05939E ; (propagated from bank 0 06E6CB)
+05939E ; tilemap_open_resource(&desc, map): same descriptor for tilemap #map of the graphics resource (gfx_get_map_info):
+05939E ; size, character size and far data address (code)
+05941B tilemap_seek
+05941B ; (propagated from bank 0 06E748)
+05941B ; tilemap_seek(&desc, pos32, mode): moves the descriptor's current pointer (desc+7): mode 0 base + pos,
+05941B ; mode 2 from the end (base + w/char_w * h/char_h - 1 - pos), otherwise current + pos, like fseek (code; mode 2 inferred)
+0594F5 tilemap_copy
+0594F5 ; (propagated from bank 0 06E822)
+0594F5 ; tilemap_copy(&dst, &src, n): dma_copy of n words from src's current pointer to dst's (e.g. map rows into a
+0594F5 ; TEXT layer array) (code)
 05951D text_wrap_rect
 05951D ; (propagated from bank 0 06E84A)
 05951D ; (guess) normalises a rectangle against the layer size with mod/div
+05961B map_view_init
+05961B ; (propagated from bank 1 083D2C)
+05961B ; map_view_init(view, layer, map_index, x, y, ...): binds a resource tilemap to a TEXT layer as a scrolling view:
+05961B ; reads text_get_char_width/height (stored in view[7]/[8]), gfx_get_map_info, initial window via div_s16 by the screen
+05961B ; size 0x140 x 0xF0 and layer size 0x200 x 0x100 (code; 23 callers) (inferred: parameter order past y)
+05997A map_view_scroll
+05997A ; (propagated from bank 1 08408B)
+05997A ; map_view_scroll(view, dx, dy): map_view_scroll_x then map_view_scroll_y (code)
+0599D0 map_view_step_y
+0599D0 ; (propagated from bank 1 0840E1)
+0599D0 ; map_view_step_y(view, dy): one vertical scroll step of at most one tile: copies the newly exposed tile row with
+0599D0 ; text_wrap_rect/dma_copy, then text_set_scroll(_deferred) (code; only called by map_view_scroll_y)
+059E05 map_view_scroll_y
+059E05 ; (propagated from bank 1 084516)
+059E05 ; map_view_scroll_y(view, dy): calls map_view_step_y in steps of view[8] (char height) until the rest fits (code; 35 callers)
+059F1A map_view_step_x
+059F1A ; (propagated from bank 1 08462B)
+059F1A ; map_view_step_x(view, dx): horizontal twin of map_view_step_y (copies the exposed tile column) (code)
+05A371 map_view_scroll_x
+05A371 ; (propagated from bank 1 084A82)
+05A371 ; map_view_scroll_x(view, dx): calls map_view_step_x in steps of view[7] (char width) (code; 12 callers)
+05A486 map_view_scroll_to
+05A486 ; (propagated from bank 1 084B97)
+05A486 ; map_view_scroll_to(view, x, y): map_view_scroll(view, x - view[2], y - view[3]) (code)
+05CA9F palaceguardian_draw_level
+05CA9F ; (propagated from bank 2 06175A)
+05CA9F ; draws LEVEL and the two digits of 0x1604 (div/mod 10) (code; wiki: LEVEL 01 at top left)
 067200 stub_empty_a
 067200 ; (propagated from bank 0 082816)
 067200 ; empty function
@@ -2882,12 +2968,28 @@
 07C9C0 sprite_put_clipped
 07C9C0 ; (propagated from bank 0 089903)
 07C9C0 ; copies a 4-word sprite record into the sprite buffer at 0x1FEA, hiding it when x is outside -0x60..0x19F
+07D072 metasprite_load
+07D072 ; (propagated from bank 0 089FB5)
+07D072 ; (inferred) metasprite_load(set, frame, &hdr, buf): dma_copy of the 2-word frame header from the meta-sprite
+07D072 ; table [0x1FF5] into hdr, then hdr[1] 4-word sprite records from [0x1FF7] + 4*hdr[0] into buf; hdr[0] = buf (code)
 07D223 sprite_set_palette_range
 07D223 ; (propagated from bank 0 08A166)
 07D223 ; sprite_set_palette_range(first, last, pal): sets ATTR0 bits 11:8 of sprites first..last in the RAM buffer
+07D285 sprite_set_depth_range
+07D285 ; (propagated from bank 1 0B4C7D)
+07D285 ; sprite_set_depth_range(first, last, depth): sets ATTR0 bits 13:12 of sprites first..last in the RAM buffer [0x1FEA]
+07D285 ; (code; same pattern as sprite_set_palette_range; 11 callers)
 07D2E7 sprite_set_blend_range
 07D2E7 ; (propagated from bank 0 08A22A)
 07D2E7 ; sprite_set_blend_range(first, last, on): sets ATTR0 bit 14 (BLD) of sprites first..last
+07D34A sprite_move_range
+07D34A ; (propagated from bank 0 08A28D)
+07D34A ; sprite_move_range(first, last, dx, dy): adds dx/dy to the X/Y words of sprites first..last in the RAM buffer
+07D34A ; [0x1FEA], wrapping X to -0x60..0x19F and Y to -0x80..0x17F (code)
+07D3DF sprite_move_x_range
+07D3DF ; (propagated from bank 1 0B4DD7)
+07D3DF ; sprite_move_x_range(first, last, dx): adds dx to the X word of sprites first..last in [0x1FEA], wrapping X
+07D3DF ; to the range -0x60..0x19F (code; 7 callers)
 07FEB0 handoff_params_ptr
 07FEB0 ; (propagated from bank 0 0A6517)
 07FEB0 ; returns 0x0410 (RAM address of the hand-off parameters)
@@ -2953,6 +3055,10 @@
 080970 fade_out_range
 080970 ; (propagated from bank 0 095759)
 080970 ; (guess) fade_out_range(...): like fade_out (palette_fade_level mode 2, as fade_out) on a palette range; exit_overlay_open uses it to darken the screen
+088674 point_in_rect
+088674 ; (propagated from bank 1 0BE36E)
+088674 ; point_in_rect(rect, pt): returns 1 if rect[0] <= pt[0] <= rect[2] and rect[1] <= pt[1] <= rect[3] (signed, inclusive), else 0
+088674 ; (code; 10 callers; shared copy in six banks)
 089FFC resource_init
 089FFC ; (propagated from bank 0 09E09B)
 089FFC ; resource_init(sfx_lib32, music_lib32): reads both resource libraries' headers into 0x2007-0x201C and starts the SPU driver (spu_init)
@@ -2992,6 +3098,29 @@
 08A76E sound_channel_idle
 08A76E ; (propagated from bank 0 09E80D)
 08A76E ; wrapper of spu_channel_idle
+08D290 dev_number_list_init
+08D290 ; (propagated from bank 1 0C432B)
+08D290 ; clear_ram_1600, ppu_init, resource_init (code; first call of screen_dev_number_list)
+08D2BE dev_number_list_count
+08D2BE ; (propagated from bank 1 0C4359)
+08D2BE ; counts the catalog-number table at 0x8306 up to the 0xFFFF terminator into [0x1602]; clears 0x1600/0x1601/0x1603 (code)
+08D2E8 dev_number_list_setup
+08D2E8 ; (propagated from bank 1 0C4383)
+08D2E8 ; state 1: palette_fill_transparent_all, palette_upload, text_clear_map(0/1), sprite_buffer_clear, load_palette_set(0) (code)
+08D310 dev_number_list_draw
+08D310 ; (propagated from bank 1 0C43AB)
+08D310 ; sprite_clear_range(0, 0xFA), then draws the list with dev_draw_number, blinking the selected entry [0x1603] (code)
+08D3DB dev_number_list_input
+08D3DB ; (propagated from bank 1 0C4476)
+08D3DB ; input_get_key: Up/Down move the selection [0x1603] by 1 (wrapping over the [0x1602] entries), Left/Right by 10 (only if still in range);
+08D3DB ; A sets state 2 (launch), or state 3 when the selected index [0x1603] is 45 (code)
+08D468 dev_number_list_launch
+08D468 ; (propagated from bank 1 0C4503)
+08D468 ; fade_out(2), [0x215B] = get_catalog_number(), [0x2150] = selected entry, exit_to_catalog (code)
+08D50C dev_draw_number
+08D50C ; (propagated from bank 1 0C45A7)
+08D50C ; dev_draw_number(v, x, y, ...): splits v into up to 5 decimal digits (div/mod 10000, 1000, 100, 10) and draws
+08D50C ; each with draw_sprite_pair (code; 4 callers, all in the number list)
 08E062 lcd_detect_panel
 08E062 ; (propagated from bank 1 0C3871)
 08E062 ; (guess) reads port D bit 4 as input and calls lcd_set_timing_c with mode 1 or 4
@@ -3051,6 +3180,9 @@
 08F6C7 palette_hw_is_blank
 08F6C7 ; (propagated from bank 0 0A421F)
 08F6C7 ; as palette_buffer_is_blank, for palette RAM
+08F9E4 crazymoto_race_finished
+08F9E4 ; (propagated from bank 6 03A000)
+08F9E4 ; race sub-state 25: after the message ends, waits 0x28 frames ([0x174A]) then [0x1A33] = 0xA, [0x1A34] = 0 (code)
 08FA47 input_init
 08FA47 ; (propagated from bank 0 0A4269)
 08FA47 ; clears key state 0x201D.., 0x2005/0x2006 and 0x203B-0x203E
@@ -3098,9 +3230,6 @@
 091079 stub_empty_g
 091079 ; (propagated from bank 1 0C9E9B)
 091079 ; empty function
-091080 format_number
-091080 ; (propagated from bank 0 0A5340)
-091080 ; (guess) splits a 32-bit number into decimal digits (constants 10..1000000) for display
 0912A6 make_u32
 0912A6 ; (propagated from bank 0 0A5566)
 0912A6 ; make_u32(hi, lo): returns (hi << 16) + lo as a 32-bit value (used to build flash addresses)

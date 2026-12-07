@@ -2405,6 +2405,17 @@
 06FF26 div_s32
 06FF26 ; (propagated from bank 0 0A7129)
 06FF26 ; (guess) signed 32-bit divide (0x7FFF/0x8000 results for divide by zero), uses clz32/udiv32_loop
+07CFDC mazeofdoors_mem_zero
+07CFDC ; (propagated from bank 1 08BAA2)
+07CFDC ; mazeofdoors_mem_zero(ptr, n32): game-local copy of mem_zero, writes n zero words from ptr (code)
+07DAFE mazeofdoors_read_keys
+07DAFE ; (propagated from bank 1 08C13D)
+07DAFE ; zeroes the key-state block 0x17C2 with mazeofdoors_mem_zero, then (unconditionally) stores input_get_key(6), (7), (2 Left),
+07DAFE ; (3 Right), (0 Up), (1 Down) into its six words (code)
+07F666 decimal_digit
+07F666 ; (propagated from bank 1 0CA519)
+07F666 ; decimal_digit(v, i): digit i of v (i = 0: v % 10, 1: (v % 100) / 10, 2: hundreds, 3: thousands, 4: v / 10000; else 0) via mod_s16/div_s16
+07F666 ; (code; 4 callers; switch table 0xDF14)
 08261D text_attr_char_width
 08261D ; (propagated from bank 0 06D2B8)
 08261D ; text_attr_char_width(attr): 8 << ((attr >> 4) & 3)
@@ -2420,15 +2431,26 @@
 0826F2 text_set_scroll
 0826F2 ; (propagated from bank 0 06D38D)
 0826F2 ; text_set_scroll(layer, x, y): shadow copy plus immediate write to 0x7010/0x7011 or 0x7016/0x7017
+08279D text_scroll_by_deferred
+08279D ; (propagated from bank 1 08281C)
+08279D ; text_scroll_by_deferred(layer, dx, dy): adds to the text_set_scroll_deferred shadows 0x1FFF/0x2000 (layer 0) or
+08279D ; 0x2002/0x2003 (layer 1) and sets the pending flag 0x2001/0x2004 for text_apply_deferred_scroll (code)
 082836 text_get_ctrl
 082836 ; (propagated from bank 0 06D4D1)
 082836 ; text_get_ctrl(layer): reads 0x7013 or 0x7019
 082859 text_set_ctrl
 082859 ; (propagated from bank 0 06D4F4)
 082859 ; text_set_ctrl(layer, v): writes 0x7013 or 0x7019
+0829B9 text_set_line_scroll
+0829B9 ; (propagated from bank 0 06D654)
+0829B9 ; text_set_line_scroll(layer, on): TEXT control bit 4 (TXN_MVE, per-line horizontal offsets) = on; when on also
+0829B9 ; clears the mode bits (6:5 for TEXT2, 6 for TEXT1); then zeroes the line-offset RAM 0x7100-0x71FF (code, docs/ppu.md 1.1)
 082A34 text_get_enable
 082A34 ; (propagated from bank 0 06D6CF)
 082A34 ; text_get_enable(layer): control bit 3
+082A4C text_set_enable
+082A4C ; (propagated from bank 0 06D6E7)
+082A4C ; text_set_enable(layer, on): TEXT control bit 3 (TXN_EN) = on, via text_get_ctrl/text_set_ctrl (code)
 082A8A text_set_regm
 082A8A ; (propagated from bank 0 06D725)
 082A8A ; text_set_regm(layer, v): control bit 1 (attribute from register instead of the attribute array)
@@ -2465,9 +2487,49 @@
 0838AF gfx_get_map_info
 0838AF ; (propagated from bank 0 06E54A)
 0838AF ; (guess) reads tilemap entry #n of the resource header table [0x1FF3] into a caller buffer (attribute, size, data address)
+083994 tilemap_open_layer
+083994 ; (propagated from bank 0 06E62F)
+083994 ; tilemap_open_layer(&desc, layer): desc = {layer, 512, 256, char_w, char_h, ptr32, cur32}: size of the layer
+083994 ; in pixels, character size from the layer attribute (0x7012/0x7018), data pointer from 0x7014/0x701A (code)
+083A30 tilemap_open_resource
+083A30 ; (propagated from bank 0 06E6CB)
+083A30 ; tilemap_open_resource(&desc, map): same descriptor for tilemap #map of the graphics resource (gfx_get_map_info):
+083A30 ; size, character size and far data address (code)
+083AAD tilemap_seek
+083AAD ; (propagated from bank 0 06E748)
+083AAD ; tilemap_seek(&desc, pos32, mode): moves the descriptor's current pointer (desc+7): mode 0 base + pos,
+083AAD ; mode 2 from the end (base + w/char_w * h/char_h - 1 - pos), otherwise current + pos, like fseek (code; mode 2 inferred)
+083B87 tilemap_copy
+083B87 ; (propagated from bank 0 06E822)
+083B87 ; tilemap_copy(&dst, &src, n): dma_copy of n words from src's current pointer to dst's (e.g. map rows into a
+083B87 ; TEXT layer array) (code)
 083BAF text_wrap_rect
 083BAF ; (propagated from bank 0 06E84A)
 083BAF ; (guess) normalises a rectangle against the layer size with mod/div
+083CAD map_view_init
+083CAD ; (propagated from bank 1 083D2C)
+083CAD ; map_view_init(view, layer, map_index, x, y, ...): binds a resource tilemap to a TEXT layer as a scrolling view:
+083CAD ; reads text_get_char_width/height (stored in view[7]/[8]), gfx_get_map_info, initial window via div_s16 by the screen
+083CAD ; size 0x140 x 0xF0 and layer size 0x200 x 0x100 (code; 23 callers) (inferred: parameter order past y)
+08400C map_view_scroll
+08400C ; (propagated from bank 1 08408B)
+08400C ; map_view_scroll(view, dx, dy): map_view_scroll_x then map_view_scroll_y (code)
+084062 map_view_step_y
+084062 ; (propagated from bank 1 0840E1)
+084062 ; map_view_step_y(view, dy): one vertical scroll step of at most one tile: copies the newly exposed tile row with
+084062 ; text_wrap_rect/dma_copy, then text_set_scroll(_deferred) (code; only called by map_view_scroll_y)
+084497 map_view_scroll_y
+084497 ; (propagated from bank 1 084516)
+084497 ; map_view_scroll_y(view, dy): calls map_view_step_y in steps of view[8] (char height) until the rest fits (code; 35 callers)
+0845AC map_view_step_x
+0845AC ; (propagated from bank 1 08462B)
+0845AC ; map_view_step_x(view, dx): horizontal twin of map_view_step_y (copies the exposed tile column) (code)
+084A03 map_view_scroll_x
+084A03 ; (propagated from bank 1 084A82)
+084A03 ; map_view_scroll_x(view, dx): calls map_view_step_x in steps of view[7] (char width) (code; 12 callers)
+084B18 map_view_scroll_to
+084B18 ; (propagated from bank 1 084B97)
+084B18 ; map_view_scroll_to(view, x, y): map_view_scroll(view, x - view[2], y - view[3]) (code)
 08FFF5 count_sign_bits_s16
 08FFF5 ; (propagated from bank 0 0A798D)
 08FFF5 ; count_sign_bits_s16(x): EXP of x (redundant sign bits); 0 when bit 15 is set
@@ -2560,12 +2622,28 @@
 0A65FB sprite_put_clipped
 0A65FB ; (propagated from bank 0 089903)
 0A65FB ; copies a 4-word sprite record into the sprite buffer at 0x1FEA, hiding it when x is outside -0x60..0x19F
+0A6CAD metasprite_load
+0A6CAD ; (propagated from bank 0 089FB5)
+0A6CAD ; (inferred) metasprite_load(set, frame, &hdr, buf): dma_copy of the 2-word frame header from the meta-sprite
+0A6CAD ; table [0x1FF5] into hdr, then hdr[1] 4-word sprite records from [0x1FF7] + 4*hdr[0] into buf; hdr[0] = buf (code)
 0A6E5E sprite_set_palette_range
 0A6E5E ; (propagated from bank 0 08A166)
 0A6E5E ; sprite_set_palette_range(first, last, pal): sets ATTR0 bits 11:8 of sprites first..last in the RAM buffer
+0A6EC0 sprite_set_depth_range
+0A6EC0 ; (propagated from bank 1 0B4C7D)
+0A6EC0 ; sprite_set_depth_range(first, last, depth): sets ATTR0 bits 13:12 of sprites first..last in the RAM buffer [0x1FEA]
+0A6EC0 ; (code; same pattern as sprite_set_palette_range; 11 callers)
 0A6F22 sprite_set_blend_range
 0A6F22 ; (propagated from bank 0 08A22A)
 0A6F22 ; sprite_set_blend_range(first, last, on): sets ATTR0 bit 14 (BLD) of sprites first..last
+0A6F85 sprite_move_range
+0A6F85 ; (propagated from bank 0 08A28D)
+0A6F85 ; sprite_move_range(first, last, dx, dy): adds dx/dy to the X/Y words of sprites first..last in the RAM buffer
+0A6F85 ; [0x1FEA], wrapping X to -0x60..0x19F and Y to -0x80..0x17F (code)
+0A701A sprite_move_x_range
+0A701A ; (propagated from bank 1 0B4DD7)
+0A701A ; sprite_move_x_range(first, last, dx): adds dx to the X word of sprites first..last in [0x1FEA], wrapping X
+0A701A ; to the range -0x60..0x19F (code; 7 callers)
 0AC0F1 palette_fade_level
 0AC0F1 ; (propagated from bank 0 094DE9)
 0AC0F1 ; palette_fade_level(mode, level 0..16, first, last): writes a faded copy of the palette buffer to 0x204A (mode 2: c - c*level/16)
@@ -2614,6 +2692,13 @@
 0ACA61 fade_out_range
 0ACA61 ; (propagated from bank 0 095759)
 0ACA61 ; (guess) fade_out_range(...): like fade_out (palette_fade_level mode 2, as fade_out) on a palette range; exit_overlay_open uses it to darken the screen
+0AE7E4 missingletters_draw_background
+0AE7E4 ; (propagated from bank 7 00D84A)
+0AE7E4 ; blank palette, clears both TEXT maps and the sprites, TEXT1 = map 0, palette set 0x14 (code)
+0AEE5C point_in_rect
+0AEE5C ; (propagated from bank 1 0BE36E)
+0AEE5C ; point_in_rect(rect, pt): returns 1 if rect[0] <= pt[0] <= rect[2] and rect[1] <= pt[1] <= rect[3] (signed, inclusive), else 0
+0AEE5C ; (code; 10 callers; shared copy in six banks)
 0AF709 resource_init
 0AF709 ; (propagated from bank 0 09E09B)
 0AF709 ; resource_init(sfx_lib32, music_lib32): reads both resource libraries' headers into 0x2007-0x201C and starts the SPU driver (spu_init)
@@ -2680,6 +2765,29 @@
 0AFFF5 udiv16_loop
 0AFFF5 ; (propagated from bank 0 0A7998)
 0AFFF5 ; register-call helper: R3 shift-subtract division steps of R1 by R2, quotient bits into R4
+0B3003 dev_number_list_init
+0B3003 ; (propagated from bank 1 0C432B)
+0B3003 ; clear_ram_1600, ppu_init, resource_init (code; first call of screen_dev_number_list)
+0B3031 dev_number_list_count
+0B3031 ; (propagated from bank 1 0C4359)
+0B3031 ; counts the catalog-number table at 0x8306 up to the 0xFFFF terminator into [0x1602]; clears 0x1600/0x1601/0x1603 (code)
+0B305B dev_number_list_setup
+0B305B ; (propagated from bank 1 0C4383)
+0B305B ; state 1: palette_fill_transparent_all, palette_upload, text_clear_map(0/1), sprite_buffer_clear, load_palette_set(0) (code)
+0B3083 dev_number_list_draw
+0B3083 ; (propagated from bank 1 0C43AB)
+0B3083 ; sprite_clear_range(0, 0xFA), then draws the list with dev_draw_number, blinking the selected entry [0x1603] (code)
+0B314E dev_number_list_input
+0B314E ; (propagated from bank 1 0C4476)
+0B314E ; input_get_key: Up/Down move the selection [0x1603] by 1 (wrapping over the [0x1602] entries), Left/Right by 10 (only if still in range);
+0B314E ; A sets state 2 (launch), or state 3 when the selected index [0x1603] is 45 (code)
+0B31DB dev_number_list_launch
+0B31DB ; (propagated from bank 1 0C4503)
+0B31DB ; fade_out(2), [0x215B] = get_catalog_number(), [0x2150] = selected entry, exit_to_catalog (code)
+0B327F dev_draw_number
+0B327F ; (propagated from bank 1 0C45A7)
+0B327F ; dev_draw_number(v, x, y, ...): splits v into up to 5 decimal digits (div/mod 10000, 1000, 100, 10) and draws
+0B327F ; each with draw_sprite_pair (code; 4 callers, all in the number list)
 0B3954 lcd_detect_panel
 0B3954 ; (propagated from bank 1 0C3871)
 0B3954 ; (guess) reads port D bit 4 as input and calls lcd_set_timing_c with mode 1 or 4
@@ -2804,9 +2912,6 @@
 0B5C45 stub_empty_g
 0B5C45 ; (propagated from bank 1 0C9E9B)
 0B5C45 ; empty function
-0B60AC format_number
-0B60AC ; (propagated from bank 0 0A5340)
-0B60AC ; (guess) splits a 32-bit number into decimal digits (constants 10..1000000) for display
 0B66F9 make_u32
 0B66F9 ; (propagated from bank 0 0A5566)
 0B66F9 ; make_u32(hi, lo): returns (hi << 16) + lo as a 32-bit value (used to build flash addresses)
@@ -2819,6 +2924,9 @@
 0B6817 far_read_word
 0B6817 ; (propagated from bank 0 0A5684)
 0B6817 ; far_read_word(addr32): one-word DMA read from flash, returns the word
+0B682F far_read_u32
+0B682F ; (propagated from bank 0 0A569C)
+0B682F ; far_read_u32(addr32): far_read of two words from flash, returned as a 32-bit value (R1 low, R2 high) (code)
 0B6849 stub_empty_d
 0B6849 ; (propagated from bank 0 0A56B6)
 0B6849 ; empty function (called with 1 at the end of system_init)

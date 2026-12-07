@@ -1892,6 +1892,29 @@
 0348EA ; (propagated from bank 1 0C391C)
 0348EA ; (guess) start-up: handoff_read_on_boot, display/PPU init, battery_reset, exit callback;
 0348EA ; with catalog 0 checks the test-mode key pairs (0+2, 4+5, 4+0x0C, 0x1C+0x1D) as the menu does
+035CA7 dev_number_list_init
+035CA7 ; (propagated from bank 1 0C432B)
+035CA7 ; clear_ram_1600, ppu_init, resource_init (code; first call of screen_dev_number_list)
+035CD5 dev_number_list_count
+035CD5 ; (propagated from bank 1 0C4359)
+035CD5 ; counts the catalog-number table at 0x8306 up to the 0xFFFF terminator into [0x1602]; clears 0x1600/0x1601/0x1603 (code)
+035CFF dev_number_list_setup
+035CFF ; (propagated from bank 1 0C4383)
+035CFF ; state 1: palette_fill_transparent_all, palette_upload, text_clear_map(0/1), sprite_buffer_clear, load_palette_set(0) (code)
+035D27 dev_number_list_draw
+035D27 ; (propagated from bank 1 0C43AB)
+035D27 ; sprite_clear_range(0, 0xFA), then draws the list with dev_draw_number, blinking the selected entry [0x1603] (code)
+035DF2 dev_number_list_input
+035DF2 ; (propagated from bank 1 0C4476)
+035DF2 ; input_get_key: Up/Down move the selection [0x1603] by 1 (wrapping over the [0x1602] entries), Left/Right by 10 (only if still in range);
+035DF2 ; A sets state 2 (launch), or state 3 when the selected index [0x1603] is 45 (code)
+035E7F dev_number_list_launch
+035E7F ; (propagated from bank 1 0C4503)
+035E7F ; fade_out(2), [0x215B] = get_catalog_number(), [0x2150] = selected entry, exit_to_catalog (code)
+035F23 dev_draw_number
+035F23 ; (propagated from bank 1 0C45A7)
+035F23 ; dev_draw_number(v, x, y, ...): splits v into up to 5 decimal digits (div/mod 10000, 1000, 100, 10) and draws
+035F23 ; each with draw_sprite_pair (code; 4 callers, all in the number list)
 03721B system_service
 03721B ; (propagated from bank 0 0A3829)
 03721B ; per-frame system work: volume keys, auto power-off, port C bit 12 poll (flags in 0x215D)

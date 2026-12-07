@@ -3632,6 +3632,77 @@
 069360 climbingexpert_game_over_exit
 069360 ; state 5: sound_play_sfx(5, 4), blinks banner 0x16, then the same exit_to_catalog sequence (code)
 
+0BE36E point_in_rect
+0BE36E ; point_in_rect(rect, pt): returns 1 if rect[0] <= pt[0] <= rect[2] and rect[1] <= pt[1] <= rect[3] (signed, inclusive), else 0
+0BE36E ; (code; 10 callers; shared copy in six banks)
+0CA519 decimal_digit
+0CA519 ; decimal_digit(v, i): digit i of v (i = 0: v % 10, 1: (v % 100) / 10, 2: hundreds, 3: thousands, 4: v / 10000; else 0) via mod_s16/div_s16
+0CA519 ; (code; 4 callers; switch table 0xDF14)
+
+0B9D80 pocketchange_start
+0B9D80 ; main state 0 of pocketchange_main: [0x1601] = 1 (play starts at once, as the wiki saw) (code)
+0BA47F pocketchange_play
+0BA47F ; main state 1: on the first frame ([0x1602] == 0) requests a fade-in ([0x1600] = 100), clears the task, coin and board arrays
+0BA47F ; and calls pocketchange_setup_tasks; every frame draws the background map, the coins and pocketchange_draw_hud, checks the
+0BA47F ; result, and while [0x1657] == 0 reads pocketchange_read_input (code)
+0B9D21 pocketchange_setup_tasks
+0B9D21 ; switch on the level [0x1603]: calls sub_0B9B3B (random task values, rand) for each task slot with 1..6 (code) (inferred: builds the
+0B9D21 ; level's task list that the wiki saw, e.g. 1 x $50, 1 x $10, 2 x $11)
+0B9D8A pocketchange_read_input
+0B9D8A ; Left/Right (keys 2/3) move the hand [0x1607]; key 6 (A) drops the pointed coin (sound_play_sfx(1, 0)); key 7 (B) clears the board
+0B9D8A ; (sound_play_sfx(2, 0), zeroes the totals) (code; matches the wiki's controls)
+0B9FF8 pocketchange_draw_hud
+0B9FF8 ; draws the HUD numbers (div by 100/10) and a timer as minutes:seconds (div/mod 60) (code) (inferred: level, task, coin count and total, as the wiki saw)
+
+0B0FB7 spinmatch_play
+0B0FB7 ; spinmatch_main state 0 ([0x1601] == 0; state 1 leaves to the catalog): one frame of play, six game routines incl. spinmatch_handle_input (code)
+0B08FB spinmatch_handle_input
+0B08FB ; input_get_key Up/Down/Left/Right (each with sound_play_sfx(0, 0)) and key 6 (A, sound_play_sfx(1, 1)) act on the board state 0x1A02-0x1A0C (code)
+0B5B98 archery_play
+0B5B98 ; archery_main state 0 ([0x1600] == 0; state 1 leaves to the catalog): calls three game routines each frame (code)
+0BFBFE shapeswitcher_play
+0BFBFE ; shapeswitcher_main state 0 ([0x1601] == 0; state 1 leaves to the catalog): calls three game routines each frame (code)
+
+09CEAD brainchallenge_title
+09CEAD ; brainchallenge_main state 0 (jump table 0xC69C): title card (sprite table 0x32), sound_play_sfx(0x4E, 0); key 6 (A) picks a puzzle
+09CEAD ; type with rand(6) and moves to state 1, 2 or 3 (code; emulator catalog 82 with A at frame 150: [0x1601] = 2 at frame 136 from 0x09CF4A)
+09C122 brainchallenge_math_puzzle
+09C122 ; state 2: one frame of the MATH puzzle ("Calculate the route +n" on a 3 x 3 grid of numbers): input, logic, two drawing routines
+09C122 ; (code; emulator: in state 2 the screen showed the MATH puzzle at frame 279, as the wiki describes)
+
+# --- banner state machines of the brickblaster engine family (only the parts shared with brickblaster_banner_*) ---
+0AFF4D happynight_banner_update
+0AFF4D ; switch on the banner state [0x1601] (table 0xB6C4); called by happynight_main while [0x1600] == 2 (code)
+0AFC8E happynight_banner_blink
+0AFC8E ; blinks the current banner sprite for a fixed time; returns 2 when done, else 0 (code; same template as brickblaster_banner_blink)
+0AFD3A happynight_banner_intro
+0AFD3A ; banner state 0: sets up the intro banner (sprite table, index, position, timing words), [0x1FEF] = 1, banner state 1 (code)
+0AFD76 happynight_banner_intro_wait
+0AFD76 ; banner state 1: blinks the intro banner; when done [0x1600] = 1 (play), banner state 0 (code; emulator catalog 65: [0x1601] = 1 at frame 18 from 0x0AFD71, 0 at 138 from 0x0AFDEE)
+0BC65F minisoccer_banner_update
+0BC65F ; switch on the banner state [0x1601] (table 0xC6E5); called by minisoccer_main while [0x1600] == 2 (code)
+0BC34F minisoccer_banner_blink
+0BC34F ; blinks the current banner sprite for a fixed time; returns 2 when done, else 0 (code; same template as brickblaster_banner_blink)
+0BC415 minisoccer_banner_intro
+0BC415 ; banner state 0: sets up the intro banner (sprite table, index, position, timing words), [0x1FEF] = 1, banner state 1 (code)
+0BC449 minisoccer_banner_intro_wait
+0BC449 ; banner state 1: blinks the intro banner; when done [0x1600] = 1 (play), banner state 0 (code)
+089F48 sodapop_banner_update
+089F48 ; switch on the banner state [0x1601] (table 0xCB09); called by sodapop_main while [0x1600] == 2 (code)
+089CA0 sodapop_banner_blink
+089CA0 ; blinks the current banner sprite for a fixed time; returns 2 when done, else 0 (code; same template as brickblaster_banner_blink)
+089D6A sodapop_banner_intro
+089D6A ; banner state 0: sets up the intro banner (sprite table, index, position, timing words), [0x1FEF] = 1, banner state 1 (code)
+089D8F sodapop_banner_intro_wait
+089D8F ; banner state 1: blinks the intro banner; when done [0x1600] = 1 (play), banner state 0 (code)
+
+08B572 sodapop_play_reset
+08B572 ; sodapop_main state 0: palette_fill_all(0), palette_upload, sprite_clear_range(0, 0xC8), resets the play variables 0x160D-0x1627 with rand(100) (code)
+08B7C4 sodapop_play_show
+08B7C4 ; sodapop_main state 0: loads palettes, draws the scene and the HUD numbers (div/mod 10), fade_in(2), sets [0x1600]/[0x1601] for the intro banner (code)
+08B972 sodapop_read_input
+08B972 ; sodapop_main state 1, first call: input_get_key(6) (A), Down, Up, Left, Right (code)
+
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
 # Names copied from other banks' hand-written names to routines with
 # the same normalised code.  Addresses in a copied comment are the
@@ -3646,12 +3717,31 @@
 00FF96 div_u16
 00FF96 ; (propagated from bank 0 07FFA7)
 00FF96 ; div_u16(a, b): unsigned 16-bit quotient (0xFFFF on divide by zero)
+03B9A3 supermemory_layout_cards
+03B9A3 ; (propagated from bank 0 04C7CE)
+03B9A3 ; picks one of two card layout routines (0x04C7E8 / 0x04CBE5) by record word +0xA (code)
+04BEB8 silversphere_state_play
+04BEB8 ; (propagated from bank 3 079DCE)
+04BEB8 ; state 601: six game updates, then silversphere_draw_scene (code)
+04EB9C piratelanding_shop_draw_cursor
+04EB9C ; (propagated from bank 2 0538E6)
+04EB9C ; draws sprite 0x1C1 at the cursor 0x1666/0x1667, slot 0xC8 (code)
+04FBE9 crazymoto_results_setup
+04FBE9 ; (propagated from bank 6 00F893)
+04FBE9 ; results sub-state 0: orders the racers (0x00F8A4), draws the table (exit_overlay_disallow, 0x00F9D7), sub-state 5 (code)
 05FF58 div_s32
 05FF58 ; (propagated from bank 0 0A7129)
 05FF58 ; (guess) signed 32-bit divide (0x7FFF/0x8000 results for divide by zero), uses clz32/udiv32_loop
 05FFF7 asr16
 05FFF7 ; (propagated from bank 0 0A79C8)
 05FFF7 ; asr16(x, n): arithmetic x >> (n & 15)
+06059F heroicprince_set_event
+06059F ; (propagated from bank 5 035B2F)
+06059F ; stores arg0 in 0x1C87 (after sub_03064E on it); 5 callers, value 4 at HP 0 (code; meaning of the
+06059F ; values inferred: screen events)
+06305A minibee_player_stop
+06305A ; (propagated from bank 2 038996)
+06305A ; clears the direction bits of 0x1629 (code)
 07FFF4 count_sign_bits_s16
 07FFF4 ; (propagated from bank 0 0A798D)
 07FFF4 ; count_sign_bits_s16(x): EXP of x (redundant sign bits); 0 when bit 15 is set
@@ -3712,9 +3802,29 @@
 083C2E text_wrap_rect
 083C2E ; (propagated from bank 0 06E84A)
 083C2E ; (guess) normalises a rectangle against the layer size with mod/div
+089DD5 minibee_msg_clear_wait
+089DD5 ; (propagated from bank 2 03880C)
+089DD5 ; after the blink: level 0x1609 > 3 -> final message ([0x1601]=6), else back to state 0 with fade_out
+089DD5 ; (next level) (code)
+089E98 harefighter_msg_final_init
+089E98 ; (propagated from bank 2 07B8CC)
+089E98 ; message = sprite 0xB4 frame 2 at (0xA0,0x72); [0x16B5]=7 (code; after level 8)
+089F93 fruitfamily_msg_reset
+089F93 ; (propagated from bank 2 084586)
+089F93 ; 5 callers (reset and the four message states): clears the message counters 0x166A/0x166B (code)
 08FFCD launch_program
 08FFCD ; (propagated from bank 0 0A76EF)
 08FFCD ; bank bits -> [0x0600], program id -> [0x0602], copy stub 0A76C2 to RAM 0500 and jump there
+0928F4 minibee_move_player
+0928F4 ; (propagated from bank 2 03A1EC)
+0928F4 ; adds the velocity bits of the player object 0x1624 to x/y and clamps x to 10..0x136 (code)
+092E00 minibee_draw_enemies
+092E00 ; (propagated from bank 2 03AA45)
+092E00 ; draws the 60 enemy objects at 0x1A84 (14 words each) into sprite slots 2-0x3C (code; inferred:
+092E00 ; enemies, the formation)
+09F56D piratelanding_draw_objects
+09F56D ; (propagated from bank 2 0523CD)
+09F56D ; draws the active sea objects at 0x1690 (stride 0x19) into sprite slots 0-0x14 (code)
 09FFDF clz32
 09FFDF ; (propagated from bank 0 0A7947)
 09FFDF ; clz32(lo, hi): count of leading zero bits of a 32-bit value (uses EXP)
@@ -3733,6 +3843,9 @@
 0AFF8C div_s16
 0AFF8C ; (propagated from bank 0 0A75F2)
 0AFF8C ; div_s16(a, b): signed 16-bit quotient a / b (0x7FFF/0x8000 on divide by zero)
+0B1C7D tennis_settings_defaults
+0B1C7D ; (propagated from bank 0 090F2F)
+0B1C7D ; initial settings values (0x1602..) and state [0x1600] = 0, [0x1601] = 0 (code)
 0B3FDC sprite_clear_range
 0B3FDC ; (propagated from bank 0 089527)
 0B3FDC ; sprite_clear_range(first, last): zeroes sprite slots first..last in the main and extended RAM sprite buffers
@@ -3744,6 +3857,10 @@
 0B43B8 sprite_put_clipped
 0B43B8 ; (propagated from bank 0 089903)
 0B43B8 ; copies a 4-word sprite record into the sprite buffer at 0x1FEA, hiding it when x is outside -0x60..0x19F
+0B4A6A metasprite_load
+0B4A6A ; (propagated from bank 0 089FB5)
+0B4A6A ; (inferred) metasprite_load(set, frame, &hdr, buf): dma_copy of the 2-word frame header from the meta-sprite
+0B4A6A ; table [0x1FF5] into hdr, then hdr[1] 4-word sprite records from [0x1FF7] + 4*hdr[0] into buf; hdr[0] = buf (code)
 0B4C1B sprite_set_palette_range
 0B4C1B ; (propagated from bank 0 08A166)
 0B4C1B ; sprite_set_palette_range(first, last, pal): sets ATTR0 bits 11:8 of sprites first..last in the RAM buffer
@@ -3765,6 +3882,9 @@
 0B8A0F fade_in
 0B8A0F ; (propagated from bank 0 0955A5)
 0B8A0F ; fade_in(frames_per_step): 17 fade steps (mode 1) uploaded through 0x2049 at vblank; 0 = jump to the end
+0BC463 balloonshooting_msg_gameover_init
+0BC463 ; (propagated from bank 2 07369C)
+0BC463 ; message = sprite 0x27 frames 0-4, sfx 15; [0x165B]=5 (code)
 0BFFF0 asr32
 0BFFF0 ; (propagated from bank 0 0A79AC)
 0BFFF0 ; asr32(lo, hi, n): 32-bit arithmetic shift right
@@ -3781,9 +3901,6 @@
 0C7A4C ; (propagated from bank 0 0A40DD)
 0C7A4C ; switch on battery state [0x203F] via jump table 0x83D9; blinks with a
 0C7A4C ; frame counter mod 90 (hidden when > 60)
-0CA0CD format_number
-0CA0CD ; (propagated from bank 0 0A5340)
-0CA0CD ; (guess) splits a 32-bit number into decimal digits (constants 10..1000000) for display
 0CA343 dma_copy
 0CA343 ; (propagated from bank 0 0A55B6)
 0CA343 ; dma_copy(dst, src32, len32): blocking copy through the DMA engine (0x7A80-0x7A86)
@@ -3814,12 +3931,20 @@
 0CAF2C labs32
 0CAF2C ; (propagated from bank 0 0A6762)
 0CAF2C ; labs32(lo, hi): absolute value of a signed 32-bit value
+0CB0B8 float_mul
+0CB0B8 ; (propagated from bank 4 091FB2)
+0CB0B8 ; soft-float multiply: result sign = sign a ^ sign b, special cases for exponent 0 and 0x7F80, mantissa
+0CB0B8 ; product with four MR multiplies (code)
 0CB1F2 screen_entered
 0CB1F2 ; (propagated from bank 0 0A68E6)
 0CB1F2 ; returns [0x214E]: 0 on the first frame of a new screen (-1 written by exit_to_catalog), handlers run their init then
 0CB25A exit_overlay_disallow
 0CB25A ; (propagated from bank 0 0A694E)
 0CB25A ; (guess) [0x2152] = 0: Back key no longer opens the exit overlay
+0CB464 float_div
+0CB464 ; (propagated from bank 4 05FED9)
+0CB464 ; soft-float divide: result sign = sign a ^ sign b, exponent 0/0x7F80 special cases, mantissa quotient by
+0CB464 ; float_div_mantissa (code)
 0CBFA4 mod_s32
 0CBFA4 ; (propagated from bank 0 0A71C8)
 0CBFA4 ; (guess) signed 32-bit remainder, same structure as div_s32 but through udiv32_shift
@@ -3832,6 +3957,10 @@
 0CC2A4 mod_u16
 0CC2A4 ; (propagated from bank 0 0A7722)
 0CC2A4 ; mod_u16(a, b): unsigned 16-bit remainder (0xFFFF on divide by zero)
+0CC34A float_to_s16
+0CC34A ; (propagated from bank 4 092B72)
+0CC34A ; truncates an IEEE single to a signed 16-bit integer, saturating to 0x7FFF or 0x8000 beyond 16 bits and returning 0 for magnitudes
+0CC34A ; below 1.0 (code)
 0CC389 float_div_mantissa
 0CC389 ; (propagated from bank 0 0A785C)
 0CC389 ; (guess) 27-step restoring division of two 32-bit mantissas with sticky bit (float divide core)
