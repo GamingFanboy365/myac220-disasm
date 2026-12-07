@@ -69,7 +69,9 @@ spider hole drawn in dark grey with red markings.
 
 ## Sound
 
-*(observed with `MYAC_SPU_TRACE=1`)* SOUND_PLACEHOLDER
+*(observed with `MYAC_SPU_TRACE=1`)* A 2 700-frame run with no input, using the
+emulator build that fixes the song-loop timing, started 52–67 samples per 300 frames from start to
+end, with no gap. Earlier builds stopped all sound after about frame 500 in this game (an emulator bug, since fixed).
 
 ## Unused content
 

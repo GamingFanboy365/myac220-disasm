@@ -65,6 +65,9 @@ brass launcher and cannon, signboard HUD.
 ## Sound
 
 *(observed with `MYAC_SPU_TRACE=1`)* About 100–155 sample starts per 500 frames through the runs.
+With no input at all, the game stays on the SELECT LEVEL box and starts no samples in 2 700 frames (fixed emulator build);
+one A press at frame 100 brought 47–95 sample starts per 300 frames *(observed)*. So the level
+select box is silent and the sound starts with play.
 
 ## Unused content
 

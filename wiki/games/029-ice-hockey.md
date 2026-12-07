@@ -87,9 +87,15 @@ checked)*.
 
 *(observed with `MYAC_SPU_TRACE=1` and `-a`)* A sample at the start (wave 0x16B443, about
 113 frames), two short samples once (0x18015B, 0x180571), and otherwise almost nothing: in a
-43 s run only four distinct samples started, and the recorded level stayed low and flat. Wave
-0x122951 is started 28 times from frame 0 with a near-zero length. Whether Ice Hockey really has
-no music or the emulator misses it is not known.
+43 s run only four distinct samples started, and the recorded level stayed low and flat. With the
+current build (`-c 29 -f 2700`, with or without A every 40 frames): 2–4 starts per 300 frames,
+only 0x16B443 once and 0x122951.
+
+No music by design *(inferred)*: the game never calls `spu_music_start` (a break there is never
+hit in 2 000 frames) and leaves the beat counter off *(observed)*. Its only steady sound is wave
+0x122951, an 8-bit PCM clip of about 2.9 s restarted by software each time it ends (about every
+177 frames) and very quiet (byte values 112–138 only), which looks like crowd ambience
+*(inferred)*. Details in [docs/spu.md](../../docs/spu.md) §7.
 
 ## Unused content
 
@@ -106,4 +112,3 @@ None found yet. Checked: all four characters are selectable and change the colou
 - How is a shot taken and aimed, and how many points is a goal?
 - **Clock speed**: about 128 emulated frames per displayed second here, about 120 in Basketball.
   A game bug, a deliberate slow clock, or emulator timing (timers are not emulated yet)?
-- Is the near-silence real?

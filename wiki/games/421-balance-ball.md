@@ -41,7 +41,7 @@ Code entry points *(code, bank 5)*:
   was not seen. Its position at the end of the walled corridor suggests it is the goal
   *(inferred)*.
 - **Near silence**: 0–12 sample starts per 300 frames in 2 700 frames (wave 0x0B43FD 29 times).
-  Not traced.
+  The game never starts music (see Sound).
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to steer the ball, and the aim as bringing it to the destination past
 the obstacles on the way.
@@ -64,7 +64,12 @@ and a dark hole with a small marker.
 
 ## Sound
 
-*(observed with `MYAC_SPU_TRACE=1`)* See above.
+*(observed with `MYAC_SPU_TRACE=1`)* See above. Rerun with the current build (with the song-loop
+fix, [docs/spu.md](../../docs/spu.md) §7): 0 starts in 2 700 frames without input; 0–1 per 300
+frames (wave 0x0B43FD 5 times, nothing else) with A at frame 200 and a D-pad hold of 60 frames
+every 200 frames. With `MYAC_SPU_TRACE=2` the beat counter is never enabled (0x7B84 and 0x7B85 are
+only written 0x0000), so the music driver never runs *(observed)*: no music by design, only
+single effects *(inferred)*.
 
 ## Unused content
 
@@ -78,4 +83,3 @@ None found; not searched.
 ## Open questions
 
 - Is the hole the goal? Are there other holes or obstacles in later levels?
-- Is the near-silence real?

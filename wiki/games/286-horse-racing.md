@@ -43,8 +43,9 @@ Code entry points *(code, bank 3)*:
   it fell behind and the others overtook. The three red balls went down to two during the race.
 - The finish was not reached in 2 700 frames.
 - **Near silence**: only 0–9 sample starts per 300 frames over the whole game, in both runs. Most
-  other games here start 60–200. Whether Horse Racing really has no music or the emulator misses
-  it was not determined.
+  other games here start 60–200. The current emulator build (with the song-loop fix,
+  [docs/spu.md](../../docs/spu.md) §7) gives the same: 2–9 per 300 frames. The game never starts
+  the music driver, so this looks like the game itself (see Sound).
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) says there are eight horses to choose from and that A speeds the horse up, usable three
 times per level; the three red balls fit that *(inferred)*.
@@ -70,7 +71,15 @@ poles, a forest and mountains behind; detailed horse-and-jockey sprites in sever
 ## Sound
 
 *(observed with `MYAC_SPU_TRACE=1`)* See above: almost no sample starts (wave 0x122951 16 times,
-0x10D887 9 times in 2 700 frames).
+0x10D887 9 times in 2 700 frames). Rerun with the current build (`-c 286 -f 2700`, A at frame 200
+and then every 12 frames from frame 400): 2, 3, 9, 3, 2, 3, 3, 3, 3 starts per 300 frames; 0x122951
+restarts about every 177 frames and 0x10D887 about every 253 frames.
+
+- No music *(observed)*: a break at `spu_music_start` (bank 3 0x09E51E) is never hit in 2 000
+  frames, and the beat counter is never enabled (0x7B84 and 0x7B85 are only ever written 0x0000).
+- 0x122951 is the same quiet 8-bit PCM clip as [Ice Hockey](029-ice-hockey.md)'s steady sound
+  ([docs/spu.md](../../docs/spu.md) §7) *(observed: same wave address)*. No music by design, with
+  a quiet ambience clip *(inferred)*.
 
 ## Unused content
 
@@ -82,6 +91,4 @@ None found. Only horse 1 was tried.
 
 ## Open questions
 
-- Is the near-silence real? Repro: `MYAC_SPU_TRACE=1 myac220emu ROM -c 286 -f 2700` and count
-  the `spu start` lines.
 - What do PACE and ENERGY do, and how many levels are there?
