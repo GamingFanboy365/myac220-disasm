@@ -91,7 +91,10 @@ trees for Clay, a city skyline for Hard), a net with posts, and sprites for the 
 ball shadow, the "1P" badge and the message text. The view tilts between a high and a low angle
 during rallies.
 
-<!--GFX-->
+*(observed, harvest)* A 1 700-frame harvest run (`-H`, `-c 10`, A pressed every 40 frames from frame
+200, with short Left, Right and Up holds) recorded 193 distinct sprite images (2-bpp 10, 4-bpp 92,
+6-bpp 91; most common sizes 16×16 (36), 64×32 (17), 32×32 (16)), 6 layer images and 18 meta-sprites.
+The run starts the game directly, so it covers only the screens reached with that input.
 
 ## Sound
 

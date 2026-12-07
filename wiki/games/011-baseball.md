@@ -73,7 +73,11 @@ end were not reached.
 infield and plate), a large batter sprite seen from behind, a small pitcher and fielders, and the
 HUD panels described above.
 
-<!--GFX-->
+*(observed, harvest)* A 1 700-frame harvest run (`-H`, `-c 11`, A pressed every 40 frames from frame
+200, with short Left, Right and Up holds) recorded 230 distinct sprite images (2-bpp 68, 4-bpp 61,
+6-bpp 101; most common sizes 16×16 (28), 32×32 (24), 64×16 (23)), 2 layer images and no
+meta-sprites. The run starts the game directly, so it covers only the screens reached with that
+input.
 
 ## Sound
 

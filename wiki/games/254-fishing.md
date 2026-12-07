@@ -52,7 +52,7 @@ second per 66 emulated frames (04:00 → 03:35 between frames 350 and 2000).
 
 Title "FISHING SETTINGS" *(observed)*: **CHOOSE CHARACTER**, two figures (a fair-haired boy and a
 girl with a coloured cap, the same two figures as on the Trampoline screen). The girl was the
-angler drawn after she was chosen. A starts the game.
+angler drawn after that character was chosen. A starts the game.
 
 Hand-over *(code)*: the settings code writes the 0x0378 marker to RAM 0x0001 at 0x09A2DD (bank 0);
 the game reads RAM 0x0001 at 0x085A7D (bank 2). Same marker scheme as Tennis.
@@ -68,7 +68,11 @@ A landed fish, level 2 and time-out were not reached.
 view; an underwater background with weeds; sprites for the angler and boat, fish, lure and line,
 and the HUD. The CHOOSE LURE box is drawn over a darkened surface view.
 
-<!--GFX-->
+*(observed, harvest)* A 1 700-frame harvest run (`-H`, `-c 254`, A pressed every 40 frames from
+frame 200, with short Left, Right and Up holds) recorded 435 distinct sprite images (2-bpp 24, 4-bpp
+49, 6-bpp 362; most common sizes 64×32 (85), 64×64 (65), 32×16 (55)), 7 layer images and no
+meta-sprites. The run starts the game directly, so it covers only the screens reached with that
+input.
 
 ## Sound
 

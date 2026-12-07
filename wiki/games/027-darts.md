@@ -62,7 +62,10 @@ were not reached.
 boards, bottles and glasses on a shelf, a large dart sprite used for aiming and flight, and the
 POWER gauge drawn like a dart.
 
-<!--GFX-->
+*(observed, harvest)* A 1 700-frame harvest run (`-H`, `-c 27`, A pressed every 40 frames from frame
+200, with short Left, Right and Up holds) recorded 66 distinct sprite images (2-bpp 6, 4-bpp 32,
+6-bpp 28; most common sizes 64×64 (16), 8×16 (8), 16×16 (7)), 1 layer image and 2 meta-sprites. The
+run starts the game directly, so it covers only the screens reached with that input.
 
 ## Sound
 

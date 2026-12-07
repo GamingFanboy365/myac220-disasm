@@ -72,7 +72,10 @@ score after ten frames and the end screen were not reached.
 and ball sprite (a pink ball with a yellow star) at the bottom, and the green direction fan.
 The pin view is a separate close-up scene of the pin deck.
 
-<!--GFX-->
+*(observed, harvest)* A 1 700-frame harvest run (`-H`, `-c 21`, A pressed every 40 frames from frame
+200, with short Left, Right and Up holds) recorded 57 distinct sprite images (4-bpp 49, 6-bpp 6,
+8-bpp 2; most common sizes 32×32 (9), 16×32 (8), 8×8 (6)), 2 layer images and 3 meta-sprites. The
+run starts the game directly, so it covers only the screens reached with that input.
 
 ## Sound
 

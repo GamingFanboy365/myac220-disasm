@@ -71,7 +71,10 @@ pole, a large ball sprite at the bottom and a smaller one in flight, a hand spri
 and a HUD with SCORE, an LED-style clock and GOAL. The HUD layout (SCORE / clock / GOAL) matches
 Ice Hockey's in bank 3 *(observed)*.
 
-<!--GFX-->
+*(observed, harvest)* A 1 700-frame harvest run (`-H`, `-c 28`, A pressed every 40 frames from frame
+200, with short Left, Right and Up holds) recorded 74 distinct sprite images (2-bpp 4, 4-bpp 51,
+6-bpp 19; most common sizes 16×32 (14), 64×64 (9), 16×16 (8)), 1 layer image and no meta-sprites.
+The run starts the game directly, so it covers only the screens reached with that input.
 
 ## Sound
 

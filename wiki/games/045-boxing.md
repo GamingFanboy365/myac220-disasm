@@ -77,7 +77,11 @@ were not reached.
 large opponent sprite (several frames for guard, punches and being hit), the player's sleeves and
 gloves at the screen edges, and the HUD described above.
 
-<!--GFX-->
+*(observed, harvest)* A 1 700-frame harvest run (`-H`, `-c 45`, A pressed every 40 frames from frame
+200, with short Left, Right and Up holds) recorded 799 distinct sprite images (2-bpp 195, 4-bpp 137,
+6-bpp 467; most common sizes 64×64 (141), 64×16 (68), 64×8 (68)), 3 layer images and 10
+meta-sprites. The run starts the game directly, so it covers only the screens reached with that
+input.
 
 ## Sound
 

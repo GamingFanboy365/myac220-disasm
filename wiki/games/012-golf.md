@@ -76,7 +76,10 @@ Settings → fly-over → shot view ↔ overhead aim view → ball-flight view �
 stripes, trees, bunkers, green). The shot view is a pseudo-3D scene with sky, tree line and
 mountains. HUD text is drawn in a small yellow font.
 
-<!--GFX-->
+*(observed, harvest)* A 1 700-frame harvest run (`-H`, `-c 12`, A pressed every 40 frames from frame
+200, with short Left, Right and Up holds) recorded 114 distinct sprite images (2-bpp 18, 4-bpp 83,
+6-bpp 13; most common sizes 64×64 (24), 32×32 (15), 8×16 (14)), 68 layer images and 8 meta-sprites.
+The run starts the game directly, so it covers only the screens reached with that input.
 
 ## Sound
 

@@ -28,7 +28,7 @@ those stay out of the repository like everything else in the ROM.
 |------|-------:|-----:|------------------|
 | Disassembly | 40% | 14% | routines found by `myac220dasm` in all 8 banks that have a name in `symbols/bankN.sym` (1771 / 12620 routines named) |
 | Emulator | 30% | 67% | checklist in [PROGRESS.md](PROGRESS.md#emulator-weight-30) (12 / 18 items) |
-| Documentation and tools | 30% | 68% | checklist in [PROGRESS.md](PROGRESS.md#documentation-and-tools-weight-30) (7.5 / 11 items) |
+| Documentation and tools | 30% | 69% | checklist in [PROGRESS.md](PROGRESS.md#documentation-and-tools-weight-30) (7.58636 / 11 items) |
 
 Measured with `tools/progress.py` on 2026-12-07; run it yourself with your own ROM dump (`tools/progress.py --rom ROM`).
 <!-- progress:end -->

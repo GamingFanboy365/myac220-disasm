@@ -81,7 +81,10 @@ Settings → thrower view → house preview → throw → stone follow → house
 - Follow view: a white sheet with blue side markings, a red line and the brooms.
 - Top-down house view: red and blue rings on grey ice with dark side panels.
 
-<!--GFX-->
+*(observed, harvest)* A 1 700-frame harvest run (`-H`, `-c 30`, A pressed every 40 frames from frame
+200, with short Left, Right and Up holds) recorded 89 distinct sprite images (2-bpp 20, 4-bpp 42,
+6-bpp 27; most common sizes 64×16 (16), 64×8 (9), 16×16 (9)), 2 layer images and no meta-sprites.
+The run starts the game directly, so it covers only the screens reached with that input.
 
 ## Sound
 

@@ -56,7 +56,7 @@ Code entry points *(code, bank 2)*:
 Title "TRAMPOLINE SETTINGS" *(observed)*: **CHOOSE CHARACTER**, four gymnasts in a row (a fair-haired
 boy, a girl with a green cap, a spiky-haired boy and a girl with a coloured cap). The selected
 one is drawn larger. A starts the routine. The girl with the coloured cap was the one drawn in
-play after she was chosen *(observed)*. Two of these four figures are also the two characters of
+play after that character was chosen *(observed)*. Two of these four figures are also the two characters of
 Fishing *(observed)*.
 
 Hand-over *(code)*: the settings code writes the 0x0378 marker to RAM 0x0001 at 0x098EDC (bank 0);
@@ -74,7 +74,11 @@ floor, seating, a video screen and coloured banners with stars, and national fla
 Sprites: the gymnast, the button prompts, the purple Up arrow, rating texts and a blue height
 panel.
 
-<!--GFX-->
+*(observed, harvest)* A 1 700-frame harvest run (`-H`, `-c 253`, A pressed every 40 frames from
+frame 200, with short Left, Right and Up holds) recorded 215 distinct sprite images (2-bpp 18, 4-bpp
+52, 6-bpp 145; most common sizes 64×8 (88), 64×32 (27), 16×16 (18)), 21 layer images and 19
+meta-sprites. The run starts the game directly, so it covers only the screens reached with that
+input.
 
 ## Sound
 

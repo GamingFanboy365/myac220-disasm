@@ -52,7 +52,7 @@ The full list of the 220 menu entries with their catalog numbers is in
 | 220 list entries | The games of [game-list.md](game-list.md). |
 | 34, 60, 217, 257, 290 | **Five complete games that no menu list shows**. See [the menu's unused content](../wiki/menu/unused-content.md#five-hidden-games). |
 | 480 | A menu screen (program 0x01). The menu writes 480 while the Education menu is shown. |
-| 1xx, 3xx, 5xx | A twin of slot N−100. 206 twins equal their partner. The other 14 (110–112, 120–124, 127–130, 353, 354) are the twins of the 14 carousel sports games that have a settings screen, and they point at program 0x01, the menu itself: **slot 100 + N is "the settings screen of game N"**. The menu writes 100 + N to 0x214F while a settings screen is shown and N when the game starts. |
+| 1xx, 3xx, 5xx | A twin of slot N−100. 206 twins equal their partner. The other 14 (110–112, 120–124, 127–130, 353, 354) are the twins of carousel sports games that have a settings screen, and they point at program 0x01, the menu itself: **slot 100 + N is "the settings screen of game N"**. There is a 15th settings slot, 145 (Boxing): it equals its partner only because Boxing itself is program 0x01, and the bank-0 dispatcher tells them apart by catalog number (45 → 0x0A18DD, 145 → 0x0A18EE). The menu writes 100 + N to 0x214F while a settings screen is shown and N when the game starts. |
 
 Every other slot is empty. In particular there are no slots for the 28 other menu name strings that
 no list shows (the Code Lyoko and Bob titles among them); see
@@ -149,7 +149,7 @@ They look like a developer test selector. See [the menu's unused content](../wik
 
 ## Open questions
 
-- What the 206 identical 1xx/3xx/5xx twins are for. The 14 that differ are settings screens.
+- What the 205 identical 1xx/3xx/5xx twins other than 145 are for. The 14 that differ, plus 145, are settings screens.
   In the game banks (read from the code) a twin case runs no game: most set the next catalog from
   [0x215B] ([0x2161] in bank 3) and call `exit_to_catalog`; five (125, 141, 142, 352, 356) first check
   the previous catalog and, coming from game N, exit onward, otherwise stop the music and go to N.

@@ -76,7 +76,12 @@ Settings → LEVEL 01 / START! → play *(observed)*. Time-up and level-clear sc
 goal, a red-framed goal, a colourful band of lights and balloons along the top, and sprites for
 the skaters, goalkeeper, pucks and HUD.
 
-<!--GFX-->
+*(observed, harvest)* A 1 700-frame harvest run (`-H`, `-c 29`, A pressed every 40 frames from frame
+200, with short Left, Right and Up holds) recorded 256 distinct sprite images (2-bpp 2, 4-bpp 80,
+6-bpp 174; most common sizes 64×64 (33), 32×32 (26), 32×16 (26)), 0 layer images and 14
+meta-sprites. The run starts the game directly, so it covers only the screens reached with that
+input. No layer image was recorded at all; the playfield may be built from sprites *(inferred, not
+checked)*.
 
 ## Sound
 

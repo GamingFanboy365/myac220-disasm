@@ -51,7 +51,7 @@ Title "TABLE TENNIS SETTINGS", one page *(observed)*:
 - **CHOOSE DIFFICULTY**: EASY → MEDIUM → HARD.
 - A starts the match.
 
-The chosen opponent is the one drawn across the table (the girl appeared after she was chosen)
+The chosen opponent is the one drawn across the table (the girl appeared after that character was chosen)
 *(observed)*. With `-c 22` and no settings screen, the opponent drawn was the orange-haired
 character in green, not the red-cap default of the settings screen *(observed)*.
 
@@ -68,7 +68,10 @@ Settings → match *(observed)*. End of a game or match: not reached.
 reading "TABLE T…" and a dense crowd with balloons; sprites for the opponent, the orange ball and
 its shadow, the score box and the "Net" message.
 
-<!--GFX-->
+*(observed, harvest)* A 1 700-frame harvest run (`-H`, `-c 22`, A pressed every 40 frames from frame
+200, with short Left, Right and Up holds) recorded 194 distinct sprite images (2-bpp 4, 4-bpp 35,
+6-bpp 155; most common sizes 32×32 (44), 32×16 (44), 8×32 (18)), 1 layer image and no meta-sprites.
+The run starts the game directly, so it covers only the screens reached with that input.
 
 ## Sound
 
@@ -82,6 +85,14 @@ short effects during rallies; longer samples (0x0D6993, 0x0DA0F5) when points en
 None found yet. Checked: all four opponents, the three "innings" values and three difficulties
 are selectable.
 
+**"CHOOSE INNINGS" is the game's own mistake, not an emulator error** *(code and observed)*. The
+labels on this screen are sprite graphics, not text, and neither "CHOOSE" nor "INNINGS" exists as
+a string in the ROM. The Table Tennis settings draw routine 0x083264 (reached from dispatcher
+0x082E44, jump table 0x8F8E on state 0x1600) calls the metasprite routine 0x0895A5 at
+0x0834E3–0x0834F4 with group 0x3B, frame 0x0A (+1 when the row is highlighted), at x 0x11,
+y 0x9C. That frame is the INNINGS label Baseball also uses. The same label sheet holds SETS and
+GAMES (used by Tennis), which would have fit. The 3/5/7 choice reads like a best-of count of games.
+
 ## Notes for ports
 
 - Logic at 30 Hz (wait argument 2).
@@ -91,8 +102,6 @@ are selectable.
 
 ## Open questions
 
-- **"CHOOSE INNINGS" on a table tennis screen.** The option offers 3, 5 or 7, which fits a count
-  of games in a match rather than innings. Is this reused text from the Baseball screen, and what
-  does the value control in play? Another investigation is looking at this; it is not settled here.
+- **What the "innings" value controls in play.** The label itself is settled (see Unused content).
 - How do the D-pad and the timing of A shape a return?
 - What ends a game and the match?
