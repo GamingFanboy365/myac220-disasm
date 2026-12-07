@@ -60,3 +60,19 @@ count includes its games. Most game-internal routines are still unnamed.
 - [~] Meta-sprite compiler: `-H` composes the sprite-record blocks the game DMAs from ROM (menu verified); games that build sprites with CPU writes still to do
 
 <!-- disasm-cache: date=2026-12-07 bank0=279/1984 bank1=234/2644 bank2=217/1680 bank3=215/1744 bank4=219/2098 bank5=216/1228 bank6=198/573 bank7=193/669 -->
+
+## Planned once the disassembly is complete (not counted in the total)
+
+- [ ] `tools/extract_games.py`: split the user's own dump into one standalone package per game
+  (BYOR: it reads the ROM you supply and writes outside the repo; nothing is committed). For each
+  catalog entry it would take the game's program bank, the shared shell code every bank carries
+  (SPU driver, hand-off, exit overlay), the game's graphics and sound ranges, and a small boot stub
+  that does the menu's hand-off (CHIP block, catalog number, 0x707F bits) so the game starts
+  without the menu. Needs, per game: the full routine and data ranges it reaches, its RAM use, and
+  its settings-screen hand-over where it has one.
+- [ ] Port-oriented output from the same script (assets in plain formats plus per-game notes), as
+  the starting point for ports such as GBA. Known gaps to plan for: the GBA screen is 240×160
+  against this unit's 320×240, the GBA has 256 KB of external work RAM and 96 KB of VRAM, and its
+  cartridge window is 32 MiB, while each game bank here is 16 MiB and the 32-channel SPU would have
+  to be mixed in software. The u'nSP code would need rewriting or static recompilation for the
+  GBA's ARM CPU.
