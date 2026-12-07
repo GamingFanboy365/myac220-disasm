@@ -3474,6 +3474,164 @@
 0CBF0C paperplanes_init
 0CBF0C ; called by paperplanes_main on screen entry: system_init, clear_ram_1600, a game set-up routine sub_0CBB90 (code)
 
+# --- westcowboy: screen state [0x1601] (jump table 0xB4C4), [0x1600] = frame count within the state ---
+0200CE westcowboy_setup_level
+0200CE ; state 0: palette_fill_all(0), clears the TEXT maps and sprites, loads palettes and the scene maps (text_layer_init/text_draw_map_w),
+0200CE ; initial variables, then state 1 (code; emulator catalog 61: [0x1601] = 1 at frame 1 from 0x02028D)
+0202D3 westcowboy_level_banner_state
+0202D3 ; state 1: calls westcowboy_level_banner (code)
+02095C westcowboy_level_banner
+02095C ; fade_in(2), blinks banner 1 of sprite table 0x11 with the level digit [0x1602] (table 0x18), then state 8 (code; emulator:
+02095C ; [0x1601] = 8 at frame 78 from 0x02097C; the wiki saw "LEVEL 1" first)
+0203DD westcowboy_wanted_poster
+0203DD ; state 8: draws the poster (sprite 0xB0 index 8) with its numbers (div_u16 by 10); input_get_key(6) continues to state 2 (code;
+0203DD ; emulator: A pressed at frame 200 -> [0x1601] = 2 at frame 200 from 0x020689; the wiki saw a WANTED poster with REWARDS)
+0202DF westcowboy_fight
+0202DF ; state 2: the duel frame: palettes, game object updates and drawing, sound_play_sfx(0x3D, 1) (code; the game sets state 6 when the
+0202DF ; player loses: emulator frame 687 from 0x0220AB)
+020B07 westcowboy_lose_banner
+020B07 ; state 6: palette set 0x26, sound_play_sfx(5, 1), blinks banner 6 of table 0x11 for 90 frames, then state 7 (code; emulator: state 6
+020B07 ; at frame 687, 7 at 869) (inferred: the "YOU LOSE" banner the wiki saw)
+0208E7 westcowboy_game_over_exit
+0208E7 ; state 7: blinks banner 4 of table 0x11, then sound_music_stop, fade_out(2), palette_fill_all(0), [0x2150] = catalog + 100,
+0208E7 ; exit_to_catalog (code; emulator: back in the menu at frame 1070) (inferred: the GAME OVER banner)
+020A72 westcowboy_win_banner
+020A72 ; state 5: sound_play_sfx(4, 1), blinks banner 5 of table 0x11, then fade_out and resets the state variables 0x1600-0x1603 for the
+020A72 ; next level (code) (inferred: the won-fight banner; not seen in the emulator)
+020872 westcowboy_final_banner_exit
+020872 ; state 4: blinks banner 3 of table 0x11, then the same exit_to_catalog sequence as westcowboy_game_over_exit (code; not seen)
+# --- bigshotchecker: screen state [0x1601] (jump table 0xB599) ---
+04C4C4 bigshotchecker_setup
+04C4C4 ; state 0: palette_fill_all(0), clears TEXT maps and sprites, load_palette_set(6), board map on layer 0, draws the pieces and
+04C4C4 ; panels, resets the game variables, state 1 (code; emulator catalog 64: [0x1601] = 1 at frame 1 from 0x04C537)
+04C5A1 bigshotchecker_start_banner_state
+04C5A1 ; state 1: calls bigshotchecker_start_banner (code)
+04CAD5 bigshotchecker_start_banner
+04CAD5 ; fade_in(2), shows banner 3 of sprite table 0x40 for a while, then state 2 (code; emulator: state 2 at frame 76 from 0x04CAF0)
+04C5AD bigshotchecker_play
+04C5AD ; state 2: one frame of play (calls about 15 game routines, clears unused sprites from 0x11) (code)
+
+# --- six-state game frame (state [0x1600]: 0 set-up, 1 level intro, 2 play, 3 lose banner + exit, 4 level-clear banner, 5 final banner + exit) ---
+# state 4 plays sfx 4 and increments the level, state 3 plays sfx 5 then leaves to the catalog (as brickblaster_banner_game_over), state 5 sfx 4 then leaves
+0CB968 elvishboy_run_state
+0CB968 ; called every frame by elvishboy_main: switch on [0x1600] (table 0xA106) to the state routines below; state 2 calls the play routines (code)
+0C900C elvishboy_setup_level
+0C900C ; state 0: builds the level (palettes, maps, objects; switch on the level [0x1602] where present), fade_in(2), then state 1 (code)
+0C30CB elvishboy_level_intro
+0C30CB ; state 1: counts [0x1603] and blinks the level banner (with the level number where drawn), then state 2 (play) (code)
+0C313E elvishboy_game_over_exit
+0C313E ; state 3: sound_play_sfx(5), blinks a banner, then [0x1600] = 0, [0x2150] = catalog + 100, exit_to_catalog, sound_music_stop, fade_out (code) (inferred: game over / lost)
+0C31B9 elvishboy_level_clear
+0C31B9 ; state 4: sound_play_sfx(4), blinks a banner, then level [0x1602]++ and back to state 0 (code) (inferred: level cleared)
+0C323D elvishboy_all_clear_exit
+0C323D ; state 5: blinks the final banner, then the same exit_to_catalog sequence as state 3 (code) (inferred: game completed)
+0CBA57 forestadventure_run_state
+0CBA57 ; called every frame by forestadventure_main: switch on [0x1600] (table 0xA1BC) to the state routines below; state 2 calls the play routines (code)
+027D4C forestadventure_setup_level
+027D4C ; state 0: builds the level (palettes, maps, objects; switch on the level [0x1602] where present), fade_in(2), then state 1 (code)
+05FA43 forestadventure_level_intro
+05FA43 ; state 1: counts [0x1603] and blinks the level banner (with the level number where drawn), then state 2 (play) (code)
+05FAB6 forestadventure_game_over_exit
+05FAB6 ; state 3: sound_play_sfx(5), blinks a banner, then [0x1600] = 0, [0x2150] = catalog + 100, exit_to_catalog, sound_music_stop, fade_out (code) (inferred: game over / lost)
+05FB31 forestadventure_level_clear
+05FB31 ; state 4: sound_play_sfx(4), blinks a banner, then level [0x1602]++ and back to state 0 (code) (inferred: level cleared)
+05FBB5 forestadventure_all_clear_exit
+05FBB5 ; state 5: blinks the final banner, then the same exit_to_catalog sequence as state 3 (code) (inferred: game completed)
+0CBEAB magnetboy_run_state
+0CBEAB ; called every frame by magnetboy_main: switch on [0x1600] (table 0xF161) to the state routines below; state 2 calls the play routines (code)
+0BEC38 magnetboy_setup_level
+0BEC38 ; state 0: builds the level (palettes, maps, objects; switch on the level [0x1602] where present), fade_in(2), then state 1 (code)
+096FC6 magnetboy_level_intro
+096FC6 ; state 1: counts [0x162E] and blinks the level banner (with the level number where drawn), then state 2 (play) (code)
+09705E magnetboy_game_over_exit
+09705E ; state 3: sound_play_sfx(5), blinks a banner, then [0x1600] = 0, [0x2150] = catalog + 100, exit_to_catalog, sound_music_stop, fade_out (code) (inferred: game over / lost)
+0970F6 magnetboy_level_clear
+0970F6 ; state 4: sound_play_sfx(4), blinks a banner, then level [0x1602]++ and back to state 0 (code) (inferred: level cleared)
+09716B magnetboy_all_clear_exit
+09716B ; state 5: blinks the final banner, then the same exit_to_catalog sequence as state 3 (code) (inferred: game completed)
+0CACE6 magnetboy_read_keys
+0CACE6 ; state 2, first call: reads input_get_key for Up, Down, Left, Right and the buttons into six words (code)
+0CBF71 paperplanes_run_state
+0CBF71 ; called every frame by paperplanes_main: switch on [0x1600] (table 0xB101) to the state routines below; state 2 calls the play routines (code)
+0CBBAA paperplanes_setup_level
+0CBBAA ; state 0: builds the level (palettes, maps, objects; switch on the level [0x1602] where present), fade_in(2), then state 1 (code)
+0C171E paperplanes_level_intro
+0C171E ; state 1: counts [0x1618] and blinks the level banner (with the level number where drawn), then state 2 (play) (code)
+0C17C3 paperplanes_game_over_exit
+0C17C3 ; state 3: sound_play_sfx(5), blinks a banner, then [0x1600] = 0, [0x2150] = catalog + 100, exit_to_catalog, sound_music_stop, fade_out (code) (inferred: game over / lost)
+0C1858 paperplanes_level_clear
+0C1858 ; state 4: sound_play_sfx(4), blinks a banner, then level [0x1602]++ and back to state 0 (code) (inferred: level cleared)
+0C18D0 paperplanes_all_clear_exit
+0C18D0 ; state 5: blinks the final banner, then the same exit_to_catalog sequence as state 3 (code) (inferred: game completed)
+0CA8B7 paperplanes_read_keys
+0CA8B7 ; state 2, first call: reads input_get_key for Up, Down, Left, Right and the buttons into six words (code)
+0CB61C highwayracing_run_state
+0CB61C ; called every frame by highwayracing_main: switch on [0x1600] (table 0xB804) to the state routines below; state 2 calls the play routines (code)
+0A04E2 highwayracing_setup_level
+0A04E2 ; state 0: builds the level (palettes, maps, objects; switch on the level [0x1628] where present), fade_in(2), then state 1 (code)
+0988BC highwayracing_level_intro
+0988BC ; state 1: counts [0x1629] and blinks the level banner (with the level number where drawn), then state 2 (play) (code)
+09896A highwayracing_game_over_exit
+09896A ; state 3: sound_play_sfx(5), blinks a banner, then [0x1600] = 0, [0x2150] = catalog + 100, exit_to_catalog, sound_music_stop, fade_out (code) (inferred: game over / lost)
+0989EF highwayracing_level_clear
+0989EF ; state 4: sound_play_sfx(4), blinks a banner, then level [0x1628]++ and back to state 0 (code) (inferred: level cleared)
+098A6F highwayracing_all_clear_exit
+098A6F ; state 5: blinks the final banner, then the same exit_to_catalog sequence as state 3 (code) (inferred: game completed)
+0A07A2 highwayracing_read_keys
+0A07A2 ; state 2, first call: reads input_get_key for Up, Down, Left, Right and the buttons into six words (code)
+0C31B9 ; elvishboy: after level 4 ([0x1602] > 3) it goes to state 5 instead
+05FB31 ; forestadventure: after level 4 ([0x1602] > 3) it goes to state 5 instead
+
+# --- onfire / trackracing / climbingexpert: screen state [0x1601] (jump tables in the mains), [0x1600] = frames in the state ---
+03DB70 onfire_setup_level
+03DB70 ; state 0: palette_fill_all(0), clears TEXT maps and sprites, palettes, scene maps for the level [0x1602], initial variables, state 1 (code)
+03DD59 onfire_level_intro_state
+03DD59 ; state 1: calls onfire_level_intro (code)
+03E0A2 onfire_level_intro
+03E0A2 ; fade_in(2) on the first frame, blinks banner 0x14 of sprite table 0x3E with the level digit; at frame 90 state 2 (play) (code)
+03DD65 onfire_play
+03DD65 ; state 2: one frame of play (game object updates, sprite_clear_range of unused sprites) (code)
+03DDA2 onfire_level_clear
+03DDA2 ; state 3: sound_play_sfx(4, 0), banner 0x15 of table 0x3E; at frame 90 level [0x1602]++ and state 0, or state 4 after level 8 (code)
+03DF52 onfire_all_clear_exit
+03DF52 ; state 4 (after the last level): blinks banner 0x18, then sound_music_stop, fade_out(2), [0x2150] = catalog + 100, exit_to_catalog (code)
+03DFBF onfire_life_lost
+03DFBF ; state 6: sound_play_sfx(5, 0), banner 0x17; at frame 90 state 0 (retry) while the lives [0x1606] > 0, else state 5 (code)
+03E035 onfire_game_over_exit
+03E035 ; state 5 (no lives left): blinks banner 0x16, then the same exit_to_catalog sequence as onfire_all_clear_exit (code)
+0400F8 trackracing_setup_race
+0400F8 ; state 0: palette_fill_all(0), clears TEXT maps and sprites, palettes, track maps and racer variables for the race [0x1602], state 1 (code)
+040646 trackracing_race_intro_state
+040646 ; state 1: calls trackracing_race_intro (code)
+04094F trackracing_race_intro
+04094F ; clears sprites 0x28-0xE4, fade_in(2), blinks banner 0 of sprite table 8 with the race number [0x1602], then the next state (code)
+040FE1 trackracing_play
+040FE1 ; state 2: one frame of the race: sprite_clear_range from 0x28, then three game routines (code)
+040652 trackracing_race_won
+040652 ; state 3: sound_play_sfx(4, 0), banner 9 of table 8; at frame 90 race [0x1602]++ and state 0, or state 4 after race 4 (code)
+0407E6 trackracing_all_clear_exit
+0407E6 ; state 4 (after the fourth race): blinks banners 0x0C and 0x0D, then sound_music_stop, fade_out(2), [0x2150] = catalog + 100, exit_to_catalog (code)
+0408E6 trackracing_race_lost
+0408E6 ; state 8: sound_play_sfx(5, 0), banner 0x0A of table 8; at frame 90 state 5 (code)
+040876 trackracing_game_over_exit
+040876 ; state 5: blinks banner 0x0B, then the same exit_to_catalog sequence (code)
+068E73 climbingexpert_setup_level
+068E73 ; state 0: palette_fill_all(0), clears TEXT maps and sprites, palettes, two TEXT layers of the scene, variables for the level [0x1602], state 1 (code)
+069066 climbingexpert_level_intro_state
+069066 ; state 1: calls climbingexpert_level_intro (code)
+0693D8 climbingexpert_level_intro
+0693D8 ; fade_in(2), blinks banner 0x0E of sprite table 0x40 with the level number [0x1602], then state 2 (play) (code)
+069072 climbingexpert_play
+069072 ; state 2: one frame of play (six game routines) (code)
+069095 climbingexpert_level_clear
+069095 ; state 3: sound_play_sfx(4, 4), banner 0x14 of table 0x40; at frame 90 level [0x1602]++ and state 0, or state 4 after level 4 (code)
+069264 climbingexpert_all_clear_exit
+069264 ; state 4 (after the fourth level): blinks banners 0x17 and 0x18, then sound_music_stop, fade_out, [0x2150] = catalog + 100, exit_to_catalog (code)
+0692F6 climbingexpert_lose_banner
+0692F6 ; state 6: sound_play_sfx(0x11, 4), banner 0x15 of table 0x40; at frame 90 state 5 (code)
+069360 climbingexpert_game_over_exit
+069360 ; state 5: sound_play_sfx(5, 4), blinks banner 0x16, then the same exit_to_catalog sequence (code)
+
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
 # Names copied from other banks' hand-written names to routines with
 # the same normalised code.  Addresses in a copied comment are the
