@@ -33,7 +33,8 @@ The battery level is just this one input pin, not an ADC reading, so it has two 
 | 11  | 0x800 | Back (opens the in-game pause/exit dialog) |
 | 12  | 0x1000 | unknown key; polled into 0x703C bit 0 when 0x215D bit 0 is set (read from the code) |
 
-Key state is kept per key at RAM 0x201D + index (0 idle, 1 released, 2 held, 3 newly
+Key state is kept per key at RAM 0x201D + index in the menu (0x2022 + index in the game
+banks; see [memory-map.md](memory-map.md)) (0 idle, 1 released, 2 held, 3 newly
 pressed), and read by the lookup at 0x0A4499. Indices *confirmed* with the test-mode check:
 Up 0, Left 2, A 4, B 5, Back 0x0C, volume keys 0x1C and 0x1D. Separately, the port scan
 `input_scan` (0x0A432D) labels the buttons with numbers that follow the Windows virtual-key

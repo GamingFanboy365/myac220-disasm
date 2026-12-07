@@ -136,7 +136,7 @@
 0C6B43 ; (about 6.7 minutes) calls power_off
 0C6C4C volume_keys_poll
 0C6C4C ; (guess) key codes 0x1C/0x1D step the volume (sound_get_sfx_volume, sound_set_volume,
-0C6C4C ; sound_set_sfx_volume, range 0..0x3F); hand-off flag bit 6 swaps the two keys
+0C6C4C ; sound_set_sfx_volume, steps 0, 0x1F, 0x3F, 0x5F, 0x7F); hand-off flag bit 6 swaps the two keys
 0C6D8A stub_empty_e
 0C6D8A ; empty function
 0C6D91 stub_empty_f
@@ -197,7 +197,8 @@
 0C94F5 ; (guess) lcd timing, ppu_init, resource_init, clear_ram_1600; writes 0x78F0 (audio DAC)
 0C9C64 handoff_read_on_boot
 0C9C64 ; boot_read_program_id; if the CHIP signature is present copy hand-off words
-0C9C64 ; 0x0410-0x041C (catalog number from 0x0412) into RAM, else catalog 0; clears the signature; without it,
+0C9C64 ; 0x0410-0x041C (catalog number from 0x0412) into RAM, else catalog 0 (the signature is wiped later by the
+0C9C64 ; RAM clear in ppu_init); without it,
 0C9C64 ; launches the program of catalog 0 (the menu) via menu_launch
 0C9D11 handoff_write_and_launch
 0C9D11 ; if an exit/launch is pending: fill hand-off block 0x0410-0x041C, set the CHIP
@@ -3062,7 +3063,8 @@
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
 # Names copied from other banks' hand-written names to routines with
 # the same normalised code.  Addresses in a copied comment are the
-# source bank's.  To rename one, write it above this block.
+# source bank's: RAM variables sit elsewhere in some banks (see
+# docs/memory-map.md).  To rename one, write it above this block.
 00F7DF lsr32_sticky
 00F7DF ; (propagated from bank 0 0A795B)
 00F7DF ; (guess) 32-bit logical shift right that ORs the lost bits into bit 0 (float rounding)

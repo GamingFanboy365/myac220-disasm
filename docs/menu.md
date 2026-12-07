@@ -80,12 +80,14 @@ Main-carousel entries that leave program 0x01 (*confirmed* by launching them):
    | RAM | Value |
    |-----|-------|
    | 0x0400–0x0403 | signature `C`, `H`, `I`, `P` (0x43 0x48 0x49 0x50) |
-   | 0x0410, 0x0411 | menu RAM 0x2044, 0x2045 (seen: 0x0348 for both) |
+   | 0x0410, 0x0411 | frame count and last synced frame (menu RAM 0x2044, 0x2045; seen: 0x0348 for both) |
    | 0x0412 | **catalog number** (menu RAM 0x214F), binary |
-   | 0x0413 | menu RAM 0x2151 |
-   | 0x0416 | menu RAM 0x215B |
-   | 0x041B | menu RAM 0x215D |
-   | 0x041C | menu setting 0x214A (getter 0x09E4A4), 0x3F by default |
+   | 0x0413 | previous screen (menu RAM 0x2151) |
+   | 0x0416 | return screen (menu RAM 0x215B) |
+   | 0x041B | system flags (menu RAM 0x215D) |
+   | 0x041C | music volume (0x214A, getter 0x09E4A4), 0x3F by default |
+
+   0x0414, 0x0415 and 0x0417–0x041A are not written. Details: [memory-map.md](memory-map.md).
 
    A game checks the signature first (bank 3: 0x0B6DF5 compares 0x0400 with 0x43). Without it
    the game uses catalog 0 and so relaunches the menu (*confirmed*).
@@ -152,5 +154,4 @@ They look like a developer test selector. See [the menu's unused content](../wik
   [0x215B] ([0x2161] in bank 3) and call `exit_to_catalog`; five (125, 141, 142, 352, 356) first check
   the previous catalog and, coming from game N, exit onward, otherwise stop the music and go to N.
   So the twins look like "after game N" / "go to game N" routing entries.
-- The meaning of the hand-off words 0x0410, 0x0411, 0x0413, 0x0416, 0x041B and 0x041C.
 - 0x7840's role. The stub keeps only its bit 0.

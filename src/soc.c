@@ -284,8 +284,8 @@ void soc_preset_game(soc_t *s, uint16_t bcd_id)
    Games check the "CHIP" signature at 0x0400 before they read the
    catalog number at 0x0412; without it they fall back to catalog 0 and
    relaunch the menu.  0x0410/0x0411 (menu RAM 0x2044/0x2045) are left
-   at 0.  0x041C is the menu's 0x214A setting (0x3F when the menu is
-   left at its defaults); ASSUMPTION: it is the sound volume. */
+   at 0.  0x041C is the music volume (menu RAM 0x214A, 0x3F by default;
+   see docs/memory-map.md). */
 void soc_preset_handoff(soc_t *s, uint16_t catalog)
 {
 	s->ram[0x0400] = 'C';

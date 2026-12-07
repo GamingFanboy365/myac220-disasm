@@ -283,7 +283,7 @@
 0844EC spu_check_date_code
 0844EC ; sets 0x7BBD bit 15, compares 0x7BB1 with 0x0614; returns 0x7C14 or 0 (result unused)
 084556 spu_driver_vars_init
-084556 ; (guess) clears the driver state block 0x1E00-0x1F24 at init
+084556 ; initialises driver RAM 0x1E00-0x1FD8 and 0x1FE5 with defaults (e.g. 0x1EA4 = 0x20 channels, 0x1F23 = 0x7F volume)
 0852BC spu_set_music_channel_mask
 0852BC ; spu_set_music_channel_mask(mask_lo16, mask_hi16): channel masks reserved for music (0x1E02 = ch 0-15, 0x1E00 = ch 16-31) and their count 0x1FE4
 085395 spu_set_volume
@@ -353,7 +353,7 @@
 
 # --- hand-off block between menu and games (see docs/menu.md) ---
 07FE16 handoff_write_and_launch
-07FE16 ; writes the hand-off block (screen, volumes, flags) each frame
+07FE16 ; when a launch is pending (0x215A set): writes the hand-off block (screen, volumes, flags) and launches
 07FD69 handoff_read_on_boot
 07FD69 ; (guess) startup: reads the program id and the hand-off block, restores volumes and screen, relaunches a game if needed
 0A6517 handoff_params_ptr
@@ -551,7 +551,7 @@
 0984A2 ; screen 353
 09993A fishing_settings
 09993A ; screen 354
-# --- games in bank 0 (screen = catalog number; each: init on screen_entered() == 0, then switch on state [0x1600]) ---
+# --- games in bank 0 (screen = catalog number; each: init on screen_entered() == 0, then switch on a game state variable, often [0x1600] but not always) ---
 05AC5D tennis_main
 05AC5D ; screen 10
 065686 baseball_main

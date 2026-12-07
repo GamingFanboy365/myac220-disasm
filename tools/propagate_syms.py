@@ -543,7 +543,8 @@ def write_sym(t, hand_lines, entries, hand_comments):
         lines += ["", BEGIN,
                   "# Names copied from other banks' hand-written names to routines with",
                   "# the same normalised code.  Addresses in a copied comment are the",
-                  "# source bank's.  To rename one, write it above this block."]
+                  "# source bank's: RAM variables sit elsewhere in some banks (see",
+                  "# docs/memory-map.md).  To rename one, write it above this block."]
         for b in sorted(entries):
             name, s, a, how = entries[b]
             lines.append("%06X %s" % (b, name))

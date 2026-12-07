@@ -50,7 +50,7 @@ count includes its games. Most game-internal routines are still unnamed.
 - [x] docs/ppu.md
 - [x] docs/hardware.md
 - [x] docs/menu.md (catalog table and game launch)
-- [ ] docs/memory-map.md
+- [x] docs/memory-map.md (address map, I/O index, RAM map with evidence)
 - [ ] docs/unsp-isa.md
 - [x] docs/spu.md (spec from vendor docs, plus emulator status)
 - [x] docs/game-list.md (all 220 menu entries with catalog numbers and program IDs, plus docs/game-list.csv)
