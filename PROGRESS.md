@@ -37,9 +37,9 @@ count includes its games. Most game-internal routines are still unnamed.
 - [x] Low-battery and power-sense GPIO
 - [x] All 21 main-menu entries launch
 - [x] All 220 menu entries launch (`-c N` sweep: each stays in its program; 24 checked by eye)
-- [~] SPU audio (`src/spu.c`: PCM, ADPCM, envelopes, beat IRQ, WAV output; ADPCM36 and the exact compressor still to do; all sound stops after about 2,000–2,350 frames in Crazy Moto, City Battle and Racing, cause not traced)
-- [ ] Timers (game countdown clocks run at uneven rates: Basketball and Ice Hockey about 2x slow, Swim about 2x fast; possibly missing timer emulation, not traced)
-- [~] IRQ sources other than vblank (IRQ4 SPU beat done; timers not yet)
+- [~] SPU audio (`src/spu.c`: PCM, ADPCM, envelopes, beat IRQ, WAV output; ADPCM36 and the exact compressor still to do; song-loop dropout fixed: a beat-counter write of 0 with the IRQ enabled now raises the beat IRQ)
+- [x] Timers: no game or the menu uses them (all timer IRQ vectors point at a lone RETI; no timer register is touched). The uneven game clocks come from the games' own code; see docs/hardware.md "Time sources and game clocks"
+- [x] IRQ sources other than vblank (IRQ4 SPU beat; IRQ0–3, 6, 7 and FIQ are unused by the ROM)
 - [ ] I2C / EEPROM save data
 - [ ] SDL / interactive frontend
 - [ ] Cycle-accurate timing

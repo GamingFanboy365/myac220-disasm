@@ -196,7 +196,8 @@ int spu_io_write(soc_t *s, uint32_t a, uint16_t v)
 	uint32_t before;
 	if (a < 0x7B80 || a >= 0x7C00) return 0;
 	if (s->log && s->trace_spu > 1)
-		fprintf(s->log, "spu W %04X = %04X pc=%06X\n", a, v, s->cpu.last_pc);
+		fprintf(s->log, "spu W %04X = %04X pc=%06X frame=%llu\n", a, v, s->cpu.last_pc,
+			(unsigned long long)s->frame);
 	before = get32(s, R_CHEN) & ~p->stop;
 	switch (a) {
 	case R_CHEN: case R_CHEN + HI: {
@@ -494,6 +495,17 @@ void spu_run(soc_t *s, uint32_t slices_per_sec)
 					b = (b & 0xC000) | ((b & 0x3FFF) - 1);
 					if (!(b & 0x3FFF)) { b |= 0x4000; p->irq_changed = 1; }
 					IO(R_BEATCNT) = b;
+				} else if ((b & 0xC000) == 0x8000) {
+					/* BeatCnt already 0 with BIE set: [G] p.556 draws
+					   the IRQ as the condition "BeatCnt == 0", not as
+					   a 1->0 edge.  ASSUMPTION: it is sampled at the
+					   base-count reload, so it fires one tick after the
+					   write.  The music driver relies on this: on a
+					   song loop (bank 6 0x02434D) and on resume
+					   (bank 0 0x084A13) it writes 0xC000 and waits for
+					   the next beat IRQ (docs/spu.md section 7). */
+					IO(R_BEATCNT) = b | 0x4000;
+					p->irq_changed = 1;
 				}
 			}
 			p->beat_div--;

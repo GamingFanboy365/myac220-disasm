@@ -97,3 +97,53 @@ using palette 15:
 
 `myac220emu` holds port B bit 5 low (battery OK) by default; `-L` simulates a low battery.
 Before this was found, the pin floated high and the menu showed a blinking red battery.
+
+## Time sources and game clocks
+
+Markers: *(code)* = read from the disassembly (CPU addresses, bank named); *(observed)* = seen in
+`myac220emu` with the user's own dump; *(vendor)* = GeneralPlus document; *(inferred)* = a
+conclusion not checked directly.
+
+### Interrupts and timers
+
+- Vector table, all eight banks *(code, read from the dump)*: 0xFFF5 BREAK, 0xFFF6 FIQ, IRQ0–IRQ3
+  (0xFFF8–0xFFFB) and IRQ6–IRQ7 (0xFFFE–0xFFFF) all point to 0xF869, which is a lone `RETI`
+  (0x9A98). Only IRQ4 (SPU beat; 0x80C6, bank 3 0x8295) and IRQ5 (PPU; 0x800B, bank 3 0x81DA)
+  have handlers. A timer or TimeBase interrupt would therefore do nothing.
+- Register bases in the vendor header `GPL951_Body.h` (the [H] source of docs/spu.md) *(vendor)*:
+  interrupt control 0x78A0, TimeBase 0x78B0 (TimeBase A 1–4 Hz, B 8–64 Hz, C 128–1024 Hz),
+  timers 0x7A00. The GPL16250's own map is not documented in our sources; this is the same-family
+  part.
+- First-access I/O traces (`-t`, 900 frames, with A presses) of Basketball 28, Ice Hockey 29,
+  Swim 24, Racing 25, Run 23, Fencing 20, Crazy Moto 252, Mini Fighter 256 and City Battle 292
+  show no read or write of 0x78A0–0x78BF or 0x7A00–0x7A7F *(observed)*. The only PPU IRQ source
+  they enable is vblank: every write to 0x7062 in Basketball, Ice Hockey and Mini Fighter is
+  0x0001 *(observed)*.
+- So the only time bases the games have are the vblank IRQ (frame counter RAM 0x2044, bank 3
+  0x204A, +1 per IRQ5) and the SPU beat IRQ. Timers are not emulated, and none of the games
+  checked needs them.
+
+### Game clocks
+
+Every game clock checked counts game-loop passes. The loop is paced by `wait_frames(n)` (bank 0
+0x0A6E50, bank 3 0x0AFF98, bank 4 0x03FFB8): it returns once n frames have passed since its last
+return, or one frame later if the loop overran *(code)*. In the emulator these games use 1.5–12 %
+of each frame outside the wait loop, so none of them overruns *(observed, cycle count of the
+emulator's own timing model)*.
+
+| Game | Loop | Clock code | Ticks per displayed second | At 60 Hz vblank |
+|------|------|------------|----------------------------|-----------------|
+| Mini Fighter 256 (bank 3) | `wait_frames(2)` | 0x054C99–0x054CBA: sub-counter reloaded with 0x1E, then seconds 0x163B − 1 | 30 | real time |
+| Basketball 28 (bank 0) | `wait_frames(2)` | 0x08AB9B–0x08ABAC: 0x1691 + 1, at > 0x3B seconds 0x168F − 1 | 60 | 2× slow (120 frames per second, observed) |
+| Ice Hockey 29 (bank 3) | `wait_frames(1)` | 0x063A2E–0x063A63: [0x2184]+7 + 1, at > 0x77 seconds − 1 (0x1605) | 120 | 2× slow (120 frames per second, observed) |
+| Swim 24 (bank 4) | `wait_frames(1)` | 0x085421: milliseconds 0x1604 += 0x20 / 0x22 / 0x25 (by event 0x1608), at > 999 seconds 0x1603 + 1 | 27–31 | about 2× fast (28 frames per second with 0x25, observed) |
+
+- Mini Fighter and Ice Hockey are in the same program bank and use the same frame wait and the
+  same vblank counter, yet count 30 and 120 frames per second. No single frame rate makes both
+  right, so the slow Ice Hockey clock (and Basketball's, which has the same SCORE / clock / GOAL
+  HUD) comes from the game code, not from the emulator *(inferred)*.
+- Swim adds a fixed 32–37 ms per pass, with a different step per event, which looks like a scaled
+  race clock rather than real time *(inferred)*. It would run in real time only if each pass took
+  two frames on hardware; in the emulator a pass takes about 12 % of a frame, so that would need a
+  CPU about 8× slower than the emulator's model (2 + instruction length cycles at 96 MHz). That is
+  not ruled out, because the emulator's instruction timing is not cycle-accurate *(open)*.

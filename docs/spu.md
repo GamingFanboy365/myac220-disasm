@@ -1,6 +1,6 @@
 # GPL16250-family SPU (sound): implementation spec (clean-room, from vendor docs)
 
-Status: research and spec only. `src/` has no audio yet.
+Status: spec from vendor docs, implemented in `src/spu.c` (see §7 for what the emulator does and what is assumed).
 
 **Markers.** Every statement is marked:
 - **DOCUMENTED [x p.N]**: stated in vendor document [x] at that page or section.
@@ -169,7 +169,12 @@ Plain ADPCM ([G] p.587):
   - Period = BeatBaseCnt × BeatCnt × 4 / 281 250 s.
   - OBSERVED: the ROM sets BeatBaseCnt = 0x160, a tick of ≈5.01 ms, and writes each MIDI event's
     delta time to BeatCnt.
-  - INFERRED: BeatCnt stays at 0 until it is rewritten.
+  - [G] p.556 draws the IRQ as the condition "BeatCnt == 0" and does not say what writing BeatCnt = 0
+    with BIE = 1 does. OBSERVED (code): the music driver does exactly that and then waits for the
+    next beat IRQ, on a song loop (bank 0 0x0847E4 / bank 6 0x02434D: R1 = 0, then
+    0x7B85 = R1 | 0xC000) and on resume (`spu_music_resume`, bank 0 0x084A13: 0x7B85 = 0xC000).
+    INFERRED: with BIE = 1 and BeatCnt = 0, BIS is set at the next base-count reload (one tick later).
+    See §7.
 - **Envelope clock** ([G] p.564): EnvClkSel = n (0..11) means EnvCnt counts once per 4·2^(n+2)
   frames (setting 3 ≈ 2.2 kHz). Settings 12–15 behave like 11.
   - Each EnvCnt underflow: EDD ± EnvInc, clamped at the target, and EnvCnt reloads from EnvLoad.
@@ -439,7 +444,7 @@ The plan in §6 is implemented. What runs, and what is still a guess:
 | Part | Status |
 |------|--------|
 | Register file, stop/start rule (§4), ChSts/StopSts reads | done |
-| Beat counter and IRQ4 | done. The menu music plays: 266 channel starts in the first 15 s of the title screen |
+| Beat counter and IRQ4 | done. The menu music plays: 266 channel starts in the first 15 s of the title screen. BeatCnt = 0 written with BIE = 1 raises the IRQ at the next base-count reload (ASSUMPTION, see below) |
 | 8-bit PCM, 16-bit PCM, plain ADPCM (IMA, §2.7), auto-end and auto-repeat, ADPCM→PCM loop switch | done |
 | Automatic envelope (EnvClk, EnvCnt/EnvLoad, table fetch) | done. Table advance and repeat word are ASSUMPTIONS (§5 item 6) |
 | Ramp-down (note-off) | done, with the [G] p.598 step periods: 13·4^(n+2) frames, 110 and 111 both 13·8192·4 |
@@ -456,3 +461,23 @@ The plan in §6 is implemented. What runs, and what is still a guess:
 
 The WAV file is extracted from your own dump. Keep it out of the repository (`.gitignore`
 already excludes `*.wav`).
+
+**Sound dropout after a song loops (fixed).** Before the change above the emulator kept BeatCnt at 0
+until it was rewritten, so the beat IRQ never came again once the driver wrote 0x7B85 = 0xC000.
+- OBSERVED (`MYAC_SPU_TRACE=2`, Crazy Moto, `-c 252 -i C:200:200:204`): the last writes before the
+  silence were 0x7B85 = 0xC019, 0xC00E, then 0xC000 at 0x024398 (bank 6), frame 2321. A break at
+  0x02434D (the song-loop branch of the deferred beat handler 0x0241E3: loop flag 0x0200 of RAM
+  0x1EF8 set, song pointer 0x1EF9/0x1EFA copied back to 0x1EFB/0x1EFC, R1 = 0) hit at frame 2322.
+  The handler at 0x024396 then writes R1 | 0xC000, i.e. BeatCnt = 0 with BIE = 1.
+- In a non-looping song the same code instead sets 0x1FD8 = 0xFFFF and writes a delta of 0x64
+  (bank 6 0x024358–0x02435C), so a delta of 0 is only used to restart a looping song (code).
+- After the change (`src/spu.c`, `spu_run`, beat counter): Crazy Moto 252 keeps 160–195 channel
+  starts per 300 frames to frame 4000 (before: 0 from frame 2400); City Battle 292 and Racing 25
+  keep 70–180 per 300 frames to frame 3600 (observed).
+- Ice Hockey (29) is a different case, not this bug: it never calls `spu_music_start` (bank 3
+  0x09E51E; a break there is never hit in 2000 frames, while City Battle, the same program 0x32,
+  hits it at frame 1) and leaves BeatBaseCnt at 0. Its only steady sound is one 8-bit PCM clip
+  (wave 0x122951, about 2.9 s at Phase 0x503E) restarted by software each time it ends; the clip
+  spans only byte values 112–138 (about ±16 of 128), so it is very quiet (observed). INFERRED: crowd
+  ambience by design.
+
