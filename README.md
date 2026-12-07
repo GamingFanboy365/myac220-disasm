@@ -22,11 +22,11 @@ those stay out of the repository like everything else in the ROM.
 <!-- progress:start -->
 ## Progress
 
-**Overall: 58%** `[############--------]`
+**Overall: 60%** `[############--------]`
 
 | Area | Weight | Done | What is measured |
 |------|-------:|-----:|------------------|
-| Disassembly | 40% | 32% | routines found by `myac220dasm` in all 8 banks that have a name in `symbols/bankN.sym` (4014 / 12620 routines named) |
+| Disassembly | 40% | 37% | routines found by `myac220dasm` in all 8 banks that have a name in `symbols/bankN.sym` (4638 / 12620 routines named) |
 | Emulator | 30% | 75% | checklist in [PROGRESS.md](PROGRESS.md#emulator-weight-30) (13.5 / 18 items) |
 | Documentation and tools | 30% | 77% | checklist in [PROGRESS.md](PROGRESS.md#documentation-and-tools-weight-30) (8.5 / 11 items) |
 

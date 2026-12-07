@@ -72,6 +72,13 @@ How it works
        ADDR ; (propagated from bank S SRCADDR)
    Addresses inside a copied comment refer to the source bank.
    Rules:
+   - game-specific names are not copied into another game's code.  A name
+     is game-specific when its prefix is a game of the source bank (the
+     bank has a hand-written "<prefix>_main" handler).  Two games often
+     share a template whose identical routines mean different things (a
+     "level 5 frame" in one game is a "state_play" in another), so such a
+     name is only copied into a bank that has a game with the same prefix.
+     Library names (any other prefix) are copied everywhere;
    - a hand-written name in the target file always wins.  If it differs from
      the propagated one, that is reported as a conflict and nothing is
      written for that address;
@@ -454,11 +461,26 @@ def main():
                 print("note: bank %d %06X %s is not a routine entry; not propagated"
                       % (s, a, name))
 
+    # Game prefixes per bank: "<game>_main" handlers.  A name whose prefix is
+    # a game of its SOURCE bank is game-specific; matching code in another
+    # game is usually the same template doing something else, so such a name
+    # is only copied into a bank that has the same game.  Library names
+    # (prefixes that are not a game of the source bank) are copied as before.
+    games = {b: {n[:-5] for n in hand_names[b].values() if n.endswith("_main")}
+             for b in BANKS}
+
+    def game_specific(name, s):
+        return name.split("_", 1)[0] in games[s]
+
     conflicts = []
+    skipped_game = collections.Counter()
     cands = {t: collections.defaultdict(list) for t in targets}
     for s, a, name in sources:            # in --priority order
         for t in targets:
             if t == s or a not in pairs[s, t]:
+                continue
+            if game_specific(name, s) and name.split("_", 1)[0] not in games[t]:
+                skipped_game[t] += 1
                 continue
             b, how = pairs[s, t][a]
             hn = hand_names[t].get(b)
@@ -515,6 +537,8 @@ def main():
     print("propagated names per target bank: " + ", ".join(
         "bank %d: %d" % (t, len(plan[t])) for t in targets)
         + "  (by level: %s)" % ", ".join("%s %d" % kv for kv in sorted(hows.items())))
+    print("game-specific names not copied into another game's code: " + ", ".join(
+        "bank %d: %d" % (t, skipped_game[t]) for t in targets))
     for c in conflicts:
         print("conflict: " + c)
     if args.verbose:

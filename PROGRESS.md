@@ -22,11 +22,11 @@ Measured by `tools/progress.py --rom ROM`; nothing to tick here.
 
 The tracer does not follow switch jump tables by itself. Every compiler switch table in all
 eight banks has been marked by hand (`@data`/`@code` in `symbols/bankN.sym`), so each bank's
-count includes its games. A first naming pass over all eight banks has named about a third of
-all routines (each name carries its evidence as a comment). Bank 7 (Education) is nearly done;
-the large play-loop routines of the action and sports games are mostly still unnamed.
-Propagated names keep the prefix of the game they were first named in and say "(propagated from
-bank N ...)", so a name like `supermemory_*` in another bank means "same code as Super Memory".
+count includes its games. Two naming passes have named about 37% of all routines (each name
+carries its evidence as a comment). Bank 7 (Education) is nearly done; the large play-loop
+routines of the action and sports games are the main gap. Library names are copied between
+banks by `tools/propagate_syms.py`; game-specific names are only copied into the same game,
+because two games built on one template often use identical code for different things.
 
 ## Emulator (weight 30%)
 
@@ -63,7 +63,7 @@ bank N ...)", so a name like `supermemory_*` in another bank means "same code as
 - [~] BYOR asset dumper (extracts from your own dump, writes nothing to the repo): `myac220emu -H DIR` harvests what the game draws; static dumper still to do
 - [~] Meta-sprite compiler: `-H` composes the sprite-record blocks the game DMAs from ROM (menu verified); games that build sprites with CPU writes still to do
 
-<!-- disasm-cache: date=2026-12-07 bank0=660/1984 bank1=519/2644 bank2=701/1680 bank3=349/1744 bank4=427/2098 bank5=343/1228 bank6=384/573 bank7=631/669 -->
+<!-- disasm-cache: date=2026-12-07 bank0=660/1984 bank1=745/2644 bank2=707/1680 bank3=577/1744 bank4=588/2098 bank5=344/1228 bank6=385/573 bank7=632/669 -->
 
 ## Planned once the disassembly is complete (not counted in the total)
 

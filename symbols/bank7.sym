@@ -1802,6 +1802,11 @@
 0213CB ; draw_sprite_pair(table_sel, index, x, y, slot): copies an 8-word two-sprite
 0213CB ; record from a ROM table into the RAM sprite buffer at `slot`
 0213CB ; (guess) the record comes from the meta-sprite tables of the loaded resource (0x1FF5/0x1FF7)
+021901 draw_sprite_pair_flipped
+021901 ; (propagated from bank 3 0A67D3)
+021901 ; draw_sprite_pair_flipped(set, frame, x, y, slot, hflip, vflip): draw_sprite_pair_wrap with mirroring: with a flip flag
+021901 ; each record's offset is mirrored about x / y (using its size from attribute bits) and the attribute flip bit
+021901 ; (bit 2 H, bit 3 V) toggled; x clamped to -96..0x19F, y to -128..0x177 (code; only Mini Fighter calls it)
 022050 sprite_set_blend_range
 022050 ; (propagated from bank 0 08A22A)
 022050 ; sprite_set_blend_range(first, last, on): sets ATTR0 bit 14 (BLD) of sprites first..last

@@ -3159,22 +3159,6 @@
 03FFB8 wait_frames
 03FFB8 ; (propagated from bank 0 0A6E50)
 03FFB8 ; wait_frames(n): sets 0x1FF0 (vblank commits scroll, sprites and palette) and waits until n frames have passed since the last call
-042393 mazeofdoors_mem_zero
-042393 ; (propagated from bank 1 08BAA2)
-042393 ; mazeofdoors_mem_zero(ptr, n32): game-local copy of mem_zero, writes n zero words from ptr (code)
-042AFA heroicprince_set_event
-042AFA ; (propagated from bank 5 035B2F)
-042AFA ; stores arg0 in 0x1C87 (after sub_03064E on it); 5 callers, value 4 at HP 0 (code; meaning of the
-042AFA ; values inferred: screen events)
-042BE5 mazeofdoors_read_keys
-042BE5 ; (propagated from bank 1 08C13D)
-042BE5 ; zeroes the key-state block 0x17C2 with mazeofdoors_mem_zero, then (unconditionally) stores input_get_key(6), (7), (2 Left),
-042BE5 ; (3 Right), (0 Up), (1 Down) into its six words (code)
-04367B crazypush_screen_transitions
-04367B ; (propagated from bank 1 027BE2)
-04367B ; switch on the screen state (0..3): 0 = load palettes, fade_in(2), exit_overlay_allow, go to the play state; 2 = exit_overlay_disallow,
-04367B ; fade_out(2), clear sprites 0..0x80 and both TEXT layers (text_clear_map, text_set_enable 0); 3 = sound_music_stop, fade_out,
-04367B ; palette_fill_all(0), [0x2150] = catalog number + 100, exit_to_catalog (code; same template in all six games)
 047B46 abs16_c
 047B46 ; (propagated from bank 1 0B1018)
 047B46 ; third copy of abs16: negates the argument slot in place, then returns it (code; 6 callers)
@@ -3199,23 +3183,6 @@
 04FF96 lcd_set_timing_c
 04FF96 ; (propagated from bank 0 0A4AF3)
 04FF96 ; lcd_set_timing_c(mode, a, b): wrapper
-055CD5 bombman_draw_number_centered
-055CD5 ; (propagated from bank 2 071112)
-055CD5 ; same code as piratelanding_draw_number_centered (code)
-055FA8 bombman_msg_stage_blink
-055FA8 ; (propagated from bank 2 071580)
-055FA8 ; blinks the stage banner with the number 0x1606+1 (bombman_draw_number_centered) for 60 frames,
-055FA8 ; returns 2 when done (code)
-056016 golf_settings_defaults
-056016 ; (propagated from bank 0 09F872)
-056016 ; initial settings values (0x1602..) and state [0x1600] = 0, [0x1601] = 0 (code)
-056160 minibee_msg_final_then_exit
-056160 ; (propagated from bank 2 0388C4)
-056160 ; shows frame 3 (60 frames) then frame 4 (until 160 frames), then exits to the menu like
-056160 ; minibee_msg_then_exit (code)
-05623A fruitfamily_msg_reset
-05623A ; (propagated from bank 2 084586)
-05623A ; 5 callers (reset and the four message states): clears the message counters 0x166A/0x166B (code)
 057F8B text_attr_char_width
 057F8B ; (propagated from bank 0 06D2B8)
 057F8B ; text_attr_char_width(attr): 8 << ((attr >> 4) & 3)
@@ -3329,9 +3296,6 @@
 05A486 map_view_scroll_to
 05A486 ; (propagated from bank 1 084B97)
 05A486 ; map_view_scroll_to(view, x, y): map_view_scroll(view, x - view[2], y - view[3]) (code)
-05CA9F palaceguardian_draw_level
-05CA9F ; (propagated from bank 2 06175A)
-05CA9F ; draws LEVEL and the two digits of 0x1604 (div/mod 10) (code; wiki: LEVEL 01 at top left)
 067200 stub_empty_a
 067200 ; (propagated from bank 0 082816)
 067200 ; empty function
@@ -3636,9 +3600,6 @@
 08F6C7 palette_hw_is_blank
 08F6C7 ; (propagated from bank 0 0A421F)
 08F6C7 ; as palette_buffer_is_blank, for palette RAM
-08F9E4 crazymoto_race_finished
-08F9E4 ; (propagated from bank 6 03A000)
-08F9E4 ; race sub-state 25: after the message ends, waits 0x28 frames ([0x174A]) then [0x1A33] = 0xA, [0x1A34] = 0 (code)
 08FA47 input_init
 08FA47 ; (propagated from bank 0 0A4269)
 08FA47 ; clears key state 0x201D.., 0x2005/0x2006 and 0x203B-0x203E

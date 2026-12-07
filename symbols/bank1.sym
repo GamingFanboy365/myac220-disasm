@@ -3854,6 +3854,32 @@
 087BC7 followme_input_allowed
 087BC7 ; returns 1 when [0x16EC] is 0, else 0; followme_read_keys reads the keys only then; also used by three game routines (code)
 
+# --- overrides of propagated names that carry another game's prefix (code shape matched a template in another bank) ---
+027BC2 crazypush_next_sfx_channel
+027BC2 ; returns [0x1605] and steps it through 0-3; the result is the channel argument of sound_play_sfx (e.g. sound_play_sfx(0x13, R1)
+027BC2 ; at 0x025122) (code; would be propagated as dodgeball_next_sfx_channel, same code as bank 4 0x042ADA)
+04EB9C bigshotchecker_draw_cursor
+04EB9C ; draws sprite 0x44 frame 0 at ([0x16AE], [0x16AF]) in slot 0xE5; called by bigshotchecker_play (code; "cursor" inferred from the
+04EB9C ; bank 2 twin; overrides the propagated piratelanding_shop_draw_cursor, which is a pirate-landing name in a big-shot-checker routine)
+04FBE9 degree30_start
+04FBE9 ; degree30_main mode 0 ([0x1600] == 0): degree30_clear_screen, an empty stub, then [0x1600] = 5 (code; overrides the propagated
+04FBE9 ; crazymoto_results_setup: same shape, but here it is the start of 30 Degree, called only by degree30_main)
+04FBC5 degree30_clear_screen
+04FBC5 ; palette_fill_all(0), palette_upload, text_clear_map(0), text_clear_map(1), sprite_buffer_clear (code)
+06059F jackadventure_set_event
+06059F ; clears the two words at 0x160A with jackadventure_mem_zero, then [0x160A] = arg0; called by jackadventure_screen_transitions and
+06059F ; three game routines; input is read only while [0x160A] is 0 (jackadventure_input_allowed) (code; overrides the propagated
+06059F ; heroicprince_set_event, the same template in bank 5)
+06305A brickblaster_paddle_stop
+06305A ; clears the direction bits (masks 0xF0FF and 0x0FFF) of [0x163E]; called by brickblaster_read_input when no D-pad key is held;
+06305A ; Left/Right set 0x0A00/0x0600 in the same word (code; overrides the propagated minibee_player_stop)
+089F93 sodapop_release_left_right
+089F93 ; zeroes [0x163C] and [0x163D]; called by sodapop_read_input when neither Left nor Right is held (code; overrides the propagated
+089F93 ; fruitfamily_msg_reset, whose message-counter meaning does not fit this caller)
+0928F4 gathereggs_move_player
+0928F4 ; adds the velocity bits of the player object 0x1641 to its x/y and clamps x to 0x0A..0x136; called by gathereggs_main (code;
+0928F4 ; overrides the propagated minibee_move_player, the same code in bank 2)
+
 # --- pairmatch: state [0x1607] low byte (switch table 0x998E), level = [0x1607] high byte (0-based, 10 levels);
 #     lives = [0x1608] low byte, hints = [0x1608] high byte, score = [0x1601]:[0x1602], timer = [0x1611]:[0x1612];
 #     board = 9 x 8 words at 0x1621 (index row*9 + column), squares still to clear = 9 x 8 words at 0x1669 ---
@@ -4351,31 +4377,12 @@
 00FF96 div_u16
 00FF96 ; (propagated from bank 0 07FFA7)
 00FF96 ; div_u16(a, b): unsigned 16-bit quotient (0xFFFF on divide by zero)
-03B9A3 supermemory_layout_cards
-03B9A3 ; (propagated from bank 0 04C7CE)
-03B9A3 ; picks one of two card layout routines (0x04C7E8 / 0x04CBE5) by record word +0xA (code)
-04BEB8 silversphere_state_play
-04BEB8 ; (propagated from bank 3 079DCE)
-04BEB8 ; state 601: six game updates, then silversphere_draw_scene (code)
-04EB9C piratelanding_shop_draw_cursor
-04EB9C ; (propagated from bank 2 0538E6)
-04EB9C ; draws sprite 0x1C1 at the cursor 0x1666/0x1667, slot 0xC8 (code)
-04FBE9 crazymoto_results_setup
-04FBE9 ; (propagated from bank 6 00F893)
-04FBE9 ; results sub-state 0: orders the racers (0x00F8A4), draws the table (exit_overlay_disallow, 0x00F9D7), sub-state 5 (code)
 05FF58 div_s32
 05FF58 ; (propagated from bank 0 0A7129)
 05FF58 ; (guess) signed 32-bit divide (0x7FFF/0x8000 results for divide by zero), uses clz32/udiv32_loop
 05FFF7 asr16
 05FFF7 ; (propagated from bank 0 0A79C8)
 05FFF7 ; asr16(x, n): arithmetic x >> (n & 15)
-06059F heroicprince_set_event
-06059F ; (propagated from bank 5 035B2F)
-06059F ; stores arg0 in 0x1C87 (after sub_03064E on it); 5 callers, value 4 at HP 0 (code; meaning of the
-06059F ; values inferred: screen events)
-06305A minibee_player_stop
-06305A ; (propagated from bank 2 038996)
-06305A ; clears the direction bits of 0x1629 (code)
 07FFF4 count_sign_bits_s16
 07FFF4 ; (propagated from bank 0 0A798D)
 07FFF4 ; count_sign_bits_s16(x): EXP of x (redundant sign bits); 0 when bit 15 is set
@@ -4436,29 +4443,9 @@
 083C2E text_wrap_rect
 083C2E ; (propagated from bank 0 06E84A)
 083C2E ; (guess) normalises a rectangle against the layer size with mod/div
-089DD5 minibee_msg_clear_wait
-089DD5 ; (propagated from bank 2 03880C)
-089DD5 ; after the blink: level 0x1609 > 3 -> final message ([0x1601]=6), else back to state 0 with fade_out
-089DD5 ; (next level) (code)
-089E98 harefighter_msg_final_init
-089E98 ; (propagated from bank 2 07B8CC)
-089E98 ; message = sprite 0xB4 frame 2 at (0xA0,0x72); [0x16B5]=7 (code; after level 8)
-089F93 fruitfamily_msg_reset
-089F93 ; (propagated from bank 2 084586)
-089F93 ; 5 callers (reset and the four message states): clears the message counters 0x166A/0x166B (code)
 08FFCD launch_program
 08FFCD ; (propagated from bank 0 0A76EF)
 08FFCD ; bank bits -> [0x0600], program id -> [0x0602], copy stub 0A76C2 to RAM 0500 and jump there
-0928F4 minibee_move_player
-0928F4 ; (propagated from bank 2 03A1EC)
-0928F4 ; adds the velocity bits of the player object 0x1624 to x/y and clamps x to 10..0x136 (code)
-092E00 minibee_draw_enemies
-092E00 ; (propagated from bank 2 03AA45)
-092E00 ; draws the 60 enemy objects at 0x1A84 (14 words each) into sprite slots 2-0x3C (code; inferred:
-092E00 ; enemies, the formation)
-09F56D piratelanding_draw_objects
-09F56D ; (propagated from bank 2 0523CD)
-09F56D ; draws the active sea objects at 0x1690 (stride 0x19) into sprite slots 0-0x14 (code)
 09FFDF clz32
 09FFDF ; (propagated from bank 0 0A7947)
 09FFDF ; clz32(lo, hi): count of leading zero bits of a 32-bit value (uses EXP)
@@ -4477,9 +4464,6 @@
 0AFF8C div_s16
 0AFF8C ; (propagated from bank 0 0A75F2)
 0AFF8C ; div_s16(a, b): signed 16-bit quotient a / b (0x7FFF/0x8000 on divide by zero)
-0B1C7D tennis_settings_defaults
-0B1C7D ; (propagated from bank 0 090F2F)
-0B1C7D ; initial settings values (0x1602..) and state [0x1600] = 0, [0x1601] = 0 (code)
 0B3FDC sprite_clear_range
 0B3FDC ; (propagated from bank 0 089527)
 0B3FDC ; sprite_clear_range(first, last): zeroes sprite slots first..last in the main and extended RAM sprite buffers
@@ -4516,9 +4500,6 @@
 0B8A0F fade_in
 0B8A0F ; (propagated from bank 0 0955A5)
 0B8A0F ; fade_in(frames_per_step): 17 fade steps (mode 1) uploaded through 0x2049 at vblank; 0 = jump to the end
-0BC463 balloonshooting_msg_gameover_init
-0BC463 ; (propagated from bank 2 07369C)
-0BC463 ; message = sprite 0x27 frames 0-4, sfx 15; [0x165B]=5 (code)
 0BFFF0 asr32
 0BFFF0 ; (propagated from bank 0 0A79AC)
 0BFFF0 ; asr32(lo, hi, n): 32-bit arithmetic shift right

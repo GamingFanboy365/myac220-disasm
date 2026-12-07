@@ -2583,6 +2583,11 @@
 0813C0 sprite_put_clipped
 0813C0 ; (propagated from bank 0 089903)
 0813C0 ; copies a 4-word sprite record into the sprite buffer at 0x1FEA, hiding it when x is outside -0x60..0x19F
+081598 draw_sprite_pair_flipped
+081598 ; (propagated from bank 3 0A67D3)
+081598 ; draw_sprite_pair_flipped(set, frame, x, y, slot, hflip, vflip): draw_sprite_pair_wrap with mirroring: with a flip flag
+081598 ; each record's offset is mirrored about x / y (using its size from attribute bits) and the attribute flip bit
+081598 ; (bit 2 H, bit 3 V) toggled; x clamped to -96..0x19F, y to -128..0x177 (code; only Mini Fighter calls it)
 081A72 metasprite_load
 081A72 ; (propagated from bank 0 089FB5)
 081A72 ; (inferred) metasprite_load(set, frame, &hdr, buf): dma_copy of the 2-word frame header from the meta-sprite
@@ -2601,6 +2606,10 @@
 081DDF ; (propagated from bank 1 0B4DD7)
 081DDF ; sprite_move_x_range(first, last, dx): adds dx to the X word of sprites first..last in [0x1FEA], wrapping X
 081DDF ; to the range -0x60..0x19F (code; 7 callers)
+081E47 sprite_move_y_range
+081E47 ; (propagated from bank 3 0A7082)
+081E47 ; sprite_move_y_range(first, last, dy): Y twin of sprite_move_x_range: adds dy to word 2 of sprites first..last in
+081E47 ; [0x1FEA], wrapping to -0x80..0x17F (code; differs from 0x0A701A only in the word offset and wrap constants)
 084467 palette_fade_level
 084467 ; (propagated from bank 0 094DE9)
 084467 ; palette_fade_level(mode, level 0..16, first, last): writes a faded copy of the palette buffer to 0x204A (mode 2: c - c*level/16)
@@ -2646,9 +2655,6 @@
 084DD7 fade_out_range
 084DD7 ; (propagated from bank 0 095759)
 084DD7 ; (guess) fade_out_range(...): like fade_out (palette_fade_level mode 2, as fade_out) on a palette range; exit_overlay_open uses it to darken the screen
-08930D palaceguardian_draw_level
-08930D ; (propagated from bank 2 06175A)
-08930D ; draws LEVEL and the two digits of 0x1604 (div/mod 10) (code; wiki: LEVEL 01 at top left)
 08A741 point_in_rect
 08A741 ; (propagated from bank 1 0BE36E)
 08A741 ; point_in_rect(rect, pt): returns 1 if rect[0] <= pt[0] <= rect[2] and rect[1] <= pt[1] <= rect[3] (signed, inclusive), else 0
@@ -2758,9 +2764,6 @@
 091904 power_off
 091904 ; (propagated from bank 0 0A3AFB)
 091904 ; stops sound, black palette, then port C handshake or PPU off + run_ram_code_0400
-091A0D fruitfamily_msg_reset
-091A0D ; (propagated from bank 2 084586)
-091A0D ; 5 callers (reset and the four message states): clears the message counters 0x166A/0x166B (code)
 091A1A key_read_vk
 091A1A ; (propagated from bank 0 08FCFD)
 091A1A ; key_read_vk(code): switch(code - 8) via table 0x80C9 maps a PC-style virtual-key code (0x25-0x28 arrows, A, B, 0x08, 0x0D) to key_bit_state(bit); -1 for other codes. Same routine in banks 1-7
@@ -2918,6 +2921,10 @@
 0952B1 load_u32
 0952B1 ; (propagated from bank 0 0A6791)
 0952B1 ; load_u32(p): returns R1 = p[1] (offset), R2 = p[0] (segment)
+0952BA call_far
+0952BA ; (propagated from bank 4 091E5E)
+0952BA ; call_far(offset, segment): calls a far function pointer by pushing a return frame and RETF (code; same as bank 0
+0952BA ; call_far apart from the return address)
 0952CC screen_entered
 0952CC ; (propagated from bank 0 0A68E6)
 0952CC ; returns [0x214E]: 0 on the first frame of a new screen (-1 written by exit_to_catalog), handlers run their init then

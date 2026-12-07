@@ -3317,9 +3317,6 @@
 03FFE5 clz32
 03FFE5 ; (propagated from bank 0 0A7947)
 03FFE5 ; clz32(lo, hi): count of leading zero bits of a 32-bit value (uses EXP)
-04AD40 silversphere_state_play
-04AD40 ; (propagated from bank 3 079DCE)
-04AD40 ; state 601: six game updates, then silversphere_draw_scene (code)
 04CCDE text_attr_char_width
 04CCDE ; (propagated from bank 0 06D2B8)
 04CCDE ; text_attr_char_width(attr): 8 << ((attr >> 4) & 3)
@@ -3385,6 +3382,9 @@
 04DEC6 text_set_ptrs
 04DEC6 ; (propagated from bank 0 06E4A0)
 04DEC6 ; text_set_ptrs(n1, n2, a1, a2): number/attribute array pointers of TEXT1/TEXT2 (0x7014/0x701A/0x7015/0x701B), high words 0
+04DF2C text_get_num_array
+04DF2C ; (propagated from bank 4 0591D9)
+04DF2C ; text_get_num_array(layer): returns [0x1FE6] (layer 0) or [0x1FE7] (layer 1) (code; same as bank 3 0x08386B)
 04DF70 gfx_get_map_info
 04DF70 ; (propagated from bank 0 06E54A)
 04DF70 ; (guess) reads tilemap entry #n of the resource header table [0x1FF3] into a caller buffer (attribute, size, data address)
@@ -3472,6 +3472,10 @@
 06BB1C ; (propagated from bank 1 0B4DD7)
 06BB1C ; sprite_move_x_range(first, last, dx): adds dx to the X word of sprites first..last in [0x1FEA], wrapping X
 06BB1C ; to the range -0x60..0x19F (code; 7 callers)
+06BB84 sprite_move_y_range
+06BB84 ; (propagated from bank 3 0A7082)
+06BB84 ; sprite_move_y_range(first, last, dy): Y twin of sprite_move_x_range: adds dy to word 2 of sprites first..last in
+06BB84 ; [0x1FEA], wrapping to -0x80..0x17F (code; differs from 0x0A701A only in the word offset and wrap constants)
 06E3DD palette_fade_level
 06E3DD ; (propagated from bank 0 094DE9)
 06E3DD ; palette_fade_level(mode, level 0..16, first, last): writes a faded copy of the palette buffer to 0x204A (mode 2: c - c*level/16)
@@ -3644,6 +3648,22 @@
 082CAD stub_empty_c
 082CAD ; (propagated from bank 0 0A4540)
 082CAD ; empty function
+082CFB frame_anim_init
+082CFB ; (propagated from bank 4 090322)
+082CFB ; (anim, base, count, period, mode): sets count [+6], period [+2], base [+0], then frame_anim_set_mode (code)
+082D40 frame_anim_start
+082D40 ; (propagated from bank 4 090367)
+082D40 ; running = 1, timer -1, from the last frame (odd mode, step -1) or the first (step +1) (code)
+082DB3 frame_anim_update
+082DB3 ; (propagated from bank 4 0903DA)
+082DB3 ; (anim, dt): adds dt to the timer and steps the frame each period; at the end it stops, loops or turns by mode;
+082DB3 ; returns 1 when the frame changed (code)
+082EE9 frame_anim_set_mode
+082EE9 ; (propagated from bank 4 090510)
+082EE9 ; (anim, mode): odd modes play backwards from the last frame, even ones forwards from the first (code)
+082F47 frame_anim_set_frame
+082F47 ; (propagated from bank 4 09056E)
+082F47 ; (anim, n): frame [+7] = n mod count (negative n counts from the end) (code)
 08300C lcd_set_timing
 08300C ; (propagated from bank 0 0A489F)
 08300C ; lcd_set_timing(mode, a, b): writes 9 words from table 0x8143 + 9*mode to the STN LCD registers 0x7080-0x7088 ([H] P_STN_*), then 0x703C = 0xF | (a?0x20) | (b?0x10)
@@ -3806,10 +3826,6 @@
 085C3C wait_frames
 085C3C ; (propagated from bank 0 0A6E50)
 085C3C ; wait_frames(n): sets 0x1FF0 (vblank commits scroll, sprites and palette) and waits until n frames have passed since the last call
-085C7D balloonboy_init
-085C7D ; (propagated from bank 4 04A247)
-085C7D ; run when screen_entered() == 0: system_init(resource), clear_ram_1600, level/state 0, [0x1606] = 3;
-085C7D ; balloonboy_main then starts music 0x12 (code)
 08608E div_s32
 08608E ; (propagated from bank 0 0A7129)
 08608E ; (guess) signed 32-bit divide (0x7FFF/0x8000 results for divide by zero), uses clz32/udiv32_loop
@@ -3822,6 +3838,10 @@
 0862CB div_u32
 0862CB ; (propagated from bank 0 0A748F)
 0862CB ; (guess) unsigned 32-bit divide (0xFFFF on divide by zero)
+086342 mod_u32
+086342 ; (propagated from bank 1 0CC1B9)
+086342 ; mod_u32(a32, b32): unsigned 32-bit remainder (0xFFFFFFFF when b = 0, a when a < b; else clz32/udiv32_shift as div_u32) (code;
+086342 ; pairmatch_draw_score uses it between div_u32 digit steps; 2 callers)
 0863B8 mod_s16
 0863B8 ; (propagated from bank 0 0A757D)
 0863B8 ; mod_s16(a, b): signed 16-bit remainder a % b (result takes the sign of a); used as counter % 90 by the battery blink

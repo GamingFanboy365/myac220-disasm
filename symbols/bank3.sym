@@ -3053,13 +3053,6 @@
 06FF26 div_s32
 06FF26 ; (propagated from bank 0 0A7129)
 06FF26 ; (guess) signed 32-bit divide (0x7FFF/0x8000 results for divide by zero), uses clz32/udiv32_loop
-07CFDC mazeofdoors_mem_zero
-07CFDC ; (propagated from bank 1 08BAA2)
-07CFDC ; mazeofdoors_mem_zero(ptr, n32): game-local copy of mem_zero, writes n zero words from ptr (code)
-07DAFE mazeofdoors_read_keys
-07DAFE ; (propagated from bank 1 08C13D)
-07DAFE ; zeroes the key-state block 0x17C2 with mazeofdoors_mem_zero, then (unconditionally) stores input_get_key(6), (7), (2 Left),
-07DAFE ; (3 Right), (0 Up), (1 Down) into its six words (code)
 07F666 decimal_digit
 07F666 ; (propagated from bank 1 0CA519)
 07F666 ; decimal_digit(v, i): digit i of v (i = 0: v % 10, 1: (v % 100) / 10, 2: hundreds, 3: thousands, 4: v / 10000; else 0) via mod_s16/div_s16
@@ -3340,9 +3333,6 @@
 0ACA61 fade_out_range
 0ACA61 ; (propagated from bank 0 095759)
 0ACA61 ; (guess) fade_out_range(...): like fade_out (palette_fade_level mode 2, as fade_out) on a palette range; exit_overlay_open uses it to darken the screen
-0AE7E4 missingletters_draw_background
-0AE7E4 ; (propagated from bank 7 00D84A)
-0AE7E4 ; blank palette, clears both TEXT maps and the sprites, TEXT1 = map 0, palette set 0x14 (code)
 0AEE5C point_in_rect
 0AEE5C ; (propagated from bank 1 0BE36E)
 0AEE5C ; point_in_rect(rect, pt): returns 1 if rect[0] <= pt[0] <= rect[2] and rect[1] <= pt[1] <= rect[3] (signed, inclusive), else 0

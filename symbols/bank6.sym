@@ -1121,6 +1121,9 @@
 0211E8 text_set_ptrs
 0211E8 ; (propagated from bank 0 06E4A0)
 0211E8 ; text_set_ptrs(n1, n2, a1, a2): number/attribute array pointers of TEXT1/TEXT2 (0x7014/0x701A/0x7015/0x701B), high words 0
+02124E text_get_num_array
+02124E ; (propagated from bank 4 0591D9)
+02124E ; text_get_num_array(layer): returns [0x1FE6] (layer 0) or [0x1FE7] (layer 1) (code; same as bank 3 0x08386B)
 021292 gfx_get_map_info
 021292 ; (propagated from bank 0 06E54A)
 021292 ; (guess) reads tilemap entry #n of the resource header table [0x1FF3] into a caller buffer (attribute, size, data address)
