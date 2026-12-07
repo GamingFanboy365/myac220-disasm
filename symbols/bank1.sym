@@ -3703,6 +3703,463 @@
 08B972 sodapop_read_input
 08B972 ; sodapop_main state 1, first call: input_get_key(6) (A), Down, Up, Left, Right (code)
 
+# --- crossing: game record at [0x218B] = 0x1600 (crossing_init); [0x1600] = level 0..7 (switch table 0xC798; 10 = leave), [0x1605] = level set up,
+#     [0x1607] = time (99), [0x1610] = lives (3), [0x160A]-[0x160E] = the five homes, [0x1604] = 100 while playing, [0x1606] = message code ---
+04BD59 crossing_level1_frame
+04BD59 ; [0x1600] = 0 (case 0 of crossing_main): crossing_setup_level1, crossing_draw_backdrop, crossing_frog_update, then the level's lane object routines (code)
+04BD1C crossing_setup_level1
+04BD1C ; once per level ([0x1605] = 0 -> 1): crossing_reset_round, crossing_frog_reset, the level's lane set-up routines (rand), load_palette_set calls (code)
+04BDB3 crossing_level2_frame
+04BDB3 ; [0x1600] = 1 (case 1 of crossing_main): crossing_setup_level2, crossing_draw_backdrop, crossing_frog_update, then the level's lane object routines (code)
+04BD6D crossing_setup_level2
+04BD6D ; once per level ([0x1605] = 0 -> 1): crossing_reset_round, crossing_frog_reset, the level's lane set-up routines (rand), load_palette_set calls (code)
+04BE0D crossing_level3_frame
+04BE0D ; [0x1600] = 2 (case 2 of crossing_main): crossing_setup_level3, crossing_draw_backdrop, crossing_frog_update, then the level's lane object routines (code)
+04BDC9 crossing_setup_level3
+04BDC9 ; once per level ([0x1605] = 0 -> 1): crossing_reset_round, crossing_frog_reset, the level's lane set-up routines (rand), load_palette_set calls (code)
+04BE5C crossing_level4_frame
+04BE5C ; [0x1600] = 3 (case 3 of crossing_main): crossing_setup_level4, crossing_draw_backdrop, crossing_frog_update, then the level's lane object routines (code)
+04BE21 crossing_setup_level4
+04BE21 ; once per level ([0x1605] = 0 -> 1): crossing_reset_round, crossing_frog_reset, the level's lane set-up routines (rand), load_palette_set calls (code)
+04BEB8 crossing_level5_frame
+04BEB8 ; [0x1600] = 4 (case 4 of crossing_main): crossing_setup_level5, crossing_draw_backdrop, crossing_frog_update, then the level's lane object routines (code)
+04BEB8 ; (overrides the propagated name silversphere_state_play: same code shape as bank 3 079DCE, but this is case 4 of crossing_main)
+04BE70 crossing_setup_level5
+04BE70 ; once per level ([0x1605] = 0 -> 1): crossing_reset_round, crossing_frog_reset, the level's lane set-up routines (rand), load_palette_set calls (code)
+04BF1D crossing_level6_frame
+04BF1D ; [0x1600] = 5 (case 5 of crossing_main): crossing_setup_level6, crossing_draw_backdrop, crossing_frog_update, then the level's lane object routines (code)
+04BED0 crossing_setup_level6
+04BED0 ; once per level ([0x1605] = 0 -> 1): crossing_reset_round, crossing_frog_reset, the level's lane set-up routines (rand), load_palette_set calls (code)
+04BF75 crossing_level7_frame
+04BF75 ; [0x1600] = 6 (case 6 of crossing_main): crossing_setup_level7, crossing_draw_backdrop, crossing_frog_update, then the level's lane object routines (code)
+04BF31 crossing_setup_level7
+04BF31 ; once per level ([0x1605] = 0 -> 1): crossing_reset_round, crossing_frog_reset, the level's lane set-up routines (rand), load_palette_set calls (code)
+04BFCD crossing_level8_frame
+04BFCD ; [0x1600] = 7 (case 7 of crossing_main): crossing_setup_level8, crossing_draw_backdrop, crossing_frog_update, then the level's lane object routines (code)
+04BF89 crossing_setup_level8
+04BF89 ; once per level ([0x1605] = 0 -> 1): crossing_reset_round, crossing_frog_reset, the level's lane set-up routines (rand), load_palette_set calls (code)
+048F98 crossing_reset_round
+048F98 ; five homes [0x160A]-[0x160E] = 2 (empty), lives [0x1610] = 3, [0x160F] = 0, [0x1609] = 0, time [0x1607] = 99, [0x1608] = 0, message [0x1606] = 0x0B
+048F98 ; (code; matches the wiki's TIME 99, three frog icons and five stars)
+048FE5 crossing_frog_reset
+048FE5 ; puts the frog back at the start: position and state words 0x1611-0x1622 of the record, then sub_048654 (code; called by every set-up and by
+048FE5 ; sub_04B684) (inferred)
+04B8A5 crossing_frog_update
+04B8A5 ; the frog: input_get_key on the D-pad (four keys) makes a hop (sound_play_sfx), with the hop/landing checks sub_04B7DD, sub_04B5D5,
+04B8A5 ; sub_04B841 and sub_04B684 (code; wiki: one hop per press)
+04B59D crossing_draw_backdrop
+04B59D ; draw_sprite_pair(8, table 0xC6EF[[0x1603] - 1], 0, 0, next sprite [0x1601]) (code) (inferred: the full-screen backdrop)
+04C24A crossing_update_timer
+04C24A ; while [0x1604] = 100 and time [0x1607] > 0: every 30 game frames ([0x1608]) time--; at 0: [0x1604] = 0, message [0x1606] = 0x0E
+04C24A ; (time up); sound_play_sfx(0x10, 2) each second at 8 or less; draws TIME and the two digits (set 0x5F at x 0x9B/0xA5, y 0x14) (code;
+04C24A ; wiki: TIME 99 counts down about once a second)
+04BFE1 crossing_draw_hud_messages
+04BFE1 ; draws the life icons (set 0x28 at y 0xDA) and the five homes, and the message of [0x1606] (0x0B-0x0F, set 0x33 frames 0x0A-0x0E) while
+04BFE1 ; [0x1604] counts 1..0x58, with sound_play_sfx 4, 4, 5 or 0x11 on its first frame; then [0x1604] = 100 (play) (code)
+04B55E crossing_clear_unused_sprites
+04B55E ; end of frame: if this frame's sprite count [0x1601] < last frame's [0x1602], sprite_clear_range(cur, last - 1); last = cur, cur = 0 (code)
+
+# --- elvishboy: player record 0x19CD-0x19DF: [0x19CD] action state (5 dying, 6 respawn), [0x19D2] lives, [0x19D3] hearts,
+#     [0x19D4] score (max 9999), [0x19D5]/[0x19D6] screen X/Y, [0x19D7]/[0x19D8] map X/Y, [0x19D9]/[0x19DA] sprite set/frame,
+#     [0x19DD] invulnerability count; keys in 0x19C6-0x19CB (elvishboy_read_keys) ---
+0C90BB elvishboy_clear_keys
+0C90BB ; zeroes the key words 0x19C6-0x19CC (code; called from elvishboy_setup_level)
+0A45BE elvishboy_player_reset
+0A45BE ; player record for a new level or life: action 0, sprite set 0x215, map X [0x19D7] = 0x14, screen X = map X - [0x18F1], ...;
+0A45BE ; on the first level ([0x1602] = 0) lives/hearts set up; then elvishboy_draw_player (code)
+0A46D9 elvishboy_player_update
+0A46D9 ; state 2: the player's movement, jump and fall (sub_0A4726 ... sub_0A4AD9 with map_view_scroll_x/y), elvishboy_player_dying,
+0A46D9 ; elvishboy_player_hit, elvishboy_pickup_items, elvishboy_check_fall (code)
+0A4617 elvishboy_draw_player
+0A4617 ; draws the player (set [0x19D9] frame [0x19DA] at [0x19D5],[0x19D6], sprites 0xD2-0xD5), blinking with sprite_set_blend_range while
+0A4617 ; [0x19DD] counts; while [0x19CF] = 1 also an effect from set 0x208 (sprites 0xD0/0xD1, 0xD6/0xD7) for [0x19D1] frames (code)
+0A4A2D elvishboy_player_land
+0A4A2D ; moves the player down 3 per frame to the floor height [0x19DC]; on landing with no hearts left ([0x19D3] <= 0) starts dying:
+0A4A2D ; sound_play_sfx(0x18, 5), action 5, sprite set 0x1F0/0x1E6 by facing [0x19CE]; else action 0 (code)
+0A4A7F elvishboy_player_dying
+0A4A7F ; action 5: lives [0x19D2]-- and elvishboy_draw_lives on the first frame, plays 10 animation frames of 8 ticks, then state 3
+0A4A7F ; (game over) when no lives are left, else action 6 with [0x19DB] = 0x3C (code)
+0A4E6B elvishboy_check_fall
+0A4E6B ; player Y [0x19D6] > 0x12C (fell into a gap): sound_play_sfx(0x18, 5), lives--, elvishboy_draw_lives; no lives -> state 3, else
+0A4E6B ; action 6 (code)
+0A5AB9 elvishboy_player_hit
+0A5AB9 ; contact with an enemy while not invulnerable: sound_play_sfx(0x29, 4), hearts [0x19D3]--, elvishboy_draw_hearts, invulnerability
+0A5AB9 ; [0x19DD] set, knock-back (code)
+0A5927 elvishboy_pickup_items
+0A5927 ; touching an item (four box compares with the player position): extra life ([0x19D2]++ up to 8, sound_play_sfx(0x14, 2)), points
+0A5927 ; ([0x19D4] += n up to 9999, sound_play_sfx(0x26, 2), elvishboy_draw_score), power-up ([0x19CF] = 1, sound_play_sfx(0x2A, 2)),
+0A5927 ; heart ([0x19D3]++ up to 5, sound_play_sfx(0x27, 2), elvishboy_draw_hearts) (code)
+0C3005 elvishboy_draw_lives
+0C3005 ; draws the lives digit (set 0x199) into sprite 0xE2 (code; 4 callers)
+0C3028 elvishboy_draw_hearts
+0C3028 ; elvishboy_draw_hearts(n): sprite_clear_range(0xDC, 0xE1), then set 0x214 for n hearts (code; 4 callers) (inferred: the heart row of the HUD)
+0C3065 elvishboy_draw_score
+0C3065 ; draws the score as four digits (div_s16/mod_s16) (code)
+0C2FC1 elvishboy_draw_hud
+0C2FC1 ; draws the HUD labels (set 0x199 frames 0x0A at (0x14, 0x0A) and 0x0B at (0xF9, 0x0A)) and elvishboy_draw_lives / elvishboy_draw_hearts / elvishboy_draw_score from [0x19D2]-[0x19D4] (code)
+
+# --- pairmatch: state [0x1607] low byte (switch table 0x998E), level = [0x1607] high byte (0-based, 10 levels);
+#     lives = [0x1608] low byte, hints = [0x1608] high byte, score = [0x1601]:[0x1602], timer = [0x1611]:[0x1612];
+#     board = 9 x 8 words at 0x1621 (index row*9 + column), squares still to clear = 9 x 8 words at 0x1669 ---
+06638D pairmatch_setup_board
+06638D ; state 0: pairmatch_reset_swap, pairmatch_fill_board, pairmatch_load_level_layout (code)
+066044 pairmatch_reset_swap
+066044 ; clears the swap/animation words 0x16B1-0x16B3, 0x16B8, 0x16B9 and sets both selected cells 0x16B4-0x16B7 to -9 (none) (code)
+066066 pairmatch_fill_board
+066066 ; fills the board at 0x1621 with rand() piece kinds (the level, [0x1607] >> 8, changes the count), comparing each new piece with
+066066 ; neighbouring cells and drawing again (code; also called by pairmatch_no_moves_banner) (inferred: avoids ready-made lines)
+0661F7 pairmatch_load_level_layout
+0661F7 ; far_read(0x1FEC30 + level * 0x48, 0x1669, 0x48): loads the level's 9 x 8 table of squares to clear (code)
+065FBF pairmatch_level_reset
+065FBF ; state 0: cursor 0x1609/0x160A = 0, timer [0x1611]:[0x1612] = 0x740, clears the state words 0x160B-0x1620, pairmatch_set_intro(1),
+065FBF ; draws the time bar (sprite table 0x0D at x 0x94, y 0xDD) (code)
+068228 pairmatch_set_intro
+068228 ; arg 1: intro counter [0x161A] = 1, busy flag [0x160F] = 1; arg 0: [0x161A] = 0, pairmatch_draw_squares and
+068228 ; pairmatch_drop_in_start(1, 0) (code; called by pairmatch_level_reset with 1 and at the end of pairmatch_level_intro with 0)
+06824E pairmatch_level_intro
+06824E ; state 1: blinks banner 9 ("LEVEL") with the level number ([0x1607] >> 8) + 1 for 90 frames ([0x161A]), then state 2 (play) (code;
+06824E ; the wiki saw "LEVEL 01" over an empty grid)
+066272 pairmatch_draw_squares
+066272 ; draws the squares still to clear from the table at 0x1669 (sprites 0x0A-0x51, sprite_put_clipped) (code) (inferred: the lighter grey
+066272 ; squares the wiki saw)
+0684B6 pairmatch_draw_pieces
+0684B6 ; draws the 72 pieces of the board at 0x1621 with sprite_put_clipped (records at 0x16BA + kind), clearing empty cells (code; 5 callers)
+06830E pairmatch_drop_in_start
+06830E ; starts the board drop-in: [0x161B] = 1, [0x161C] = y offset, [0x1614] and [0x160F] busy flags, pairmatch_draw_pieces (code)
+06836E pairmatch_drop_in_update
+06836E ; state 2: while [0x161B] != 0 moves the pieces down by [0x161D] per frame from the offset [0x161C] (up to 0xEF), redraws them, then clears
+06836E ; the busy flags and draws the cursor (code)
+068587 pairmatch_drop_in_draw_marker
+068587 ; draws sprite table 0x1B frame [arg] into slot 0xE2 (or clears 0xE2-0xE5 when arg is 0) (code; only caller pairmatch_drop_in_start)
+0663B4 pairmatch_handle_input
+0663B4 ; state 2 (ignored while busy): D-pad moves the cursor 0x1609 (column 0..8) / 0x160A (row 0..7) with key repeat (0x160B/0x160C),
+0663B4 ; sound_play_sfx(0, 1); key 7 (B) with hints left: sound_play_sfx(0x12, 0), hints--, pairmatch_find_move(1) shows a move;
+0663B4 ; key 6 (A) toggles the selection flag 0x160D (code; matches the wiki's "B uses a hint")
+068069 pairmatch_draw_cursor
+068069 ; draw_sprite_pair(0x0B, 0, 0x60 + 0x18 * column, 0x25 + 0x18 * row, 0xE6): the cursor square (code)
+067205 pairmatch_update_board
+067205 ; state 2: pairmatch_select_input, pairmatch_swap_animate, pairmatch_try_swap, pairmatch_clear_animate, pairmatch_score_matches,
+067205 ; pairmatch_refill (code)
+066729 pairmatch_select_input
+066729 ; with A held/pressed selects the cell under the cursor (pairmatch_select_cell) and a D-pad press picks the neighbour to swap
+066729 ; with (pairmatch_select_second), sound_play_sfx(1, 0) (code)
+068D54 pairmatch_select_cell
+068D54 ; pairmatch_select_cell(&cell): selecting the first cell again clears the selection; else stores it as the first cell 0x16B4/0x16B5 or
+068D54 ; passes it to pairmatch_select_second (code)
+068CB1 pairmatch_select_second
+068CB1 ; pairmatch_select_second(row, column): stores the second cell 0x16B6/0x16B7 when it is an orthogonal neighbour of the first
+068CB1 ; (abs16_d of the differences), starting the swap ([0x16B2]); else pairmatch_clear_selection (code)
+068C98 pairmatch_clear_selection
+068C98 ; both selected cells 0x16B4-0x16B7 = -9, [0x16B2] = [0x16B8] = 0 (code)
+06639D abs16_d
+06639D ; fourth copy of abs16 (returns -v for negative v), linked into the pairmatch module (code; 2 callers)
+06689D pairmatch_check_adjacent
+06689D ; compares the two selected cells: when they are not orthogonal neighbours (|dx| or |dy| > 1, diagonal, or the same cell) clears
+06689D ; [0x16B2] (code)
+0668FE pairmatch_swap_animate
+0668FE ; while a swap is running ([0x16B2]) draws the two selected pieces with sprite_put_clipped, stepping the counter [0x16B8], then
+0668FE ; pairmatch_clear_selection and pairmatch_draw_pieces (code) (inferred: the pieces slide into each other's cell)
+066844 pairmatch_swap_cells
+066844 ; exchanges the board words of the two selected cells (0x1621 + row*9 + column) (code)
+066AA5 pairmatch_try_swap
+066AA5 ; after the swap animation: pairmatch_swap_cells, pairmatch_match_at for both cells; with no line swaps back and plays
+066AA5 ; sound_play_sfx(0x0E, 3); else starts the clear (pairmatch_mark_matches) (code)
+068850 pairmatch_match_at
+068850 ; pairmatch_match_at(row, column): checks the board for three or more equal pieces through the cell (code) (inferred from its callers)
+068976 pairmatch_mark_matches
+068976 ; marks all lines of three or more on the board for clearing, sets [0x16B1]/[0x16B3]/[0x1614], plays a sound (code; 2 callers)
+066AFE pairmatch_clear_animate
+066AFE ; while [0x16B1] is set steps the clear animation counter [0x16B3] and draws the marked cells, then pairmatch_draw_squares (code)
+066AFE ; (inferred: the sparkle the wiki saw)
+066C56 pairmatch_score_matches
+066C56 ; after the clear ([0x16B3] > 5): counts the marked cells (bits 0xF0 of the board words), updates their entries in the square table 0x1669, adds points by the count (3/4/7/9 steps) to
+066C56 ; the score (capped at 99999), adds time (timer capped at 0x740), awards a life every 8000 points ([0x1603]) and a hint every 4000
+066C56 ; ([0x1605]), sound_play_sfx(0x14, 4)/(0x13, 5), redraws the HUD (code)
+066F86 pairmatch_refill
+066F86 ; drops the pieces above into the cleared cells (pairmatch_drop_column) and adds random new ones; then pairmatch_level_done -> state 5
+066F86 ; with [0x1618] = 1 (level clear); else when no line is left and pairmatch_find_move(0) finds none -> state 3 (code)
+066EBC pairmatch_drop_column
+066EBC ; moves pieces down into empty cells, column by column from the bottom row up (code) (inferred: one fall step)
+0685C6 pairmatch_level_done
+0685C6 ; returns 1 when every entry of the square table 0x1669 is <= 0, else 0 (code): the level goal is to clear all marked squares
+067496 pairmatch_find_move
+067496 ; pairmatch_find_move(show): tries every swap of neighbouring pieces for a line of three; returns 1 when there is none; with show = 1
+067496 ; selects the found move (pairmatch_select_cell / pairmatch_select_second) as the hint (code)
+06861F pairmatch_update_timer
+06861F ; state 2: unless paused ([0x1614] = 1) the timer [0x1611]:[0x1612] falls by 0x10 every n frames (n = table 0x9984 by level), a warning
+06861F ; sound_play_sfx(0x10, 2) every 30 frames when low; at 0 (and no swap/clear running) -> state 4; draws the time bar at x (timer + 0x200) >> 4 (code)
+068093 pairmatch_no_moves_banner
+068093 ; state 3 (set by pairmatch_refill when pairmatch_find_move finds no move): blinks banner 0x0E for 90 frames, then state 2 with
+068093 ; pairmatch_fill_board and pairmatch_draw_pieces (code) (inferred: "no more moves", board reshuffled)
+068125 pairmatch_time_up
+068125 ; state 4 (timer ran out): blinks banner 0x1A, sound_play_sfx(0x11, 1) at frame 18; after 90 frames lives--; no lives -> state 5 with
+068125 ; [0x1618] = 0, else back to state 2 with 3 hints and a full timer (0x740) (code): running out of time costs a life
+067F02 pairmatch_result_banner
+067F02 ; state 5: [0x1618] = 0: banner 8 and sound_play_sfx(5, 1), then sound_music_stop, fade_out, exit_to_catalog (catalog + 100)
+067F02 ; (game over); [0x1618] = 1: banner 9 and sound_play_sfx(4, 1), then state 6 (level clear) (code)
+0686EB pairmatch_time_bonus
+0686EB ; state 6: counts the remaining time down by 0x10 per frame, adding 10 points each (same life/hint awards as pairmatch_score_matches);
+0686EB ; when the timer is empty: fade_out, level++, state 0, or state 7 after the tenth level (code)
+067FD9 pairmatch_all_clear_exit
+067FD9 ; state 7: load_palette_set(0x1C), blinks banner 0x0F for 90 frames, then sound_music_stop, fade_out, exit_to_catalog (catalog + 100) (code)
+06721B pairmatch_draw_level
+06721B ; draws the level number ([0x1607] >> 8) + 1 as two digits (sprite table 0x1E) at (0x18, 0x2A) (code)
+06726B pairmatch_draw_lives
+06726B ; draws the lives [0x1608] & 0xFF as two digits (sprite table 0x1E) at (0x18, 0x58) (code)
+067479 pairmatch_draw_hints
+067479 ; draws the hint count [0x1608] >> 8 (sprite table 0x1E) at (0x2B, 0xC1) (code)
+0672B9 pairmatch_draw_score
+0672B9 ; draws the score [0x1601]:[0x1602] as five digits with div_u32 / mod_u32 (code)
+0CC1B9 mod_u32
+0CC1B9 ; mod_u32(a32, b32): unsigned 32-bit remainder (0xFFFFFFFF when b = 0, a when a < b; else clz32/udiv32_shift as div_u32) (code;
+0CC1B9 ; pairmatch_draw_score uses it between div_u32 digit steps; 2 callers)
+0B421D draw_sprite_pair_wrap
+0B421D ; same as draw_sprite_pair(set, frame, x, y, slot), but each sprite's X/Y are wrapped modulo 0x200 into -0x60..0x19F / -0x80..0x17F
+0B421D ; instead of clamped (code; diff against draw_sprite_pair; 3 callers in elvishboy, forestadventure, gtracing)
+
+# --- robotwar: all game variables live in the record at [0x218A] = 0x1600 (set by robotwar_init); offsets below are from 0x1600:
+#     +0x18 stage 1..4 (5 = leave; switch table 0xB2FA), +0x19 stage set up, +0x0B lives, +0x02 game-over flag, +0x1B/+0x1C sprite counts ---
+03D88F robotwar_stage1_frame
+03D88F ; [0x1618] = 1 (case 1 of robotwar_main's table 0xB2FA): robotwar_stage_setup, sub_03CD0B, then (while [0x1611] = 0 and
+03D88F ; [0x1603] <= 0x81) robotwar_play_b when [0x1623] = 1 else robotwar_play_a; robotwar_player_update while no game over ([0x1602] = 0) (code;
+03D88F ; the four stage frames have identical code)
+03D8CE robotwar_stage2_frame
+03D8CE ; [0x1618] = 2: same body as robotwar_stage1_frame (code)
+03D90D robotwar_stage3_frame
+03D90D ; [0x1618] = 3: same body as robotwar_stage1_frame (code)
+03D94C robotwar_stage4_frame
+03D94C ; [0x1618] = 4: same body as robotwar_stage1_frame (code)
+03D359 robotwar_stage_setup
+03D359 ; runs once per stage while [0x1619] = 0: sound_play_music(9, 1), palette_fill_all(0), sprite_clear_range(0, 0xC8), [0x1619] = 1,
+03D359 ; robotwar_setup_stage1..4 by [0x1618] (table 0xB2F2), then palettes and the arena map (text_layer_init, text_draw_map_w) (code;
+03D359 ; emulator catalog 56: [0x1611] = 1 at frame 0 from 0x03D441)
+03D024 robotwar_setup_stage1
+03D024 ; stage-1 parameters in the record (+0x0A = 1, +0x1E = 3, +0x1F = 2, +0x04 = 0x14, table pointers 0xB15D/0xB166/0xB170, ...) and
+03D024 ; load_palette_set 6 / 0x2A (code)
+03D0EB robotwar_setup_stage2
+03D0EB ; stage-2 parameters in the record and two load_palette_set calls (code; same shape as robotwar_setup_stage1)
+03D1BB robotwar_setup_stage3
+03D1BB ; stage-3 parameters in the record and two load_palette_set calls (code; same shape as robotwar_setup_stage1)
+03D282 robotwar_setup_stage4
+03D282 ; stage-4 parameters in the record and two load_palette_set calls (code; same shape as robotwar_setup_stage1)
+03D5D8 robotwar_stage_banners
+03D5D8 ; called by robotwar_main while [0x1618] <= 4: slides the stage banner in and out (state [0x1611] 1 -> 2 -> 3 -> 0, position
+03D5D8 ; [0x1612]/[0x1614], sprite set 0xD6); stage clear ([0x1601] counting): blinks set 0x101 for 0x78 game frames, then [0x1618]++
+03D5D8 ; (after stage 4: sprite_clear_range(0, 0x80), [0x1618] = 5); game over ([0x1602] = 1): load_palette_set(0x69), counts [0x1603]
+03D5D8 ; to 0x82, then [0x1618] = 5 (code; emulator, catalog 56 with no input: [0x1618] = 5 at frame 2215 from 0x03D832, menu at 2236)
+03CE0A robotwar_draw_hud
+03CE0A ; draws the HUD with 13 draw_sprite_pair calls from the record words +0x0A..+0x0F and the stage [0x1618] (code) (inferred: STAGE,
+03CE0A ; SCORE and LIFE as the wiki saw)
+03CCCC robotwar_clear_unused_sprites
+03CCCC ; end of frame: if this frame's sprite count [0x161B] < last frame's [0x161C], sprite_clear_range(cur, last - 1); then last = cur,
+03CCCC ; cur = 0 (code; same pattern as pocketchange_clear_unused_sprites)
+03C8F3 robotwar_player_hit
+03C8F3 ; player explosion: on the first frame ([0x1616] = 0) sound_play_sfx(0x2B, 0), load_palette_set(0x5A), [0x1632] = 0x14C; steps the
+03C8F3 ; animation [0x1633] every 3 frames; after 8 steps lives [0x160B]--; below 0 -> [0x160B] = 0, game-over flag [0x1602] = 1 and
+03C8F3 ; sound_play_sfx(5, 2), else respawn ([0x1626] = 1) (code; emulator: [0x160B] 3 -> 2 -> 1 -> 0 -> -1 at frames 893, 1311, 1681, 1955
+03C8F3 ; from 0x03C99D, [0x1602] = 1 at 1955 from 0x03C9B5)
+03CA0C robotwar_player_update
+03CA0C ; the player's tank: robotwar_read_dpad and the movement routines, firing (robotwar_player_fire), sub_03C27D, and
+03CA0C ; robotwar_player_hit (code)
+03C536 robotwar_player_fire
+03C536 ; input_get_key(6) (A) starts a shell (record words +0x2E, +0x36, +0x3D) with sound_play_sfx(0x2D, 0), then sub_03C27D (code)
+03C536 ; (wiki: A fires in the facing direction)
+03BF50 robotwar_read_dpad
+03BF50 ; 16 input_get_key calls (Up, Down, Left, Right) into the record words +0x30 and +0x38/+0x39 (code) (inferred: direction and facing)
+03820B robotwar_play_a
+03820B ; play frame used when [0x1623] != 1: sub_030215 (palette), sub_037C6C (enemies, rand), sub_033001 (drawing) (code; the only branch
+03820B ; seen in the emulator)
+03BB4E robotwar_play_b
+03BB4E ; play frame used when [0x1623] = 1: sub_03821B and sub_03BA4B (code) (not seen in the emulator)
+03B9A3 robotwar_play_b_dispatch
+03B9A3 ; overrides the propagated name supermemory_layout_cards (bank 0 04C7CE tests record word +0xA; this copy, in robotwar's code, tests
+03B9A3 ; [0x1608] == 0x0A): calls sub_03B282 when [0x1608] = 10, else sub_03B033 (code; only caller sub_03BA4B, the robotwar_play_b branch)
+
+# --- japanesesumo: main state [0x1600] -2..7 (switch table 0xB012), result sub-state [0x1601] 0..9 (table 0xB01C);
+#     wrestler records at 0x162A (player) and 0x164F (COM), record word +0x22 = strength (0x164C / 0x1671); [0x160A]/[0x160B] = rounds won by player/COM,
+#     [0x1614] = stage (opponent) index, opponents in the table at 0x161B ---
+0B1D8A japanesesumo_select_show
+0B1D8A ; state -2 (set by japanesesumo_main on entry): load_palette_set(0x20), the CHOOSE PLAYER screen (sprite set 0xB8), cursor
+0B1D8A ; [0x1602] = [0x1603] = 0, japanesesumo_select_draw, fade_in(1), next state (code)
+0B1DB9 japanesesumo_select_input
+0B1DB9 ; state -1: Left/Right move the cursor [0x1603] over the five wrestlers (sound_play_sfx(0, 0)); A (key 6): sound_play_sfx(1, 0),
+0B1DB9 ; [0x1619] = choice, the four other wrestlers in random order (rand(4)) into the opponent table, fade_out, state 0; B (key 7):
+0B1DB9 ; sound_music_stop, fade_out, exit_to_catalog (catalog + 100) (code; the wiki chose AXELA with A)
+0B1D0D japanesesumo_select_draw
+0B1D0D ; draws the selection frame for [0x1603] (blinking, mod_s16) and stores it in [0x1602] (code; 2 callers)
+0B1FB0 japanesesumo_result_update
+0B1FB0 ; state 2: switch on [0x1601] (table 0xB01C): 0 round banner set-up, 1 round banner, 2/3 GO banner, 4/5 round won,
+0B1FB0 ; 6/7 round lost, 8/9 stage banner (code)
+0B1A23 japanesesumo_round_banner_init
+0B1A23 ; [0x1601] = 0: banner variables 0x17E7-0x17FF for the ROUND banner, round number = [0x160A] + [0x160B] in [0x17F6], [0x1601] = 1 (code)
+0B1A5D japanesesumo_round_banner
+0B1A5D ; [0x1601] = 1: slides/draws the ROUND banner (sprites 0x5A-0x64) for 0x3C steps ([0x17EB]), then [0x1601] = 2 (code; wiki: "ROUND 2")
+0B1C7D japanesesumo_go_banner_init
+0B1C7D ; [0x1601] = 2: banner variables 0x17E7-0x17F3 (set 0xD0, 0x3C steps), [0x1601] = 3 (code; overrides the propagated name
+0B1C7D ; tennis_settings_defaults: same store-constants shape as bank 0 090F2F, but these are japanesesumo's banner words)
+0B1CAB japanesesumo_go_banner
+0B1CAB ; [0x1601] = 3: draws the banner (sprite 0x5A) until [0x17EB] runs out, then sprite_clear_range(0x5A, 0x64) and the bout starts (code)
+0B1CAB ; (inferred: the "GO!" the wiki saw)
+0B1B3B japanesesumo_win_banner_init
+0B1B3B ; [0x1601] = 4 (round won): banner variables (set 0xE8), [0x1601] = 5, sound_play_sfx(4, 0) (code)
+0B1BDF japanesesumo_win_banner
+0B1BDF ; [0x1601] = 5: japanesesumo_banner_animate; when done fade_out, state 0 (next round); after the third won round ([0x160A] > 2)
+0B1BDF ; japanesesumo_next_stage (code)
+0B1C06 japanesesumo_lose_banner_init
+0B1C06 ; [0x1601] = 6 (round lost): banner variables, [0x1601] = 7, sound_play_sfx(5, 0) (code) (inferred: "YOU LOSE!")
+0B1C4D japanesesumo_lose_banner
+0B1C4D ; [0x1601] = 7: japanesesumo_banner_animate; when done fade_out, state 0 (next round), or state 6 (final defeat) once either side has
+0B1C4D ; three won rounds (code: three lost rounds end the game)
+0B184C japanesesumo_banner_animate
+0B184C ; moves and draws the result banner from the words 0x17E7-0x17FF; returns 2 when it is over (code; 2 callers)
+0B1B82 japanesesumo_next_stage
+0B1B82 ; stage [0x1614]++; after the fourth stage state 4 (final victory), else state 0 with both round counts 0 and the next opponent
+0B1B82 ; [0x161A] = table 0x161B[stage] (code)
+0B1F75 japanesesumo_stage_banner_init
+0B1F75 ; [0x1601] = 8 (first round of a stage, set by state 0 when [0x160A] + [0x160B] = 0): banner variables, [0x1601] = 9 (code)
+0B1F99 japanesesumo_stage_banner
+0B1F99 ; [0x1601] = 9: japanesesumo_stage_banner_draw; when it returns 2, [0x1601] = 0 (round banner) (code)
+0B1F0A japanesesumo_stage_banner_draw
+0B1F0A ; blinks the STAGE banner with the stage number [0x1614] (set 0xF4) for 0x78 frames; returns 2 when done (code; wiki: "STAGE 1")
+09E9C0 japanesesumo_knockdown_wait
+09E9C0 ; state 3 (set by japanesesumo_damage): counts [0x1624] down from 0x78, then state 2 with [0x1601] = 6 (lost) when the player's strength
+09E9C0 ; [0x164C] (0x162A + 0x22) is 0, else 4 (won) (code)
+09E13C japanesesumo_damage
+09E13C ; japanesesumo_damage(&wrestler, n): wrestler word +0x22 (strength) -= n; at 0 the other side wins the round ([0x160A]++ when the
+09E13C ; COM record 0x164F fell, else [0x160B]++), japanesesumo_draw_round_marks, [0x1624] = 0x78, state 3 (code; 3 callers)
+09D5F4 japanesesumo_check_ring_out
+09D5F4 ; player X [0x1631] <= 0x1D: COM wins the round ([0x160B]++, state 2, [0x1601] = 6); COM X [0x1656] > 0x113: player wins
+09D5F4 ; ([0x160A]++, [0x1601] = 4) (code; the wiki saw the loser pushed out of the ring)
+0B16FA japanesesumo_draw_round_marks
+0B16FA ; draws the round markers of both sides from [0x160A] and [0x160B] (code; wiki: a COM marker turned blue after each COM win)
+09D9B3 japanesesumo_round_reset
+09D9B3 ; state 0: resets the round words 0x1615, 0x1625-0x1628, 0x1647, 0x164C, 0x166C, 0x1671 (code)
+09DAFA japanesesumo_round_show
+09DAFA ; state 0: palettes, the ring map (sub_09D6E1), both wrestlers (sub_09D3D8), the HUD, fade_in (code; japanesesumo_main then sets
+09DAFA ; state 2 with [0x1601] = 8 for a stage's first round, else 0)
+
+# --- library copies linked into single game modules (found by comparing with named routines; instructions identical except addresses) ---
+06FFCA sin_deg
+06FFCA ; sin_deg(a): returns the 32-bit sign-extended table value 0x876C[a] (table checked against the ROM: 0, 17, 34, 52, 69, 87 =
+06FFCA ; 1000 * sin(a degrees)) (code; same code as bank 0 04FFC9 sin_deg; 10 callers in bumperballs, spinmatch, trackracing)
+06FFE5 cos_deg
+06FFE5 ; cos_deg(a): as sin_deg with the table at 0x88D4 (1000, 999, 999, 998, 997, 996 = 1000 * cos(a degrees)) (code; same as bank 0
+06FFE5 ; 04FFE4 cos_deg)
+089663 sodapop_labs32
+089663 ; game-local copy of labs32 (absolute value of a signed 32-bit argument, negated in place) (code; same code as bank 2 03807F minibee_labs32)
+0AF1F4 happynight_labs32
+0AF1F4 ; game-local copy of labs32 (code; same code as bank 2 03807F minibee_labs32)
+0BA59A brickblaster_labs32
+0BA59A ; game-local copy of labs32 (code; same code as bank 2 03807F minibee_labs32)
+0BBBC0 minisoccer_labs32
+0BBBC0 ; game-local copy of labs32 (code; same code as bank 2 03807F minibee_labs32)
+0BD06D cupschanging_labs32
+0BD06D ; game-local copy of labs32 (code; same code as bank 2 03807F minibee_labs32)
+07AF2E colorbeadloops_draw_number
+07AF2E ; draws a 32-bit value digit by digit (div_s32/mod_s32) with draw_sprite_pair (code; same code as gathereggs_draw_number; caller sub_07B0E5)
+089828 sodapop_draw_number
+089828 ; draws a 32-bit value digit by digit (div_s32/mod_s32) with draw_sprite_pair (code; same code as gathereggs_draw_number; caller sub_089C2F)
+0899DF sodapop_draw_number_b
+0899DF ; second copy of the same digit-drawing routine in sodapop (code; same code as gathereggs_draw_number; callers sub_089C2F, sub_089CF6)
+0AF7C5 happynight_draw_number
+0AF7C5 ; draws a 32-bit value digit by digit (div_s32/mod_s32) with draw_sprite_pair (code; same code as gathereggs_draw_number; 2 callers)
+0AF626 happynight_draw_number_left
+0AF626 ; draw_number_left(x, y, sprite_table, width_table, slot, value32): number starting at x (code; same code as bank 2 0380A5
+0AF626 ; minibee_draw_number_left; used by happynight_results_show)
+0C6038 elvishboy_read_keys
+0C6038 ; state 2, first call: input_get_key Up, Down, Left, Right, A (6), B (7) into the six words 0x19C6-0x19CB (code; same code as
+0C6038 ; paperplanes_read_keys)
+0C7526 forestadventure_read_keys
+0C7526 ; state 2, first call: input_get_key Up, Down, Left, Right, A (6), B (7) into the six words 0x19A8-0x19AD (code; same code as
+0C7526 ; paperplanes_read_keys)
+08DDDB cupschanging_draw_background
+08DDDB ; text_layer_init(0, 0), text_draw_map(0, 0, 0, 0, 0x140, 0xF0, 1), text_set_scroll_deferred(0, 0, 0) (code; same code as bank 2
+08DDDB ; 052259 piratelanding_draw_background; caller cupschanging_round_show)
+0926C8 gathereggs_draw_background
+0926C8 ; same code as cupschanging_draw_background (TEXT layer 0 map, scroll 0) (code; caller gathereggs_level_show)
+09D6E1 japanesesumo_draw_background
+09D6E1 ; same code as cupschanging_draw_background (TEXT layer 0 map, scroll 0) (code; caller japanesesumo_round_show)
+09EF40 minisoccer_draw_background
+09EF40 ; same code as cupschanging_draw_background (TEXT layer 0 map, scroll 0) (code; caller minisoccer_play_show)
+093675 gathereggs_draw_objects
+093675 ; sprite_clear_range(6, 0x0F), then draws the active objects of the table at 0x16F7 (the 10 objects gathereggs_level_cleared clears)
+093675 ; with draw_sprite_pair (code; same code as bank 2 03B381 minibee_draw_enemy_shots; called by gathereggs_main) (inferred: the eggs)
+
+# --- sodapop banner states [0x1601] (sodapop_banner_update, table 0xCB09; main state [0x1600] = 2) ---
+089DA9 sodapop_banner_level_clear
+089DA9 ; banner state 2: banner index 1 of set 0xC9 at (0xA0, 0x64), sound_play_sfx(4, 2), banner state 3 (code)
+089DD5 sodapop_banner_level_clear_wait
+089DD5 ; banner state 3 (overrides the propagated name minibee_msg_clear_wait: same template, in sodapop): sodapop_banner_blink; when done
+089DD5 ; [0x1600] = 0 (next level) and fade_out, or banner state 6 after level 8 ([0x1609] > 7) (code)
+089E42 sodapop_banner_game_over
+089E42 ; banner state 4: banner index 3, sound_play_sfx(5, 2), banner state 5 (code)
+089E6E sodapop_banner_game_over_exit
+089E6E ; banner state 5: sodapop_banner_blink; when done sound_music_stop, fade_out(2), palette_fill_all(0), exit_to_catalog (catalog + 100) (code)
+089E98 sodapop_banner_all_clear
+089E98 ; banner state 6 (overrides the propagated name harefighter_msg_final_init: same template, in sodapop): banner index 2, banner state 7 (code)
+089EB7 sodapop_banner_all_clear_exit
+089EB7 ; banner state 7: blinks banner frame [0x162A] and then frame 2 (0x140 frames in all), then the exit_to_catalog sequence (code)
+089E02 sodapop_banner_time_up
+089E02 ; banner state 8 (set by sodapop_update_clock when the clock reaches 0:00): banner index 4, sound_play_sfx(5, 2), banner state 9 (code)
+089E2B sodapop_banner_time_up_wait
+089E2B ; banner state 9: sodapop_banner_blink; when done banner state 4 (game over) (code)
+089B96 sodapop_update_clock
+089B96 ; the level clock: [0x1623] counts game frames to 60, then seconds [0x1622]-- (59 -> 0, minutes [0x1621]--); at 0:00 [0x1600] = 2,
+089B96 ; banner state 8; sound_play_sfx(0x10, 2) in the last 10 seconds; draws M:SS with set 0x7C at y 0x12 (code; one displayed second = 60
+089B96 ; calls of sodapop_main)
+
+# --- happynight banner states [0x1601] (happynight_banner_update, table 0xB6C4); nothing in happynight sets states 2-7 (template code) ---
+0AFDF3 happynight_banner_stage_clear
+0AFDF3 ; banner state 2 (not set anywhere in happynight): banner index 3 of set 0x6C, banner state 3 (code; same template as brickblaster_banner_stage_clear)
+0AFE24 happynight_banner_stage_clear_wait
+0AFE24 ; banner state 3: happynight_banner_blink; when done [0x1600] = 0, banner state 0, fade_out(2) (code)
+0AFE43 happynight_banner_game_over
+0AFE43 ; banner state 4 (not set anywhere in happynight): banner index 5, banner state 5 (code)
+0AFE74 happynight_banner_game_over_exit
+0AFE74 ; banner state 5: happynight_banner_blink; when done sound_music_stop, fade_out, exit_to_catalog (catalog + 100) (code)
+0AFE9E happynight_banner_all_clear
+0AFE9E ; banner state 6 (not set anywhere in happynight): banner index 4, banner state 7 (code)
+0AFEBD happynight_banner_all_clear_exit
+0AFEBD ; banner state 7: blinks banner frames 3 and 4, then the exit_to_catalog sequence (code)
+0AFACC happynight_results_show
+0AFACC ; banner state 0x0E (set by happynight_game_end): clears the play sprites, hi-score [0x1612]:[0x1613] = max(hi-score, score
+0AFACC ; [0x1610]:[0x1611]), draws the RESULTS panel (set 0x6C frames 2, 5, 6, 7) with happynight_draw_number_left for the hi-score,
+0AFACC ; [0x1617]:[0x1618] and the score, then banner state 0x0F (code; wiki: RESULTS, HI-SCORE 20000, TOTAL CARS, TOTAL SCORE)
+0AFC0D happynight_results_wait
+0AFC0D ; banner state 0x0F: blinks frames 3/4 of set 0x6C (counter [0x1602], 60-frame cycle) and waits for input_get_key(6) (A) (code)
+0AFC0D ; (inferred: the "TRY AGAIN!" prompt; the wiki saw a new game start after it)
+0801BF happynight_game_end
+0801BF ; [0x1600] = 2, banner state 0x0E (results) (code; callers sub_08025F, sub_080BE3)
+
+# --- minisoccer banner states [0x1601] (minisoccer_banner_update, table 0xC6E5); points: player [0x1621], COM [0x1623] ---
+0BC4C5 minisoccer_banner_point_won
+0BC4C5 ; banner state 2 (set by sub_09F760 with [0x1621]++): banner index 2, sound_play_sfx(4, 2), banner state 3 (code)
+0BC503 minisoccer_banner_point_won_wait
+0BC503 ; banner state 3: minisoccer_banner_blink; when done banner state 6 if [0x1621] > 2 and > [0x1623], else [0x1600] = 0 (next
+0BC503 ; kick-off) and fade_out (code)
+0BC534 minisoccer_banner_point_lost
+0BC534 ; banner state 4 (set by sub_09F749 with [0x1623]++): banner index 3, sound_play_sfx(5, 2), banner state 5 (code)
+0BC572 minisoccer_banner_point_lost_wait
+0BC572 ; banner state 5: minisoccer_banner_blink; when done banner state 8 if [0x1623] > 2 and > [0x1621], else [0x1600] = 0 (code)
+0BC5A3 minisoccer_banner_match_won
+0BC5A3 ; banner state 6: banner index 4, sound_play_sfx(0x0A, 3), banner state 7 (code)
+0BC5CF minisoccer_banner_match_won_exit
+0BC5CF ; banner state 7: blinks banner frames 5 and 6 of set [0x163C], then sound_music_stop, fade_out, exit_to_catalog (catalog + 100) (code)
+0BC463 minisoccer_banner_match_lost
+0BC463 ; banner state 8 (overrides the propagated name balloonshooting_msg_gameover_init: same template, in minisoccer): sound_play_sfx(0x0B, 3),
+0BC463 ; banner state 9 (code)
+0BC49B minisoccer_banner_match_lost_exit
+0BC49B ; banner state 9: minisoccer_banner_blink; when done sound_music_stop, fade_out, exit_to_catalog (catalog + 100) (code; the wiki saw
+0BC49B ; "LOSE..." after the player's hearts ran out)
+0BC3A5 minisoccer_banner_blink_stage
+0BC3A5 ; blinks the intro banner (set [0x163C] frame [0x163D] at (0x91, 0x78)) for 0x59 frames ([0x163F]) with a number drawn from
+0BC3A5 ; [0x1621] + [0x1623] (the kick-off count); returns 2 when done (code; called by minisoccer_banner_intro_wait;
+0BC3A5 ; similar to japanesesumo_stage_banner_draw)
+09F749 minisoccer_point_to_com
+09F749 ; [0x1600] = 2, banner state 4, COM points [0x1623]++, sub_09FD91 (code; caller sub_09F7EA)
+09F760 minisoccer_point_to_player
+09F760 ; [0x1600] = 2, banner state 2, player points [0x1621]++, sub_09FCE2 (code; caller sub_09F7EA)
+
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
 # Names copied from other banks' hand-written names to routines with
 # the same normalised code.  Addresses in a copied comment are the
