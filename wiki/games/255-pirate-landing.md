@@ -1,0 +1,85 @@
+# Pirate Landing (PIRATE LANDING)
+
+Markers used below: *(observed)* = seen in `myac220emu` with the user's own dump; *(code)* = read
+from the disassembly, with CPU addresses in the bank named; *(inferred)* = a conclusion not
+checked directly.
+
+## Overview
+
+| | |
+|---|---|
+| Catalog number | 255 |
+| Program ID | 0x21 |
+| Flash bank | 2 |
+| Menu path | Mini Game → VENTURE, entry 15 of 21 ([docs/game-list.md](../../docs/game-list.md#mini-game--venture)) |
+| Start it | `myac220emu ROM -c 255` |
+
+A launch-and-upgrade game: each "day" a cannon on a raft fires a small boat out over the sea, the
+distance and gold collected are counted, and between days a shop sells better ships, cannons,
+masts and wheels. Program 0x21 also runs [Homeward Journey](031-homeward-journey.md),
+[Minibee](053-minibee.md), [Cartoon Match](055-cartoon-match.md) and other Mini Games (Parking
+Lot, Dogs, Rolling Box, Hare Fighter, Pool Party, Bubble Destroyer, Balloon Shooting, Maze
+Combination, Precipice, Monkeys).
+
+Code entry points *(code, bank 2)*: case 255 of the program's main switch, at 0x0803CF, calls
+**`piratelanding_main` (0x053C99)**, then the frame wait with argument 2 (call at 0x0803DB).
+
+## Gameplay
+
+*(observed)*
+
+- HUD: **DISTANCE** and a gold-coin count at top left; a parchment map at top right with a skull
+  and crossbones, a dotted route from a cannon to a red X, and **DAY n**; a tall black gauge at
+  the right edge (probably launch power *(inferred)*).
+- Each day starts with "START". A grey cannon on a raft at the left fires a small wooden boat,
+  which skims along the water. Floating coins, a spiked sea mine, a purple whale and a small green
+  island were seen on the course.
+- At the end of the run the screen fades and the **SHOP** parchment opens: **GOLD** at the top
+  and four rows (**SHIP**, **CANNON**, **MAST**, **WHEEL**) of three items each, from plain to
+  better-looking; a yellow arrow cursor; **CONTINUE** at the bottom.
+- In the scripted run the totals rose to DISTANCE 12 and 6 gold over the first days and then
+  stayed there; no item was bought.
+- **Oddity:** the day counter went DAY 1 → 2 → 3 → 4 → 5 → 6 between frames 125 and 2 250, but the
+  next day after the shop (frame 2 625) was labelled **DAY 4** again *(observed; cause not
+  determined: a restart, a game bug or an emulator fault)*. Repro: `myac220emu ROM -c 255 -f 3000
+  -e 125` with the "explore" input script used for these articles (A every 60 frames up to 600,
+  then repeating Right, A, Left, A, Up, B, Down, A, A every 400 frames).
+- With no input the game reached the shop and stayed there.
+
+## Controls
+
+| Button | Action |
+|--------|--------|
+| A | launch / confirm in the shop *(observed: launches and CONTINUE followed A presses)* |
+| D-pad | move the shop cursor *(observed)* |
+| B | no effect seen *(observed)* |
+| Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
+
+## Screens and modes
+
+START → launch → SHOP → next day *(observed)*. What happens on reaching the X (a landing?) and
+how many days there are were not seen.
+
+## Graphics
+
+*(observed)* A bright sea and sky with clouds, the cannon raft at left, coins and obstacles on the
+waves; the shop is a torn parchment with a dark wooden title plate and item icons in square
+frames.
+
+## Sound
+
+*(observed with `MYAC_SPU_TRACE=1`)* About 130–160 sample starts per 500 frames until frame 2 500,
+then almost none (the emulator's known sound-stop issue is likely).
+
+## Unused content
+
+None found.
+
+## Notes for ports
+
+- Frame wait argument 2 *(code)*.
+
+## Open questions
+
+- How launch power and angle are set (the gauge), what each upgrade does, and their prices.
+- Why the day counter dropped from 6 to 4.

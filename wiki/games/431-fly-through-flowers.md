@@ -42,7 +42,8 @@ Code entry points *(code, bank 5)*:
   sets off on screen was not seen clearly (a small white spark near the creature).
 - The flight back to the pad, the end of a round and the use of the rainbow bar were not seen.
 
-No description of this title was found in the Denver GMP-270C overview used for the other Mini
+No description of this title was found in the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf)
+(cdn-reichelt.de) used for the other Mini
 Game articles.
 
 ## Controls

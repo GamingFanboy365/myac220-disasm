@@ -44,7 +44,8 @@ Code entry points *(code, bank 5)*:
 - After A a small dark object flew from the monkey to the right (frame 384).
 - No heart was lost and no level end was reached.
 
-No description of this title was found in the Denver GMP-270C overview used for the other Mini
+No description of this title was found in the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf)
+(cdn-reichelt.de) used for the other Mini
 Game articles.
 
 ## Controls

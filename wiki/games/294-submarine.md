@@ -47,7 +47,8 @@ Code entry points *(code, bank 3)*:
 - **SCORES** shows a "HIGH SCORES" board with a SAILOR column and a CAPTAIN column, five rows
   each, all empty in a fresh run.
 
-No description of this title was found in the Denver GMP-270C overview used for the other Mini
+No description of this title was found in the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf)
+(cdn-reichelt.de) used for the other Mini
 Game articles.
 
 ## Controls

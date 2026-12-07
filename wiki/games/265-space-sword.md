@@ -42,7 +42,8 @@ Code entry points *(code, bank 2)*:
   on screen and the score stayed at 0 in 2 700 frames. The radar blips suggest the enemies were
   off screen *(inferred)*.
 
-This title is not in the Denver GMP-270C overview used for other Mini Game articles, and no other
+This title is not in the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf)
+(cdn-reichelt.de) used for other Mini Game articles, and no other
 description was found.
 
 ## Controls
@@ -76,8 +77,8 @@ None found; not searched.
 ## Notes for ports
 
 - Logic every second frame (wait argument 2).
-- The handler sits at 0x030000, the start of a 64K-word segment, like several other handlers
-  in this bank's symbol file.
+- The handler sits at 0x030000, the start of a 64K-word segment, as does
+  [Save The Fallen](267-save-the-fallen.md)'s (0x040000).
 
 ## Open questions
 

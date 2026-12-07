@@ -1,0 +1,84 @@
+# Motorboat
+
+Markers used below: *(observed)* = seen in `myac220emu` with the user's own dump; *(code)* = read
+from the disassembly, with CPU addresses in the bank named; *(inferred)* = a conclusion not
+checked directly.
+
+## Overview
+
+| | |
+|---|---|
+| Catalog number | 76 |
+| Program ID | 0x42 |
+| Flash bank | 4 |
+| Menu path | Mini Game → SPORT, entry 5 of 19 ([docs/game-list.md](../../docs/game-list.md)) |
+| Settings screen | none |
+| Start the game directly | `myac220emu ROM -c 76` |
+
+A top-down speedboat race: the player's orange boat (left half) and a green computer boat (right
+half) race up two lanes split by a line of buoys, collecting items against the clock *(observed)*.
+
+Program 0x42 is shared with 10 other games: [Swim](024-swim.md), [Balloon Boy](070-balloon-boy.md), [Crazy Fighter](071-crazy-fighter.md), Build Road, Castle Smasher, Escape The Trap, [Jumping Boy](075-jumping-boy.md), Puzzle Connection, [Rescue Pets](078-rescue-pets.md), Transmover. Games in one program share
+its code and library routines *(code: one `main` dispatches all of them)*.
+
+Code entry points *(code, bank 4)*:
+
+- `main` case 76 at 0x08E2E9 calls **`motorboat_main` (0x092416)**, then `menu_draw_battery`, sets
+  0x1FED and 0x1FEE (commit flags, [docs/memory-map.md](../../docs/memory-map.md)) and calls `wait_frames` (0x03FFB8) with argument 1: game logic runs every frame.
+- The twin case 176 at 0x08E2FA runs no game; it reads the return catalog from [0x215B] and calls
+  `exit_to_catalog` ([docs/menu.md](../../docs/menu.md)).
+
+## Gameplay
+
+*(observed)*
+
+- **3, 2, 1, GO!**. HUD: **TIME 080** counting down in a green box at the top centre; a **SCORE**
+  box on each side (player left, computer right) next to a tall striped gauge that fills with
+  yellow and red as the boat speeds up.
+- Lifebuoys line both banks. The water scrolls down. In the lanes: palm islands with whirlpools,
+  grey rocks, green turtles, red-and-white chevron arrows (*inferred*: speed boosts), starfish and
+  yellow fish.
+- Picking up a starfish showed "20" and the player's score became 0020. The computer boat scored
+  continuously (0240 by frame 2400 in the generic run).
+- The clock runs at about real time (080 at frame 440, 067 at frame 1199).
+- Without A held, the player's boat stays at the bottom while the green boat races away.
+- The end of the race (time-out or finish) was not reached.
+
+the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives Left/Right to move and A to speed up, and describes steering round obstacles and
+controlling speed as the key to winning.
+
+## Controls
+
+| Button | Action |
+|--------|--------|
+| A | speed up *(observed: the water scrolled and the gauge filled while A was held)* |
+| Left / Right | steer *(observed: the boat turned and moved during Left at frames 700–760)* |
+| Back | the shared "paused" box *(observed)* |
+
+## Screens and modes
+
+3-2-1-GO! → race *(observed)*.
+
+## Graphics
+
+*(observed)* A bright blue rippled sea, a white-and-red buoy line, red-and-white lifebuoys along
+the sides, small top-down boat and item sprites with wakes.
+
+## Sound
+
+*(observed with `MYAC_SPU_TRACE=1`)* 86–102 sample starts per 300 frames throughout. The most
+started waves (0x17EC0D, 0x184171, 0x1874C7, 0x18782D) and their counts are the same as in
+[Crazy Fighter](071-crazy-fighter.md), so the two games probably play the same tune *(inferred)*.
+
+## Unused content
+
+None found; not searched.
+
+## Notes for ports
+
+- Logic every frame (wait argument 1); the `main` case sets all three commit flags.
+
+## Open questions
+
+- What does a collision with a rock or turtle cost? What ends the race, and how is the winner
+  decided (score or position)?
