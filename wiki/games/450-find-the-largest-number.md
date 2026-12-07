@@ -37,10 +37,13 @@ at 0x034B41 runs no game; it sets the next catalog from [0x215B] and calls `exit
   green tick on a flat purple strip across the bottom of the screen; a **wrong** answer puts a red
   cross on the same strip. About 100–200 frames later the screen fades and the next question
   appears. There is only one try per question: a wrong answer is not repeated.
-- Questions seen in order: 1–2, 2–5, 4–2, 3–2, 1–3 (single digits, first question always 1–2 in
-  both runs). Whether the later order is random was not determined.
-- No score, timer or question counter is shown, and no end of the round was reached in 1 500
-  frames (five questions).
+- Unit 1 has eight questions: 1–2, 2–5, 4–2, 3–2, 1–3, 4–3, 5–4, 3–5. The first five came in
+  the same order in both runs, so the order is probably fixed *(inferred)*. After the eighth an **"Achievement"** screen shows "Unit1" and a row of eight
+  stars, lit for the questions answered right (a run that got questions 3, 5, 6 and 8 right showed
+  stars 3, 5, 6 and 8 lit) for about 100 frames; then unit 2 starts with larger digits (6–5,
+  3–7, 6–7, 7–5, 4–8 ...) *(observed, `-c 450 -f 4000` with A every 120 frames)*.
+- No score, timer or question counter is shown during play. How many units there are and what
+  follows the last one was not reached.
 
 ## Controls
 
@@ -57,8 +60,8 @@ Presses during the fade between questions were ignored *(observed: two Right pre
 
 ## Screens and modes
 
-Title card → question → tick or cross → fade → next question *(observed)*. No menu, level choice,
-result screen or ending was seen.
+Title card → eight questions (question → tick or cross → fade) → "Achievement" star screen →
+next unit *(observed)*. No menu, level choice or ending was seen.
 
 ## Graphics
 
@@ -87,5 +90,5 @@ None found; not searched.
 
 ## Open questions
 
-- How many questions make a round, and is there an end or result screen?
-- Do the numbers grow beyond 9 in later questions?
+- How many units are there, and what comes after the last one?
+- Do the numbers grow beyond 9 in later units?
