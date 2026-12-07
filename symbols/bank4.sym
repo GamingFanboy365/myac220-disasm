@@ -2188,6 +2188,458 @@
 0926F2 @code
 0926F6 @code
 
+# ==== game-internal routines (banks 3/4 pass) ====
+# --- Balloon Boy (catalog 70, balloonboy_main); state [0x1601], frame counter [0x1600], level [0x1602], lives [0x1606] ---
+04A247 balloonboy_init
+04A247 ; run when screen_entered() == 0: system_init(resource), clear_ram_1600, level/state 0, [0x1606] = 3;
+04A247 ; balloonboy_main then starts music 0x12 (code)
+04A2BC balloonboy_load_level
+04A2BC ; state 0: blank palette, clear TEXT maps and sprites, palettes 0x18/6/0x0F, two scrolling background maps
+04A2BC ; (0x200 wide), level variables from a switch on level [0x1602], then state 1 (code)
+04A40B balloonboy_state_intro
+04A40B ; state 1: wrapper for balloonboy_level_intro (code)
+04A723 balloonboy_level_intro
+04A723 ; fade_in(2), blinks the level banner (sprite table 0x7C entry 0x0A plus the level number); after 0xB4 frames
+04A723 ; state 2 (code)
+04A417 balloonboy_state_play
+04A417 ; state 2: clears last frame's sprites and runs the play-field updates (code)
+04A44C balloonboy_state_level_clear
+04A44C ; state 3: sfx 2, banner (table 0x7C entry 0x0D); after 0xB4 frames level += 1 and state 0, or state 4 after
+04A44C ; level 4 (code)
+04A63A balloonboy_state_game_complete
+04A63A ; state 4: banner (table 0x7C entry 0x0B); after 0xB4 frames stops the music, fades out and exits to
+04A63A ; catalog + 100 (code; reached after the last level)
+04A6AB balloonboy_state_game_over
+04A6AB ; state 5 (set when [0x1606] runs out, 0x04AEC1): sfx 4, banner, then stops the music, fades out and exits to
+04A6AB ; catalog + 100 (code)
+# --- Puzzle Connection (catalog 77, puzzleconnection_main); state [0x1601], frame counter [0x1600], stage [0x1602] ---
+04D433 puzzleconnection_init
+04D433 ; run when screen_entered() == 0: system_init(resource), clear_ram_1600, stage/state/score 0;
+04D433 ; puzzleconnection_main then starts music 0x17 (code)
+04D4A5 puzzleconnection_load_level
+04D4A5 ; state 0: blank palette, clear TEXT maps and sprites, palette set 6, background map, pointer at (0xA0, 0x78),
+04D4A5 ; energy [0x1862]/[0x1863] = 5, builds the stage, then state 1 (code; wiki: ENERGY 5/5)
+04D687 puzzleconnection_state_intro
+04D687 ; state 1: wrapper for the stage banner routine 0x04DD54, which sets state 2 (code)
+04D693 puzzleconnection_state_play
+04D693 ; state 2: clears last frame's sprites, pointer and stage updates, checks energy and moves (code)
+04D6F4 puzzleconnection_state_level_clear
+04D6F4 ; state 3: sfx 2, banner (table 0x19 entry 0x17); after 0x5A frames stage += 1 and state 0, or state 4 (code)
+04DC5E puzzleconnection_state_game_complete
+04DC5E ; state 4: banner (table 0x19 entry 0x1B); after 0x5A frames stops the music, fades out and exits to
+04DC5E ; catalog + 100 (code)
+04DCCB puzzleconnection_state_stage_failed
+04DCCB ; state 5 (set when a move is blocked or none is left, 0x04EFDE/0x04E596...): sfx 0x67, banner entry 0x1A,
+04DCCB ; then state 0 (the stage restarts) (code)
+04DD10 puzzleconnection_state_out_of_energy
+04DD10 ; state 6 (set by 0x04EFDE when energy [0x1863] <= 0): sfx 4, banner entry 0x19, then state 0 (code)
+04E2FE puzzleconnection_state_clear_anim
+04E2FE ; state 7: steps an animation (sprite table 0x5F frame [0x1861]) at sprites 0xD1-0xD4, then state 3 (code)
+04EFDE puzzleconnection_check_fail
+04EFDE ; state 6 when energy [0x1863] <= 0; state 5 when 0x04F008(count) returns 0 (code)
+
+# --- Castle Smasher (catalog 73, castlesmasher_main); state [0x1601], frame counter [0x1600], level [0x1602] ---
+050059 castlesmasher_init
+050059 ; run when screen_entered() == 0: system_init(resource), clear_ram_1600, level/state 0;
+050059 ; castlesmasher_main then starts music 0x14 (code)
+0500C8 castlesmasher_load_level
+0500C8 ; state 0: blank palette, clear TEXT maps and sprites, palette set 6, background map and HUD sprites, then
+0500C8 ; a 5-way switch on level [0x1602] builds the castle (four builders per level, [0x160D] = 0x320/0x384);
+0500C8 ; state 1 (code)
+050321 castlesmasher_state_intro
+050321 ; state 1: castlesmasher_level_intro, clears last frame's sprites (code)
+050608 castlesmasher_level_intro
+050608 ; fade_in(2), blinks the level banner (sprite table 0x19 entry 0 plus the level number); after 0xB4 frames
+050608 ; state 6 (code)
+05033A castlesmasher_state_play
+05033A ; state 2: clears last frame's sprites, castlesmasher_check_level_end, castlesmasher_pan_camera(4), object
+05033A ; updates (code)
+052F1D castlesmasher_check_level_end
+052F1D ; state 3 (level clear) or state 5 (game over) depending on two checks (0x052F57, 0x05225A) (code)
+050884 castlesmasher_pan_camera
+050884 ; scrolls the view by [0x160D] in steps (TEXT scroll via 0x05A371, sprites 0xB5-0xC4 moved by 0x07D3DF) and
+050884 ; then sets state 2; castlesmasher_main calls it with 3 in state 6 (code; purpose inferred from the scrolling)
+050376 castlesmasher_state_level_clear
+050376 ; state 3: sfx 2, banner (table 0x19 entry 8); after 0xB4 frames level += 1 and state 0, or state 4 (code)
+050521 castlesmasher_state_game_complete
+050521 ; state 4: banner (table 0x19 entry 0x0D); after 0xB4 frames stops the music, fades out and exits to
+050521 ; catalog + 100 (code)
+050591 castlesmasher_state_game_over
+050591 ; state 5: sfx 4, banner (table 0x19 entry 7); after 0xB4 frames stops the music, fades out and exits (code)
+
+# --- bank 4 games built on the same template as Gold Miner (init / play frame / fade request / sprite clean-up) ---
+07016E goodfisherman_init
+07016E ; run once when screen_entered() == 0: ppu_init/resource_init,
+07016E ; sound_play_music(0x03, 1), load_palette_set 0x1C/0x21/0x2C/0x19, game variables (code)
+07135D goodfisherman_play_frame
+07135D ; state [0x1602] == 0 case of goodfisherman_main: calls the per-frame game routines (code)
+05C6BA cakestore_init
+05C6BA ; run once when screen_entered() == 0: ppu_init/resource_init,
+05C6BA ; sound_play_music(0x11, 1), load_palette_set 0x28/0x0F/0x1C/0x12/0x19/0x1F..., game variables (code)
+05E549 cakestore_play_frame
+05E549 ; state [0x1602] == 0 case of cakestore_main: calls the per-frame game routines (code)
+061B05 cakeparty_init
+061B05 ; run once when screen_entered() == 0: ppu_init/resource_init,
+061B05 ; sound_play_music(0x00, 1), load_palette_set 0x1F/0x1C/0x0F/0x16/0x19/0x06, game variables (code)
+0630C4 cakeparty_play_frame
+0630C4 ; state [0x1601] == 0 case of cakeparty_main: calls the per-frame game routines (code)
+08588D superbrick_init
+08588D ; run once when screen_entered() == 0: ppu_init/resource_init,
+08588D ; sound_play_music(0x08, 1), load_palette_set 0x3F/0x3C/0x22/0x33/0x36/0x39, game variables (code)
+068DF9 superbrick_play_frame
+068DF9 ; state [0x1601] == 0 case of superbrick_main: calls the per-frame game routines (code)
+078705 xtraining_init
+078705 ; run once when screen_entered() == 0: ppu_init/resource_init,
+078705 ; sound_play_music(0x09, 1), load_palette_set 0x0E/0x11/0x19/0x0B/0x1C/0x16..., game variables (code)
+079641 xtraining_play_frame
+079641 ; state [0x1601] == 0 case of xtraining_main: calls the per-frame game routines (code)
+07A65C cartoonpuzzle_init
+07A65C ; run once when screen_entered() == 0: ppu_init/resource_init,
+07A65C ; sound_play_music(0x01, 1), load_palette_set 0x06, game variables (code)
+07B59A cartoonpuzzle_play_frame
+07B59A ; state [0x1601] == 0 case of cartoonpuzzle_main: calls the per-frame game routines (code)
+07E3B6 jumpingeggs_init
+07E3B6 ; run once when screen_entered() == 0: ppu_init/resource_init,
+07E3B6 ; sound_play_music(0x04, 1), load_palette_set 0x0C/0x06/0x11/0x18/0x09/0x20..., game variables (code)
+07EEDE jumpingeggs_play_frame
+07EEDE ; state [0x1601] == 0 case of jumpingeggs_main: calls the per-frame game routines (code)
+08D724 superpizza_init
+08D724 ; run once when screen_entered() == 0: ppu_init/resource_init,
+08D724 ; sound_play_music(0x0C, 1), load_palette_set 0x06/0x0F/0x12/0x15/0x1A/0x1D..., game variables (code)
+084403 superpizza_play_frame
+084403 ; state [0x1601] == 0 case of superpizza_main: calls the per-frame game routines (code)
+05E62D beachvolleyball_init
+05E62D ; run once when screen_entered() == 0: ppu_init/resource_init,
+05E62D ; sound_play_music(0x10, 1), load_palette_set 0x18/0x1B/0x1E/0x21/0x0F/0x06..., game variables (code)
+05FBC0 beachvolleyball_play_frame
+05FBC0 ; state [0x1602] == 1 case of beachvolleyball_main: calls the per-frame game routines (code)
+072824 opengoldbox_init
+072824 ; run once when screen_entered() == 0: ppu_init/resource_init,
+072824 ; sound_play_music(0x06, 1), load_palette_set 0x11/0x1C/0x21/0x26/0x2B/0x36..., game variables (code)
+0736DE opengoldbox_play_frame
+0736DE ; state [0x1601] == 1 case of opengoldbox_main: calls the per-frame game routines (code)
+05FC04 beachvolleyball_state_select
+05FC04 ; state [0x1602] == 0: Left/Right (keys 2/3, sfx 0x1C) move a selection drawn with sprite table 0xC0;
+05FC04 ; A (key 6, sfx 5) sets state 1 and the fade-out request 0x5B; B (key 7) sets state 2 (code; what is chosen is
+05FC04 ; not identified)
+0736F5 opengoldbox_state_select
+0736F5 ; state [0x1601] == 0: Left/Right (keys 2/3, sfx 0x1C) move a selection (sprite table 0x65 at y 0xCD);
+0736F5 ; A (key 6, sfx 5) sets state 1 and the fade-out request 0x5B; B (key 7) sets state 2 (code; what is chosen is
+0736F5 ; not identified)
+0630DB cakeparty_update_message
+0630DB ; message overlay like goldminer_update_message: blinks banners (sprite table 0x41 level number, table 0x20
+0630DB ; entries 0-3) using [0x1609]; then either state [0x1601] = 0 with fade-out request [0x1600] = 0x5B, or state 1 (code)
+063210 cakeparty_update_timer
+063210 ; same as goldminer_update_timer: while no message, [0x1603] counts 0-29 and then timer [0x1602] -= 1;
+063210 ; at 0 sets message [0x1608] = 0x67 and plays sfx 3 on channel 2 (code)
+07B34F cartoonpuzzle_update_message
+07B34F ; message overlay: blinks banners (sprite table 0x30 entries 0-3, level number with table 0x1A) using
+07B34F ; [0x160A], sfx 2/4; then state [0x1601] = 0 with fade-out request [0x1600] = 0x5B, or state 1 (code)
+
+# --- Gas Station (catalog 226, gasstation_main); state [0x1601], frame counter [0x1600], level [0x1602], money [0x1603] ---
+038D64 gasstation_init
+038D64 ; run when screen_entered() == 0: system_init(resource), clear_ram_1600, level/state 0, exit overlay off,
+038D64 ; [0x1610] = 5, money [0x1603] = 0, sprite_set_global_blend(1); gasstation_main then starts music 0x0B (code)
+038DDF gasstation_load_level
+038DDF ; state 0: blank palette, clear TEXT maps and sprites, palette set 6, background map, per-level set-up
+038DDF ; (time [0x1606], target [0x1609], cars [0x16D6] from a switch on level [0x1602]), then state 1 (code)
+038EF3 gasstation_state_intro
+038EF3 ; state 1: wrapper for gasstation_level_intro (code)
+039387 gasstation_level_intro
+039387 ; fade_in(2), animated level banner (sprite table 0x91) at sprites 0xB5-0xC1; then state 2 and
+039387 ; exit_overlay_allow (code; wiki: "LEVEL 1" in large red letters)
+038EFF gasstation_state_play
+038EFF ; state 2: clears the sprites used last frame and runs the play-field updates (pointer, cars, HUD) (code)
+0396E2 gasstation_update_timer
+0396E2 ; draws the clock icon and time [0x1606] as m:ss (table 0xC1, y 0xDB) and counts it down every 30 frames;
+0396E2 ; below 0 sets state 6 (time up) (code; wiki: time 05:00 at the bottom)
+038F24 gasstation_state_level_clear
+038F24 ; state 3 (set when money [0x1603] reaches the target [0x1609]): sfx 2, banner table 0x99; then level += 1 and
+038F24 ; state 7 (next-level screen), or state 4 after level 8 (code)
+03926D gasstation_state_game_complete
+03926D ; state 4: banner table 0xA1, then stops the music, fades out and exits to catalog + 100 (code; reached after
+03926D ; the last level, so inferred to be the "all levels done" screen)
+039317 gasstation_state_game_over
+039317 ; state 5: sfx 4, banner table 0x7B, then stops the music, fades out and exits to catalog + 100 (code)
+03945E gasstation_state_time_up
+03945E ; state 6 (set by gasstation_update_timer when the time runs out): sfx 3, banner table 0x86, then state 5 (code)
+03C2B5 gasstation_state_next_level_screen
+03C2B5 ; state 7: rebuilds the screen with sprites (palette set 6, fade_in) and runs a key_read_vk menu (03C776)
+03C2B5 ; that returns to state 0 (code; contents not identified)
+03C243 gasstation_decimal_digit
+03C243 ; decimal_digit(ptr, i): digit i (0 = units .. 4) of *ptr; same code as decimal_digit 0x0914CC (code)
+
+# --- generic helpers (bank 4) ---
+092154 exit_overlay_disallow
+092154 ; [0x2152] = 0 (same code as bank 0 0x0A694E exit_overlay_disallow); called by most game init paths (code)
+09215E exit_overlay_is_open
+09215E ; returns [0x2153] (same code as bank 0 0x0A6958 exit_overlay_is_open) (code)
+091E0D abs16
+091E0D ; abs16(v): returns -v for negative v, else v (code; 28 callers in seven games)
+092BF0 sin1000_deg
+092BF0 ; sin1000_deg(a): returns the table word at 0x8746 + a as a signed 32-bit value; the table holds
+092BF0 ; round(1000 * sin(a degrees)) for a = 0..359 (checked against the ROM data: 0, 17, 34, 52, 69, ...) (code)
+092C0B cos1000_deg
+092C0B ; cos1000_deg(a): as sin1000_deg with the table at 0x88AE (= 0x8746 + 360): 1000, 999, 999, 998, ... (code)
+091080 isqrt32
+091080 ; integer square root of an unsigned 32-bit value: below 1000 it reads the table at 0x835D (100 * sqrt(i):
+091080 ; 0, 100, 141, 173, 200, ...) and divides by 100, larger values are scaled first.
+091080 ; Callers pass dx*dx + dy*dy (goldminer_velocity_toward). The propagated name format_number (bank 0 0A5340) is wrong (code)
+09298B s32_to_float
+09298B ; converts a signed 32-bit integer to an IEEE single (sign 0x8000, EXP to normalise, exponent 0x7F + 31 - n) (code)
+091BD0 float_add
+091BD0 ; soft-float add of two IEEE single floats: sign/exponent/mantissa split (0x8000, 0x7F80, 0x007F), aligns the
+091BD0 ; smaller operand (gives up after 27 bits), lsr32_sticky for rounding (code)
+091FB2 float_mul
+091FB2 ; soft-float multiply: result sign = sign a ^ sign b, special cases for exponent 0 and 0x7F80, mantissa
+091FB2 ; product with four MR multiplies (code)
+05FED9 float_div
+05FED9 ; soft-float divide: result sign = sign a ^ sign b, exponent 0/0x7F80 special cases, mantissa quotient by
+05FED9 ; float_div_mantissa (code)
+092B72 float_to_s16
+092B72 ; truncates an IEEE single to a signed 16-bit integer, saturating to 0x7FFF or 0x8000 beyond 16 bits and returning 0 for magnitudes
+092B72 ; below 1.0 (code)
+
+# --- Gold Miner (catalog 217, goldminer_main) ---
+074F68 goldminer_init
+074F68 ; run once when screen_entered() == 0: ppu_init/resource_init, clear work RAM, sound_play_music(2,1),
+074F68 ; load_palette_set 0x21/6/0x0F/0x12/0x24, level [0x1604] = 1, score [0x160A] = 0, TEXT layer map (code)
+074F5C goldminer_clear_work_ram
+074F5C ; wrapper: clear_ram_1600() (code; called only by goldminer_init)
+076218 goldminer_play_frame
+076218 ; state [0x1601] == 0 of goldminer_main: level setup, timer, HUD, hook, items, dynamite (code)
+075158 goldminer_level_setup
+075158 ; once per level (flag [0x1605]): timer [0x1602] = 60 (levels 1-5) or 90, score 0, message 0x64,
+075158 ; fade-in request [0x1600] = 0x5A, hook defaults, then goldminer_load_level_objects (code)
+075026 goldminer_load_level_objects
+075026 ; switch on level [0x1604] (1-8): object table pointer [0x1706] and count [0x1651]; copies 3-word entries to 0x1652+ (code)
+075533 goldminer_update_timer
+075533 ; while no message ([0x1608] == 0): [0x1603] counts frames 0-29, then timer [0x1602] -= 1; at 0 sets message 0x67,
+075533 ; stops channel 0 and plays sfx 3 (time up); tick sfx 1 while timer <= 9 (code; wiki: TIME UP!)
+0754F2 goldminer_draw_hud
+0754F2 ; resets the sprite count [0x1606], draws the top strip, the item slot when [0x161A] > 0,
+0754F2 ; then goldminer_draw_level_number, goldminer_draw_score_goal, goldminer_draw_timer (code)
+075229 goldminer_draw_level_number
+075229 ; draw_sprite_pair table 0x2F: label 0x14 and digits 10 + level [0x1604] (one or two digits) (code)
+07529B goldminer_draw_score_goal
+07529B ; splits score [0x160A] into digits [0x160B]-[0x160E] and draws them (table 0x2F) with labels 0x15/0x16 and
+07529B ; level-based goal digits at x 0x10E/0x11A (code; wiki: GOAL 0000/0350)
+07544D goldminer_draw_timer
+07544D ; clock icon (table 0x4E) and two digits of timer [0x1602] at y 0xD5 (code; wiki: clock at bottom left)
+0756D8 goldminer_update_hook
+0756D8 ; input_get_key(6) (A) shoots the hook (sfx 7): direction from angle [0x1630] via sin/cos tables, velocity from
+0756D8 ; goldminer_velocity_toward; sfx 9 while channel 0 idle; draws the hook (code; wiki: A shoots the hook) (inferred name)
+075583 goldminer_velocity_toward
+075583 ; (x0, y0, x1, y1, speed, out): dist = isqrt32(dx*dx + dy*dy); out[0..1] = dx*speed/dist, dy*speed/dist via the
+075583 ; soft-float routines (s32_to_float, float_div, float_mul, float_to_s16). Same code: xtraining_velocity_toward (code)
+075FDB goldminer_update_dynamite
+075FDB ; input_get_key(7) (B) with sfx 0x0B; draws the item at sprites 0xBF-0xC8 (code; wiki: B uses dynamite) (inferred)
+07611D goldminer_update_message
+07611D ; message [0x1608] 0x64-0x68: blinks texts (table 0x1F level banner, table 0x2B idx 0-3) at sprites 0xDC+; after 0x55
+07611D ; frames goes to the next level (level += 1, fade-out request 0x5B) or ends the game (state [0x1601] = 1) (code)
+0751D8 goldminer_handle_fade_request
+0751D8 ; [0x1600] == 0x5A: fade_in(2) and exit_overlay_allow; 0x5B: fade_out(2); then clears [0x1600] (code)
+075206 goldminer_clear_unused_sprites
+075206 ; if sprite count [0x1606] < last frame's [0x1607]: sprite_clear_range(count, last-1); last = count, count = 0 (code)
+
+# --- init routines (called from <game>_main when screen_entered() == 0) ---
+0436F3 dodgeball_init
+0436F3 ; once per screen entry from dodgeball_main: clear_ram_1600, ppu_init, resource_init, exit_overlay_allow, srand, sound_play_music(0x0D, 1); sets the game variables (code)
+084F3E swim_init
+084F3E ; once per screen entry from swim_main: clear_ram_1600, ppu_init, resource_init; sets the game variables (code)
+0898A9 escapethetrap_init
+0898A9 ; once per screen entry from escapethetrap_main: clear_ram_1600, system_init; sets the game variables (code)
+08BE1A transmover_init
+08BE1A ; once per screen entry from transmover_main: clear_ram_1600, system_init; sets the game variables (code)
+091A39 buildroad_init
+091A39 ; once per screen entry from buildroad_main: system_init, clear_ram_1600, sound_play_music(0x0A, 1); sets the game variables (code)
+092351 motorboat_init
+092351 ; once per screen entry from motorboat_main: system_init, clear_ram_1600, sound_play_music(0x13, 1); sets the game variables (code)
+0924A1 motocross_init
+0924A1 ; once per screen entry from motocross_main: system_init, clear_ram_1600, sound_play_music(0x05, 1); sets the game variables (code)
+092585 greedygirl_init
+092585 ; once per screen entry from greedygirl_main: system_init, clear_ram_1600, sound_play_music(0x0E, 1); sets the game variables (code)
+092661 jumpingboy_init
+092661 ; once per screen entry from jumpingboy_main: clear_ram_1600, system_init; sets the game variables (code)
+08973E racing_init
+08973E ; once per screen entry from racing_main: clear_ram_1600, ppu_init, resource_init; sets the game variables (code)
+07D839 crazyfighter_init
+07D839 ; once per screen entry from crazyfighter_main: system_init, clear_ram_1600, sound_play_music(0x13, 1); sets the game variables (code)
+091801 run_init
+091801 ; once per screen entry from run_main: srand, ppu_init, resource_init; sets the game variables (code)
+048864 fencing_clear_work_ram
+048864 ; wrapper: clear_ram_1600() (code; called from fencing_main on screen entry)
+04A084 fencing_init_graphics
+04A084 ; ppu_init and resource_init with the game's resource addresses (code; called from fencing_main on screen entry)
+024A57 buildroad_reset_level
+024A57 ; state 0 of buildroad_main: state [0x1601] = 1 or 2, clears the level variables and the queue at 0x1AB0/0x1AC3,
+024A57 ; then 0x024ABE (code)
+060000 buildroad_draw_level_screen
+060000 ; state 0 of buildroad_main: blank palette, clears sprites and TEXT maps, background map chosen by a switch,
+060000 ; HUD sprites (tables 0x42, 0x89, 0x55, 0x44) (code)
+
+# --- Panda Labyrinth (catalog 230, pandalabyrinth_main); state [0x1601], frame counter [0x1600], level [0x1602] ---
+02004E pandalabyrinth_init
+02004E ; run when screen_entered() == 0: system_init(resource), clear_ram_1600, level [0x1602] = 0, [0x1600] = 0,
+02004E ; state [0x1601] = 0; pandalabyrinth_main then starts music 0x0F (code)
+0200BA pandalabyrinth_load_level
+0200BA ; state 0: blank palette, clear both TEXT maps and the sprites, palette set 6, background map, reset level
+0200BA ; variables, maze data pointer [0x1758] from a 10-entry switch on level [0x1602], builds and draws the maze,
+0200BA ; then state = 1 (code)
+02016C pandalabyrinth_state_intro
+02016C ; state 1: wrapper for pandalabyrinth_level_intro (code)
+02048D pandalabyrinth_level_intro
+02048D ; fade_in(2); blinks the level banner (sprite table 8, entry 0x21, plus two level digits via decimal_digit);
+02048D ; after 0x5A frames state = 2 (code)
+020178 pandalabyrinth_state_play
+020178 ; state 2: updates the maze objects and the player input, elapsed time [0x1604] += 1 every 30 frames
+020178 ; (capped at 0x0E0F = 59:59), redraws the time (code)
+020237 pandalabyrinth_handle_input
+020237 ; d-pad (keys 0-3) moves the player, A (key 6) acts on the cell in front (sfx 0x2C), B (key 7) restarts
+020237 ; the level: state 0 and fade_out (code)
+020561 pandalabyrinth_draw_time
+020561 ; draws [0x1604] seconds as m:ss with sprite table 8 (digits, separator 0x26) at y 0xDC (code)
+0201B7 pandalabyrinth_state_level_clear
+0201B7 ; state 3: sfx 2, banner (table 8 entry 0x20); after 0x5A frames level += 1 and state 0, or state 4 after
+0201B7 ; level 10 (code)
+020400 pandalabyrinth_state_game_end
+020400 ; state 4: blinks banners 0x1E/0x1F (table 8); after 0x5A frames stops the music, fades out and exits to
+020400 ; catalog + 100 (code)
+020D97 get_nibble
+020D97 ; get_nibble(v, i): returns bits 4i+3..4i of v (i = 0..3), else 0 (code; Panda Labyrinth maze cells)
+0914CC decimal_digit
+0914CC ; decimal_digit(ptr, i): returns decimal digit i (0 = units .. 4 = ten-thousands) of *ptr via mod/div by
+0914CC ; 10, 100, 1000, 10000 (code; same code as gasstation 0x03C243 and bank 3 0x07F666)
+
+# --- Super Porter (catalog 225, superporter_main); state [0x1600] ---
+057EBD superporter_init
+057EBD ; run when screen_entered() == 0: clear_ram_1600, ppu_init/resource_init, exit_overlay_allow, srand([0x2044]),
+057EBD ; sound_play_music(0x0A, 1) (code)
+05788E superporter_setup_level
+05788E ; blank palette, clears sprites 0-0xC8, resets the level variables and picks the level table [0x165D] with an
+05788E ; 8-way switch, then builds the level (0x05755A, 0x0575F4) (code)
+0579C6 superporter_draw_level_screen
+0579C6 ; palettes 6 and 0x24, draws the playfield and the HUD sprites (tables 0x46, 0x0A, 0x0D), fade_in(2) (code)
+057DAE superporter_handle_input
+057DAE ; A (key 6) and B (key 7) call 0x057AE2 / 0x057AA1; Left/Right (keys 2/3) set the direction [0x1677] = -2/+2
+057DAE ; and the animation (0x056274) (code)
+
+# --- Rescue Pets (catalog 78, rescuepets_main); state [0x1601], frame counter [0x1600], level [0x1602] ---
+06A49D rescuepets_init
+06A49D ; run when screen_entered() == 0: system_init(resource), clear_ram_1600, state 0, [0x1605] = 3;
+06A49D ; rescuepets_main then starts music 0x17 (code)
+06A50F rescuepets_load_level
+06A50F ; state 0: blank palette, clear TEXT maps and sprites, palettes 0x22/6/0x13, two background maps with
+06A50F ; sprite overlays, level variables (time [0x1606]), then state 1 and fade_in(2) (code)
+06A65D rescuepets_state_intro
+06A65D ; state 1: wrapper for the level banner routine 0x06A927, which sets state 2 (code)
+06A669 rescuepets_state_play
+06A669 ; state 2: clears last frame's sprites (from slot 0x18) and runs the play-field updates and the timer (code)
+06B5F1 rescuepets_update_timer
+06B5F1 ; draws time [0x1606] as m:ss (sprite table 0x0B) and counts it down every 30 frames, sfx 3 near the end;
+06B5F1 ; at 0 sets state 6 (code)
+06A6C6 rescuepets_state_level_clear
+06A6C6 ; state 3: sfx 2, banner (table 0x0B entry 0x21); after 0x5A frames level += 1 and state 0, or state 4 (code)
+06A843 rescuepets_state_game_complete
+06A843 ; state 4: banner (table 0x0B entry 0x20); after 0x5A frames stops the music, fades out and exits to
+06A843 ; catalog + 100 (code)
+06A746 rescuepets_state_time_up
+06A746 ; state 6 (set by rescuepets_update_timer): banner (table 0x0B entry 0x1F), then stops the music, fades out and
+06A746 ; exits to catalog + 100 (code)
+06A8B0 rescuepets_state_game_over
+06A8B0 ; state 7 (set by 0x06ADD5): sfx 4, banner (table 0x0B entry 0x22), then stops the music, fades out and exits
+06A8B0 ; (code; the cause is not identified)
+
+# --- Seize Jewelry (catalog 222, seizejewelry_main); state [0x1601], frame counter [0x1600], level [0x1602], lives [0x1606] ---
+043856 seizejewelry_init
+043856 ; run when screen_entered() == 0: system_init(resource), clear_ram_1600, level/state 0, lives [0x1606] = 8;
+043856 ; seizejewelry_main then starts music 7 (code; wiki: lives start at 8)
+0438D1 seizejewelry_load_level
+0438D1 ; state 0: blank palette, clear TEXT maps and sprites, palette set 6, background map, builds the level
+0438D1 ; objects, then state 1 (code)
+043942 seizejewelry_state_intro
+043942 ; state 1: wrapper for the level banner routine 0x043DA0, which sets state 2 (code)
+04394E seizejewelry_state_play
+04394E ; state 2: clears last frame's sprites and runs the play-field updates (code)
+04396F seizejewelry_state_level_clear
+04396F ; state 3: sfx 2, banner (sprite table 0x5B); then level += 1 and state 0, or state 4 after the last level (code)
+043BCE seizejewelry_state_game_complete
+043BCE ; state 4: banner (table 0x5B), then stops the music, fades out and exits to catalog + 100 (code; reached
+043BCE ; after the last level)
+043CC3 seizejewelry_state_game_over
+043CC3 ; state 5: two banners (table 0x5B entries 0x13/0x14), then stops the music, fades out and exits to
+043CC3 ; catalog + 100 (code)
+043C4C seizejewelry_state_out_of_lives
+043C4C ; state 6 (set by seizejewelry_lose_life with no lives left): sfx 4, banner, then state 5 (code)
+0453D3 seizejewelry_lose_life
+0453D3 ; hit animation; then state 6 when no lives are left, else lives [0x1606] -= 1 and the level objects are reset
+0453D3 ; (code; wiki: a boulder hit costs a life)
+
+# --- per-game template helpers (same code in several games) ---
+05622E superporter_clear_work_ram
+05622E ; wrapper: clear_ram_1600() (code; same template in many bank 3/4 games)
+05C6AE cakestore_clear_work_ram
+05C6AE ; wrapper: clear_ram_1600() (code; same template in many bank 3/4 games)
+05E621 beachvolleyball_clear_work_ram
+05E621 ; wrapper: clear_ram_1600() (code; same template in many bank 3/4 games)
+061AF9 cakeparty_clear_work_ram
+061AF9 ; wrapper: clear_ram_1600() (code; same template in many bank 3/4 games)
+070162 goodfisherman_clear_work_ram
+070162 ; wrapper: clear_ram_1600() (code; same template in many bank 3/4 games)
+072818 opengoldbox_clear_work_ram
+072818 ; wrapper: clear_ram_1600() (code; same template in many bank 3/4 games)
+07865A xtraining_clear_work_ram
+07865A ; wrapper: clear_ram_1600() (code; same template in many bank 3/4 games)
+07A650 cartoonpuzzle_clear_work_ram
+07A650 ; wrapper: clear_ram_1600() (code; same template in many bank 3/4 games)
+07E3AA jumpingeggs_clear_work_ram
+07E3AA ; wrapper: clear_ram_1600() (code; same template in many bank 3/4 games)
+085881 superbrick_clear_work_ram
+085881 ; wrapper: clear_ram_1600() (code; same template in many bank 3/4 games)
+08D718 superpizza_clear_work_ram
+08D718 ; wrapper: clear_ram_1600() (code; same template in many bank 3/4 games)
+05C68B cakestore_clear_unused_sprites
+05C68B ; if sprite count [0x160A] < last frame's [0x160B]: sprite_clear_range(count, last-1); last = count, count = 0 (code)
+05E5FE beachvolleyball_clear_unused_sprites
+05E5FE ; if sprite count [0x160A] < last frame's [0x160B]: sprite_clear_range(count, last-1); last = count, count = 0 (code)
+061E37 cakeparty_clear_unused_sprites
+061E37 ; if sprite count [0x1606] < last frame's [0x1607]: sprite_clear_range(count, last-1); last = count, count = 0 (code)
+07013F goodfisherman_clear_unused_sprites
+07013F ; if sprite count [0x160A] < last frame's [0x160B]: sprite_clear_range(count, last-1); last = count, count = 0 (code)
+072B2A opengoldbox_clear_unused_sprites
+072B2A ; if sprite count [0x1609] < last frame's [0x160A]: sprite_clear_range(count, last-1); last = count, count = 0 (code)
+078EBD xtraining_clear_unused_sprites
+078EBD ; if sprite count [0x160A] < last frame's [0x160B]: sprite_clear_range(count, last-1); last = count, count = 0 (code)
+07A86E cartoonpuzzle_clear_unused_sprites
+07A86E ; if sprite count [0x1607] < last frame's [0x1608]: sprite_clear_range(count, last-1); last = count, count = 0 (code)
+07E5F3 jumpingeggs_clear_unused_sprites
+07E5F3 ; if sprite count [0x1606] < last frame's [0x1607]: sprite_clear_range(count, last-1); last = count, count = 0 (code)
+08585E superbrick_clear_unused_sprites
+08585E ; if sprite count [0x1608] < last frame's [0x1609]: sprite_clear_range(count, last-1); last = count, count = 0 (code)
+08D83A superpizza_clear_unused_sprites
+08D83A ; if sprite count [0x1606] < last frame's [0x1607]: sprite_clear_range(count, last-1); last = count, count = 0 (code)
+05C651 cakestore_handle_fade_request
+05C651 ; [0x1601] == 0x005A: fade_in(2); == 0x005B: fade_out(2); then clears [0x1601] (and the palette commit flag 0x1FEF); re-enables the exit overlay (code; same template in several games)
+05E5C0 beachvolleyball_handle_fade_request
+05E5C0 ; [0x1601] == 0x005A: fade_in(2); == 0x005B: fade_out(2); then clears [0x1601] (and the palette commit flag 0x1FEF); re-enables the exit overlay (code; same template in several games)
+061E09 cakeparty_handle_fade_request
+061E09 ; [0x1600] == 0x005A: fade_in(2); == 0x005B: fade_out(2); then clears [0x1600] (and the palette commit flag 0x1FEF); re-enables the exit overlay (code; same template in several games)
+070000 goodfisherman_handle_fade_request
+070000 ; [0x1601] == 0x005A: fade_in(2); == 0x005B: fade_out(2); then clears [0x1601] (and the palette commit flag 0x1FEF); re-enables the exit overlay (code; same template in several games)
+072AF0 opengoldbox_handle_fade_request
+072AF0 ; [0x1600] == 0x005A: fade_in(2); == 0x005B: fade_out(2); then clears [0x1600] (and the palette commit flag 0x1FEF); re-enables the exit overlay (code; same template in several games)
+078E8D xtraining_handle_fade_request
+078E8D ; [0x1600] == 0x005A: fade_in(2); == 0x005B: fade_out(2); then clears [0x1600] (and the palette commit flag 0x1FEF); re-enables the exit overlay (code; same template in several games)
+07A840 cartoonpuzzle_handle_fade_request
+07A840 ; [0x1600] == 0x005A: fade_in(2); == 0x005B: fade_out(2); then clears [0x1600] (and the palette commit flag 0x1FEF); re-enables the exit overlay (code; same template in several games)
+07E5C3 jumpingeggs_handle_fade_request
+07E5C3 ; [0x1600] == 0x005A: fade_in(2); == 0x005B: fade_out(2); then clears [0x1600] (and the palette commit flag 0x1FEF); re-enables the exit overlay (code; same template in several games)
+085824 superbrick_handle_fade_request
+085824 ; [0x1600] == 0x005A: fade_in(2); == 0x005B: fade_out(2); then clears [0x1600] (and the palette commit flag 0x1FEF); re-enables the exit overlay (code; same template in several games)
+08D800 superpizza_handle_fade_request
+08D800 ; [0x1600] == 0x005A: fade_in(2); == 0x005B: fade_out(2); then clears [0x1600] (and the palette commit flag 0x1FEF); re-enables the exit overlay (code; same template in several games)
+# ==== end game-internal routines ====
+
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
 # Names copied from other banks' hand-written names to routines with
 # the same normalised code.  Addresses in a copied comment are the

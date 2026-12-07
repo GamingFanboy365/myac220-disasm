@@ -2129,6 +2129,244 @@
 0B4A3C @code
 0B4A44 @code
 
+# ==== game-internal routines (banks 3/4 pass) ====
+03010B citybattle_load_level
+03010B ; City Battle state 0 (state var [0x1607], dispatched from citybattle_main). Loads palette sets and the 0x200x0xD0 map, then [0x1607] = 1. Code reading.
+030629 citybattle_level_intro
+030629 ; City Battle state 1: fade_in(2), shows a banner from sprite table 0x1A4, then [0x1607] = 2. Code reading.
+0306B2 citybattle_state_play
+0306B2 ; City Battle state 2: the per-frame gameplay update (calls the game's object/update routines; 035F51 below it sets state 5). Code reading.
+030834 citybattle_state_level_clear
+030834 ; City Battle state 3 (set by 0312DF): sound_play_sfx(5), banner 0x1A4 entry 5, then level [0x1608] += 1 and back to state 0, or state 4 once [0x1608] reaches 4 (four levels). Code reading.
+030F83 citybattle_state_game_complete
+030F83 ; City Battle state 4: banner 0x1A4 entry 6, sound_music_stop, fade_out(2), exit_to_catalog. Reached from state 3 after the last level. Code reading.
+031030 citybattle_state_game_over
+031030 ; City Battle state 5: sound_play_sfx(4) (the failure jingle), banner 0x1A4 entry 7, then exits to the catalog. "game over" is inferred from the sfx and the fact that it follows state 6 / 035F51.
+030FF1 citybattle_state_pre_game_over
+030FF1 ; City Battle state 6: counts [0x1600]; blinks sprites 0xF1-0xFD (sprite_clear_range for 10 of every 30 frames, via mod_s16) and at [0x1600] == 0x5A sets [0x1607] = 5 (game over). Code reading.
+
+# --- bank 3 games on the Gold Miner template: state variable values 600 (0x258) and up, fade request 990/991 ---
+077241 silversphere_setup_level
+077241 ; state [0x1606] == 600: fade-in request [0x1603] = 0x3DE, background map, then ten level parts via 0x07700F
+077241 ; and the TEXT map with scroll (-7, -7) (code)
+079B9F silversphere_draw_scene
+079B9F ; only draws: player, objects and HUD with draw_sprite_pair (tables 0x88, 0x62, 0x87, 0x8F, 0x39, 0x7C),
+079B9F ; counting sprites in [0x1615] (code; called in every state)
+079DCE silversphere_state_play
+079DCE ; state 601: six game updates, then silversphere_draw_scene (code)
+079DE6 silversphere_state_message
+079DE6 ; states 602/603/606/608: sfx 0x10, blinks a banner (sprite 0xF0) chosen by the state; then fade-out request
+079DE6 ; [0x1603] = 0x3DF and state 600 (play again / next level) or 604 (exit) (code)
+076D4B silversphere_start_play
+076D4B ; state 605: state [0x1606] = 601 (code)
+076D28 silversphere_clear_unused_sprites
+076D28 ; sprite_clear_range(count [0x1615], last - 1) when fewer sprites than last frame, as the template helper (code)
+08E825 airbornealien_setup_level
+08E825 ; state [0x1604] == 600: level [0x1605] += 1, picks the level's palettes (6, 0x0F, 0x18, 0x21, 0x2A, 0x33) and
+08E825 ; data pointers, background (code)
+08ECAE airbornealien_draw_scene
+08ECAE ; draws the level objects and the player with sprite_put_clipped / 0x08E4D7, counting sprites in [0x1608]
+08ECAE ; (code; called in every state)
+08FCDA airbornealien_state_play
+08FCDA ; state 601: three game updates, then airbornealien_draw_scene (code)
+08E5B7 airbornealien_state_message
+08E5B7 ; states 602/603/607: blinks a banner chosen by the state for 30-frame periods, then fade-out request
+08E5B7 ; [0x1601] = 0x3DF and state 600, 608 or 604 (exit) (code)
+08E565 airbornealien_state_level_banner
+08E565 ; state 605: blinks "level" (sprite table 0x18 entry 6) and the level digit [0x1605], then state 601 (code)
+08E7A4 airbornealien_load_background
+08E7A4 ; state 608: fade-in request [0x1601] = 0x3DE, TEXT layer 1 map from the resource at 0x1BBE (code)
+0903F8 iqcow_setup_level
+0903F8 ; state [0x1605] == 600: fade-in request [0x1602] = 0x3DE, level palette and map ([0x1600]/[0x1601]), scroll 0,
+0903F8 ; then 0x0902F0(level [0x1607]) (code)
+091627 iqcow_state_play
+091627 ; state 601: game updates, then 0x09149E (draw and A-key handling) (code)
+091644 iqcow_state_level_end
+091644 ; state 602: shows the result (score digits via mod_s32, sprite tables 0x21/0x51/0x2F/0x5F/0x15), then state
+091644 ; 604 (exit) or 600 with level [0x1607] += 1 and fade-out request 0x3DF (code)
+094A60 overmaze_setup_level
+094A60 ; state 600 (and from 0x0957C8/0x0958BD/0x095A77): builds the level from about 15 map pieces via 0x0948D9 (code)
+095069 overmaze_draw_scene
+095069 ; draws the player (table 0x15), objects (0x31), markers (0x14, 0x13) counting sprites in [0x1613] (code)
+095C18 overmaze_state_play
+095C18 ; state 601: 0x0954E6, 0x095A77, then overmaze_draw_scene (code)
+095CF7 overmaze_state_message
+095CF7 ; states 602/605/606: animates a banner ([0x1606]/[0x1607]/[0x1608] counters), then state 600 with fade-out
+095CF7 ; request 0x3DF, or state 603 (exit) (code)
+095C28 overmaze_state_level_banner
+095C28 ; state 604: animates the level banner (sprite table 0x3C digits), then state 601 (code)
+0A1279 submarine_setup_level
+0A1279 ; state 600: sound_play_music(0x17, 1), palettes 0x32/0x35/0x26/0x29, sprite groups, fade-in request
+0A1279 ; [0x1605] = 0x3DE, wide TEXT map (0x200), object set-up; then state [0x1608] = 601 (code)
+0A20CB submarine_state_play
+0A20CB ; state 601: game updates (0x06F975, 0x06EE73, 0x0A149E, 0x09B69E, 0x0A13A0) and 0x0A20BB (code)
+0A22A3 cafeteria_setup_level
+0A22A3 ; state [0x1601] == 399: level [0x1608] += 1 (wraps to 1), level variables, 0x0A2CA2, state 400 and fade-in
+0A22A3 ; request [0x1600] = 0xBE (code)
+0A2FB9 cafeteria_state_play
+0A2FB9 ; state 400: game update 0x0A2CA2 and banners and HUD through cafeteria_draw_sprite_pair (code)
+# --- Hero Boy (catalog 276); state [0x1605] 600-605 ---
+08B10D heroboy_setup_level
+08B10D ; state 600: palette 0x35, random level layout (rand), player/enemy variables, fade-in request [0x1602] = 0x3DE,
+08B10D ; two TEXT maps 0x200 wide with scroll; heroboy_main then sets state 604 (code)
+08C552 heroboy_state_play
+08C552 ; state 601: TEXT scroll update (0x0827DC), commit scroll [0x1FED], game updates, then 0x08B9A3 (draw) (code)
+08C589 heroboy_state_ready
+08C589 ; state 604: blinks banner (table 0x5C) for 0x55 frames, then state 601 (code)
+08C6AD heroboy_draw_result
+08C6AD ; state 602: result screen (table 0x5A banner and digits of [0x160B]-[0x160D] with table 0x3B) (code)
+0A2209 cafeteria_draw_sprite_pair
+0A2209 ; pass-through wrapper: returns draw_sprite_pair(a, b, c, d, e) (the number of sprites used) (code)
+08ADD6 heroboy_draw_sprite_pair
+08ADD6 ; pass-through wrapper: returns draw_sprite_pair(a, b, c, d, e) (code; same code as cafeteria_draw_sprite_pair)
+08E4D7 airbornealien_draw_sprite_pair
+08E4D7 ; pass-through wrapper: returns draw_sprite_pair(a, b, c, d, e) (code; same code as cafeteria_draw_sprite_pair)
+0B243A movesquares_draw_sprite_pair
+0B243A ; pass-through wrapper: returns draw_sprite_pair(a, b, c, d, e) (code; 12 callers, all in Move Squares)
+091850 madball_draw_sprite_pair
+091850 ; pass-through wrapper: returns draw_sprite_pair(a, b, c, d, e) (code)
+
+# --- generic helpers (bank 3) ---
+0B709F abs16
+0B709F ; abs16(v): returns -v for negative v, else v (code; 278 call sites in many games)
+0B7141 set_next_screen
+0B7141 ; set_next_screen(n): [0x2156] = n, the next-screen variable that exit_to_catalog moves into the current one
+0B7141 ; (bank 3 layout, 0x2150 + 6; docs/memory-map.md) (code)
+0B7174 exit_overlay_is_open
+0B7174 ; returns [0x2159] (exit overlay open; bank-3 copy of bank 0 0A6958 with the +6 RAM shift) (code)
+05FFC3 sin1000_deg
+05FFC3 ; sin1000_deg(a): returns the table word at 0x87C5 + a as a signed 32-bit value; the table holds
+05FFC3 ; round(1000 * sin(a degrees)) for a = 0..359 (checked against the ROM data: 0, 17, 34, 52, ... 1000 at 90) (code)
+05FFDE cos1000_deg
+05FFDE ; cos1000_deg(a): as sin1000_deg with the table at 0x892D (= 0x87C5 + 360): 1000, 999, 999, 998, ... (code)
+0B60AC isqrt32
+0B60AC ; integer square root of an unsigned 32-bit value: below 1000 it reads the table at 0x835D (100 * sqrt(i):
+0B60AC ; 0, 100, 141, 173, 200, ...) and divides by 100, larger values are scaled by 10/100/... first.
+0B60AC ; Callers pass dx*dx + dy*dy (distance). The propagated name format_number (bank 0 0A5340) is wrong (code)
+0B6BC4 float_sub
+0B6BC4 ; flips the sign bit of the second float argument and falls through into float_add (code)
+0B6BCA float_add
+0B6BCA ; soft-float add of two IEEE single floats (lo, hi each): sign, exponent 0x7F80, mantissa 0x007F handling,
+0B6BCA ; aligns the smaller operand, uses lsr32_sticky for rounding (code; same code as bank 4 0x091BD0)
+0B74C4 s32_to_float
+0B74C4 ; converts a signed 32-bit integer to an IEEE single (sign 0x8000, EXP to normalise, exponent 0x7F + 31 - n) (code)
+
+# --- init routines (called from <game>_main when screen_entered() == 0) ---
+00E7C7 seven_init
+00E7C7 ; once per screen entry from seven_main: system_init, srand, sound_play_music(0x09, 1); sets the game variables (code)
+030094 citybattle_init
+030094 ; once per screen entry from citybattle_main: system_init, clear_ram_1600; sets the game variables (code)
+03F8E0 horseracing_init
+03F8E0 ; once per screen entry from horseracing_main: system_init; sets the game variables (code)
+040051 hellmarksman_init
+040051 ; once per screen entry from hellmarksman_main: system_init; sets the game variables (code)
+055E41 minifighter_init
+055E41 ; once per screen entry from minifighter_main: ppu_init, palette_fill_all, resource_init; sets the game variables (code)
+0608E3 icehockey_init
+0608E3 ; once per screen entry from icehockey_main: clear_ram_1600, ppu_init, resource_init, exit_overlay_allow, srand; sets the game variables (code)
+06EA41 towerdefense_init
+06EA41 ; once per screen entry from towerdefense_main: clear_ram_1600, ppu_init, resource_init, srand, sound_play_music(0x16, 1), sprite_set_global_blend; sets the game variables (code)
+070055 antigravityrobo_init
+070055 ; once per screen entry from antigravityrobo_main: system_init; sets the game variables (code)
+0737B2 throwthecoins_init
+0737B2 ; once per screen entry from throwthecoins_main: system_init; sets the game variables (code)
+076D62 silversphere_init
+076D62 ; once per screen entry from silversphere_main: ppu_init, resource_init, silversphere_clear_work_ram, div_s16, mod_s16, load_palette_set, sound_play_music(0x02, 1); sets the game variables (code)
+07F55F blocksquad_init
+07F55F ; once per screen entry from blocksquad_main: ppu_init, palette_fill_all, resource_init, sound_play_music(0x08, 1); sets the game variables (code)
+084C46 jumpingball_init
+084C46 ; once per screen entry from jumpingball_main: system_init; sets the game variables (code)
+08AE70 heroboy_init
+08AE70 ; once per screen entry from heroboy_main: ppu_init, resource_init, heroboy_clear_work_ram, load_palette_set, sound_play_music(0x06, 1); sets the game variables (code)
+08CB48 glideobject_init
+08CB48 ; once per screen entry from glideobject_main: ppu_init, resource_init, sound_play_music(0x0E, 1), sprite_set_global_blend; sets the game variables (code)
+08E631 airbornealien_init
+08E631 ; once per screen entry from airbornealien_main: ppu_init, resource_init, airbornealien_clear_work_ram, load_palette_set, text_layer_init, text_draw_map, text_set_scroll_deferred, sound_play_music(0x0C, 1); sets the game variables (code)
+0900B6 iqcow_init
+0900B6 ; once per screen entry from iqcow_main: ppu_init, resource_init, iqcow_clear_work_ram, load_palette_set, sound_play_music(0x01, 1); sets the game variables (code)
+09480E overmaze_init
+09480E ; once per screen entry from overmaze_main: ppu_init, resource_init, text_layer_init, text_draw_map, text_set_scroll_deferred, overmaze_clear_work_ram, load_palette_set, sound_play_music(0x03, 1); sets the game variables (code)
+09B704 fourboxes_init
+09B704 ; once per screen entry from fourboxes_main: system_init; sets the game variables (code)
+09CA63 movesquares_init
+09CA63 ; once per screen entry from movesquares_main: system_init; sets the game variables (code)
+0A005B bombchainunlimited_init
+0A005B ; once per screen entry from bombchainunlimited_main: system_init, sound_play_music(0x07, 1); sets the game variables (code)
+0A1170 submarine_init
+0A1170 ; once per screen entry from submarine_main: ppu_init, resource_init, submarine_clear_work_ram, load_palette_set, text_layer_init, text_draw_map_w, text_apply_deferred_scroll; sets the game variables (code)
+0A232E cafeteria_init
+0A232E ; once per screen entry from cafeteria_main: ppu_init, resource_init, cafeteria_clear_work_ram, rand, text_layer_init, text_draw_map, text_set_scroll_deferred, sound_play_music(0x00, 1); sets the game variables (code)
+0A52B6 madball_init
+0A52B6 ; once per screen entry from madball_main: system_init, palette_fill_all, palette_upload, text_clear_map, sprite_buffer_clear, text_layer_init, text_draw_map_w, fade_in, load_palette_set, sound_play_music(0x11, 1); sets the game variables (code)
+0AD8AB glidingapplegirl_init
+0AD8AB ; once per screen entry from glidingapplegirl_main: system_init, rand; sets the game variables (code)
+0AE433 puzzleball_init
+0AE433 ; once per screen entry from puzzleball_main: system_init; sets the game variables (code)
+0B004B waterrescue_init
+0B004B ; once per screen entry from waterrescue_main: system_init, palette_fill_all, palette_upload, text_clear_map, sprite_buffer_clear, load_palette_set, draw_sprite_pair, sprite_set_global_blend, sprite_set_blend_range; sets the game variables (code)
+0B0FD2 crazytank_init
+0B0FD2 ; once per screen entry from crazytank_main: system_init; sets the game variables (code)
+0AB4F6 curling_clear_work_ram
+0AB4F6 ; wrapper: clear_ram_1600() (code; called from curling_main on screen entry)
+0ABFB6 curling_init_graphics
+0ABFB6 ; ppu_init and resource_init with the game's resource addresses (code; called from curling_main on screen entry)
+
+0B01FC waterrescue_load_level
+0B01FC ; Water Rescue state 0 (state var [0x1601]). [0x1604] = 8, draws the level layout (sprite table 0x35, x 0x46..0xFA by level), HUD sprites, fade_in(2), level-number banner (table 0x52 with [0x1603]), then [0x1601] = 1. Code reading.
+0B0394 waterrescue_state_start
+0B0394 ; Water Rescue state 1: sets the start x positions [0x1605]..[0x1607] (0x46/0xA0/0xFA etc. by level), then [0x1601] = 2. Code reading.
+0B0409 waterrescue_state_play
+0B0409 ; Water Rescue state 2: calls the per-frame gameplay update routines in sequence (0B0715, 0AA800, 0AA887, ...). Code reading.
+0B0555 waterrescue_state_level_clear
+0B0555 ; Water Rescue state 3: sound_play_sfx(5), banner 0x59 entry 0, then [0x1601] = 0 and level [0x1603] += 1 with fade_out; after the last level it shows banner entry 1 and exits (music stop, fade_out, exit_to_catalog). Code reading.
+0B0683 waterrescue_state_game_over
+0B0683 ; Water Rescue state 4: sound_play_sfx(4), blinks banner 0x59 entry 2 for 0x96 frames, then music stop, fade_out, palette_fill_all(0), [0x2156] (next screen) = get_catalog_number() + 100, exit_to_catalog. "game over" (inferred) from the failure sfx 4 and banner entry.
+07365A antigravityrobo_state_quit
+07365A ; Anti-Gravity Robo state 5: sound_music_stop, fade_out(2), palette_fill_all(0), set_next_screen([0x2155] + 100), exit_to_catalog. Code reading.
+
+# --- per-game template helpers (same code in several games) ---
+076D56 silversphere_clear_work_ram
+076D56 ; wrapper: clear_ram_1600() (code; same template in many bank 3/4 games)
+08AE64 heroboy_clear_work_ram
+08AE64 ; wrapper: clear_ram_1600() (code; same template in many bank 3/4 games)
+08E625 airbornealien_clear_work_ram
+08E625 ; wrapper: clear_ram_1600() (code; same template in many bank 3/4 games)
+0900AA iqcow_clear_work_ram
+0900AA ; wrapper: clear_ram_1600() (code; same template in many bank 3/4 games)
+094802 overmaze_clear_work_ram
+094802 ; wrapper: clear_ram_1600() (code; same template in many bank 3/4 games)
+0A1164 submarine_clear_work_ram
+0A1164 ; wrapper: clear_ram_1600() (code; same template in many bank 3/4 games)
+0A2297 cafeteria_clear_work_ram
+0A2297 ; wrapper: clear_ram_1600() (code; same template in many bank 3/4 games)
+08AE41 heroboy_clear_unused_sprites
+08AE41 ; if sprite count [0x1615] < last frame's [0x1616]: sprite_clear_range(count, last-1); last = count, count = 0 (code)
+08E542 airbornealien_clear_unused_sprites
+08E542 ; if sprite count [0x1608] < last frame's [0x1609]: sprite_clear_range(count, last-1); last = count, count = 0 (code)
+090038 iqcow_clear_unused_sprites
+090038 ; if sprite count [0x1610] < last frame's [0x160F]: sprite_clear_range(count, last-1); last = count, count = 0 (code)
+0947DF overmaze_clear_unused_sprites
+0947DF ; if sprite count [0x1613] < last frame's [0x1614]: sprite_clear_range(count, last-1); last = count, count = 0 (code)
+0A1141 submarine_clear_unused_sprites
+0A1141 ; if sprite count [0x1645] < last frame's [0x1646]: sprite_clear_range(count, last-1); last = count, count = 0 (code)
+0612EE icehockey_handle_fade_request
+0612EE ; flag at [[0x2184] + 0x1BD]: when set, clears it and calls fade_in(2) or fade_out(2) depending on [[0x2184] + 0x1BE] (code)
+076CEE silversphere_handle_fade_request
+076CEE ; [0x1603] == 0x03DE: fade_in(2); == 0x03DF: fade_out(2); then clears [0x1603] (and the palette commit flag 0x1FEF); re-enables the exit overlay (code; same template in several games)
+08AE07 heroboy_handle_fade_request
+08AE07 ; [0x1602] == 0x03DE: fade_in(2); == 0x03DF: fade_out(2); then clears [0x1602] (and the palette commit flag 0x1FEF); re-enables the exit overlay (code; same template in several games)
+08E508 airbornealien_handle_fade_request
+08E508 ; [0x1601] == 0x03DE: fade_in(2); == 0x03DF: fade_out(2); then clears [0x1601] (and the palette commit flag 0x1FEF); re-enables the exit overlay (code; same template in several games)
+090000 iqcow_handle_fade_request
+090000 ; [0x1602] == 0x03DE: fade_in(2); == 0x03DF: fade_out(2); then clears [0x1602] (and the palette commit flag 0x1FEF); re-enables the exit overlay (code; same template in several games)
+0947A5 overmaze_handle_fade_request
+0947A5 ; [0x1602] == 0x03DE: fade_in(2); == 0x03DF: fade_out(2); then clears [0x1602] (and the palette commit flag 0x1FEF); re-enables the exit overlay (code; same template in several games)
+0A110F submarine_handle_fade_request
+0A110F ; [0x1605] == 0x03DE: fade_in(2); == 0x03DF: fade_out(2); then clears [0x1605] (and the palette commit flag 0x1FEF) (code; same template in several games)
+0A223A cafeteria_handle_fade_request
+0A223A ; [0x1600] == 0x00BE: fade_in(2); == 0x00BF: fade_out(2); then clears [0x1600] (and the palette commit flag 0x1FEF); re-enables the exit overlay (code; same template in several games)
+# ==== end game-internal routines ====
+
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
 # Names copied from other banks' hand-written names to routines with
 # the same normalised code.  Addresses in a copied comment are the
