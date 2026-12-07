@@ -1953,6 +1953,7 @@
 
 
 
+
 # --- game-internal routines (state machines, drawing, input, messages; evidence per entry) ---
 05C227 balloonshooting_init_video
 05C227 ; ppu_init and resource_init (make_u32 arguments); balloonshooting_main init (code)

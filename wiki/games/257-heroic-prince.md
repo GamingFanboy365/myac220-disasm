@@ -27,7 +27,12 @@ enemies raises the score (400 was reached). While the hero fights an enemy, that
 and health bar appear at bottom left.
 
 About 9000 frames of random input were played. The hero did not die, no stage was cleared, and
-there was no crash or freeze. How a stage ends and what the HP / AT / DF stats do are still unknown.
+there was no crash or freeze. How a stage ends and what the AT / DF stats do are still unknown.
+
+**HP** *(code, bank 5)*: HP is [0x1609]; it starts at 3 and is capped at 9. Damage plays sound
+effect 0x76. At HP 0 the game sets [0x1C87] = 4, stops the music and plays effect 0x7D; whether
+that state is a game over or a lost life was not followed further. The other two HUD stats are
+[0x1607] and [0x1608] (which is AT and which DF was not checked); the 32-bit score is at [0x160A].
 
 **Likely minor game bug: the hero can walk off the screen edge.** The hero's world x (RAM 0x1692)
 is clamped to 0–420. The camera (0x1614) stops at 100, so the right limit on screen is 320, the
@@ -86,4 +91,4 @@ screen (for example, subtract half the sprite width at each edge).
 
 - How does a stage end, and how many stages are there?
 - What changes AT and DF? Are there pick-ups?
-- What happens at HP 0: a life system, or game over straight away?
+- What does state 4 of [0x1C87] (reached at HP 0) lead to: a lost life or game over?

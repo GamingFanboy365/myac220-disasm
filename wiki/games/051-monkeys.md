@@ -48,7 +48,8 @@ Code entry points *(code, bank 2)*:
 |--------|--------|
 | Up / Down | climb *(observed)* |
 | A | shoot *(observed)* |
-| Left / Right, B | no effect seen *(observed)* |
+| Left / Right, B | no effect seen alone *(observed)* |
+| A + B held together | skips the level *(code, confirmed in the emulator; see Unused content)* |
 | Back (port C bit 11) | the shared "paused" box with resume / exit; Back at frame 800 opened it and A at 870 resumed play *(observed)* |
 
 ## Screens and modes
@@ -66,7 +67,9 @@ LEVEL 1 → play → GAME OVER → main menu *(observed)*.
 
 ## Unused content
 
-None found; not searched.
+**Level-skip combination:** holding A and B together skips to the next level *(code, bank 2;
+confirmed in the emulator)*. It is not mentioned on screen, so it is probably a leftover
+developer shortcut *(inferred)*. Nothing else was searched for.
 
 ## Notes for ports
 

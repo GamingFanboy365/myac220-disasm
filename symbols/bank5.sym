@@ -2060,7 +2060,100 @@
 095882 @code
 095888 @code
 
+
 # --- game-internal routines (state machines, drawing, input, messages; evidence per entry) ---
+095528 airdefense_init
+095528 ; airdefense_main on screen entry: make_u32 resource pointers, system_init, clear_ram_1600 (code)
+0649D7 airdefense_set_state
+0649D7 ; 6 callers: leaves the current state 0x1600 (fade_out or fade_in and sprite clears per state), sets
+0649D7 ; [0x1600] = arg0 and the frame counter [0x1601] = -1, then the entry work of the new state (code)
+064B5C airdefense_game_setup
+064B5C ; state 0: TEXT maps, palettes, background, the four shield diamonds (sprite 0x8F) and game variables
+064B5C ; (sub_064FF2, memset16); airdefense_main then calls airdefense_set_state(1) (code; wiki: four red
+064B5C ; diamonds at top left)
+065018 airdefense_wave_banner
+065018 ; state 1: slides the banner (sprite 0x80) and the two-digit wave number (sprite 0x81) across the
+065018 ; centre (x in 0x1606), then airdefense_set_state(2) (code)
+0650DE airdefense_play_input
+0650DE ; state 2: A (key 6), Left and Right (input_get_key) move and fire the gun (sub_065829, sub_06550D)
+0650DE ; (code)
+065F77 airdefense_check_wave_end
+065F77 ; state 2: when the enemy counts 0x1616, 0x1618 and 0x1619 are all 0, next wave (sub_064FF2(1),
+065F77 ; airdefense_set_state(1), sfx 8); when 0x1610 - (0x1615/5)*40 > 0xBE, airdefense_set_state(5) and sfx
+065F77 ; 9 (lose) (code)
+065FCD airdefense_msg_game_over
+065FCD ; state 5: blinks message sprite 0x8B frame 3 at the centre (30-frame period), then
+065FCD ; airdefense_set_state(4) (code; game over inferred from sfx 9 on entry)
+066024 airdefense_draw_results
+066024 ; states 3 and 4: slides in the result panel (sprite 0x8B frames 0-2, 0x93) with two 4-digit numbers
+066024 ; from 0x1623-0x1626 and 0x1627-0x162A; sets 0x1630 = 1 when in place (code)
+066217 airdefense_results_input
+066217 ; states 3 and 4 once 0x1630 is set: A (key 6) pressed restarts (airdefense_set_state(0)), B (key 7)
+066217 ; pressed leaves (airdefense_exit_to_menu) (code)
+0649B5 airdefense_exit_to_menu
+0649B5 ; 2 callers: music stop, fade_out, sprite buffer clear, black palette, [0x2150] = catalog + 100,
+0649B5 ; exit_to_catalog (code)
+03B0F7 balanceball_init
+03B0F7 ; balanceball_main init (0x214E == 0): balanceball_clear_ram, ppu_init, resource_init, six palette
+03B0F7 ; sets (code)
+03B0EB balanceball_clear_ram
+03B0EB ; only calls clear_ram_1600; called by balanceball_init (code)
+03B0C4 balanceball_level_setup
+03B0C4 ; state 0 (0x1600): board set-up (sub_03B1A1: TEXT maps and walls) and sub_03C0ED, clears
+03B0C4 ; 0x160A-0x160E; balanceball_main then sets state 100 (LEVEL banner) (code)
+03AB85 balanceball_level_banner
+03AB85 ; state 100: blinks LEVEL (sprite 0x1D frame 10) and the number 0x1602+1 (one or two digits) at the
+03AB85 ; centre for 86 frames, then state 4; after the last level (0x1602 > 17) shows sprite 0x28 instead and
+03AB85 ; goes to state 1000 (exit to the menu) (code; wiki: LEVEL 1)
+03C044 balanceball_update_ball
+03C044 ; state 1: moves the ball: 32-bit position 0x1633/0x1634 (x) and 0x1635/0x1636 (y) from the speeds
+03C044 ; 0x1819/0x181A (asr32 scaling), with the wall check routines (inferred from the writes; code)
+03AE33 balanceball_ball_fall
+03AE33 ; state 2: sfx 10, shrinks the ball (sprite 8 frames 0/1) into a hole, then puts it back at the start
+03AE33 ; and returns to state 1 (code; trap hole inferred)
+03D3B3 balanceball_ball_goal
+03D3B3 ; state 101: sfx 12, the ball sinks into the goal hole (sprite 8); then state 0 with the next level
+03D3B3 ; (0x1602) (code; goal inferred from sfx 12, the level-clear sound in the other games)
+03AB41 balanceball_clear_unused_sprites
+03AB41 ; clears sprite slots from [0x1604] (used this frame) to [0x1605]-1 (used last frame), then 0x1605 =
+03AB41 ; 0x1604, 0x1604 = 0 (code; same routine as eatbean_clear_unused_sprites in bank 2)
+03AB09 balanceball_do_pending_fade
+03AB09 ; [0x1603] == 0x5A -> fade_in(2), == 0x5B -> fade_out(2), with the exit overlay disallowed meanwhile;
+03AB09 ; then [0x1603] = 0 and [0x1FEF] = 0 (code; same pattern as spinmatch_do_pending_fade in bank 1)
+035D40 heroicprince_init_video
+035D40 ; heroicprince_main on screen entry: make_u32 resource pointers, ppu_init, black palette,
+035D40 ; resource_init (code)
+035DF1 heroicprince_clear_ram
+035DF1 ; only calls clear_ram_1600; heroicprince_main on screen entry, before HP 0x1609 = 3 is set (code)
+035E04 heroicprince_tick_frame_counter
+035E04 ; heroicprince_main each frame: 32-bit frame counter 0x1603/0x1604 += 1 (code)
+0324D6 heroicprince_get_frame_counter
+0324D6 ; returns the 32-bit frame counter 0x1603/0x1604; 5 callers (code)
+03247B heroicprince_read_input
+03247B ; fills the 6-word buffer arg0 with input_get_key states: [0] A (key 6), [1] B (key 7), [2] Left, [3]
+03247B ; Up, [4] Right, [5] Down (code; wiki: A slash, B jump attack, D-pad walks)
+032C93 heroicprince_add_hp
+032C93 ; HP 0x1609 += arg0, at most 9; at 0 requests event 4 (heroicprince_set_event), stops the music and
+032C93 ; plays sfx 0x7D; a loss plays sfx 0x76 and starts the hurt timer (0x1689, 0x1C89 = 1) (code; HP 3 at
+032C93 ; start, wiki: HP=3)
+035B2F heroicprince_set_event
+035B2F ; stores arg0 in 0x1C87 (after sub_03064E on it); 5 callers, value 4 at HP 0 (code; meaning of the
+035B2F ; values inferred: screen events)
+035C51 heroicprince_draw_sprites
+035C51 ; heroicprince_main each frame: draws the objects, the player HUD, the enemy HUD, the score and the
+035C51 ; stage messages from slot 1 on, then clears the slots left over from last frame (count in 0x160E)
+035C51 ; (code)
+0352AF heroicprince_draw_player_hud
+0352AF ; draws the hero's portrait, health bar and the three stats from 0x1609 (HP), 0x1607 and 0x1608 (AT,
+0352AF ; DF; order inferred) with sub_035126 (code; wiki: ALEX, HP=3 AT=0 DF=0)
+035004 heroicprince_draw_score
+035004 ; draws the 32-bit score 0x160A/0x160B as five digits (div_s32/mod_s32) at (0x10E, 0x1B); arguments
+035004 ; (value, x, y, slot), returns the slots used (code; wiki: five-digit score at top right)
+035CAA heroicprince_screen_transition
+035CAA ; switch on 0x1601: 0 stage palettes (sub_03077C), fade_in, music 0x12, then 1 (playing); 2 and 4 fade
+035CAA ; out and clear the screen; 3 music stop, fade_out, [0x2150] = catalog + 100, exit_to_catalog (code)
+03077C heroicprince_load_stage_palettes
+03077C ; six load_palette_set calls chosen by the stage 0x1602 (code)
 093B23 isqrt32
 093B23 ; integer square root of an unsigned 32-bit argument: up to 1000 it reads the table at 0x8209
 093B23 ; (floor(100*sqrt(i)): 0, 100, 141, 173, 200, ... 3162 at i=1000) and divides by 100; larger values
@@ -2068,6 +2161,217 @@
 093B23 ; calls div_u16 and div_u32 only. 20 callers in pinball, balanceball, balloonarcher, bubbleshooter,
 093B23 ; flythroughflowers pass sums of products (distances). The propagated name format_number (bank 0
 093B23 ; 0A5340) is wrong (code; table read from flash)
+095A31 polarbear_init
+095A31 ; polarbear_main on screen entry: ppu_init, resource_init, srand([0x2044]), memset16(0x1600, 0, 0x97)
+095A31 ; clears the game RAM, music 15 (code)
+066936 polarbear_screen_setup
+066936 ; polarbear_main each frame, works only when the frame counter 0x1600 == 0: black palette, TEXT layer
+066936 ; 0 map, palette set, start values 0x1602-0x1607 and the start-up routines, fade_in (code)
+066997 polarbear_draw
+066997 ; polarbear_main each frame: sprite_buffer_clear, then the sprite drawing routines (code; inferred
+066997 ; from the calls)
+0669D8 polarbear_read_input
+0669D8 ; polarbear_main each frame: reads the D-pad (input_get_key 0-3) and A (key 6) and acts on them
+0669D8 ; (sub_06737C, 0x160A) (code)
+066A72 polarbear_update
+066A72 ; polarbear_main each frame after the input: game logic step routines (inferred from the position in
+066A72 ; the frame; code)
+095621 monkeybrothers_init
+095621 ; monkeybrothers_main on screen entry: ppu_init, resource_init, clear_ram_1600, start values of the
+095621 ; state 0x1600, 0x1601 and 0x165A, music (code)
+09571B gigicooking_init
+09571B ; gigicooking_main on screen entry: ppu_init, resource_init, srand([0x2044]), memset16(0x1600, 0,
+09571B ; 0xFD) clears the game RAM, exit_overlay_allow, music 0x11 (code)
+095799 gigicooking_run_state
+095799 ; gigicooking_main each frame: gigicooking_screen_setup when the frame counter 0x1600 == 0, then
+095799 ; switch on the state 0x1602: 0 gigicooking_round_setup, 1 input, draw and update, 2
+095799 ; gigicooking_round_end, 3 gigicooking_exit_after_fail (code)
+0926A3 gigicooking_screen_setup
+0926A3 ; black palette, TEXT maps, sprite buffer clear, palette set, TEXT layer 0 map (code)
+0927BB gigicooking_round_setup
+0927BB ; state 0: copies the round's data (mem_copy), round values from the tables 0xEF82/0xEFA0 indexed by
+0927BB ; the round 0x1603, fade_in, sfx 0x68; then [0x1602] = 1 (code)
+0926DD gigicooking_read_input
+0926DD ; state 1: three input_get_key reads that drive the cursor (code)
+092733 gigicooking_draw
+092733 ; state 1: sprite_buffer_clear and the sprite drawing routines (code; inferred from the calls)
+0928C1 gigicooking_round_end
+0928C1 ; state 2: after five wait_frames(2), either exits to the menu (music stop, fade_out, [0x2150] =
+0928C1 ; catalog + 100) or keeps the best value 0x1607 = max(0x1607, 0x1606), sfx 0x69, round 0x1603 += 1
+0928C1 ; (wrapping after 0x1D) and state 0 (code)
+092960 gigicooking_exit_after_fail
+092960 ; state 3: draws the last frame, five wait_frames(2), then music stop, fade_out, [0x2150] = catalog +
+092960 ; 100, exit_to_catalog (code; fail inferred)
+09320D cylinders_init
+09320D ; cylinders_main each frame: on screen entry (0x214E == 0) ppu_init, resource_init, clear_ram_1600,
+09320D ; memset16(0x1600, 0, 0x357), exit_overlay_allow, sub_0931CE, [0x1602] = 1; music 1 on the first frame
+09320D ; (32-bit counter 0x1600/0x1601 == 0) (code)
+09329E cylinders_translate_input
+09329E ; unless mode 0x1603 == 1: stores the first active key as a VK code in 0x161C (0x25 Left, 0x26 Up,
+09329E ; 0x27 Right, 0x28 Down, 0x41 A, 0x42 B) and its input_get_key state (2 held, 3 pressed, 1 released)
+09329E ; in 0x161D (code)
+07E6D5 buttonjumper_init
+07E6D5 ; buttonjumper_main each frame: on screen entry (0x214E == 0) ppu_init, resource_init, clear_ram_1600,
+07E6D5 ; memset16 and the start values (0x174D/0x174E); music 1 (code)
+057155 buttonjumper_draw
+057155 ; buttonjumper_main each frame: sprite_buffer_clear, then six drawing routines (sprite count in
+057155 ; 0x1606) (code; inferred from the calls)
+07F06C buttonjumper_read_input
+07F06C ; buttonjumper_main each frame: D-pad (input_get_key 0-3) and B (key 7) into the key bits 0x173C,
+07F06C ; which buttonjumper_main masks to the low byte afterwards (code)
+08B9E8 dudurush_init
+08B9E8 ; dudurush_main on screen entry (screen_entered() == 0): system_init, clear_ram_1600, sub_08BEE8, 11
+08B9E8 ; palette sets, 0x161B/0x161C, [0x1FEF] (code)
+0688EA earthshaker_init
+0688EA ; earthshaker_main each frame: on screen entry (0x214E == 0) ppu_init, resource_init, clear_ram_1600,
+0688EA ; two memset16, set-up calls (sub_068856, sub_06972A, sub_068F43), exit_overlay_allow, music (code)
+068A38 earthshaker_read_input
+068A38 ; earthshaker_main each frame: the D-pad and A (input_get_key 0-3 and 6, 25 reads with
+068A38 ; sub_0689E3/sub_068A13) into the key words 0x160C-0x1611 (code)
+087ED8 fishkiller_init
+087ED8 ; fishkiller_main each frame: on screen entry (0x214E == 0) ppu_init, resource_init, clear_ram_1600,
+087ED8 ; two memset16, sub_087E1D, sub_087E8D, exit_overlay_allow, music; sets 0x1604 and the table
+087ED8 ; 0x17D9-0x17E1 (code)
+087FFC fishkiller_read_input
+087FFC ; fishkiller_main each frame: reads the D-pad (input_get_key 0-3, 28 reads with sub_087FD7/sub_087FA7)
+087FFC ; into 0x160B-0x160E (code)
+04CC9D flythroughflowers_init
+04CC9D ; flythroughflowers_main on screen entry (screen_entered() == 0): make_u32 resource pointers,
+04CC9D ; system_init, two sub_081A72 calls, start values of 0x1600, 0x1601 and 0x1617 (code)
+07540A fullmoonnight_init
+07540A ; fullmoonnight_main on screen entry (screen_entered() == 0): system_init, clear_ram_1600, sub_0754B1,
+07540A ; 12 palette sets, [0x1FEF] (code)
+08E079 passmazeroad_init
+08E079 ; passmazeroad_main each frame: on screen entry (0x214E == 0) ppu_init, resource_init, clear_ram_1600,
+08E079 ; memset16, sub_08DEDC, sub_08DF57, exit_overlay_allow and the start values 0x1602/0x1603,
+08E079 ; 0x1651-0x1664 (code)
+088915 returncapsule_init
+088915 ; returncapsule_main on screen entry (screen_entered() == 0): system_init, 13 palette sets, TEXT layer
+088915 ; map, sprite buffer clear, start values 0x1601-0x1628 (code)
+06EDFF telescopepole_init
+06EDFF ; telescopepole_main on screen entry (screen_entered() == 0): system_init, 7 palette sets, TEXT layer
+06EDFF ; map, sprite buffer clear, start values 0x1600-0x1615 (code)
+07B081 colorstoneloops_init
+07B081 ; colorstoneloops_main on screen entry (0x214E == 0): five make_u32 resource pointers, system_init,
+07B081 ; sub_07B13A, start values 0x1600-0x1604 and 0x1977-0x197D (code)
+072A55 monkeybrothers_level_setup
+072A55 ; state 0 (0x1600): TEXT maps, sprites, black palette, palette set, background, fade_in(1); then
+072A55 ; [0x1600] = 1 (code)
+073043 monkeybrothers_level_banner
+073043 ; state 1: blinks the level banner (sprite 9 frame 0) with the level number (sprite 9 frames 5+); then
+073043 ; [0x1600] = 2 (code; wiki: Level 1)
+07312B monkeybrothers_msg_start
+07312B ; state 2: blinks message sprite 9 frame 1; then [0x1600] = 3 (play) (code; wiki: Start! after Level
+07312B ; 1)
+040000 monkeybrothers_read_input
+040000 ; state 3: seven input_get_key reads that move the player, with a sfx (code)
+073816 monkeybrothers_check_level_end
+073816 ; state 3: decides the end of the level: next level (level 0x165A += 1, state 4), sfx 8 and state 5,
+073816 ; or sfx 0x45 and state 6 (level back to 1) (code; which outcome is which not checked)
+073184 monkeybrothers_level_clear
+073184 ; state 4: blinks message sprite 9 frame 2, then [0x1600] = 0 (next level set-up) with fade_out(1)
+073184 ; (code)
+072AB6 monkeybrothers_draw_scene
+072AB6 ; 7 callers (states 1-6): draws the playfield, objects and HUD (sub_072ADC: score, hearts) each frame
+072AB6 ; (code; inferred from the calls)
+026366 pinball_clear_unused_sprites
+026366 ; clears sprite slots from [0x1612] (used this frame) to [0x1613]-1 (used last frame), then 0x1613 =
+026366 ; 0x1612, 0x1612 = 0; called by pinball_main (code)
+07566C fullmoonnight_clear_unused_sprites
+07566C ; clears sprite slots from [0x1601] (used this frame) to [0x1600]-1 (used last frame), then 0x1600 =
+07566C ; 0x1601, 0x1601 = 0; called by fullmoonnight_main (code)
+08BFD4 dudurush_clear_unused_sprites
+08BFD4 ; clears sprite slots from [0x1601] (used this frame) to [0x1600]-1 (used last frame), then 0x1600 =
+08BFD4 ; 0x1601, 0x1601 = 0; called by dudurush_main (code)
+0754DB fullmoonnight_do_pending_fade
+0754DB ; [0x168E] == 0x5A -> fade_in(2), == 0x5B -> fade_out(2), exit overlay disallowed meanwhile; then
+0754DB ; [0x168E] = 0 and [0x1FEF] = 0; called by fullmoonnight_main (code)
+08BEF6 dudurush_do_pending_fade
+08BEF6 ; [0x1604] == 0x5A -> fade_in(2), == 0x5B -> fade_out(2), exit overlay disallowed meanwhile; then
+08BEF6 ; [0x1604] = 0 and [0x1FEF] = 0; called by dudurush_main (code)
+026395 pinball_init
+026395 ; pinball_main init (0x214E == 0): ppu_init, resource_init, sub_026389, eight palette sets; state
+026395 ; 0x1605 = 0x258 (stage set-up), stage 0x160B = -1, 0x160C = 4, music 14 (code)
+02632C pinball_do_pending_fade
+02632C ; [0x1602] == 0x3DE -> fade_in(2), == 0x3DF -> fade_out(2), exit overlay disallowed meanwhile; then
+02632C ; [0x1602] = 0 and [0x1FEF] = 0 (code)
+0267CE pinball_stage_setup
+0267CE ; state 0x258 (pinball_main switches on 0x1605 - 0x258): stage 0x160B += 1, palette set, TEXT layer
+0267CE ; map, table objects (sub_026447, sub_026724); then state 0x25E (banner) (code)
+027D39 pinball_stage_banner
+027D39 ; state 0x25E: blinks STAGE (sprite 0x83 frames 5 and 0) and the number 0x160B+1 for 45 frames, then
+027D39 ; animates sprite 0x6E frames 0-3 and goes to state 0x259 (play) with sfx 0x49 (code)
+027D29 pinball_play
+027D29 ; state 0x259: pinball_read_flippers, the ball routine sub_05C2E1 and pinball_draw_table (code)
+02780D pinball_read_flippers
+02780D ; Left or A (keys 2/6) pressed raises the left flipper (0x1616/0x1617), Right or B (keys 3/7) the
+02780D ; right flipper (0x1618/0x1619), sfx 0x4C each (code)
+027D15 pinball_draw_table
+027D15 ; 4 callers in pinball_main and pinball_play: the five table, ball and HUD drawing routines (code;
+027D15 ; inferred from the calls)
+027DF3 pinball_msg_then_next
+027DF3 ; states 0x25D, 0x25F, 0x260: shows message sprite 0x3D frame 0x1610 at the centre for a while, then
+027DF3 ; state 0x258 (next stage) or 0x25B (exit to the menu), with fade_out (code)
+095B7D earnstars_init
+095B7D ; earnstars_main on screen entry: ppu_init, resource_init, srand([0x2044]), memset16(0x1600, 0, 0x17F)
+095B7D ; clears the game RAM, music 5 (code)
+093456 earnstars_screen_setup
+093456 ; earnstars_main each frame, works only when the frame counter 0x1600 == 0: black palette, TEXT layer
+093456 ; 0 map, palette set, the start-up routines, fade_in (code)
+0934A5 earnstars_draw
+0934A5 ; earnstars_main each frame: sprite_buffer_clear, then the sprite drawing routines (code; inferred
+0934A5 ; from the calls)
+0934E3 earnstars_read_input
+0934E3 ; earnstars_main each frame: reads the D-pad (input_get_key 0-3) and A (key 6), plus B (key 7) in
+0934E3 ; earnstars, funnyface and happysmile, and acts on them (code)
+093695 earnstars_update
+093695 ; earnstars_main each frame after the input: game logic step routines (inferred from the position in
+093695 ; the frame; code)
+095CCD funnyface_init
+095CCD ; funnyface_main on screen entry: ppu_init, resource_init, srand([0x2044]), memset16(0x1600, 0, 0x3B)
+095CCD ; clears the game RAM, music 10 (code)
+09503E funnyface_screen_setup
+09503E ; funnyface_main each frame, works only when the frame counter 0x1600 == 0: black palette, TEXT layer
+09503E ; 0 map, palette set, the start-up routines, fade_in (code)
+09508B funnyface_draw
+09508B ; funnyface_main each frame: sprite_buffer_clear, then the sprite drawing routines (code; inferred
+09508B ; from the calls)
+0950BB funnyface_read_input
+0950BB ; funnyface_main each frame: reads the D-pad (input_get_key 0-3) and A (key 6), plus B (key 7) in
+0950BB ; earnstars, funnyface and happysmile, and acts on them (code)
+09515F funnyface_update
+09515F ; funnyface_main each frame after the input: game logic step routines (inferred from the position in
+09515F ; the frame; code)
+095C26 happysmile_init
+095C26 ; happysmile_main on screen entry: ppu_init, resource_init, srand([0x2044]), memset16(0x1600, 0, 0x6C)
+095C26 ; clears the game RAM, music 11 (code)
+094917 happysmile_screen_setup
+094917 ; happysmile_main each frame, works only when the frame counter 0x1600 == 0: black palette, TEXT layer
+094917 ; 0 map, palette set, the start-up routines, fade_in (code)
+094964 happysmile_draw
+094964 ; happysmile_main each frame: sprite_buffer_clear, then the sprite drawing routines (code; inferred
+094964 ; from the calls)
+094994 happysmile_read_input
+094994 ; happysmile_main each frame: reads the D-pad (input_get_key 0-3) and A (key 6), plus B (key 7) in
+094994 ; earnstars, funnyface and happysmile, and acts on them (code)
+094A7C happysmile_update
+094A7C ; happysmile_main each frame after the input: game logic step routines (inferred from the position in
+094A7C ; the frame; code)
+095AD8 icecream_init
+095AD8 ; icecream_main on screen entry: ppu_init, resource_init, srand([0x2044]), memset16(0x1600, 0, 0x8E)
+095AD8 ; clears the game RAM, music 12 (code)
+094555 icecream_screen_setup
+094555 ; icecream_main each frame, works only when the frame counter 0x1600 == 0: black palette, TEXT layer 0
+094555 ; map, palette set, the start-up routines, fade_in (code)
+0945A2 icecream_draw
+0945A2 ; icecream_main each frame: sprite_buffer_clear, then the sprite drawing routines (code; inferred from
+0945A2 ; the calls)
+0945EF icecream_read_input
+0945EF ; icecream_main each frame: reads the D-pad (input_get_key 0-3) and A (key 6), plus B (key 7) in
+0945EF ; earnstars, funnyface and happysmile, and acts on them (code)
+09470C icecream_update
+09470C ; icecream_main each frame after the input: game logic step routines (inferred from the position in
+09470C ; the frame; code)
 # --- end of game-internal routines ---
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----

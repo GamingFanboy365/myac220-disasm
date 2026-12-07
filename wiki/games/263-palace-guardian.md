@@ -43,7 +43,9 @@ Code entry points *(code, bank 2)*: case 263 of the program's main switch, at 0x
 |--------|--------|
 | Left / Right | move the block along the top *(observed: Right)* |
 | A | drop the block *(observed)* |
-| B, Up, Down | not determined (one may restart the level) |
+| B | restarts the level: the try counter [0x1605] is reset, the score [0x160B] is restored from
+  the level-start copy [0x160C], and the screen fades out *(code, bank 2)* |
+| Up, Down | not determined |
 | Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
 
 ## Screens and modes
@@ -69,6 +71,10 @@ None found.
 - Frame wait argument 2 *(code)*.
 
 ## Open questions
+
+- Code facts for whoever picks this up *(code, bank 2)*: level [0x1604], 10 levels; phase
+  [0x1608] = 100 banner, 101 level clear, 102 final, 105 win animation; screen-shake table at
+  0x9F00.
 
 - The goal (crush, trap or protect the creatures?), the role of the arrow bricks, and what ends a
   try.
