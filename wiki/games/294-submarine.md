@@ -85,6 +85,14 @@ None found. Levels 2–15 of both modes were locked in a fresh run and were not 
 - Two separate high-score lists (SAILOR, CAPTAIN) and a best score; whether they are saved to
   flash was not checked.
 
+### Code map
+
+*(code, bank 3; Gold Miner template)* `submarine_main` (0x0A215B) is the per-frame handler;
+`submarine_init` (0x0A1170) runs on entry; `submarine_setup_level` (0x0A1279) is state 600 (music
+0x17, wide map, objects, then 601); `submarine_state_play` (0x0A20CB) is state 601;
+`submarine_handle_fade_request` (0x0A110F) runs fades from [0x1605]; [0x1608] is the state.
+Menu, high-score and unlock routines have not been named.
+
 ## Open questions
 
 - What do the two weapon icons and their counters in CAPTAIN mode stand for, and what does B do?

@@ -55,7 +55,11 @@ None.
 
 ## Screens and modes
 
-Countdown → race *(observed)*. No results screen was reached.
+Countdown → race *(observed)*. No results screen was reached in play. In code a results board
+with **five rows** follows each race (the player and, by the row count, four computer karts
+*(inferred)*); A goes on to the next race, and after the third race (or earlier, by the result) an
+end message shows and the game returns to the menu (`racing_results_input` 0x086A16) *(code,
+bank 4)*. The exact rule for going on was not decoded.
 
 ## Graphics
 
@@ -89,7 +93,25 @@ None found yet. Not examined beyond the first lap.
 - Logic every frame (wait argument 1).
 - No settings hand-over.
 
+### Code map
+
+*(code, bank 4; built like Crazy Moto in bank 6)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `racing_main` / `racing_init` | 0x092A6D / 0x08973E | per-frame handler / set-up on entry |
+| `racing_race_states` | 0x08FA11 | sub-states 5 set-up, 10 intro, 15 count, 20 race, 25 finished |
+| `racing_race_setup` / `racing_race_intro` | 0x08F88C / 0x08F8B0 | per-race set-up; one of four palette sets at random |
+| `racing_countdown` | 0x08F932 | 3-2-1, one a second |
+| `racing_race_frame` | 0x08F9AD | karts, road, opponents, HUD, messages |
+| `racing_message_update` | 0x08F711 | race messages |
+| `racing_results_states` / `racing_results_blink_rows` | 0x086ADC / 0x08693B | results: five rows, blinking |
+| `racing_results_input` / `racing_results_exit` | 0x086A16 / 0x086AB6 | A: next race or the end message; then the menu |
+| [0x1A43] / [0x19FA] | RAM | race sub-state / race number |
+| [0x1641] | RAM | frame counter |
+
 ## Open questions
 
 - What the coins and items do, and which button uses an item.
-- Number of computer karts (the position went down to 5th at least).
+- Number of computer karts: five result rows *(code)* suggest four; and the rule that decides
+  whether the next race follows.

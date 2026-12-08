@@ -77,6 +77,13 @@ None found; not searched.
 - 2-frame wait *(code)*. B undoes a move, so door angles must be part of the move history
   *(inferred)*.
 
+### Code map
+
+*(code, bank 1)* `mazeofdoors_main` (0x08DB8D) is the per-frame handler; `mazeofdoors_init`
+(0x08DAFA) runs on entry (music 0x1C); `mazeofdoors_screen_transitions` (0x08DA86) handles screen
+states 0–3; `mazeofdoors_read_keys` (0x08C13D) stores A, B and the D-pad in the block at 0x17C2
+every frame. The move and level routines have not been named.
+
 ## Open questions
 
 - Is there a move limit or par? What does A do? How many levels?

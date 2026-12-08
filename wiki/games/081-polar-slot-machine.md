@@ -74,6 +74,12 @@ None found.
 - The bet is taken from the credits when a bet button is pressed, not when SPIN is pressed
   *(observed)*.
 
+### Code map
+
+*(code, bank 1)* `polarslotmachine_main` (0x0CB741) is the per-frame handler;
+`polarslotmachine_init` (0x0CB6AF) runs on entry (rand, set-up routine 0x0C9A25). No game
+routines have been named yet.
+
 ## Open questions
 
 - Payouts for each line and coin count; whether lines 2 and 3 count only with 2 or 3 coins

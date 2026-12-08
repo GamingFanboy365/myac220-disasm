@@ -70,6 +70,14 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 4; Gold Miner template)* `cartoonpuzzle_main` (0x07B5AE) is the per-frame handler;
+`cartoonpuzzle_init` (0x07A65C) runs on entry (music 1); `cartoonpuzzle_play_frame` (0x07B59A) is
+state 0 of [0x1601]; `cartoonpuzzle_update_message` (0x07B34F) shows the level and result banners
+(sfx 2/4) and then goes on to the next level or ends the game. The puzzle routines have not been
+named.
+
 ## Open questions
 
 - How many pictures there are and whether the shuffle changes between plays.

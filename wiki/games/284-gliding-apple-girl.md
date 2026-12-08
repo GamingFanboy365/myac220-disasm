@@ -49,9 +49,11 @@ that she can fly again, and the aim as flying as far as possible.
 
 | Button | Action |
 |--------|--------|
-| A | start the flight / flap *(inferred: nothing moved until A was pressed)* |
-| Right | speed up *(from the Denver overview; held alone before A it did nothing)* |
-| Down | drop *(from the Denver overview; not isolated)* |
+| A | take off *(code, `glidingapplegirl_wait_start` 0x07FF07; nothing moved until A was pressed, observed)* |
+| Right | speed + 1 every 5 frames, costing 1 energy each time, up to the top speed *(code, `glidingapplegirl_flight_input` 0x07FF20)* |
+| Left | slow down: speed − 1 every 5 frames *(code)* |
+| Down | dive: speed drops to a third of the top speed *(code)* |
+| no key | speed drifts back to half the top speed *(code)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
@@ -77,7 +79,28 @@ None found; not searched.
 - Logic every frame (wait argument 1).
 - After GAME OVER the game exits on its own.
 
+### Code map
+
+*(code, bank 3)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `glidingapplegirl_main` / `glidingapplegirl_init` | 0x0AD864 / 0x0AD8AB | per-frame handler / set-up on entry |
+| `glidingapplegirl_update` | 0x0AD968 | the whole frame: set-up, start, flight, landing, HUD, GAME OVER |
+| `glidingapplegirl_wait_start` / `glidingapplegirl_blink_prompt` | 0x07FF07 / 0x00FFA5 | A takes off; start prompt |
+| `glidingapplegirl_flight_input` | 0x07FF20 | Left slower, Right faster (costs energy), Down dive |
+| `glidingapplegirl_scroll` | 0x00FC7D | scrolls and adds the speed to the distance |
+| `glidingapplegirl_spawn_objects` / `_draw_objects` | 0x0AE103 / 0x00FF37 | ground objects |
+| `glidingapplegirl_draw_energy_bar` / `_draw_number` | 0x00F86A / 0x0AE26C | HUD |
+| [0x1600] / [0x1602] | RAM | phase / frame count |
+| [0x160B] / [0x160D] | RAM | TOP SPEED (starts 15) / SPEED |
+| [0x160E]:[0x160F] | RAM | distance; DISTANCE shows it / 500 |
+| [0x1611] | RAM | energy 0–255 (the bar and the "255") |
+| [0x1612] / [0x1613] | RAM | girl x / y |
+
 ## Open questions
 
-- What ends the run (energy at 0, touching the ground?) and what does the 255 value mean?
-- Units of DISTANCE and SPEED.
+- What ends the run (energy at 0, touching the ground?). The **255 is the energy** (0–255, also
+  the green bar); speeding up with Right costs energy and each landing step gives 10 back
+  *(code, `glidingapplegirl_update` 0x0AD968)*. DISTANCE is the internal distance divided by 500,
+  and the distance grows by SPEED each frame *(code)*; real-world units are not implied.

@@ -71,6 +71,19 @@ None found.
 
 - Frame wait argument 2 *(code)*.
 
+### Code map
+
+*(code, bank 3; Gold Miner template)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `iqcow_main` / `iqcow_init` | 0x0917D3 / 0x0900B6 | per-frame handler / set-up on entry (music 1) |
+| `iqcow_setup_level` | 0x0903F8 | state 600: palette, map, level set-up |
+| `iqcow_state_play` | 0x091627 | state 601: updates, drawing and the A key (0x09149E) |
+| `iqcow_state_level_end` | 0x091644 | state 602: result, then next level (600) or exit (604) |
+| `iqcow_handle_fade_request` | 0x090000 | fade request in [0x1602] (0x3DE in, 0x3DF out) |
+| [0x1605] / [0x1607] | RAM | state 600–604 / level |
+
 ## Open questions
 
 - How a command is entered (exact pointer position or a different key?), how a command repeats

@@ -57,7 +57,9 @@ time limit.
 
 ## Screens and modes
 
-LEVEL 1 → play *(observed)*.
+LEVEL 1 → play *(observed)*. In code: LEVEL n → play → level clear → next level, with **4
+levels** and two final banners after the fourth; a lost level shows a banner, then GAME OVER and
+the menu (no retry) *(code, bank 1)*. What loses a level (time out, a hit) was not traced.
 
 ## Graphics
 
@@ -76,6 +78,21 @@ None found; not searched.
 ## Notes for ports
 
 - Logic every second frame (wait argument 2).
+
+### Code map
+
+*(code, bank 1)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `climbingexpert_main` / `climbingexpert_init` | 0x068DA9 / 0x068DFF | per-frame handler / set-up on entry |
+| `climbingexpert_setup_level` | 0x068E73 | state 0: scene and variables for the level |
+| `climbingexpert_level_intro` | 0x0693D8 | state 1: LEVEL banner |
+| `climbingexpert_play` | 0x069072 | state 2: one frame of play |
+| `climbingexpert_level_clear` / `climbingexpert_all_clear_exit` | 0x069095 / 0x069264 | state 3: next level / state 4 after level 4 |
+| `climbingexpert_lose_banner` / `climbingexpert_game_over_exit` | 0x0692F6 / 0x069360 | states 6 and 5: lost → GAME OVER → menu |
+| [0x1601] / [0x1600] | RAM | screen state / frames in the state |
+| [0x1602] | RAM | level (4 levels) |
 
 ## Open questions
 

@@ -69,6 +69,13 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 4; Gold Miner template)* `jumpingeggs_main` (0x07F1EC) is the per-frame handler;
+`jumpingeggs_init` (0x07E3B6) runs on entry (music 4); `jumpingeggs_play_frame` (0x07EEDE) is state
+0 of [0x1601]; `jumpingeggs_handle_fade_request` (0x07E5C3) runs fades from [0x1600]. The jump and
+tray routines have not been named.
+
 ## Open questions
 
 - What happens when the tray is empty; does the screen scroll up after landings?

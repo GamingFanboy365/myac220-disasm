@@ -79,6 +79,13 @@ None found.
 - Frame wait argument 2 *(code)*.
 - The clock counts up, unlike most of the other timed Mini Games *(observed)*.
 
+### Code map
+
+*(code, bank 4; Gold Miner template)* `cakestore_main` (0x05E578) is the per-frame handler;
+`cakestore_init` (0x05C6BA) runs on entry (music 0x11); `cakestore_play_frame` (0x05E549) is state
+0 of [0x1602]; `cakestore_handle_fade_request` (0x05C651) runs fades from [0x1601]. The baking,
+customer and clock routines have not been named.
+
 ## Open questions
 
 - How bread is baked, picked up and handed over; what each sale pays; when the day ends.

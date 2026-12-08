@@ -38,6 +38,11 @@ Code entry points *(code, bank 4)*:
   then 03–02, then 05–02 while A was pressed often and Right was held.
 - The clock counted 33 s in about 1 950 frames, i.e. real time at 60 frames per second.
 - The end of the bout (time-out or a target score) was not reached in 2 400 frames.
+- *(code, bank 4)* A bout ends at **15 touches** or when the 3:00 clock runs out; then the fencer
+  with more touches wins it (`fencing_touch_result` 0x048195, `fencing_time_up` 0x047084). The
+  **third bout** is sudden death with a 1:00 clock: the first touch wins (`fencing_bout_setup`
+  0x04A00E). The code has a second-player key reader (key codes 0x10–0x13) for a two-player mode
+  *(code)*; how it is started was not traced.
 
 ## Controls
 
@@ -45,8 +50,9 @@ Code entry points *(code, bank 4)*:
 |--------|--------|
 | Left / Right | move the player's fencer along the strip *(observed: it stepped right during Right and back during Left)* |
 | A | attack (lunge) *(observed: the player's points were scored while A was being pressed)* |
-| B | not determined (perhaps parry; *inferred* from the "Defense" statistic only) |
-| Up / Down | not determined |
+| B | a fencer action of its own, read with A *(code, `fencing_control` 0x049F9B)*; what it does on screen was not determined (perhaps parry *(inferred)*) |
+| Left/Right sequences | special moves looked up in a key-sequence table (0xDAAB) *(code)* |
+| Up / Down | not read by the game *(code, `fencing_read_keys` 0x049168)* |
 
 ## Settings screen
 
@@ -110,9 +116,28 @@ choice does.
 - The settings choice is the player's character, not the opponent's.
 - Settings hand-over through RAM 0x0000 with markers 0x03E7 / 0x0378.
 
+### Code map
+
+*(code, bank 4)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `fencing_main` | 0x04A0E7 | per-frame handler; state [0x172E] |
+| `fencing_clear_work_ram` / `fencing_init_graphics` | 0x048864 / 0x04A084 | set-up on entry |
+| `fencing_bout_setup` | 0x04A00E | start positions, touches 0, clock 3:00 (third bout 1:00, sudden death) |
+| `fencing_read_keys` / `fencing_read_keys_p2` | 0x049168 / 0x049216 | Left/Right, A, B (Up/Down not read) |
+| `fencing_match_command` / `fencing_control` | 0x04936F / 0x049F9B | key sequences (table 0xDAAB), else A, B, move |
+| `fencing_cpu_control` | 0x0485DA | computer fencer by distance and chance |
+| `fencing_touch_result` | 0x048195 | 15 touches (or any in sudden death) ends the bout |
+| `fencing_update_clock` / `fencing_time_up` | 0x0470F7 / 0x047084 | clock; at 0:00 more touches wins |
+| [0x172E] | RAM | state: 0 set-up, 1 bout, 0x5A between bouts |
+| 0x162A / 0x16AC | RAM | player / computer (or 2P) fencer records, 0x82 words |
+| [0x1683] / [0x1705] | RAM | touches scored |
+| [0x1737]:[0x1738] / [0x1735] / [0x173E] | RAM | clock min:s / bout number / sudden death |
+
 ## Open questions
 
-- Does B parry? Does Up/Down change the line of attack?
-- What ends a bout: the clock, a score limit, or both?
+- What B does on screen (parry?), and what the key sequences do. Up/Down are not read, and a bout
+  ends at 15 touches or 3:00 *(code)*.
 - Is the computer's character random or fixed per player choice?
 - Do the star ratings change anything in play?

@@ -54,8 +54,18 @@ Code entry points *(code, bank 1)*:
 
 ## Screens and modes
 
-MATH title → puzzles until the clock runs out *(inferred)*. The end of the minute and any
-result screen were not reached (0:31 left when the generic run paused).
+MATH title → puzzles until the clock runs out *(observed up to 0:31 left)*.
+
+In code *(bank 1)* a session is **three one-minute rounds**. Each round starts at a title card
+and A picks one of three puzzle types at random: **LOGIC** ("Choose the result."), **MATH** (the
+route puzzle above) or **MEMORY** ("Which tile is missing?"). When the clock reaches 0 the next
+round's title follows; after the third round a **Summary** screen shows Correct, Incorrect,
+Accuracy (correct × 100 / answered) and an **IQ Score**. Each solved puzzle adds 5, 4, 3, 2 or 1
+IQ points when solved within 30, 60, 90, 120 or 160 counts of its own counter (nothing slower),
+and the total is divided by 4 at the end. On the Summary A plays again and B leaves
+(`brainchallenge_results` 0x09D05D). The clock drops one second every 31 calls, i.e. every 62
+frames at the 2-frame wait: real time, as observed. The emulator reached the results screen at
+frame 11 750 *(code and emulator)*.
 
 ## Graphics
 
@@ -75,7 +85,28 @@ None found; not searched.
 
 - 2-frame wait *(code)*; clock at about real time *(observed)*.
 
+### Code map
+
+*(code, bank 1)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `brainchallenge_main` / `brainchallenge_init` | 0x09D304 / 0x09CD23 | per-frame handler (table 0xC69C) / set-up on entry |
+| `brainchallenge_title` | 0x09CEAD | state 0: title card; A starts a random puzzle type |
+| `brainchallenge_logic_puzzle` | 0x09CCE3 | state 1: LOGIC |
+| `brainchallenge_math_puzzle` | 0x09C122 | state 2: MATH |
+| `brainchallenge_memory_puzzle` | 0x09C58B | state 3: MEMORY |
+| `brainchallenge_update_clock` | 0x09CFD4 | 1-minute clock; three rounds, then results |
+| `brainchallenge_add_iq_points` | 0x09CF79 | IQ +5 … +1 by solving time |
+| `brainchallenge_results` | 0x09D05D | state 4: Summary; A again, B leave |
+| [0x1601] | RAM | state 0–5 |
+| [0x1613] / [0x1614] | RAM | clock seconds / sub-counter (31 calls per second) |
+| [0x160C] / [0x160D] | RAM | IQ points / time spent on the current puzzle |
+| [0x1615] / [0x1616] / [0x1617] / [0x1618] | RAM | correct / incorrect / answered / accuracy % |
+| [0x161C] | RAM | rounds played (3 per session) |
+
 ## Open questions
 
-- Is a wrong step counted against the player? Are there categories other than MATH (the name
-  "Brain Challenge" and the title card suggest several)? What ends the round?
+- None of the earlier questions is left: wrong answers are counted (Incorrect, lowering the
+  Accuracy) but cost no time or points; the categories are LOGIC, MATH and MEMORY; the clock ends
+  each round *(code)*. Still open: what unit the per-puzzle counter for IQ points uses.

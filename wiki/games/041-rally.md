@@ -57,7 +57,16 @@ endurance race.
 
 ## Screens and modes
 
-ROUND 1 / Leg 1 → count → race *(observed)*. The leg result and later rounds were not reached.
+ROUND 1 / Leg 1 → count → race *(observed)*. The leg result and later rounds were not reached
+in play.
+
+In code *(bank 1)* there are **15 legs** ([0x16E0] 0–14, `rally_leg_params` 0x0C3E43). Each leg
+sets the number of cars (8, 8, 8, 6, 6, 6, 5 …) and a required finishing place: 5th, 4th, 3rd,
+4th, 3rd, 2nd, 3rd, 2nd, 1st, 3rd, 2nd, then 1st for the last four legs. When the leg is over,
+`rally_check_finish` (0x0A433D) marks it lost if the player's place is worse than required, else
+won; 300 frames later the result picture follows (sfx 0x0A won, 0x0B lost). A or B continues: a
+lost leg is raced again, a won leg leads to the next one, and after leg 15 the game leaves to the
+menu (`rally_leg_result` 0x0C0D22). There is no game over: a lost leg only repeats.
 
 ## Graphics
 
@@ -80,7 +89,28 @@ None found; not searched.
   otherwise it stops the music and starts Rally *(code, 0x0C3A22, bank 1)*. Its purpose was not
   determined ([docs/menu.md](../../docs/menu.md)).
 
+### Code map
+
+*(code, bank 1)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `rally_main` / `rally_init` | 0x0CBDA8 / 0x0CBD40 | per-frame handler / set-up on entry |
+| `rally_update` | 0x0C0DEA | run-state switch (table 0x91BD) |
+| `rally_leg_load` / `rally_leg_setup` | 0x0C07D5 / 0x0C07F3 | states 5 and 10: load and place the cars |
+| `rally_leg_params` | 0x0C3E43 | per-leg car count and required place (15 legs) |
+| `rally_countdown` | 0x0C0A79 | state 15: the 3-2-1 count |
+| `rally_race_frame` / `rally_update_cars` | 0x0C0CF2 / 0x0A43B9 | state 20: one race frame |
+| `rally_check_finish` / `rally_finish_wait` | 0x0A433D / 0x0A438E | leg won/lost, 300-frame wait |
+| `rally_leg_result` | 0x0C0D22 | state 25: result picture; retry or next leg |
+| [0x171F] / [0x1720] | RAM | mode (0 start, 5 run) / run state 0–25 |
+| [0x16E0] | RAM | leg, 0-based (0–14) |
+| [0x16E8] / [0x16E9] | RAM | cars in the leg / required place (0-based) |
+| [0x16F3] | RAM | player's place, 0-based |
+| [0x184F] | RAM | leg result: 1 won, 2 lost |
+| [0x18A5] | RAM | lost legs in a row (max 10) |
+
 ## Open questions
 
-- How many legs and rounds, and what happens at the end of a leg?
-- Is BEST TIME saved?
+- Is BEST TIME saved? (Legs and leg results are settled above *(code)*; what the "ROUND" banner
+  counts was not traced.)

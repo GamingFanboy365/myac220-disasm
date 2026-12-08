@@ -73,6 +73,12 @@ None found.
 
 - Frame wait argument 2 *(code)*.
 
+### Code map
+
+*(code, bank 1)* `colorbeadloops_main` (0x0B2E8C) is the per-frame handler;
+`colorbeadloops_init` (0x0B232E) runs on entry (set-up routine 0x0B201A, 23 RAM words);
+`colorbeadloops_draw_number` (0x07AF2E) draws the numbers. No game routines have been named yet.
+
 ## Open questions
 
 - The special beads' effects, scoring for chains and combos, and the number of levels.

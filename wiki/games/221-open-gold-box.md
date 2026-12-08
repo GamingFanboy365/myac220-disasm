@@ -75,6 +75,18 @@ None found.
 - Frame wait argument 2 *(code)*.
 - The pointer moves without input *(observed)*.
 
+### Code map
+
+*(code, bank 4; Gold Miner template)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `opengoldbox_main` / `opengoldbox_init` | 0x073BA5 / 0x072824 | per-frame handler / set-up on entry (music 6) |
+| `opengoldbox_state_select` | 0x0736F5 | state 0: Left/Right choose, A → play, B → state 2 |
+| `opengoldbox_play_frame` | 0x0736DE | state 1: per-frame game routines |
+| `opengoldbox_handle_fade_request` | 0x072AF0 | fade request in [0x1600] |
+| [0x1601] | RAM | state 0–2 |
+
 ## Open questions
 
 - The basic rule: what opens a chest (timing of A against the sweep, or something else)?

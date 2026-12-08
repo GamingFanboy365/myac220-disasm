@@ -38,7 +38,14 @@ Code entry points *(code, bank 1)*:
   as the boy advances.
 - Dark birds swoop in; a yellow spinning star sits on one pillar; a coin was seen floating.
 - A heart was lost at about frame 2200 and LIFE went from 3 to 2 at about frame 2350, after
-  which the hearts were full again: hearts are hit points within one life *(inferred)*.
+  which the hearts were full again. In code the hearts are hit points within one life: an enemy
+  touch costs a heart and gives a short invulnerability; with no hearts left the boy dies and a
+  life is lost; falling into a gap (Y > 0x12C) costs a life at once. No lives left → GAME OVER and
+  the menu *(code, bank 1, `elvishboy_player_hit` 0x0A5AB9, `elvishboy_player_dying` 0x0A4A7F,
+  `elvishboy_check_fall` 0x0A4E6B)*. The observed life loss after a single heart was probably a
+  fall *(inferred)*.
+- Items *(code, `elvishboy_pickup_items` 0x0A5927)*: an extra life (up to 8), points (score up to
+  9 999), a power-up, and a heart (up to 5).
 - The score stayed at 0; no level end was reached.
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move, A to jump and B to shoot.
@@ -74,6 +81,28 @@ None found; not searched.
 
 - Logic every frame (wait argument 1). The `main` case sets all three commit flags.
 
+### Code map
+
+*(code, bank 1; the six-state level frame shared with Forest Adventure, Magnet Boy, Paper Planes
+and Highway Racing)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `elvishboy_main` / `elvishboy_init` | 0x0CB8C7 / 0x0CB8FC | per-frame handler / set-up on entry |
+| `elvishboy_run_state` | 0x0CB968 | state switch (table 0xA106) |
+| `elvishboy_setup_level` / `elvishboy_level_intro` | 0x0C900C / 0x0C30CB | states 0 and 1 |
+| `elvishboy_read_keys` / `elvishboy_player_update` | 0x0C6038 / 0x0A46D9 | state 2: keys, move, jump, fall |
+| `elvishboy_player_hit` / `elvishboy_player_land` | 0x0A5AB9 / 0x0A4A2D | heart lost; no hearts → dying |
+| `elvishboy_player_dying` / `elvishboy_check_fall` | 0x0A4A7F / 0x0A4E6B | life lost; none left → state 3 |
+| `elvishboy_pickup_items` | 0x0A5927 | extra life, points, power-up, heart |
+| `elvishboy_game_over_exit` / `elvishboy_level_clear` / `elvishboy_all_clear_exit` | 0x0C313E / 0x0C31B9 / 0x0C323D | states 3, 4, 5 |
+| [0x1600] / [0x1602] | RAM | state 0–5 / level |
+| [0x19CD] | RAM | player action (5 dying, 6 respawn) |
+| [0x19D2] / [0x19D3] / [0x19D4] | RAM | lives (max 8) / hearts (max 5) / score (max 9 999) |
+| [0x19D5]–[0x19D8] | RAM | screen X/Y, map X/Y |
+| [0x19DD] | RAM | invulnerability count after a hit |
+
 ## Open questions
 
-- What scores points (birds shot, coins)? How long is a level?
+- Do shot birds score, or only point items (which do *(code)*)? How long is a level, and how many
+  levels are there?

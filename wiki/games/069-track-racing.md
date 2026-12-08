@@ -52,13 +52,18 @@ first places matter.
 | Button | Action |
 |--------|--------|
 | Left / Right (car select) | change car *(observed)* |
+| B (car select) | leave to the menu *(code, `trackracing_select_car_input` 0x040A41)* |
 | A | choose car *(observed)*; accelerate in the race *(inferred: the car moved while A was held)* |
 | D-pad (race) | steer *(from the Denver overview; Up and Left holds did not free the car from the wall)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
 
-CHOOSE A CAR → LEVEL 01 → count → race *(observed)*. The end of a race was not reached.
+CHOOSE A CAR → LEVEL 01 → count → race *(observed)*. The end of a race was not reached in play.
+In code a won race leads to the next LEVEL, and after the **fourth race** two final banners show
+before the menu; a lost race shows a banner and then GAME OVER and the menu (no retry)
+*(code, bank 1)*. The rule that decides won or lost (probably the finishing rank *(inferred)*) was
+not traced.
 
 ## Graphics
 
@@ -79,6 +84,24 @@ measured.
 
 - Logic every second frame (wait argument 2).
 - The handler is at 0x040000, the start of a 64K-word segment.
+
+### Code map
+
+*(code, bank 1)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `trackracing_main` / `trackracing_init` | 0x040000 / 0x040086 | per-frame handler / set-up on entry (state 6) |
+| `trackracing_select_car` / `_input` / `_draw` | 0x0409E3 / 0x040A41 / 0x040B3F | state 6: CHOOSE A CAR |
+| `trackracing_setup_race` | 0x0400F8 | state 0: track and racers for the race |
+| `trackracing_race_intro` | 0x04094F | state 1: LEVEL nn banner |
+| `trackracing_start_count` | 0x0406D7 | state 7: 3, 2, 1, GO |
+| `trackracing_play` | 0x040FE1 | state 2: one race frame |
+| `trackracing_race_won` / `trackracing_all_clear_exit` | 0x040652 / 0x0407E6 | state 3: next race / state 4 after race 4 |
+| `trackracing_race_lost` / `trackracing_game_over_exit` | 0x0408E6 / 0x040876 | states 8 and 5: lost → menu |
+| [0x1601] / [0x1600] | RAM | screen state / frames in the state |
+| [0x1602] | RAM | race (LEVEL), 4 races |
+| [0x1650] | RAM | chosen car 0–3 |
 
 ## Open questions
 

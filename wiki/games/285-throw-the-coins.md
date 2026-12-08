@@ -69,6 +69,11 @@ None found.
 
 - Frame wait argument 2 *(code)*.
 
+### Code map
+
+*(code, bank 3)* `throwthecoins_main` (0x073728) is the per-frame handler; `throwthecoins_init`
+(0x0737B2) runs on entry. Game routines have not been named.
+
 ## Open questions
 
 - The exact role of the power bar, whether hitting the urn's rim scores less, and the fail case.

@@ -72,6 +72,12 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 1)* `bumperballs_main` (0x0C7154) is the per-frame handler; `bumperballs_init`
+(0x0C6E48) runs on entry (calls the set-up routine 0x0B4A6A). No game routines have been named
+yet.
+
 ## Open questions
 
 - Does the computer move, and how long does it take?

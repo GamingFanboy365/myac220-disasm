@@ -40,7 +40,13 @@ Code entry points *(code, bank 3)*: case 273 of the program's main switch, at 0x
   frames).
 - The sample trace of a run with no input was almost identical to the scripted run's (1 027 against
   1 028 sample starts), so the sound does not seem to depend on catches *(inferred)*.
-- Game over (hearts at 0) was not reached.
+- Game over (hearts at 0) was not reached in play.
+- *(code, bank 3, read for this article)* Each rescue adds 1 to the score and to a per-level
+  count; when the count reaches the level's goal (table 0x9D1B) the level is cleared (0x0AAD51).
+  Each miss takes a heart; at 0 hearts state 4 shows a banner and the game returns to the menu
+  (0x0AAC1B, `waterrescue_state_game_over` 0x0B0683). The hearts are reset to 8 at the start of
+  every level. The level-clear state compares the level with 6 (0x0B05CC), so there appear to be
+  **6 levels**, after which a final banner shows and the game leaves to the menu.
 
 ## Controls
 
@@ -52,7 +58,9 @@ Code entry points *(code, bank 3)*: case 273 of the program's main switch, at 0x
 
 ## Screens and modes
 
-Only the play screen was seen; there is no level banner at the start.
+Only the play screen was seen in play. In code state 0 does draw a level-number banner (table
+0x52 with the level, `waterrescue_load_level` 0x0B01FC) before play; it was not noticed in the
+emulator *(code; why it was not seen was not checked)*.
 
 ## Graphics
 
@@ -77,7 +85,24 @@ None found.
 
 - Frame wait argument 2 *(code)*.
 
+### Code map
+
+*(code, bank 3)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `waterrescue_main` / `waterrescue_init` | 0x0B0000 / 0x0B004B | per-frame handler / set-up on entry |
+| `waterrescue_load_level` | 0x0B01FC | state 0: hearts = 8, layout, HUD, level-number banner |
+| `waterrescue_state_start` | 0x0B0394 | state 1: lifeboat start positions by level |
+| `waterrescue_state_play` | 0x0B0409 | state 2: per-frame updates |
+| rescue / miss | 0x0AAD51 / 0x0AAC1B | score + 1 and level count; heart − 1, 0 → state 4 |
+| `waterrescue_state_level_clear` | 0x0B0555 | state 3: next level; after level 6 final banner → menu |
+| `waterrescue_state_game_over` | 0x0B0683 | state 4: GAME OVER → menu |
+| [0x1601] | RAM | state 0–4 |
+| [0x1602] / [0x1603] / [0x1604] | RAM | score / level (1-based) / hearts (8) |
+| [0x1685] | RAM | rescues this level (goal: table 0x9D1B by level) |
+
 ## Open questions
 
-- Does the jump rate rise with the score? What happens at 0 hearts? Are the stars in the sky
-  bonuses?
+- Does the jump rate rise with the level? Are the stars in the sky bonuses? (0 hearts ends the
+  game *(code)*.)

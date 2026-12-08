@@ -38,7 +38,9 @@ Code entry points *(code, bank 1)*: the program's main switch calls **`gatheregg
 - With no input the catcher still caught one or two eggs (SCORE 200) that happened to fall where
   it stood.
 
-Level 2 was not reached, so the score needed to clear a level is not known.
+Level 2 was not reached, so the score needed to clear a level is not known. In code there are
+**8 levels** ([0x160D], `gathereggs_level_cleared` 0x092503); after the eighth an all-clear
+banner shows and the game returns to the menu *(code, bank 1)*.
 
 ## Controls
 
@@ -72,7 +74,26 @@ None found.
 - Frame wait argument 1 *(code)*.
 - Score per egg 100 *(observed)*; loss of half a heart per missed egg *(inferred from the HUD)*.
 
+### Code map
+
+*(code, bank 1)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `gathereggs_main` / `gathereggs_init` | 0x0939D0 / 0x092664 | per-frame handler / set-up on entry |
+| `gathereggs_level_reset` / `gathereggs_level_show` | 0x0937F2 / 0x0938A8 | state 0: play variables, scene, HUD |
+| `gathereggs_read_input` / `gathereggs_move_player` | 0x0938DC / 0x0928F4 | Left/Right; catcher x kept in 0x0A–0x136 |
+| `gathereggs_draw_objects` | 0x093675 | the 10 objects at 0x16F7 (eggs *(inferred)*) |
+| `gathereggs_check_lives` | 0x092441 | lives below 0 → GAME OVER, else next life |
+| `gathereggs_level_cleared` | 0x092503 | next level, or all clear after level 8 |
+| `gathereggs_draw_hud` | 0x0B95BF | LEVEL, SCORE, hearts |
+| `gathereggs_banner_update` | 0x0B99CC | banner states 0–7 (brickblaster template) |
+| [0x1600] / [0x1601] | RAM | main state (0 set-up, 1 play, 2 banner) / banner state |
+| [0x160D] | RAM | level, 0-based (8 levels) |
+| [0x160F] | RAM | lives |
+| 0x1641 | RAM | player object (x/y at 0x1643/0x1644) |
+
 ## Open questions
 
-- Score target per level, number of levels, and whether egg speed rises.
+- Score target per level and whether egg speed rises (8 levels *(code)*).
 - Are there other falling objects (bad eggs, bonuses) in later levels?

@@ -77,6 +77,20 @@ None found; not searched.
 
 - 2-frame wait *(code)*; the timer still showed about real seconds *(observed)*.
 
+### Code map
+
+*(code, bank 3; Gold Miner template)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `silversphere_main` / `silversphere_init` | 0x07A0B2 / 0x076D62 | per-frame handler / set-up on entry (music 2) |
+| `silversphere_setup_level` | 0x077241 | state 600: background and ten level parts |
+| `silversphere_start_play` | 0x076D4B | state 605 → 601 |
+| `silversphere_state_play` / `silversphere_draw_scene` | 0x079DCE / 0x079B9F | state 601: six updates, then drawing |
+| `silversphere_state_message` | 0x079DE6 | states 602/603/606/608: banner, then retry/next level (600) or exit (604) |
+| `silversphere_handle_fade_request` | 0x076CEE | fade request in [0x1603] |
+| [0x1606] | RAM | state 600–608 |
+
 ## Open questions
 
 - How the gap to the goal is crossed (pushing the crate into the water as a bridge is a guess);

@@ -42,7 +42,13 @@ Code entry points *(code, bank 4)*:
   continuously (0240 by frame 2400 in the generic run).
 - The clock runs at about real time (080 at frame 440, 067 at frame 1199).
 - Without A held, the player's boat stays at the bottom while the green boat races away.
-- The end of the race (time-out or finish) was not reached.
+- The end of the race (time-out or finish) was not reached in play.
+- *(code, bank 4)* Course objects: a boost (top speed 320 for 120 frames), a bump (speed − 64,
+  pushed aside), a spin (speed halved; the speed then falls 4 a frame while spinning), a crash
+  (speed 0, keys ignored for a while), and point pick-ups of +60, +40 and +20
+  (`motorboat_player_touch` 0x03E0CB). The **winner is the first boat over the finish line**, not
+  the one with more points (`motorboat_check_finish` 0x03FDD1). A win leads to the next race and
+  after the **fourth race** an all-clear message; a loss gives GAME OVER and the menu.
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives Left/Right to move and A to speed up, and describes steering round obstacles and
 controlling speed as the key to winning.
@@ -51,13 +57,15 @@ controlling speed as the key to winning.
 
 | Button | Action |
 |--------|--------|
-| A | speed up *(observed: the water scrolled and the gauge filled while A was held)* |
+| A | speed up *(observed: the water scrolled and the gauge filled while A was held)*; with no key held the speed falls by 2 a frame *(code)* |
+| B | slow down *(code, `motorboat_player_input` 0x03D156)* |
 | Left / Right | steer *(observed: the boat turned and moved during Left at frames 700–760)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
 
-3-2-1-GO! → race *(observed)*.
+3-2-1-GO! → race *(observed)*. In code: race number → count → race → win (next race; 4 races) or
+lose (GAME OVER) → menu *(code)*.
 
 ## Graphics
 
@@ -78,7 +86,28 @@ None found; not searched.
 
 - Logic every frame (wait argument 1); the `main` case sets all three commit flags.
 
+### Code map
+
+*(code, bank 4)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `motorboat_main` / `motorboat_init` | 0x092416 / 0x092351 | per-frame handler / set-up on entry (music 0x13) |
+| `motorboat_setup` / `motorboat_init_screen` | 0x03CCDF / 0x07B5F8 | state 0: race variables, boats, course, HUD |
+| `motorboat_messages` | 0x07B8B1 | state 1: race number, count, win, lose, game over, all clear |
+| `motorboat_player_input` / `motorboat_accelerate` | 0x03D156 / 0x03D371 | A faster, B slower, Left/Right steer |
+| `motorboat_move_player` | 0x03D511 | distance; finish line |
+| `motorboat_player_touch` / `motorboat_cpu_touch` | 0x03E0CB / 0x03F84C | boost, bump, spin, crash, points |
+| `motorboat_check_finish` | 0x03FDD1 | first boat over the line wins |
+| `motorboat_add_points` | 0x03FDFF | SCORE boxes |
+| `motorboat_draw_player_speed` / `_draw_cpu_speed` | 0x07BE04 / 0x07BE46 | speed gauges |
+| [0x1606] / [0x1613] | RAM | state 0–2 / message 0–6 |
+| [0x1607] / [0x1609] | RAM | race 0–3 / course length |
+| 0x1620 / 0x1646 | RAM | player / computer boat records (+0x10 speed 0–320) |
+| [0x160D] | RAM | first to finish (1 = player) |
+| [0x1619] / [0x161A] | RAM | player / computer points |
+
 ## Open questions
 
-- What does a collision with a rock or turtle cost? What ends the race, and how is the winner
-  decided (score or position)?
+- Which object kind is a rock, a turtle or a whirlpool (bump, spin or crash), and what the TIME
+  counter does at 000. (The winner is the first over the line *(code)*.)

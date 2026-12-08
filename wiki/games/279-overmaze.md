@@ -69,6 +69,19 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 3; Gold Miner template)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `overmaze_main` / `overmaze_init` | 0x095DA7 / 0x09480E | per-frame handler / set-up on entry (music 3) |
+| `overmaze_setup_level` | 0x094A60 | state 600: level from about 15 map pieces |
+| `overmaze_state_level_banner` | 0x095C28 | state 604: LEVEL nn banner |
+| `overmaze_state_play` / `overmaze_draw_scene` | 0x095C18 / 0x095069 | state 601: updates, drawing |
+| `overmaze_state_message` | 0x095CF7 | states 602/605/606: banner, then next level (600) or exit (603) |
+| `overmaze_handle_fade_request` | 0x0947A5 | fade request in [0x1602] |
+
 ## Open questions
 
 - How much a touch costs; number of levels.

@@ -67,7 +67,23 @@ None found.
 
 - Frame wait argument 2 *(code)*.
 
+### Code map
+
+*(code, bank 1; the six-state level frame shared with Elvish Boy, Forest Adventure, Magnet Boy and
+Highway Racing)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `paperplanes_main` / `paperplanes_init` | 0x0CBEDE / 0x0CBF0C | per-frame handler / set-up on entry |
+| `paperplanes_run_state` | 0x0CBF71 | state switch (table 0xB101) |
+| `paperplanes_setup_level` / `paperplanes_level_intro` | 0x0CBBAA / 0x0C171E | states 0 and 1 |
+| `paperplanes_read_keys` | 0x0CA8B7 | state 2: D-pad and buttons |
+| `paperplanes_game_over_exit` | 0x0C17C3 | state 3: GAME OVER → menu |
+| `paperplanes_level_clear` / `paperplanes_all_clear_exit` | 0x0C1858 / 0x0C18D0 | states 4 and 5 |
+| [0x1600] / [0x1602] | RAM | state 0–5 / level |
+
 ## Open questions
 
-- What the counter counts exactly, what reaching 040 gives, and whether the descent speed can be
-  changed.
+- What the counter counts exactly, and whether the descent speed can be changed. Reaching the
+  goal should give the level-clear banner and the next level (states 4 and 5 exist *(code)*)
+  *(inferred)*; the level count was not read.

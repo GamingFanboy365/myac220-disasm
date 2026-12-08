@@ -81,6 +81,23 @@ None found; not searched. The danger level on the poster has more star slots tha
 - Logic every second frame (wait argument 2).
 - After GAME OVER the game exits on its own to the catalog in RAM 0x215B.
 
+### Code map
+
+*(code, bank 1)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `westcowboy_main` / `westcowboy_init` | 0x020000 / 0x02005C | per-frame handler (table 0xB4C4) / set-up on entry |
+| `westcowboy_setup_level` | 0x0200CE | state 0: scene, variables |
+| `westcowboy_level_banner` | 0x02095C | state 1: LEVEL n |
+| `westcowboy_wanted_poster` | 0x0203DD | state 8: poster; A continues |
+| `westcowboy_fight` | 0x0202DF | state 2: the duel |
+| `westcowboy_win_banner` | 0x020A72 | state 5: won fight, next level |
+| `westcowboy_lose_banner` / `westcowboy_game_over_exit` | 0x020B07 / 0x0208E7 | states 6 and 7: YOU LOSE, GAME OVER → menu |
+| `westcowboy_final_banner_exit` | 0x020872 | state 4: final banner → menu (not seen) |
+| [0x1601] / [0x1600] | RAM | screen state / frames in the state |
+| [0x1602] | RAM | level |
+
 ## Open questions
 
 - How many hits end a fight, and is firing before the count ends punished?

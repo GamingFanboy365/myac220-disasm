@@ -38,8 +38,11 @@ Code entry points *(code, bank 1)*:
   the middle. Enemy tanks enter from gates in the walls and fire orange shells.
 - Each enemy tank destroyed gave **5** points (0005, 0010, 0015 in the generic run).
 - When the player's tank is hit it explodes and a new one appears at the bottom gate; LIFE goes
-  down by one. LIFE reached 0 at about frame 2100 and play still went on to frame 2700, so the
-  game-over condition was not seen.
+  down by one. An early run reported play going on at LIFE 0 and no game over; later runs and the
+  code show otherwise: LIFE 0 is the last tank, and losing it sets the game-over flag, shows
+  GAME OVER and returns to the menu *(code, `robotwar_player_hit` 0x03C8F3 and
+  `robotwar_stage_banners` 0x03D5D8, bank 1; emulator, no input: lives 3 → 2 → 1 → 0 → −1 at
+  frames 893, 1311, 1681, 1955, menu at frame 2236)*.
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad as moving the tank and A as shooting, and the aim as defeating every
 soldier or boss of each level.
@@ -55,7 +58,10 @@ soldier or boss of each level.
 
 ## Screens and modes
 
-STAGE 1 → play *(observed)*. No stage-clear or game-over screen was reached.
+STAGE 1 → play → GAME OVER → main menu *(observed; see Sound)*. No stage clear was reached in
+play. In code there are **4 stages** ([0x1618] 1–4, each with its own parameters); after a stage
+clear the banner blinks for 0x78 frames and the next stage starts, and after stage 4 the game
+leaves to the menu *(code, bank 1)*.
 
 ## Graphics
 
@@ -79,8 +85,28 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2).
 
+### Code map
+
+*(code, bank 1; all variables in the record at 0x1600, pointer [0x218A])*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `robotwar_main` / `robotwar_init` | 0x03D98B / 0x03CB95 | per-frame handler (table 0xB2FA) / set-up on entry |
+| `robotwar_stage_setup` | 0x03D359 | once per stage: music, palettes, arena map |
+| `robotwar_setup_stage1` … `4` | 0x03D024 … 0x03D282 | per-stage parameters |
+| `robotwar_stage1_frame` … `4` | 0x03D88F … 0x03D94C | stage frames (identical bodies) |
+| `robotwar_play_a` / `robotwar_play_b` | 0x03820B / 0x03BB4E | play frame; b only when [0x1623] = 1 |
+| `robotwar_player_update` / `robotwar_read_dpad` | 0x03CA0C / 0x03BF50 | the player's tank |
+| `robotwar_player_fire` | 0x03C536 | A fires a shell |
+| `robotwar_player_hit` | 0x03C8F3 | explosion; lives−1, below 0 → game over |
+| `robotwar_stage_banners` | 0x03D5D8 | STAGE banners, stage clear, game over |
+| `robotwar_draw_hud` | 0x03CE0A | STAGE, SCORE, LIFE |
+| [0x1618] | RAM | stage 1–4 (5 = leave) |
+| [0x160B] | RAM | lives (3) |
+| [0x1602] | RAM | game-over flag |
+
 ## Open questions
 
-- What happens at LIFE 0 (in a no-input run: GAME OVER, then the main menu; see Sound), and how
-  many tanks make up a stage?
+- How many tanks make up a stage? (LIFE 0 is the last tank; losing it ends the game *(code)*;
+  4 stages.)
 - Do the cyan pads or grey blocks do anything (cover, power-ups)?

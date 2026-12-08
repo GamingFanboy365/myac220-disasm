@@ -79,6 +79,14 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2).
 
+### Code map
+
+*(code, bank 4; Gold Miner template)* `beachvolleyball_main` (0x05FE83) is the per-frame handler;
+`beachvolleyball_init` (0x05E62D) runs on entry (music 0x10); `beachvolleyball_state_select`
+(0x05FC04) is state 0 of [0x1602] (Left/Right move the choice, A starts play, B sets state 2:
+probably the SELECT PLAYER screen *(inferred)*); `beachvolleyball_play_frame` (0x05FBC0) is state 1.
+The scoring and set routines have not been named.
+
 ## Open questions
 
 - Which side is 1P? How many points win a set and how many sets a match?

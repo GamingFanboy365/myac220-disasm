@@ -75,6 +75,12 @@ None found; not searched.
 - Logic every second frame (wait argument 2).
 - Score and coin count reset when the ball bursts.
 
+### Code map
+
+*(code, bank 3)* `madball_main` (0x0A521C) is the per-frame handler; `madball_init` (0x0A52B6)
+runs on entry (music 0x11); `madball_draw_sprite_pair` (0x091850) is its drawing wrapper. Game
+routines have not been named.
+
 ## Open questions
 
 - What destroys the ball (spikes, a fall height, the torches)?

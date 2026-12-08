@@ -74,6 +74,15 @@ None found.
 - Frame wait argument 2 *(code)*.
 - A wrong step resets the score of the round to 0 *(observed)*.
 
+### Code map
+
+*(code, bank 1)* `followme_main` (0x0895DA) is the per-frame handler; `followme_init` (0x089547)
+runs on entry (music 0x1F); `followme_screen_transitions` (0x0894CE) handles screen states 0–3
+(fade in → play; 2 fade out; 3 leave to the menu); `followme_read_keys` (0x087BDA) reads A, B and
+the D-pad into 0x16FB only while [0x16EC] = 0 (`followme_input_allowed` 0x087BC7), so keys are
+ignored during the demonstration and banners *(inferred)*. Route and heart routines have not been
+named.
+
 ## Open questions
 
 - How long are the routes, and does the level number change after a successful round?

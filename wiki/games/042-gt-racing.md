@@ -60,6 +60,12 @@ fit a racing game, so it was not used here.
 
 STAGE 1 → start lights → race *(observed)*.
 
+In code *(bank 1)*: when the lap counter passes 3, `gtracing_check_finish` (0x06FD59) marks the
+race **won only if the player is 1st**, else lost. After a 300-frame wait the result banner shows:
+a lost race ends the game (180 frames, then back to the menu, no retry); a won race leads to the
+next stage, and after the **4th stage** a final banner shows for 400 frames before the menu
+(`gtracing_race_result` 0x0C36A2).
+
 ## Graphics
 
 *(observed)* A cockpit view with a detailed dashboard and wheel sprite; grey asphalt with
@@ -82,6 +88,25 @@ None found; not searched.
 - Twin case 142 behaves like Rally's 141: if the previous catalog was 42 it exits onward,
   otherwise it stops the music and starts GT Racing *(code, 0x0C3A5C, bank 1)*.
 
+### Code map
+
+*(code, bank 1)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `gtracing_main` / `gtracing_init` | 0x0CBCD0 / 0x0CBC68 | per-frame handler / set-up on entry |
+| `gtracing_update` | 0x0C382F | run-state switch (table 0x91F9) |
+| `gtracing_race_load` / `gtracing_race_setup` | 0x0C32B5 / 0x0C32CC | states 5 and 10 |
+| `gtracing_start_lights` | 0x0C3499 | state 15: STAGE card and start lights |
+| `gtracing_race_frame` | 0x0C367D | state 20: one race frame |
+| `gtracing_check_finish` / `gtracing_finish_wait` | 0x06FD59 / 0x06FD93 | after lap 3: won only in 1st place |
+| `gtracing_race_result` | 0x0C36A2 | state 25: lost → menu; won → next stage or final |
+| [0x1725] / [0x1726] | RAM | mode / run state 0–30 |
+| [0x16E0] | RAM | stage, 0-based (4 stages) |
+| [0x160A] | RAM | lap counter |
+| [0x16F1] | RAM | player's place, 0-based |
+| [0x1856] | RAM | race result: 1 won, 2 lost |
+
 ## Open questions
 
-- What happens after lap 3 and how many stages are there?
+- Is B a brake? (After lap 3 and the stage count are settled above *(code)*.)

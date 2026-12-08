@@ -75,6 +75,19 @@ None found.
 
 - Frame wait argument 2 *(code)*.
 
+### Code map
+
+*(code, bank 3)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `cafeteria_main` / `cafeteria_init` | 0x0A3225 / 0x0A232E | per-frame handler / set-up on entry (music 0) |
+| `cafeteria_setup_level` | 0x0A22A3 | state 399: next level, variables, state 400 |
+| `cafeteria_state_play` | 0x0A2FB9 | state 400: game update (0x0A2CA2), banners, HUD |
+| `cafeteria_handle_fade_request` | 0x0A223A | fade request in [0x1600] (0xBE in, 0xBF out) |
+| [0x1601] | RAM | state (399 set-up, 400 play) |
+| [0x1608] | RAM | level |
+
 ## Open questions
 
 - The exact input mapping for the arrows; the game-over rule; whether speed or the number of

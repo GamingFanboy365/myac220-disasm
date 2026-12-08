@@ -26,17 +26,25 @@ and the player's tank starts beside it. Grey enemy tanks drive in from the top a
 an enemy scores 10 points.
 
 - **Life** starts at 10 and drops by one each time the player's tank is hit (10 → 9 → 8 seen;
-  about 3 near the end of another run).
+  about 3 near the end of another run). In code Life is the number of **tanks (lives)**: a new tank
+  has armour 1, so one hit destroys it and costs a Life; a new tank then spawns at the start point
+  (`crazytank_check_destroyed` 0x0A97F1, `crazytank_spawn_player` 0x0B07B4) *(code, bank 3)*.
 - **The base:** when it is destroyed, a large explosion fills its place, "Game Over" is shown,
   and the game returns to the main menu. This happened in both long runs, with Life still above
   zero:
   - random input: base destroyed at about frame 3390, menu at frame 3584;
   - scripted run that mostly faced up and fired: menu at frame 4976 (`bank 3 -> 0` in the log).
 - In the first run the player's tank was next to the base and facing it when it blew up. The
-  player's own shell may have destroyed it *(inferred)*. Whether own fire can hurt the base was
-  not confirmed.
+  player's own shell may have destroyed it, as the playtest suspected; the code confirms that own
+  fire hurts the base: a shell that hits the base takes its power off the base's 9 hit points
+  whoever fired it (`crazytank_shell_hit_map` 0x07AFC1) *(code)*.
+- *(code)* Each level sends **21 enemy tanks**, at most 3 at once, from three entry points; the
+  level is cleared when all 21 have been sent and none is left. Enemies score 10, 20, 30 or 40 by
+  kind. There are **12 levels**, then an all-clear screen and the menu. Items lie on the map:
+  Life + 1, an armour/gun upgrade (up to 4), more speed, a base wall, and a shield.
 
-A level was never cleared, and Life was never run down to zero. No crash, freeze or graphics fault
+A level was never cleared, and Life was never run down to zero in play. In code a destroyed tank
+with Life 0 ends the game (`crazytank_spawn_player` 0x0B07B4). No crash, freeze or graphics fault
 was seen in about 8600 frames of play.
 
 ## Controls
@@ -47,13 +55,14 @@ was seen in about 8600 frames of play.
 |--------|--------|
 | D-pad | turn and drive in four directions |
 | A | fire |
-| B | no visible effect |
+| B | no visible effect; the key routine reads only the D-pad and A *(code, `crazytank_read_keys` 0x0B16A2)* |
 | Back key (port C bit 11) | pause box with resume / exit; exit returns to the main menu |
 
 ## Screens and modes
 
 *(observed)* One play screen, the pause box, and the "Game Over" ending. No title screen, level
-intro or level-clear screen was seen.
+intro or level-clear screen was seen. The code has a sliding overlay with a level banner, level
+clear, all clear and game over (`crazytank_result_screen` 0x0A845F) *(code)*.
 
 ## Graphics
 
@@ -74,8 +83,8 @@ background music *(inferred)*. Not identified.
 
 ## Unused content
 
-None found inside the game. B did nothing visible here *(observed)*. Whether the code reads it
-was not checked.
+None found inside the game. B did nothing visible here *(observed)*; the code does not read it
+*(code)*.
 
 ## Notes for ports
 
@@ -83,9 +92,30 @@ was not checked.
 - The HUD digit style (dim "8" segments behind lit ones) is part of the graphics, so a port should
   draw it, not treat it as a glitch.
 
+### Code map
+
+*(code, bank 3)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `crazytank_main` / `crazytank_init` | 0x0B0F67 / 0x0B0FD2 | per-frame handler / set-up on entry |
+| `crazytank_start_level` / `crazytank_setup_level` | 0x0B1042 / 0x0B1052 | Life 10 on level 1, base 9, 21 enemies, map, items |
+| `crazytank_update` | 0x0B1579 | per frame: input, enemies, player, shells, hits, level end, drawing |
+| `crazytank_read_keys` / `crazytank_player_fire` | 0x0B16A2 / 0x07A19A | D-pad and A only |
+| `crazytank_enemy_spawner` / `crazytank_add_enemy` | 0x088EF3 / 0x088F8C | up to 3 at once, 21 per level |
+| `crazytank_shell_hit_map` | 0x07AFC1 | walls and the base lose hit points (any owner) |
+| `crazytank_shell_hit_tank` / `crazytank_check_destroyed` | 0x07B210 / 0x0A97F1 | armour, Life − 1, enemy score |
+| `crazytank_spawn_player` | 0x0B07B4 | new tank, or game over at Life 0 |
+| `crazytank_item_pickup` / `crazytank_place_items` | 0x0B09A9 / 0x0B3DAE | five item kinds |
+| `crazytank_draw_base` | 0x0A8372 | base damage frames; 0 → game over |
+| `crazytank_check_level_end` / `crazytank_result_screen` | 0x0A9960 / 0x0A845F | clear, all clear after 12, game over |
+| [0x1603] / [0x1605] / [0x1755] | RAM | level 1–12 / score / Life |
+| [0x173B] | RAM | base hit points (9) |
+| [0x1763] / [0x174D] | RAM | player armour / player state |
+| [0x1612] / [0x1616] / [0x1614] | RAM | enemies sent / per level (21) / alive |
+| [0x1620] / [0x160E] | RAM | 1 level clear, −1 game over / overlay kind |
+
 ## Open questions
 
-- What ends a level: a set number of enemy tanks destroyed?
-- Can the player's own shells destroy the base?
-- What do the TNT barrels do when shot?
-- What happens when Life reaches 0?
+- What do the TNT barrels do when shot? (Level end, own fire on the base and Life 0 are settled
+  above *(code)*.)

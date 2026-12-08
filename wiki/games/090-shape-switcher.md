@@ -76,6 +76,13 @@ None found; not searched.
 
 - 2-frame wait *(code)*; the 30-second timer still ran at real speed *(observed)*.
 
+### Code map
+
+*(code, bank 1)* `shapeswitcher_main` (0x0BFC0E) is the per-frame handler;
+`shapeswitcher_init` (0x0BF46B) runs on entry (music 0x1A); `shapeswitcher_play` (0x0BFBFE) is
+state 0 of [0x1601] (state 1 leaves to the menu); `shapeswitcher_do_pending_fade` (0x0BF522) runs
+the fade request in [0x1600] (90 in, 91 out). The game routines have not been named.
+
 ## Open questions
 
 - What the hourglass (extra time?), triangle and arrow tiles do; whether the ball really changes

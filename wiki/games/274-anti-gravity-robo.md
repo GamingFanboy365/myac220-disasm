@@ -38,12 +38,19 @@ Code entry points *(code, bank 3)*:
   along the bottom, one with a spiked tripod on it. An orange hexagonal gem floats in the middle,
   a green orb sits at the right, a red cube at the right edge.
 - After A the robot rose off the top of the screen; the screen faded to black and the robot
-  restarted at its start point (frames 400–480). Leaving the screen therefore costs a try
-  *(inferred)*. The same fade happened at frames 2000 and 2200 in the generic run.
+  restarted at its start point (frames 400–480). The same fade happened at frames 2000 and 2200 in
+  the generic run. In code A **flips gravity** (the robot is moved 55 pixels and then falls
+  the other way), and leaving the screen restarts the same level; there are no lives, so a fall only
+  costs time (`antigravityrobo_fall` 0x0717FD) *(code, bank 3)*.
+- *(code)* Touching a hazard breaks the robot into four flying pieces and restarts the level.
+  Walking off the right end of a level leads to the next; after **level 9** an all-clear banner
+  shows and the game returns to the menu.
 - No item was collected; the score stayed at 0.
 - **Clock**: TIME went from 1 at frame 100 to 17 at frame 2600, and in another run one step
-  took about 70 frames (4 at frame 300, 7 at frame 559). That is slower than real time, which
-  is one of the known clock-rate problems of the emulator (see Open questions).
+  took about 70 frames (4 at frame 300, 7 at frame 559). This was first put down to the
+  emulator's clock; the code shows it is the game's own rate: TIME adds 1 when the frame counter
+  is a multiple of 70 (`antigravityrobo_update_time` 0x0733BB), at a 1-frame wait *(code)*. Past
+  9 999 a time-over banner ends the game.
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move, A to jump and B to switch the direction of gravity, and
 describes collecting treasure while turning the world upside down.
@@ -53,16 +60,19 @@ describes collecting treasure while turning the world upside down.
 | Button | Action |
 |--------|--------|
 | Left / Right | walk *(observed)* |
-| A | the robot rose until it left the screen *(observed)*; probably the gravity switch on this unit *(inferred)* |
-| B | no visible effect *(observed, one press)* |
+| A | flip gravity *(code, `antigravityrobo_player_input` 0x070EAD; observed: the robot rose until it left the screen)* |
+| Up | jump; higher when held 6–9 frames *(code)* |
+| B | not read by the input routine *(code)*; no visible effect *(observed)* |
 | Back | the shared "paused" box *(observed)* |
 
-The Denver overview puts the gravity switch on B; in the emulator B did nothing visible and A
-sent the robot upwards, so the two buttons may be swapped on this unit, as in Hare Fighter.
+The Denver overview puts the gravity switch on B and the jump on A; on this unit the code puts
+the gravity switch on A and the jump on Up.
 
 ## Screens and modes
 
-Play starts at once; a fade to black and restart after leaving the screen *(observed)*.
+Play starts at once; a fade to black and restart after leaving the screen *(observed)*. In code:
+play → next level (9 levels) → all clear → menu; hazard → pieces → restart; TIME past 9 999 →
+time over → menu *(code)*.
 
 ## Graphics
 
@@ -79,11 +89,32 @@ None found; not searched.
 
 ## Notes for ports
 
-- Logic every frame (wait argument 1).
+- Logic every frame (wait argument 1). TIME steps every 70 frames by design *(code)*.
 - Bank 3 keeps the return catalog in RAM 0x2161.
+
+### Code map
+
+*(code, bank 3)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `antigravityrobo_main` / `antigravityrobo_init` | 0x070000 / 0x070055 | per-frame handler (table 0x00A3EB) / set-up on entry |
+| `antigravityrobo_state_setup` | 0x0700CC | state 0: load level [0x162D] |
+| `antigravityrobo_state_play` / `antigravityrobo_play_update` | 0x0733AF / 0x070E71 | state 1: one play frame |
+| `antigravityrobo_player_input` | 0x070EAD | Left/Right walk, Up jump, A gravity flip |
+| `antigravityrobo_fall` | 0x0717FD | gravity; off-screen → retry the level |
+| `antigravityrobo_scroll_right` | 0x07168F | right end → next level; after level 9 all clear |
+| `antigravityrobo_check_hazards` / `antigravityrobo_state_destroyed` | 0x0728DA / 0x0718CB | hazard hit → state 6, level restarts |
+| `antigravityrobo_update_time` | 0x0733BB | TIME + 1 every 70 frames; past 9999 → state 4 |
+| `antigravityrobo_state_next_level` | 0x073610 | state 2: next level or retry |
+| `antigravityrobo_state_all_clear` / `_time_over` / `_quit` | 0x0736C7 / 0x07367A / 0x07365A | states 3, 4, 5 |
+| [0x162B] / [0x162A] | RAM | state 0–6 / frames in the state |
+| [0x162D] | RAM | level (9 levels) |
+| [0x1630]–[0x1633] | RAM | robot position |
+| [0x164C] | RAM | gravity: 0 down, 1 up |
+| [0x1658] | RAM | TIME |
 
 ## Open questions
 
-- Is A the gravity switch, and is there a jump at all?
-- **Clock rate**: about 70–150 emulated frames per TIME step instead of 60. A game feature or
-  the emulator's timer problem? Not traced.
+- What the gem, orb and cube items give. (A is the gravity switch, Up the jump, and the 70-frame
+  TIME step is the game's own *(code)*.)

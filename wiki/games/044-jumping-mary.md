@@ -78,6 +78,11 @@ None found; not searched.
 - The yellow pads at the sides are probably lifts back to the top, as in other games of this
   kind *(inferred, not tested)*.
 
+### Code map
+
+*(code, bank 1)* `jumpingmary_main` (0x0CBB0B) is the per-frame handler; `jumpingmary_init`
+(0x0CBAAA) runs `system_init` on entry. No other routine of this game has been named yet.
+
 ## Open questions
 
 - Which direction moves to which diagonal, and what do A and B do?

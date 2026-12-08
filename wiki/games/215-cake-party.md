@@ -73,7 +73,16 @@ None found.
 
 - Frame wait argument 2 *(code)*.
 
+### Code map
+
+*(code, bank 4; Gold Miner template)* `cakeparty_main` (0x06324E) is the per-frame handler;
+`cakeparty_init` (0x061B05) runs on entry (music 0); `cakeparty_play_frame` (0x0630C4) is state 0
+of [0x1601]; `cakeparty_update_timer` (0x063210) steps the time [0x1602] once every 30 game frames
+and at 0 raises the time-up message (0x67); `cakeparty_update_message` (0x0630DB) shows the
+level and result banners and then goes on (state 0, next level) or ends the game (state 1).
+
 ## Open questions
 
-- The clearing rule (matching cakes in a row or column?), points per clear, and whether the time
-  bar running out ends the level.
+- The clearing rule (matching cakes in a row or column?) and points per clear. When the time bar
+  runs out the game raises the template's time-up message (`cakeparty_update_timer` 0x063210)
+  *(code)*; as in Gold Miner, that probably ends the game *(inferred)*.

@@ -56,7 +56,11 @@ Code entry points *(code, bank 4)*:
 
 ## Screens and modes
 
-LEVEL nn → play *(observed)*. Solving the level was not achieved.
+LEVEL nn → play *(observed)*. Solving the level was not achieved. In code there are **10 levels**
+(10 mazes), then two final banners and the menu; there is no failure state, and the TIME is an
+elapsed-time count (one step per 30 game frames, real seconds at the 2-frame wait) *(code, bank 4,
+`pandalabyrinth_state_level_clear` 0x0201B7)*. A acts on the cell in front of the panda (sfx 0x2C)
+(`pandalabyrinth_handle_input` 0x020237); what it does there was not traced.
 
 ## Graphics
 
@@ -76,6 +80,22 @@ None found; not searched.
 
 - 2-frame wait *(code)*. The diagonal isometric view means each D-pad direction maps to one grid
   axis; which screen diagonal each button takes was not written down.
+
+### Code map
+
+*(code, bank 4)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `pandalabyrinth_main` / `pandalabyrinth_init` | 0x020000 / 0x02004E | per-frame handler / set-up on entry (music 0x0F) |
+| `pandalabyrinth_load_level` | 0x0200BA | state 0: maze for level 1–10 (pointer [0x1758]) |
+| `pandalabyrinth_level_intro` | 0x02048D | state 1: LEVEL nn banner |
+| `pandalabyrinth_state_play` / `pandalabyrinth_handle_input` | 0x020178 / 0x020237 | state 2: D-pad move, A act, B restart |
+| `pandalabyrinth_draw_time` | 0x020561 | elapsed time m:ss |
+| `pandalabyrinth_state_level_clear` | 0x0201B7 | state 3: next level, or state 4 after 10 |
+| `pandalabyrinth_state_game_end` | 0x020400 | state 4: final banners → menu |
+| [0x1601] / [0x1600] / [0x1602] | RAM | state / frames in the state / level |
+| [0x1604] | RAM | elapsed time in seconds (max 59:59) |
 
 ## Open questions
 

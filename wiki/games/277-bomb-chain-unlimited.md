@@ -37,10 +37,21 @@ Code entry points *(code, bank 3)*:
   his mouth, above **level 01**.
 - Below him a narrow tray (2 columns × 5 rows) holding three round red/purple bombs marked "1".
 - The board is a 10 × 10 grey-and-white checkerboard in a dark frame with a notch in the middle of
-  each side. Level 1 has four green bombs marked "1", one near each corner.
+  each side. Level 1 has four green bombs marked "1", one near each corner. (Earlier play counted
+  10 × 10; the code keeps a **9 × 9** board at 0x1607 *(code, bank 3)*; the count above was not
+  rechecked.)
 - A white glove starts in the tray. A on a red bomb made the glove carry it; Left/Right/Up/Down
   then moved the glove and bomb within the tray, and the bombs were shuffled around the tray.
-  The glove did not leave the tray in the runs, so no bomb reached the board.
+  The glove did not leave the tray in the runs, so no bomb reached the board. The code limits the
+  glove only to the screen area 8–232, so it can be moved onto the board *(code,
+  `bombchainunlimited_move_glove` 0x0A040F)*.
+- *(code, bank 3)* A over the tray picks up a bomb or puts the held one back; A over an empty
+  board cell places the bomb and **starts the chain** at once. A bomb's number is its blast
+  reach along its row and column (`bombchainunlimited_blast_cells` 0x0A0CFD); bombs hit by a
+  blast go off in turn, one step every 3 frames. After the chain, any target bomb left on the
+  board fails the level, which is replayed after 0x50 frames; otherwise the next level loads.
+  There are **13 levels**; after the last an all-clear banner shows and the game returns to the
+  menu.
 - In the generic run two tray bombs marked "1" became one bomb marked "2" (around frame 1 100–
   1 200), so bombs may combine *(observed once; cause not isolated)*.
 
@@ -49,13 +60,14 @@ Code entry points *(code, bank 3)*:
 | Button | Action |
 |--------|--------|
 | D-pad | move the glove (within the tray in the runs) *(observed)* |
-| A | pick up / put down a tray bomb *(observed)* |
+| A | pick up / put down a tray bomb *(observed)*; over an empty board cell, place the bomb and start the chain *(code)* |
 | B | not determined |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
 
-Play starts at once *(observed)*. No detonation, level clear or failure was seen.
+Play starts at once *(observed)*. No detonation, level clear or failure was seen in play; in
+code: play → chain → level clear (next of 13) or failed (replay) → all clear → menu *(code)*.
 
 ## Graphics
 
@@ -75,7 +87,27 @@ None found; not searched.
 
 - 1-frame wait *(code)*.
 
+### Code map
+
+*(code, bank 3)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `bombchainunlimited_main` / `bombchainunlimited_init` | 0x0A0000 / 0x0A005B | per-frame handler / set-up on entry (music 7) |
+| `bombchainunlimited_update` | 0x0A016E | per frame: input, board, result banners |
+| `bombchainunlimited_load_level` | 0x0A028A | board (13 level records) and tray (table 0x00A838) |
+| `bombchainunlimited_move_glove` | 0x0A040F | D-pad; glove x/y kept in 8.0–232.0 |
+| `bombchainunlimited_handle_a` | 0x0A0917 | pick up / put back / place and start the chain |
+| `bombchainunlimited_update_chain` / `_blast_cells` | 0x0A0AE2 / 0x0A0CFD | blasts along row and column by the number |
+| `bombchainunlimited_check_result` | 0x0A1021 | targets left → failed, else clear |
+| `bombchainunlimited_exit` | 0x0A026A | leave to the menu |
+| [0x1600] | RAM | level 0–12 |
+| 0x1607 | RAM | board, 9 × 9 cells (0xFF empty) |
+| 0x1658 | RAM | tray, 10 slots |
+| [0x1605] / [0x1606] | RAM | held bomb's value / its tray slot |
+| [0x166B] / [0x166C] | RAM | chain running / result (0 play, 1 clear, 2 failed, 3 all clear) |
+
 ## Open questions
 
-- How bombs are carried to the board; what the numbers mean (blast range?); how a chain is
-  started; what "Unlimited" refers to.
+- What "Unlimited" refers to, and whether tray bombs really combine (seen once). Carrying,
+  numbers and the chain start are settled above *(code)*.

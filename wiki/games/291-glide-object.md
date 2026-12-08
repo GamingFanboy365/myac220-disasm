@@ -57,8 +57,10 @@ the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblat
 
 ## Screens and modes
 
-LEVEL SELECT → LEVEL 1 → play *(observed)*. The arrow under the level tiles suggests a second
-page of levels *(inferred, not tried)*.
+LEVEL SELECT → LEVEL 1 → play *(observed)*. In code there is a second page: **25 levels**, 1–15
+on the first page and 16–25 on the second, reached by moving past 15 (`glideobject_select_input`
+0x08CC5F). A cleared level stores its time as the best if lower and opens the next level
+(`glideobject_state_clear` 0x08E235); B on LEVEL SELECT leaves to the menu *(code, bank 3)*.
 
 ## Graphics
 
@@ -78,9 +80,32 @@ rest were not reached, so their contents were not checked.
 ## Notes for ports
 
 - Logic every second frame (wait argument 2).
-- Level unlock state: where it is kept (RAM only, or saved) was not determined.
+- Level unlock state: kept in RAM ([0x1621], best times at 0x1607 + level) *(code)*; whether it
+  survives leaving the game (or a power cycle) was not checked.
+- The glider's height sets the scroll speed (2–5 lines a frame; higher on screen = faster), and
+  the right-hand gauge shows it *(code)*.
+
+### Code map
+
+*(code, bank 3)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `glideobject_main` / `glideobject_init` | 0x08CAF0 / 0x08CB48 | per-frame handler / set-up on entry (music 0x0E) |
+| `glideobject_select_setup` / `glideobject_select_input` | 0x08CBF1 / 0x08CC5F | state 0: LEVEL SELECT (two pages); A start, B leave |
+| `glideobject_draw_level_grid` | 0x080324 | level numbers of the page |
+| `glideobject_level_setup` | 0x08D247 | state 1: screen, map view, level variables |
+| `glideobject_state_play` / `glideobject_player_input` | 0x08D389 / 0x08D46F | state 3: D-pad, faster when held |
+| `glideobject_scroll` | 0x08D551 | 2–5 lines a frame, faster the higher the glider |
+| `glideobject_draw_speed_gauge` | 0x0813A0 | right-hand gauge: scroll speed from the height |
+| `glideobject_state_clear` | 0x08E235 | state 4: A stores the best time, opens the next level |
+| [0x1601] / [0x1600] | RAM | state / frame counter (the level time) |
+| [0x1620] / [0x1621] | RAM | chosen level / highest open level (max 24: 25 levels) |
+| 0x1607[level] | RAM | best time per level |
+| [0x1623] / [0x1624] | RAM | glider x / y |
 
 ## Open questions
 
-- What are the two side gauges? What does A do in play?
-- Does the arrow on the level select lead to more than 15 levels?
+- What the left-hand gauge shows; whether A does anything in play (it is read on the clear
+  screen). The right-hand gauge (speed from height) and the second page (levels 16–25) are
+  settled above *(code)*.

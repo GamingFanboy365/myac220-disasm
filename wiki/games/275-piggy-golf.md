@@ -74,6 +74,11 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2).
 
+### Code map
+
+*(code, bank 3)* `piggygolf_main` (0x05BAF5) is the per-frame handler. No other routine of this
+game has been named yet.
+
 ## Open questions
 
 - Is power set by a second press or by holding A? Is there a stroke limit?

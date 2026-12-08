@@ -50,7 +50,11 @@ Code entry points *(code, bank 4)*:
 
 ## Screens and modes
 
-STAGE 1 → play *(observed)*. Nothing further reached.
+STAGE 1 → play *(observed)*. Nothing further reached in play. In code a blocked move or no move
+left shows a banner and **restarts the stage**, and so does running out of ENERGY; there is no
+game over. A solved stage plays an animation and a clear banner, then the next stage; after the
+last a final banner leads back to the menu *(code, bank 4, `puzzleconnection_check_fail`
+0x04EFDE)*.
 
 ## Graphics
 
@@ -70,8 +74,25 @@ None found; not searched.
 
 - 2-frame wait *(code)*.
 
+### Code map
+
+*(code, bank 4)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `puzzleconnection_main` / `puzzleconnection_init` | 0x04D3D3 / 0x04D433 | per-frame handler / set-up on entry (music 0x17) |
+| `puzzleconnection_load_level` | 0x04D4A5 | state 0: background, pointer, ENERGY 5/5, stage |
+| `puzzleconnection_state_intro` | 0x04D687 | state 1: STAGE banner (0x04DD54) |
+| `puzzleconnection_state_play` / `puzzleconnection_check_fail` | 0x04D693 / 0x04EFDE | state 2: pointer, stage, energy and moves |
+| `puzzleconnection_state_clear_anim` / `_level_clear` | 0x04E2FE / 0x04D6F4 | states 7 and 3: next stage or state 4 |
+| `puzzleconnection_state_stage_failed` | 0x04DCCB | state 5: blocked or no move left → stage restarts |
+| `puzzleconnection_state_out_of_energy` | 0x04DD10 | state 6: energy 0 → stage restarts |
+| `puzzleconnection_state_game_complete` | 0x04DC5E | state 4: final banner → menu |
+| [0x1601] / [0x1600] / [0x1602] | RAM | state / frames in the state / stage |
+| [0x1862] / [0x1863] | RAM | ENERGY maximum / left (5) |
+
 ## Open questions
 
-- Everything about the rules: what ENERGY is spent on, whether pylons are placed or rotated, and
-  what links the crystal tower to the pyramid. A look at `puzzleconnection_main`'s input handling
-  would settle it.
+- What ENERGY is spent on, whether pylons are placed or rotated, and what links the crystal tower
+  to the pyramid; the input routine has not been named. (Failing or running out of energy only
+  restarts the stage *(code)*.)

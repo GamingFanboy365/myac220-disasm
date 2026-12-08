@@ -51,7 +51,8 @@ three difficulty levels with a tip before each bout.
 
 | Button | Action |
 |--------|--------|
-| D-pad (CHOOSE PLAYER) | move the frame *(inferred)* |
+| Left / Right (CHOOSE PLAYER) | move the frame *(code, `japanesesumo_select_input` 0x0B1DB9)* |
+| B (CHOOSE PLAYER) | leave to the menu *(code)* |
 | A | choose *(observed)*; attack in the bout *(from the Denver overview)* |
 | Left / Right | move *(from the Denver overview; not isolated)* |
 | B | grapple *(from the Denver overview; not isolated)* |
@@ -60,7 +61,15 @@ three difficulty levels with a tip before each bout.
 ## Screens and modes
 
 CHOOSE PLAYER → STAGE 1 → GO! → round → YOU LOSE! → ROUND 2 … *(observed)*. A won round and stage
-2 were not reached.
+2 were not reached in play.
+
+In code *(bank 1)*: a round is lost by the wrestler pushed out of the ring (player X ≤ 0x1D or COM
+X > 0x113, `japanesesumo_check_ring_out` 0x09D5F4) or whose strength bar falls to 0
+(`japanesesumo_damage` 0x09E13C). A stage is won by **three won rounds** (first to three; the
+three HUD markers); three lost rounds end the game. There are **4 stages**: the player's choice
+is taken out and the other four wrestlers are put in random order as the opponents
+(`japanesesumo_select_input` 0x0B1DB9), and a final victory follows the fourth
+(`japanesesumo_next_stage` 0x0B1B82). B on CHOOSE PLAYER leaves to the menu.
 
 ## Graphics
 
@@ -82,7 +91,27 @@ None found. Whether the five wrestlers differ in strength was not checked.
 
 - Logic every frame (wait argument 1); the `main` case sets all three commit flags.
 
+### Code map
+
+*(code, bank 1)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `japanesesumo_main` / `japanesesumo_init` | 0x09EB02 / 0x09D67D | per-frame handler (table 0xB012) / set-up on entry |
+| `japanesesumo_select_show` / `japanesesumo_select_input` | 0x0B1D8A / 0x0B1DB9 | states −2/−1: CHOOSE PLAYER; B leaves |
+| `japanesesumo_round_reset` / `japanesesumo_round_show` | 0x09D9B3 / 0x09DAFA | state 0: ring, wrestlers, HUD |
+| `japanesesumo_result_update` | 0x0B1FB0 | state 2: banner sub-states (table 0xB01C) |
+| `japanesesumo_check_ring_out` | 0x09D5F4 | ring-out decides the round |
+| `japanesesumo_damage` / `japanesesumo_knockdown_wait` | 0x09E13C / 0x09E9C0 | strength 0 decides the round |
+| `japanesesumo_win_banner` / `japanesesumo_lose_banner` | 0x0B1BDF / 0x0B1C4D | next round, next stage or defeat |
+| `japanesesumo_next_stage` | 0x0B1B82 | next opponent; final victory after stage 4 |
+| `japanesesumo_draw_round_marks` | 0x0B16FA | round markers |
+| [0x1600] / [0x1601] | RAM | main state −2…7 / banner sub-state 0–9 |
+| 0x162A / 0x164F | RAM | player / COM wrestler records (+0x22 strength) |
+| [0x160A] / [0x160B] | RAM | rounds won by player / COM |
+| [0x1614] / 0x161B | RAM | stage / opponent order |
+
 ## Open questions
 
-- How are bouts won (pushing the other out, the strength bar)?
-- How many stages, and is the opponent always the same wrestler?
+- Whether the five wrestlers differ in strength, and what screen follows the final defeat (the
+  no-input run ended on CHOOSE PLAYER). Bouts, stages and opponents are settled above *(code)*.

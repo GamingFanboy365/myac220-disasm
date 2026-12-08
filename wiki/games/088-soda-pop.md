@@ -40,7 +40,10 @@ Code entry points *(code, bank 1)*: case 88 of the program's main switch, at 0x0
   Floating **−100** and **−200** marks also appeared and took the score back down (cause not
   pinned down: a missed mug or a customer reaching the bar are the likely ones *(inferred)*).
 - The clock is slow in the emulator: it went from 1:59 (frame 500) to 1:39 (frame 2 875), i.e.
-  about 120 frames per displayed second (see Open questions).
+  about 120 frames per displayed second. This is the game's own rate, not an emulator fault: the
+  clock steps one second every 60 calls of `sodapop_update_clock` (0x089B96), which runs once per
+  call of `sodapop_main`, and `main` case 88 (0x0C3C9B) calls `wait_frames` with argument 2, so
+  one displayed second takes 120 frames, about two real seconds *(code, bank 1)*.
 
 ## Controls
 
@@ -56,6 +59,11 @@ Code entry points *(code, bank 1)*: case 88 of the program's main switch, at 0x0
 
 LEVEL 1 → play *(observed)*. The end of the clock, the goal being reached, and later levels were
 not reached in 3 000 frames.
+
+In code *(bank 1)*: at 0:00 a time-up banner shows, then GAME OVER, and the game returns to the
+menu; a level-clear banner leads to the next level, and after **level 8** an all-clear banner
+shows before the menu (`sodapop_banner_level_clear_wait` 0x089DD5). The test that raises the
+level clear (presumably the GOAL score *(inferred)*) was not traced.
 
 ## Graphics
 
@@ -76,11 +84,27 @@ None found.
 
 ## Notes for ports
 
-- Frame wait argument 2 *(code)*. The clock's slow rate in the emulator (about half real time)
-  may be connected with this, but was not checked.
+- Frame wait argument 2 *(code)*. The clock's slow rate (about half real time) follows from it:
+  60 game calls per displayed second *(code)*. A port should keep it.
+
+### Code map
+
+*(code, bank 1)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `sodapop_main` / `sodapop_init` | 0x08BA43 / 0x08B9D5 | per-frame handler (called every 2 frames) / set-up on entry |
+| `sodapop_play_reset` / `sodapop_play_show` | 0x08B572 / 0x08B7C4 | state 0: play variables, scene, HUD |
+| `sodapop_read_input` | 0x08B972 | state 1: A, Up/Down, Left/Right |
+| `sodapop_update_clock` | 0x089B96 | M:SS clock, 60 calls per displayed second; 0:00 → time up |
+| `sodapop_banner_update` | 0x089F48 | banner states 0–9 (table 0xCB09) |
+| `sodapop_banner_level_clear_wait` | 0x089DD5 | next level, or all clear after level 8 |
+| `sodapop_banner_time_up` / `sodapop_banner_game_over_exit` | 0x089E02 / 0x089E6E | time up → GAME OVER → menu |
+| [0x1600] / [0x1601] | RAM | main state (0 set-up, 1 play, 2 banner) / banner state |
+| [0x1609] | RAM | level, 0-based (8 levels) |
+| [0x1621] / [0x1622] / [0x1623] | RAM | clock minutes / seconds / call counter |
 
 ## Open questions
 
-- Is the clock really meant to run at about half speed? Repro: `myac220emu ROM -c 88 -f 3000 -e 125`
-  and compare the clock at frames 500 and 2 875.
-- What exactly costs −100 / −200, and what happens at time-up or at 5 000 points?
+- What exactly costs −100 / −200, and is the level cleared as soon as the GOAL is reached? (The
+  clock rate and the time-up result are settled above *(code)*.)

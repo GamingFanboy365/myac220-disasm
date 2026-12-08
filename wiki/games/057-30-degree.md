@@ -77,6 +77,12 @@ None found.
 
 - Frame wait argument 1 *(code)*.
 
+### Code map
+
+*(code, bank 1)* `degree30_main` (0x03FFD7) is the per-frame handler; `degree30_init` (0x03FF6F)
+runs on entry and `degree30_start` (0x04FBE9) is mode 0 ([0x1600] = 0 → 5). No game routines
+have been named yet.
+
 ## Open questions
 
 - Exact key mapping (jump / boost), what a cone or bottle costs, and whether there are later

@@ -56,7 +56,15 @@ behind each.
 
 ## Screens and modes
 
-Play starts at once → LOSE... *(observed)*. A won match and what follows "LOSE..." were not seen.
+Play starts at once → LOSE... *(observed)*. A won match and what follows "LOSE..." were not seen
+in play.
+
+In code *(bank 1)* each goal is a point: a banner shows (won sfx 4, lost sfx 5) and play restarts
+from a kick-off. The match ends when one side has **3 points** (more than 2 and more than the
+other side): "LOSE..." or the win banner blinks and the game returns to the menu
+(`minisoccer_banner_point_won_wait` 0x0BC503, `minisoccer_banner_point_lost_wait` 0x0BC572). The
+kick-off banner shows the number of goals so far + 1. How the hearts relate to the points was not
+traced.
 
 ## Graphics
 
@@ -79,7 +87,24 @@ None found; not searched.
 
 - Logic every frame (wait argument 1).
 
+### Code map
+
+*(code, bank 1)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `minisoccer_main` / `minisoccer_init` | 0x09FF67 / 0x09EED5 | per-frame handler / set-up on entry (music 0x12) |
+| `minisoccer_play_reset` / `minisoccer_play_show` | 0x09FC58 / 0x09FE49 | state 0: kick-off set-up, pitch |
+| `minisoccer_read_input` | 0x09FEC4 | state 1: A, Up/Down move the player (record 0x1648) |
+| `minisoccer_point_to_player` / `minisoccer_point_to_com` | 0x09F760 / 0x09F749 | a point scored |
+| `minisoccer_banner_update` | 0x0BC65F | banner states 0–9 (table 0xC6E5) |
+| `minisoccer_banner_point_won_wait` / `_point_lost_wait` | 0x0BC503 / 0x0BC572 | match over at 3 points, else next kick-off |
+| `minisoccer_banner_match_won_exit` / `_match_lost_exit` | 0x0BC5CF / 0x0BC49B | result banner → menu |
+| [0x1600] / [0x1601] | RAM | main state (0 set-up, 1 play, 2 banner) / banner state |
+| [0x1621] / [0x1623] | RAM | points: player / COM |
+
 ## Open questions
 
-- What are the grey football icons (goals scored, or shots left)?
+- What are the grey football icons? Probably the points (first to 3 wins *(code)*) *(inferred)*;
+  how the hearts relate to them was not traced.
 - Do the slats block shots only when closed?

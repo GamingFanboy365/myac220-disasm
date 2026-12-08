@@ -77,6 +77,12 @@ None found; not searched.
 
 - 2-frame wait *(code)*.
 
+### Code map
+
+*(code, bank 3)* `movesquares_main` (0x09CA37) is the per-frame handler; `movesquares_init`
+(0x09CA63) runs on entry; `movesquares_draw_sprite_pair` (0x0B243A) is its drawing wrapper. Game
+routines have not been named.
+
 ## Open questions
 
 - Must every square use up its number exactly, or only reach a target? What happens when STEPS

@@ -52,8 +52,9 @@ falling stones, with some objects to help.
 | Button | Action |
 |--------|--------|
 | Left / Right | move the ball *(observed)* |
-| A | jump *(inferred; the ball rose during A presses)*; on the ranking screen, restart *(observed)* |
-| B | on the ranking screen, exit *(shown on screen; not pressed there)* |
+| Up | jump; holding Up keeps the jump going *(code, `jumpingball_player_input` 0x085863)* |
+| A | on the ranking screen, restart *(observed)*. Earlier play took A for the jump; the code reads only Left, Right and Up in play, so the rise seen during A presses had another cause |
+| B | on the ranking screen, leave to the menu *(code, `jumpingball_ranking_input` 0x0868D0)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
@@ -80,10 +81,32 @@ reached.
 ## Notes for ports
 
 - Logic every second frame (wait argument 2).
-- The preset ranking holds five CPU rows (see above); whether a player result is entered and
-  saved was not seen.
+- The preset ranking holds five CPU rows (see above). A run that beats a row is put into the
+  table (height and score) and marked as the player's; there is **no name entry**
+  (`jumpingball_insert_rank` 0x0865E3). The CPU rows are set by `jumpingball_init` on every entry
+  to the game, so the table lives in RAM only and is reset each time *(code, bank 3)*.
+
+### Code map
+
+*(code, bank 3)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `jumpingball_main` / `jumpingball_init` | 0x084BF9 / 0x084C46 | per-frame handler / set-up on entry (presets the ranking) |
+| `jumpingball_state_setup` / `jumpingball_state_start` | 0x084CEA / 0x084FAD | states 0 and 1 (START!) |
+| `jumpingball_state_play` / `jumpingball_update_ball` | 0x085034 / 0x08562D | state 2: ball, blocks, items, HUD |
+| `jumpingball_player_input` | 0x085863 | Left/Right accelerate, Up jumps (held: longer) |
+| `jumpingball_update_blocks` | 0x085EC1 | falling blocks at random columns |
+| `jumpingball_draw_height_marker` | 0x08517E | the pole: height climbed |
+| `jumpingball_state_crushed` | 0x086D74 | state 4: crushed ball, then ranking |
+| `jumpingball_state_ranking` / `jumpingball_insert_rank` | 0x0864C0 / 0x0865E3 | state 3: GAME OVER / RANKING |
+| `jumpingball_ranking_input` | 0x0868D0 | A restart, B leave |
+| [0x162B] / [0x162A] | RAM | state 0–4 / frames in the state |
+| [0x162C] / [0x162D] / [0x162E] | RAM | ball x / y / x speed (−10…10) |
+| [0x1635] / [0x17A8] | RAM | height step (20 m each) / score |
+| 0x1794 / 0x1799 / 0x179E | RAM | ranking heights / scores / player-row flags (5 rows) |
 
 ## Open questions
 
-- Is there a name entry for a new record? Does the table survive a power cycle?
-- What does the pole at the left show?
+- None from play are left: no name entry, the ranking is RAM-only, and the pole shows the height
+  climbed (`jumpingball_draw_height_marker` 0x08517E) *(code)*. Still open: what the items do.

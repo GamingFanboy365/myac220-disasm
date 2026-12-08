@@ -78,6 +78,13 @@ None found; not searched.
 
 - 2-frame wait *(code)*.
 
+### Code map
+
+*(code, bank 4; Gold Miner template)* `superbrick_main` (0x068E18) is the per-frame handler;
+`superbrick_init` (0x08588D) runs on entry (music 8); `superbrick_play_frame` (0x068DF9) is state 0
+of [0x1601]; `superbrick_handle_fade_request` (0x085824) runs fades from [0x1600]. The gem and
+mission routines have not been named.
+
 ## Open questions
 
 - How a gem is moved (push into gaps? gravity?); what clears gems; whether the bonus counts into

@@ -73,6 +73,14 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 1)* `herculeanguy_main` (0x054194) is the per-frame handler; `herculeanguy_init`
+(0x05411F) runs on entry (music 0x08); `herculeanguy_screen_transitions` (0x0540A6) handles
+screen states 0–3; `herculeanguy_read_keys` (0x050401) reads A, B and the D-pad into 0x1BB6 only
+while [0x1650] = 0; palettes depend on [0x165E] (`herculeanguy_load_palettes` 0x0503B8). Game
+routines have not been named.
+
 ## Open questions
 
 - Does a pushed block crush soldiers, and what do the round objects do?

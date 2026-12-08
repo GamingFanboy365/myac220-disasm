@@ -98,7 +98,24 @@ None found yet. Not examined beyond the first part of level 1.
 - Logic every second frame (wait argument 2).
 - No settings hand-over: the game uses its own defaults.
 
+### Code map
+
+*(code, bank 3)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `citybattle_main` / `citybattle_init` | 0x030000 / 0x030094 | per-frame handler / set-up on entry |
+| `citybattle_load_level` | 0x03010B | state 0: palettes, 0x200 × 0xD0 map |
+| `citybattle_level_intro` | 0x030629 | state 1: LEVEL banner |
+| `citybattle_state_play` | 0x0306B2 | state 2: per-frame play |
+| `citybattle_state_level_clear` | 0x030834 | state 3: next level; after level 4 → state 4 |
+| `citybattle_state_game_complete` | 0x030F83 | state 4: final banner → menu |
+| `citybattle_state_pre_game_over` / `citybattle_state_game_over` | 0x030FF1 / 0x031030 | states 6 and 5: game over → menu |
+| [0x1607] / [0x1608] | RAM | state 0–6 / level (4 levels) |
+
 ## Open questions
 
 - How the power-up bar works (what fills it, which button selects).
-- Number of levels; boss behaviour; continue rules.
+- Boss behaviour and continue rules. (There are **4 levels**, then a final banner and the menu;
+  game over also returns to the menu, with no continue state in the code *(code,
+  `citybattle_state_level_clear` 0x030834)*.)

@@ -77,6 +77,13 @@ None found; not searched.
 - Logic every second frame (wait argument 2).
 - The hold time of A sets the shot power *(inferred from the gauge)*.
 
+### Code map
+
+*(code, bank 1)* `archery_main` (0x0B5BA8) is the per-frame handler; `archery_init` (0x0B4F81)
+runs on entry (music 0x17); `archery_play` (0x0B5B98) is state 0 (state 1 leaves to the menu);
+`archery_do_pending_fade` (0x0B4EA7) runs the fade request in [0x1610]. The scoring routines
+have not been named.
+
 ## Open questions
 
 - How are hits scored, how many rounds are there, and how strongly does the wind move an arrow?

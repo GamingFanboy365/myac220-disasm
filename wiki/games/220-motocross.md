@@ -42,6 +42,12 @@ Code entry points *(code, bank 4)*:
 - The clock showed 00:12:24 at frame 2600, about 38 s after 2 500 frames; that is a little slower
   than real time (about 66 frames per displayed second) *(observed)*. The goal was not reached
   and the time-out was not seen.
+- *(code, bank 4)* The clock is **minutes : seconds : frames** (60 frames a second) and counts
+  down one frame per frame (`motocross_update_clock` 0x08327B), so it runs at real time; a
+  **fuel can adds 5 seconds** (`motocross_fuel_can` 0x083869), which may account for the slower
+  rate measured above *(inferred)*. At 0:00:00 before the goal the game shows time over and
+  returns to the menu; reaching the finish flag clears the course. There are **3 courses**, then
+  an all-clear sign.
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives Left to slow down, Right to accelerate, A to jump, B + Up for one stunt and
 B + Down for another.
@@ -50,15 +56,16 @@ B + Down for another.
 
 | Button | Action |
 |--------|--------|
-| Right | accelerate *(observed: the bike moved on during Right holds)* |
-| Left | slow down *(from the Denver overview)* |
-| A | jump *(from the Denver overview; jumps were seen but not isolated)* |
-| B + Up, B + Down | stunts *(from the Denver overview; not tested)* |
+| Right | move the bike forward on the screen and lean it *(code, `motocross_control` 0x090748; observed: the bike moved on during Right holds)* |
+| Left | move the bike back and lean it *(code)* |
+| A | jump *(code)* |
+| B + Up, B + Down | stunts, in a jump *(code)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
 
-Count → ride *(observed)*.
+Count → ride *(observed)*. In code: READY/GO count → race → course clear (3 courses) → all clear,
+or time over → menu *(code)*.
 
 ## Graphics
 
@@ -78,7 +85,28 @@ None found; not searched.
 
 - Logic every frame (wait argument 1); the `main` case sets all three commit flags.
 
+### Code map
+
+*(code, bank 4)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `motocross_main` / `motocross_init` | 0x092473 / 0x0924A1 | per-frame handler / set-up on entry (music 5) |
+| `motocross_states` | 0x092514 | state switch on [0x1600] |
+| `motocross_setup` / `motocross_start_count` | 0x06F8CA / 0x082FE3 | states 0 and 1 |
+| `motocross_read_keys` / `motocross_control` | 0x090633 / 0x090748 | Left/Right, A jump, B + Up/Down stunt |
+| `motocross_scroll` | 0x087D9F | scrolling by the speed |
+| `motocross_update_clock` | 0x08327B | clock − 1 frame per frame; 0 before the goal → time over |
+| `motocross_fuel_can` | 0x083869 | +5 seconds |
+| `motocross_check_finish` / `motocross_draw_progress` | 0x083947 / 0x0833C0 | finish flag; progress bar |
+| `motocross_state_time_over` / `_course_clear` / `_all_clear` | 0x0830BA / 0x083165 / 0x0831E8 | states 3, 4, 5 |
+| [0x1603] | RAM | course 0–2 |
+| [0x164B]:[0x164C]:[0x164D] | RAM | clock min : s : frames |
+| [0x164F] / [0x164E] | RAM | progress / course length |
+| [0x163F] / [0x1647] | RAM | rider action (6 crash) / scroll speed |
+
 ## Open questions
 
-- What do the fuel cans give (time?) and do the stunts score?
-- The clock's third field: hundredths, or frames?
+- None left: fuel cans give 5 seconds, the clock's third field is frames, and stunts only change
+  the rider's pose and play a sound; the game keeps no score *(code, `motocross_control`
+  0x090748)*.

@@ -80,6 +80,13 @@ None found. Only the first country and the first layout were tried.
 
 - Logic every second frame (wait argument 2).
 
+### Code map
+
+*(code, bank 1)* `tablefootball_main` (0x06E709) is the per-frame handler; `tablefootball_init`
+(0x06E694) runs on entry (music 0x0C); `tablefootball_screen_transitions` (0x06E600) handles
+screen states 0–3 (fade in → play; 2 fade out; 3 leave to the menu), the template shared with
+Crazy Push, Maze of Doors and others. The game routines have not been named.
+
 ## Open questions
 
 - Does the formation change the number of players per row? How long is a match?

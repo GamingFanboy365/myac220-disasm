@@ -81,6 +81,19 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2).
 
+### Code map
+
+*(code, bank 1)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `crazypush_main` / `crazypush_init` | 0x027CCF / 0x027C5A | per-frame handler / set-up on entry (music 0x1B) |
+| `crazypush_screen_transitions` | 0x027BE2 | screen states 0–3 (fade in, fade out, leave) |
+| `crazypush_read_keys` / `crazypush_input_allowed` | 0x024876 / 0x02485D | keys into 0x1610, only in play ([0x1601] = 1) |
+| `crazypush_load_palettes` | 0x0248B9 | palette sets by [0x1604] |
+| `crazypush_next_sfx_channel` | 0x027BC2 | rotates the sound channel 0–3 |
+| [0x1601] | RAM | screen state (1 = play) |
+
 ## Open questions
 
 - How many rounds are there, and who wins when the clock runs out?

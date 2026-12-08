@@ -107,6 +107,12 @@ None found yet. Checked: all four characters are selectable and change the colou
 - Bank 3 keeps the catalog number in RAM 0x2155.
 - Settings hand-over through RAM 0x0000 with markers 0x03E7 / 0x0378.
 
+### Code map
+
+*(code, bank 3)* `icehockey_main` (0x065060) is the per-frame handler; `icehockey_init`
+(0x0608E3) runs on entry; `icehockey_handle_fade_request` (0x0612EE) runs fade requests from the
+game record at [0x2184]. The clock and shot routines have not been named.
+
 ## Open questions
 
 - How is a shot taken and aimed, and how many points is a goal?

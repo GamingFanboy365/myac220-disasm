@@ -50,13 +50,16 @@ Code entry points *(code, bank 4)*:
 |--------|--------|
 | Left / Right | walk *(observed)* |
 | Up / Down | climb a ladder *(observed for Up)* |
-| A | no visible effect in the runs *(observed)* |
+| A + direction | fire a shot that way *(code, `transmover_aim` 0x06C365, `transmover_fire` 0x074683)*; A alone did nothing visible *(observed)* |
 | B | restart the stage ("STAGE 01" banner again) *(observed)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
 
-STAGE nn → play → STAGE CLEARED! → next stage *(observed for 1 → 2)*. No failure state was seen.
+STAGE nn → play → STAGE CLEARED! → next stage *(observed for 1 → 2)*. No failure state was seen,
+and the code has none: the states are set-up, banner, play, stage clear and all clear. There are
+**10 stages**; after the tenth an all-clear sign shows and the game returns to the menu
+(`transmover_check_exit` 0x06C607) *(code, bank 4)*.
 
 ## Graphics
 
@@ -77,9 +80,29 @@ None found; not searched.
 
 - 1-frame wait *(code)*.
 
+### Code map
+
+*(code, bank 4)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `transmover_main` / `transmover_init` | 0x08BDEC / 0x08BE1A | per-frame handler / set-up on entry |
+| `transmover_states` | 0x08BFD9 | state switch on [0x1600] |
+| `transmover_setup` | 0x074EFA | state 0: stage map from flash, player, music 0x0A |
+| `transmover_stage_banner` | 0x073C6B | state 1: STAGE nn |
+| `transmover_player_input` | 0x08C029 | D-pad walk/climb; A + direction fires; B restarts |
+| `transmover_step_up` / `_down` / `_left` / `_right` | 0x06BB8E / 0x06BC96 / 0x06BD9E / 0x06BEA6 | one cell per step |
+| `transmover_aim` / `transmover_fire` | 0x06C365 / 0x074683 | shot direction, shot |
+| `transmover_check_exit` | 0x06C607 | on the exit: stage clear, all clear after 10 |
+| `transmover_state_stage_clear` / `_all_clear` | 0x073D0D / 0x073D7A | states 4 and 5 |
+| [0x1609] | RAM | stage 1–10 |
+| 0x160B | RAM | board, 18 columns (kind 9 = exit) |
+| [0x1701] / [0x1702] | RAM | player column / row |
+| [0x16FB] / [0x16FD] / [0x170A] | RAM | player action / facing / shot active |
+
 ## Open questions
 
-- What A does (push blocks? the "trans-mover" capsule may teleport); the number of stages.
+- What the shot does to the blocks (A + direction fires *(code)*; 10 stages).
 - Repro of the stage 1 clear: `myac220emu ROM -c 79 -f 1100 -i C:0x100:450:470 -i C:0x20:470:640
   -i C:0x80:640:700 -i C:0x200:710:716 -i C:0x100:730:800 -i C:0x40:800:950 -i
   C:0x100:950:1050` (the stage-clear text appears at about frame 980).

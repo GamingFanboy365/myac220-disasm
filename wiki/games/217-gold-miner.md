@@ -26,7 +26,9 @@ whatever it grabs (gold nuggets of several sizes, grey rocks, diamonds), and the
 the score. Heavy things come back slowly.
 
 - Each level has a 60-count timer (one count is about 61 frames in the emulator) and a goal:
-  350 on level 1 and 400 on level 2.
+  350 on level 1 and 400 on level 2. In code the timer steps once every 30 game frames (60 frames
+  at the 2-frame wait); levels 1–5 have 60 counts and levels 6–8 have 90; there are **8 levels**
+  (`goldminer_level_setup` 0x075158, `goldminer_load_level_objects` 0x075026) *(code, bank 4)*.
 - When the goal is reached, "LEVEL COMPLETED!" appears at once, even with time left (seen with
   400/350 and 20 counts left).
 - Level 2 has larger rocks. A dynamite stick was picked up there.
@@ -77,9 +79,31 @@ None found inside the game.
   targets reliably.
 - The goal check happens as soon as the score changes, not when the timer ends *(observed)*.
 
+### Code map
+
+*(code, bank 4)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `goldminer_main` / `goldminer_init` | 0x07622E / 0x074F68 | per-frame handler / set-up (level 1, score 0) |
+| `goldminer_play_frame` | 0x076218 | state 0: the frame below |
+| `goldminer_level_setup` / `goldminer_load_level_objects` | 0x075158 / 0x075026 | timer 60 or 90, objects for level 1–8 |
+| `goldminer_update_timer` | 0x075533 | − 1 every 30 game frames; 0 → TIME UP |
+| `goldminer_update_hook` / `goldminer_velocity_toward` | 0x0756D8 / 0x075583 | A shoots the hook at angle [0x1630] |
+| `goldminer_update_dynamite` | 0x075FDB | B, dynamite *(inferred)* |
+| `goldminer_update_message` | 0x07611D | banners; next level or end of the game |
+| `goldminer_draw_hud` / `goldminer_draw_score_goal` / `goldminer_draw_timer` | 0x0754F2 / 0x07529B / 0x07544D | HUD |
+| `goldminer_handle_fade_request` | 0x0751D8 | fade request in [0x1600] (0x5A in, 0x5B out) |
+| [0x1601] | RAM | state (0 play, 1 end) |
+| [0x1602] / [0x1603] | RAM | timer / frame count 0–29 |
+| [0x1604] / [0x160A] | RAM | level 1–8 / score |
+| [0x1608] | RAM | message 0x64–0x68 (0x67 time up) |
+| [0x1630] | RAM | hook angle |
+
 ## Open questions
 
 - What does dynamite (B) do exactly? Does it destroy the item on the hook and need a stick in
   stock?
-- How many levels are there, and what are the goals after level 2?
+- What are the goals after level 2? (8 levels *(code)*; the goal digits are drawn from the level
+  by `goldminer_draw_score_goal` 0x07529B, but the table was not read.)
 - What is each item worth? Do the red stones and diamonds differ in value?

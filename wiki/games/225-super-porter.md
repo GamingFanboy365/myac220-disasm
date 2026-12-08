@@ -72,7 +72,21 @@ None found.
 - The run's length does not depend on input when the player does nothing useful: exit at frame
   2 232 either way *(observed)*.
 
+### Code map
+
+*(code, bank 4)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `superporter_main` / `superporter_init` | 0x057F32 / 0x057EBD | per-frame handler / set-up on entry (music 0x0A) |
+| `superporter_setup_level` | 0x05788E | level variables; level table by an 8-way switch |
+| `superporter_draw_level_screen` | 0x0579C6 | playfield and HUD |
+| `superporter_handle_input` | 0x057DAE | A, B (0x057AE2 / 0x057AA1); Left/Right walk |
+| [0x1600] | RAM | state |
+| [0x165D] / [0x1677] | RAM | level table / walking direction (−2 / +2) |
+
 ## Open questions
 
 - How crates are removed (full rows? pushing?), what scores, and whether the porter can be
-  crushed by a falling crate.
+  crushed by a falling crate. (The level set-up has eight cases, so there are probably 8 levels
+  *(inferred from `superporter_setup_level` 0x05788E)*.)

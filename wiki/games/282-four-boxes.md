@@ -41,6 +41,12 @@ Code entry points *(code, bank 3)*:
 - A D-pad press moved a box that was on its way: a green box travelling left moved down one row after
   Down. It then missed the core and travelled on.
 - A skull mark appeared next to the core later (meaning not determined). The score stayed 0 in the runs.
+- *(code, bank 3)* After a box lands, a connected group of **four or more** boxes of one colour
+  clears (sfx 0x1F) and scores **20 points per box** (`fourboxes_update` 0x09B76E). The level goes
+  up when the cleared count reaches (level mod 4) × 3 + 10 (`fourboxes_check_level_up` 0x09BBF3);
+  there are **13 levels**, with a final banner after the thirteenth. A two-choice menu (Up/Down,
+  A) offers to restart or to leave to the menu (`fourboxes_menu_input` 0x04FF49); what brings it
+  up (presumably game over *(inferred)*) was not traced.
 - The [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad; boxes come from four directions and same-coloured boxes must be linked
   quickly to pass the level.
 
@@ -73,6 +79,24 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 3)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `fourboxes_main` / `fourboxes_init` | 0x09B6C2 / 0x09B704 | per-frame handler / set-up on entry |
+| `fourboxes_update` | 0x09B76E | the whole frame: set-up, HUD, boxes, group test, level end, menu |
+| `fourboxes_move_box` | 0x0279A6 | box in flight; D-pad shifts it sideways |
+| `fourboxes_mark_colour` / `_flood_group` / `_count_marked` / `_remove_group` | 0x09BF2D / 0x09C73E / 0x09C8CF / 0x09C941 | find and clear a group of 4+ |
+| `fourboxes_check_level_up` | 0x09BBF3 | level up at (level mod 4) × 3 + 10 cleared |
+| `fourboxes_menu_input` | 0x04FF49 | two-choice menu: Up/Down, A = restart or exit |
+| `fourboxes_draw_board` | 0x0275D4 | 15 × 15 board and the box in flight |
+| [0x1602] / [0x1604] | RAM | level (13 levels) / score |
+| [0x1608] / [0x1606] | RAM | phase (2 level end, 3 menu) / menu cursor |
+| 0x160A | RAM | board, 15 × 15 |
+| [0x17D1] | RAM | cleared count for the level-up test |
+
 ## Open questions
 
-- How many same-coloured boxes clear; what the skull means; when the game ends.
+- What the skull means and what ends the game. (Groups of four or more clear *(code)*.)

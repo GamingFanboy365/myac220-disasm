@@ -53,7 +53,9 @@ Code entry points *(code, bank 4)*:
 
 ## Screens and modes
 
-LEVEL 1 → play → GAME OVER! → main menu *(observed)*.
+LEVEL 1 → play → GAME OVER! → main menu *(observed)*. In code there are **4 stages**, each ending in
+a clear sign, and an all-clear sign after the fourth; the game is also over when the top row of
+the block grid fills up (`escapethetrap_check_top_row` 0x03453A) *(code, bank 4)*.
 
 ## Graphics
 
@@ -72,7 +74,26 @@ None found; not searched.
 
 - Logic every frame (wait argument 1) *(code)*.
 
+### Code map
+
+*(code, bank 4)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `escapethetrap_main` / `escapethetrap_init` | 0x0897B3 / 0x0898A9 | per-frame handler / set-up on entry |
+| `escapethetrap_states` | 0x089D94 | state switch on [0x1600] |
+| `escapethetrap_setup` / `escapethetrap_draw_stage_banner` | 0x089918 / 0x089BB4 | state 0 / stage sign |
+| `escapethetrap_player_input` | 0x089DE7 | Left/Right only; Up, Down, A, B branches empty |
+| `escapethetrap_add_score` | 0x0344D2 | +30, +20 or +10 by block kind (max 9 999) |
+| `escapethetrap_check_top_row` | 0x03453A | top row full → game over |
+| `escapethetrap_state_stage_clear` / `_game_over` / `_all_clear` | 0x089C22 / 0x089C9B / 0x089D1B | states 2, 3, 4 |
+| [0x1600] / [0x1604] | RAM | state / play sub-state |
+| [0x1602] / [0x1603] | RAM | stage 0–3 / score |
+| [0x167E] / [0x167F] / [0x1680] | RAM | bear action (4 crushed) / x / y |
+| 0x1606 | RAM | block grid, 12 columns |
+
 ## Open questions
 
-- Can the bear climb or jump at all (no key found)?
-- How the score is earned.
+- What clears a stage. (The bear cannot climb or jump: the input routine reads Up, Down, A and B
+  but does nothing with them (`escapethetrap_player_input` 0x089DE7); points are added per block
+  by kind, +30, +20 or +10 (`escapethetrap_add_score` 0x0344D2) *(code)*.)

@@ -46,7 +46,10 @@ Code entry points *(code, bank 4)*:
 **Clock speed**: the clock showed about 40 s at frame 1 500, 1 100 frames (18.3 s at 60 frames per
 second) after GO, i.e. it runs about 2.1 times faster than real time. In the settings-start run it
 went from 0.064 (frame 600) to 40.672 (frame 1899), about 1.9 times real time. Run's clock, in the
-same bank, runs at real time *(observed)*.
+same bank, runs at real time *(observed)*. This is the game's own rate, not emulator timing: the
+clock adds 32, 34 or 37 thousandths every frame (1.9–2.2 × real time at 60 frames a second), the
+step chosen by the event; a direct start, with no settings marker, uses the fastest step
+(`swim_update_clock` 0x085421, `swim_clock_rate` 0x084EEE) *(code, bank 4)*.
 
 ## Controls
 
@@ -63,7 +66,14 @@ was still in mid-pool, switching between swimming and an upright, resting pose *
 After a **direct** `-c 24` start, no tested input (none, A, A/B alternating, Left/Right
 alternating) changed anything: the clock and the swimmers' places matched at frame 1 500. The
 player's swimmer seems to be computer-controlled when the settings hand-over is missing
-*(inferred)*. The curved gauge may matter for the stroke rhythm *(inferred, not tested)*.
+*(inferred)*.
+
+*(code)* The swimmer is not computer-controlled: its speed never falls below 16, so it swims
+without input. A presses less than 16 frames apart (8 frames apart in a second stroke mode) raise
+the speed up to 31, and 40 frames without a press drop it back to 16; B, once, in the last phase
+uses the gauge (`swim_player_input` 0x085261). Presses every 8 frames are not fast enough in the
+8-frame mode, which may be why the direct-start runs showed no change *(inferred; which mode a
+direct start uses was not traced)*.
 
 ## Settings screen
 
@@ -103,11 +113,29 @@ None found yet. Checked: the three events are selectable.
 ## Notes for ports
 
 - Logic every frame (wait argument 1).
-- The race clock advances about 1.9–2.1 displayed seconds per real second in the emulator.
+- The race clock advances about 1.9–2.2 displayed seconds per real second by design *(code)*; a port
+  should keep the per-frame step.
+
+### Code map
+
+*(code, bank 4)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `swim_main` / `swim_init` | 0x084EA6 / 0x084F3E | per-frame handler / set-up on entry |
+| `swim_clock_rate` | 0x084EEE | clock step 2/4/8 by event if the 999/888 marker is set, else 8 |
+| `swim_setup` | 0x084F8A | state 0: screen, swimmers, race variables |
+| `swim_race` / `swim_update_phase` | 0x0851FB / 0x085487 | state 1: phases intro → ready → start → swim → finish |
+| `swim_player_input` | 0x085261 | press rate sets the speed 16–31; B uses the gauge once |
+| `swim_update_clock` / `swim_draw_clock` | 0x085421 / 0x06D875 | 32/34/37 thousandths a frame; max 9:59.999 |
+| `swim_result` / `swim_result_input` | 0x085697 / 0x085709 | state 2: result board; A again, B leave |
+| [0x1601] / [0x1609] | RAM | state 0–2 / race phase 0–4 |
+| [0x1602]:[0x1603]:[0x1604] | RAM | clock min : s : thousandths |
+| [0x1608] | RAM | clock step selector |
+| [0x1611] | RAM | player's speed 16–31 |
+| 0x1746 / 0x1769 / 0x178C / 0x17AF | RAM | swimmer records (player first) |
 
 ## Open questions
 
-- Does the press rate or the gauge set the speed?
-- Is the fast clock intended (for realistic-looking times), a game bug, or emulator timing?
-- Why does the direct start ignore the input? (Compare the game's reads of RAM 0x0000/0x0001 at
-  0x084F03.)
+- Which stroke mode a direct start uses, and so why A every 8 frames changed nothing there. (The
+  press rate sets the speed and the fast clock is the game's own rate *(code)*.)

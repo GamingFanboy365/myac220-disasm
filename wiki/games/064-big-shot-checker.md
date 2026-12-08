@@ -75,6 +75,19 @@ None found; not searched.
 
 - 2-frame wait *(code)*.
 
+### Code map
+
+*(code, bank 1)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `bigshotchecker_main` / `bigshotchecker_init` | 0x04C403 / 0x04C455 | per-frame handler (table 0xB599) / set-up on entry |
+| `bigshotchecker_setup` | 0x04C4C4 | state 0: board, pieces, panels |
+| `bigshotchecker_start_banner` | 0x04CAD5 | state 1: start banner |
+| `bigshotchecker_play` | 0x04C5AD | state 2: one frame of play |
+| `bigshotchecker_draw_cursor` | 0x04EB9C | glove at ([0x16AE], [0x16AF]) |
+| [0x1601] | RAM | screen state |
+
 ## Open questions
 
 - The move input (perhaps the glove has to be on a piece that can legally move); capture and

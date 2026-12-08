@@ -71,6 +71,13 @@ None found.
 
 - Frame wait argument 2 *(code)*.
 
+### Code map
+
+*(code, bank 4; Gold Miner template)* `goodfisherman_main` (0x0713CC) is the per-frame handler;
+`goodfisherman_init` (0x07016E) runs on entry (music 3); `goodfisherman_play_frame` (0x07135D) is
+state 0 of [0x1602]; `goodfisherman_handle_fade_request` (0x070000) runs fades from [0x1601]. The
+fishing and timer routines have not been named.
+
 ## Open questions
 
 - How is a fish hooked and landed, what is each fish worth, and is 04 the target?

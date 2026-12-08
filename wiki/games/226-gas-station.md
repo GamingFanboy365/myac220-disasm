@@ -52,7 +52,11 @@ Code entry points *(code, bank 4)*: case 226 of the program's main switch, at 0x
 
 ## Screens and modes
 
-LEVEL 1 → play *(observed)*. Time-up, level-clear and level 2 were not reached.
+LEVEL 1 → play *(observed)*. Time-up, level-clear and level 2 were not reached in play. In code
+the level is cleared when the money reaches the target; a screen with a menu follows (contents
+not identified) and then the next level. When the time runs out a time-up banner and GAME OVER
+lead back to the menu. After **level 8** a final banner ends the game *(code, bank 4,
+`gasstation_state_level_clear` 0x038F24)*.
 
 ## Graphics
 
@@ -72,6 +76,24 @@ None found.
 ## Notes for ports
 
 - Frame wait argument 2 *(code)*.
+
+### Code map
+
+*(code, bank 4)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `gasstation_main` / `gasstation_init` | 0x038D0C / 0x038D64 | per-frame handler / set-up on entry (music 0x0B) |
+| `gasstation_load_level` | 0x038DDF | state 0: time, money target, cars by level |
+| `gasstation_level_intro` | 0x039387 | state 1: LEVEL banner |
+| `gasstation_state_play` / `gasstation_update_timer` | 0x038EFF / 0x0396E2 | state 2: pointer, cars, HUD; time − 1 per 30 game frames |
+| `gasstation_state_level_clear` | 0x038F24 | state 3: money reached the target; next level or all done |
+| `gasstation_state_next_level_screen` | 0x03C2B5 | state 7: a screen with a menu between levels |
+| `gasstation_state_time_up` / `gasstation_state_game_over` | 0x03945E / 0x039317 | states 6 and 5 → menu |
+| `gasstation_state_game_complete` | 0x03926D | state 4: after level 8 → menu |
+| [0x1601] / [0x1600] / [0x1602] | RAM | state / frames in the state / level |
+| [0x1603] / [0x1609] | RAM | money / target |
+| [0x1606] / [0x16D6] | RAM | time (m:ss) / cars |
 
 ## Open questions
 

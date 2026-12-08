@@ -47,8 +47,14 @@ Code entry points *(code, bank 1)*:
 - A showed a target ring next to the player's ship. B fired cannonballs from both sides of the
   ship (black balls, then white splashes).
 - In the generic run two pirates crashed into each other next to the player: a wreck with a skull
-  stayed on the square, **SCORE 00300** appeared, and one more wheel icon went dark (a life lost?
-  *(inferred)*). A different ship with a green flag then appeared at the bottom edge.
+  stayed on the square, **SCORE 00300** appeared, and one more wheel icon went dark. A different
+  ship with a green flag then appeared at the bottom edge.
+- *(code, bank 1)* The ship's wheels are the **lives**: one lit wheel per life, 2 at the start, up
+  to 3 drawn (`seafight_draw_lives` 0x0706A5). The state machine has a player turn (state 2) and a
+  pirates' turn (state 3), so the game is turn-based. Each level has a number of ships to sink;
+  each sunk ship is counted (`seafight_ship_sunk` 0x07F9CA) and may bring in more pirates. When the
+  count is reached the level is cleared; after **level 8** an all-clear banner shows and the game
+  returns to the menu. With no lives left the game is over.
 
 ## Controls
 
@@ -61,7 +67,9 @@ Code entry points *(code, bank 1)*:
 
 ## Screens and modes
 
-START → play *(observed)*. Level end and game over were not reached.
+START → play *(observed)*. Level end and game over were not reached in play; in code: START →
+player turn ⇄ pirates' turn → level clear (next level) / game over / all clear after level 8 →
+menu *(code)*.
 
 ## Graphics
 
@@ -81,7 +89,27 @@ None found; not searched.
 
 - 1-frame wait *(code)*.
 
+### Code map
+
+*(code, bank 1)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `seafight_main` / `seafight_init` | 0x07FBF6 / 0x07FC26 | per-frame handler / set-up on entry |
+| `seafight_new_game` | 0x07FDFB | level 1, score 0, lives 2 |
+| `seafight_update_state` | 0x07FE61 | state switch (table 0xB7A9) |
+| `seafight_setup_level` | 0x072A87 | state 0: level tables, scene |
+| `seafight_start_banner` | 0x070709 | state 1: START |
+| `seafight_ship_sunk` | 0x07F9CA | count sunk ships; level clear / game over; more pirates |
+| `seafight_draw_scene` / `seafight_draw_lives` / `seafight_draw_score` | 0x072C2E / 0x0706A5 / 0x070503 | HUD and scene |
+| `seafight_game_over_exit` | 0x0707BB | state 4 → menu |
+| `seafight_level_clear` / `seafight_all_clear_exit` | 0x070854 / 0x070905 | states 5 and 6 (after level 8) |
+| [0x1600] | RAM | state 0–6 (2 player turn, 3 pirates) |
+| [0x16BD] / [0x16BE] / [0x16BF] | RAM | level (1–8) / score / lives (2 at the start) |
+| [0x190C] / [0x190D] | RAM | ships sunk / ships to sink this level |
+| 0x16CF + 0x42·n | RAM | pirate ship records |
+
 ## Open questions
 
-- How the player's ship moves (A then a direction?); what the wheel icons count; the role of the
-  whirlpools and of the green-flag ship.
+- How the player's ship moves (A then a direction?); the role of the whirlpools and of the
+  green-flag ship. (The wheels are lives *(code)*.)

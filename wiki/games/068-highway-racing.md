@@ -79,8 +79,27 @@ None found; not searched.
 - Logic every frame (wait argument 1).
 - After GAME OVER the game exits on its own.
 
+### Code map
+
+*(code, bank 1; the six-state level frame shared with Elvish Boy, Forest Adventure, Magnet Boy
+and Paper Planes)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `highwayracing_main` / `highwayracing_init` | 0x0CB587 / 0x0CB5B7 | per-frame handler / set-up on entry |
+| `highwayracing_run_state` | 0x0CB61C | state switch (table 0xB804) |
+| `highwayracing_setup_level` | 0x0A04E2 | state 0: builds the level |
+| `highwayracing_level_intro` | 0x0988BC | state 1: READY / GO banner |
+| `highwayracing_read_keys` | 0x0A07A2 | state 2: D-pad and buttons |
+| `highwayracing_game_over_exit` | 0x09896A | state 3: GAME OVER → menu |
+| `highwayracing_level_clear` / `highwayracing_all_clear_exit` | 0x0989EF / 0x098A6F | states 4 and 5: next level / final → menu |
+| [0x1600] | RAM | state 0–5 |
+| [0x1628] | RAM | level |
+
 ## Open questions
 
 - **TIME counts about twice as fast as real time** in the emulator (one unit per ~31 frames).
   Is TIME in half-seconds, or is this the emulator's known clock-rate problem?
-- What does B do, and is there a time bonus for reaching the end?
+- What does B do, and is there a time bonus for reaching the end? The code has a level-clear
+  state that moves on to a next level and a final banner *(code, states 4 and 5)*, so reaching the
+  end of the bar should lead to a second course *(inferred)*; the number of levels was not read.

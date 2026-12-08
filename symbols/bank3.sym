@@ -2215,6 +2215,7 @@
 08C589 ; state 604: blinks banner (table 0x5C) for 0x55 frames, then state 601 (code)
 08C6AD heroboy_draw_result
 08C6AD ; state 602: result screen (table 0x5A banner and digits of [0x160B]-[0x160D] with table 0x3B) (code)
+# --- per-game draw_sprite_pair wrappers (each forwards its arguments to draw_sprite_pair) ---
 0A2209 cafeteria_draw_sprite_pair
 0A2209 ; pass-through wrapper: returns draw_sprite_pair(a, b, c, d, e) (the number of sprites used) (code)
 08ADD6 heroboy_draw_sprite_pair
@@ -2320,7 +2321,7 @@
 0B0555 waterrescue_state_level_clear
 0B0555 ; Water Rescue state 3: sound_play_sfx(5), banner 0x59 entry 0, then [0x1601] = 0 and level [0x1603] += 1 with fade_out; after the last level it shows banner entry 1 and exits (music stop, fade_out, exit_to_catalog). Code reading.
 0B0683 waterrescue_state_game_over
-0B0683 ; Water Rescue state 4: sound_play_sfx(4), blinks banner 0x59 entry 2 for 0x96 frames, then music stop, fade_out, palette_fill_all(0), [0x2156] (next screen) = get_catalog_number() + 100, exit_to_catalog. "game over" (inferred) from the failure sfx 4 and banner entry.
+0B0683 ; Water Rescue state 4: sound_play_sfx(4), blinks banner 0x59 entry 2 for 0x96 frames, then music stop, fade_out, palette_fill_all(0), [0x2156] (next screen) = get_catalog_number() + 100, exit_to_catalog. This is game over: waterrescue_play sends hearts <= 0 to state 4 at 0x0AAC1B (code).
 07365A antigravityrobo_state_quit
 07365A ; Anti-Gravity Robo state 5: sound_music_stop, fade_out(2), palette_fill_all(0), set_next_screen([0x2155] + 100), exit_to_catalog. Code reading.
 

@@ -49,7 +49,13 @@ Code entry points *(code, bank 1)*: case 251 of the program's main switch, at 0x
 
 ## Screens and modes
 
-STAGE 1 → play *(observed)*. The end of a stage, death and game over were not reached.
+STAGE 1 → play *(observed)*. The end of a stage, death and game over were not reached in play.
+
+In code *(bank 1)* the rules are those of [Elvish Boy](250-elvish-boy.md): the hearts are hit
+points, a life is lost when they run out or when the hero falls off the bottom of the screen, and
+GAME OVER (then the menu) follows the last life. Items give an extra life, a heart, points or a
+power-up (`forestadventure_pickup_items` 0x0A6E20). A cleared stage leads to the next, and a
+final banner ends the game.
 
 ## Graphics
 
@@ -71,6 +77,25 @@ None found.
 ## Notes for ports
 
 - Frame wait argument 1 *(code)*.
+
+### Code map
+
+*(code, bank 1; the platform engine of Elvish Boy, player record 0x1E words lower)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `forestadventure_main` / `forestadventure_init` | 0x0CB9BB / 0x0CB9EB | per-frame handler / set-up on entry |
+| `forestadventure_run_state` | 0x0CBA57 | state switch (table 0xA1BC) |
+| `forestadventure_setup_level` / `forestadventure_level_intro` | 0x027D4C / 0x05FA43 | states 0 and 1 (STAGE banner) |
+| `forestadventure_read_keys` / `forestadventure_player_update` | 0x0C7526 / 0x0A5CE9 | state 2: keys, movement |
+| `forestadventure_player_land` / `forestadventure_player_dying` | 0x0A5FC1 / 0x0A600C | no hearts → dying → life lost |
+| `forestadventure_check_fall` | 0x0A6392 | fell off (Y > 0x12B): life lost |
+| `forestadventure_pickup_items` | 0x0A6E20 | extra life, heart, points, power-up |
+| `forestadventure_game_over_exit` / `_level_clear` / `_all_clear_exit` | 0x05FAB6 / 0x05FB31 / 0x05FBB5 | states 3, 4, 5 |
+| [0x1600] / [0x1602] | RAM | state 0–5 / stage |
+| [0x19AF] | RAM | player action (5 dying, 6 respawn) |
+| [0x19B4] / [0x19B5] / [0x19B6] | RAM | lives / hearts / score (max 9 999) |
+| [0x19B7] / [0x19B8] | RAM | screen X / Y |
 
 ## Open questions
 

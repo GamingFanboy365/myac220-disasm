@@ -71,7 +71,28 @@ None found; not searched.
 - Logic every frame (wait argument 1) *(code)*.
 - The case sets 0x1FED and 0x1FEE before the wait *(code)*.
 
+### Code map
+
+*(code, bank 1)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `happynight_main` / `happynight_init` | 0x082608 / 0x0802DD | per-frame handler / set-up on entry |
+| `happynight_play_reset` / `happynight_play_show` | 0x081D14 / 0x082334 | state 0: about 30 play variables, scene |
+| `happynight_read_input` | 0x08250B | state 1: A (sfx 0x31), B, Left/Right |
+| `happynight_game_end` | 0x0801BF | flight over → results banner state 0x0E |
+| `happynight_results_show` / `happynight_results_wait` | 0x0AFACC / 0x0AFC0D | RESULTS panel; A plays again |
+| `happynight_banner_update` | 0x0AFF4D | banner states (table 0xB6C4); only 0, 1, 0x0E, 0x0F used |
+| [0x1600] / [0x1601] | RAM | main state (0 set-up, 1 play, 2 banner) / banner state |
+| [0x1610]:[0x1611] | RAM | score |
+| [0x1612]:[0x1613] | RAM | hi-score (20000 preset) |
+| [0x1617]:[0x1618] | RAM | TOTAL CARS |
+
 ## Open questions
 
 - What ends a flight (energy bar empty, falling to the road?).
-- Is HI-SCORE ever replaced by the player's score?
+- Is the hi-score kept between sessions? The results screen replaces it with the score when the
+  score is higher (`happynight_results_show` 0x0AFACC) *(code)*, but it lives in the game's RAM
+  block 0x1600–, which is cleared on entry, so it is probably lost on leaving *(inferred)*. The
+  stage-clear, game-over and all-clear banners of the template are never set: the game has no
+  levels and no game over, only RESULTS and a new flight *(code, bank 1)*.

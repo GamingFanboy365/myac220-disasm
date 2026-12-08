@@ -77,6 +77,27 @@ None found; not searched.
 - Logic every second frame (wait argument 2).
 - After GAME OVER the game exits on its own.
 
+### Code map
+
+*(code, bank 4)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `rescuepets_main` / `rescuepets_init` | 0x06A42E / 0x06A49D | per-frame handler / set-up on entry (music 0x17) |
+| `rescuepets_load_level` | 0x06A50F | state 0: backgrounds, level variables, time |
+| `rescuepets_state_intro` | 0x06A65D | state 1: LEVEL banner (0x06A927) |
+| `rescuepets_state_play` / `rescuepets_update_timer` | 0x06A669 / 0x06B5F1 | state 2: play; time − 1 every 30 game frames |
+| `rescuepets_state_level_clear` | 0x06A6C6 | state 3: next level or state 4 |
+| `rescuepets_state_time_up` | 0x06A746 | state 6: time up → menu |
+| `rescuepets_state_game_over` | 0x06A8B0 | state 7 (cause not identified) → menu |
+| `rescuepets_state_game_complete` | 0x06A843 | state 4: final banner → menu |
+| [0x1601] / [0x1600] / [0x1602] | RAM | state / frames in the state / level |
+| [0x1606] | RAM | time left (m:ss) |
+
 ## Open questions
 
-- What happens on reaching GOAL 2000 before the clock runs out (next level?).
+- Whether reaching GOAL 2000 is what triggers the level clear (the code has a level-clear state
+  that moves to the next level, and a final banner *(code)*), and what sets the separate
+  game-over state 7. Time up shows its own banner and returns to the menu *(code,
+  `rescuepets_state_time_up` 0x06A746)*. The clock steps every 30 game frames, i.e. once a second
+  at the 2-frame wait, as observed.

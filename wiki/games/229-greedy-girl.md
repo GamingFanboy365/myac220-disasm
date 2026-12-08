@@ -52,12 +52,16 @@ because nothing was eaten.
 | Button | Action |
 |--------|--------|
 | D-pad | change walking direction *(observed for Right; Up less clearly)* |
-| A, B | no visible effect *(observed)* |
+| A, B | no visible effect *(observed)*; read but not used *(code, `greedygirl_steer` 0x0919A0)* |
+| (reverse) | turning straight back is refused *(code)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
 
-LEVEL 1 → play → GAME OVER → menu *(observed)*.
+LEVEL 1 → play → GAME OVER → menu *(observed)*. In code there are **8 levels**; each starts with 5
+lives and score 0, and the goals are 300, 700, 1 200, 1 800, 2 500, 3 300, 4 200 and 5 200
+(`greedygirl_reset_round` 0x08ADCD). After level 8 an all-clear sign shows and the game returns
+to the menu *(code)*.
 
 ## Graphics
 
@@ -78,7 +82,30 @@ None found; not searched.
 - Logic every second frame (wait argument 2).
 - After GAME OVER the game exits on its own.
 
+### Code map
+
+*(code, bank 4)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `greedygirl_main` / `greedygirl_init` | 0x092557 / 0x092585 | per-frame handler / set-up on entry (music 0x0E) |
+| `greedygirl_states` | 0x0925FA | state switch on [0x1600] |
+| `greedygirl_setup` / `greedygirl_reset_round` | 0x0714D9 / 0x08ADCD | new level: 5 lives, score 0, goal; after a crash: life − 1 |
+| `greedygirl_level_banner` | 0x08A909 | state 1: level number |
+| `greedygirl_read_keys` / `greedygirl_steer` | 0x091891 / 0x0919A0 | D-pad sets the direction; no reversing; A/B unused |
+| `greedygirl_update_girl` / `greedygirl_move` | 0x08AF6E / 0x08AF9C | one cell every [0x16D6] frames; anything but empty or food crashes |
+| `greedygirl_eat_food` | 0x0717F2 | tail + 1, +50 points; goal → level clear |
+| `greedygirl_crash` | 0x08B2B3 | crash animation |
+| `greedygirl_state_game_over` / `_level_clear` / `_all_clear` | 0x08A983 / 0x08A9FF / 0x08AA7C | states 3, 4, 5 |
+| 0x1604 | RAM | grid, 15 columns (0 empty, 2 girl, 3 tail, 4 food) |
+| [0x1603] | RAM | level 0–7 |
+| [0x16DF] / [0x16E0] / [0x16E1] | RAM | lives (5) / score / goal |
+| [0x16D4] / [0x16D5] / [0x16D0] | RAM | head row / column / direction |
+| [0x16E3] | RAM | tail length |
+
 ## Open questions
 
-- What costs a life (the border, the white creature, the tail?) and what scores the points
-  towards GOAL 300?
+- None left: the girl moves on her own, one cell at a time, and moving into anything but an empty
+  cell or food (the border, her tail, a creature) costs a life; each food eaten adds a tail
+  segment and **50 points** towards the GOAL (`greedygirl_move` 0x08AF9C, `greedygirl_eat_food`
+  0x0717F2) *(code)*. Still open: which of the objects seen are food.

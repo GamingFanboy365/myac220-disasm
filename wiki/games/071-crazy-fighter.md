@@ -40,6 +40,13 @@ Code entry points *(code, bank 4)*:
   counter fell from 03 to 02 to 01: B is a smart bomb and that counter is the bomb stock.
 - The second counter (with the jet icon) fell from 04 to 03 at about frame 1700: lives.
 - No boss, level end or game over was seen in 2 700 frames.
+- *(code, bank 4)* The blue bar is the **health** (58 points, drawn as 18 pieces;
+  `crazyfighter_draw_health` 0x08C913). When it runs out the jet goes down and a life is lost; the
+  next jet starts with full health, and losing the last life gives GAME OVER and the menu. The
+  game starts with **5 lives** (the HUD showed 04, so the counter probably shows the spare jets
+  *(inferred)*); an extra life comes every 2 000 points, up to 10. Each of the **4 stages** ends
+  with a boss; a boss touch costs 10 health. After the fourth boss an all-clear sign shows and the
+  game returns to the menu.
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move, A to shoot and B to "protect", and sets the story as a battle
 against hostile alien forces.
@@ -55,7 +62,8 @@ against hostile alien forces.
 
 ## Screens and modes
 
-LEVEL 1 → play *(observed)*.
+LEVEL 1 → play *(observed)*. In code: stage banner → play → boss → stage end (health refilled) →
+next stage (4 stages) → all clear; last life lost → GAME OVER → menu *(code)*.
 
 ## Graphics
 
@@ -75,7 +83,28 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2).
 
+### Code map
+
+*(code, bank 4)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `crazyfighter_main` / `crazyfighter_init` | 0x092C30 / 0x07D839 | per-frame handler / set-up on entry (music 0x13) |
+| `crazyfighter_states` | 0x08E8BA | state switch on [0x1633] |
+| `crazyfighter_new_game` / `crazyfighter_stage_setup` | 0x08E4EF / 0x08E508 | states 0 and 1: 5 lives; stage objects |
+| `crazyfighter_stage_banner` | 0x08E520 | state 2: stage number |
+| `crazyfighter_play` | 0x08E7DA | state 4: player, enemies, boss, items, HUD |
+| `crazyfighter_boss` / `crazyfighter_boss_defeated` | 0x0558CD / 0x05361D | one boss per stage (four kinds) |
+| `crazyfighter_player_down` / `crazyfighter_player_respawn` | 0x079B25 / 0x07A4BA | life lost, full health; game over on the last |
+| `crazyfighter_extra_life` | 0x07A4F1 | +1 life every 2 000 points, max 10 |
+| `crazyfighter_draw_health` | 0x08C913 | health bar, 58 → 18 pieces |
+| `crazyfighter_stage_end` | 0x08E5C5 | stage end, all clear after stage 4, GAME OVER |
+| [0x1633] / [0x1635] | RAM | state / stage 0–3 |
+| [0x1637] / [0x1648] | RAM | lives (5, max 10) / health (58) |
+| [0x1639]:[0x163A] | RAM | score |
+| [0x164E] / [0x164F] / [0x1646] | RAM | player x / y / state (4 = down) |
+
 ## Open questions
 
-- Does a bomb give a short shield (the Denver "protect")? What does the blue bar show?
-- Are there bosses and more than one level?
+- Does a bomb give a short shield (the Denver "protect")? (The blue bar is health; there are 4
+  stages with a boss each *(code)*.)

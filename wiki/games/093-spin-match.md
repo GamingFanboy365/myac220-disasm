@@ -73,6 +73,13 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 1)* `spinmatch_main` (0x0B0FD0) is the per-frame handler; `spinmatch_init`
+(0x0BCF44) runs on entry (music 0x1D); `spinmatch_play` (0x0B0FB7) is state 0 of [0x1601] (state
+1 leaves to the menu); `spinmatch_handle_input` (0x0B08FB) reads the D-pad and A and acts on the
+board state 0x1A02–0x1A0C. Scoring and timer routines have not been named.
+
 ## Open questions
 
 - Scoring per level and the time limit of later levels.

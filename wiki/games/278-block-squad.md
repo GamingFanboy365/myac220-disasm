@@ -74,7 +74,28 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 3)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `blocksquad_main` / `blocksquad_init` | 0x07F5CF / 0x07F55F | per-frame handler / set-up on entry (music 8) |
+| `blocksquad_screen_transitions` | 0x07F4F6 | screen states 0–3; 3 = leave |
+| `blocksquad_level_setup` | 0x07DA99 | state 1: map, blocks, arrows, walkers of the level |
+| `blocksquad_move_cursor` / `blocksquad_cursor_click` | 0x07EC50 / 0x07E978 | hand cursor; A on an arrow button or board cell |
+| `blocksquad_update_walker` | 0x07E7C7 | walker follows the arrows; checks what it reached |
+| `blocksquad_level_result` | 0x07E0D0 | message when the walker reaches its goal |
+| `blocksquad_update_message` | 0x07F342 | banner, then retry, next level or leave |
+| `blocksquad_draw_sprites` | 0x07F4A3 | walkers, objects, HUD, cursor, message |
+| [0x1600] / [0x1601] | RAM | state (1 set-up, 2 play) / screen transition |
+| [0x1603] | RAM | level, 0-based |
+| 0x160D / 0x1626 / 0x1646 | RAM | walker / cursor / message records |
+| [0x1640] / [0x1641] | RAM | arrow counts |
+
 ## Open questions
 
-- How arrows are chosen and placed; what the red button does (start the walk?).
+- What the red button does (start the walk?). In code A on a HUD arrow button picks an arrow
+  kind and A on a board cell places or turns an arrow (`blocksquad_cursor_click` 0x07E978), but the
+  exact rules were not decoded.
 - Is the menu name or the Denver name the original?

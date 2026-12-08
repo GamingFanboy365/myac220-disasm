@@ -49,7 +49,10 @@ Code entry points *(code, bank 3)*: case 276 of the program's main switch, at 0x
 
 ## Screens and modes
 
-Only the running screen was seen; no start banner, game over or level end in 3 000 frames.
+Only the running screen was seen; no start banner, game over or level end in 3 000 frames. In
+code the set-up is followed by a blinking banner for 0x55 frames (state 604) before play, and
+the game has a result screen with three numbers (state 602) *(code, bank 3)*; the layout of each
+run is random (`heroboy_setup_level` 0x08B10D).
 
 ## Graphics
 
@@ -71,6 +74,21 @@ None found.
 
 - Frame wait argument 2 *(code)*.
 - The scroll runs without input *(observed)*.
+
+### Code map
+
+*(code, bank 3; Gold Miner template)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `heroboy_main` / `heroboy_init` | 0x08CA60 / 0x08AE70 | per-frame handler / set-up on entry (music 6) |
+| `heroboy_setup_level` | 0x08B10D | state 600: random layout, two 0x200-wide TEXT maps |
+| `heroboy_state_ready` | 0x08C589 | state 604: blinking banner for 0x55 frames |
+| `heroboy_state_play` | 0x08C552 | state 601: scroll, updates, drawing (0x08B9A3) |
+| `heroboy_draw_result` | 0x08C6AD | state 602: result screen with three numbers |
+| `heroboy_handle_fade_request` | 0x08AE07 | fade request in [0x1602] |
+| [0x1605] | RAM | state 600–605 |
+| [0x160B]–[0x160D] | RAM | the numbers on the result screen |
 
 ## Open questions
 

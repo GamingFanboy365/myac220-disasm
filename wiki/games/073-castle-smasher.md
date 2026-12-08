@@ -52,7 +52,11 @@ Code entry points *(code, bank 4)*:
 
 ## Screens and modes
 
-STAGE 1 → pan to the castle → play *(observed)*. Stage clear and running out of stones were not reached.
+STAGE 1 → pan to the castle → play *(observed)*. Stage clear and running out of stones were not
+reached in play. In code each stage ends in a level-clear banner (next stage) or a game-over
+banner (back to the menu), decided by two checks in `castlesmasher_check_level_end` (0x052F1D);
+the stage set-up has five cases, so there appear to be **5 stages** *(code, bank 4;
+`castlesmasher_load_level` 0x0500C8)*, after which a final banner leads back to the menu.
 
 ## Graphics
 
@@ -70,6 +74,22 @@ None found; not searched.
 ## Notes for ports
 
 - Logic every frame (wait argument 1) *(code)*.
+
+### Code map
+
+*(code, bank 4)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `castlesmasher_main` / `castlesmasher_init` | 0x050000 / 0x050059 | per-frame handler / set-up on entry (music 0x14) |
+| `castlesmasher_load_level` | 0x0500C8 | state 0: background, HUD, castle by level (5-way switch) |
+| `castlesmasher_level_intro` | 0x050608 | state 1: STAGE banner, then state 6 |
+| `castlesmasher_pan_camera` | 0x050884 | state 6: pan to the castle and back, then play |
+| `castlesmasher_state_play` / `castlesmasher_check_level_end` | 0x05033A / 0x052F1D | state 2: objects; clear or game over |
+| `castlesmasher_state_level_clear` | 0x050376 | state 3: next stage or state 4 |
+| `castlesmasher_state_game_complete` / `castlesmasher_state_game_over` | 0x050521 / 0x050591 | states 4 and 5 → menu |
+| [0x1601] / [0x1600] | RAM | state / frames in the state |
+| [0x1602] | RAM | stage |
 
 ## Open questions
 

@@ -69,6 +69,11 @@ None found.
 
 - Frame wait argument 1 *(code)*.
 
+### Code map
+
+*(code, bank 1)* `paopao_main` (0x09A1D0) is the per-frame handler; `paopao_init` (0x09A211)
+sets up the screen and 37 RAM words on entry. No game routines have been named yet.
+
 ## Open questions
 
 - Values of the different pick-ups; whether speed rises; whether there is a distance goal.

@@ -57,7 +57,10 @@ by a villain at the top while climbing to the top level.
 
 ## Screens and modes
 
-Play starts at once *(observed)*. No level clear or game over was reached.
+Play starts at once *(observed)*. No level clear or game over was reached in play. In code a level
+banner (state 1) comes before play; a hit costs a life and resets the level's objects; with no
+lives left a GAME OVER banner leads back to the menu; a cleared level leads to the next, and a
+final banner follows the last *(code, bank 4, `seizejewelry_lose_life` 0x0453D3)*.
 
 ## Graphics
 
@@ -77,6 +80,22 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2).
 - The bonus value restarts with each life.
+
+### Code map
+
+*(code, bank 4)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `seizejewelry_main` / `seizejewelry_init` | 0x043800 / 0x043856 | per-frame handler / set-up on entry (music 7) |
+| `seizejewelry_load_level` | 0x0438D1 | state 0: background, level objects |
+| `seizejewelry_state_intro` | 0x043942 | state 1: level banner (0x043DA0) |
+| `seizejewelry_state_play` | 0x04394E | state 2: play-field updates |
+| `seizejewelry_lose_life` | 0x0453D3 | hit: lives − 1 and level objects reset; none left → state 6 |
+| `seizejewelry_state_level_clear` / `_game_complete` | 0x04396F / 0x043BCE | states 3 and 4 |
+| `seizejewelry_state_out_of_lives` / `_game_over` | 0x043C4C / 0x043CC3 | states 6 and 5 → menu |
+| [0x1601] / [0x1600] | RAM | state / frames in the state |
+| [0x1602] / [0x1606] | RAM | level / lives |
 
 ## Open questions
 

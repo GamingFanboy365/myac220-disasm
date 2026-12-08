@@ -41,6 +41,12 @@ Code entry points *(code, bank 4)*:
   blue bar stayed full.
 - The counter runs at about real time (120 at frame 100, 110 at 800, 098 at 1500, 080 at 2600).
   The end of the round was not reached.
+- *(code, bank 4)* The bars are **team health**: each team starts at 64 and a hit takes 4, 8 or
+  16 by the throw (`dodgeball_player_hit` 0x041097). A round ends when a bar is empty (the team
+  with the higher bar wins it) or when the counter reaches 0, which **gives the round to the
+  computer** (`dodgeball_update_counter` 0x042B47; one step per 30 game frames, i.e. per second
+  at the 2-frame wait). The stars count **rounds won**; after three the match is over, won or lost,
+  and the game ends (`dodgeball_player_wins_round` 0x041053).
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move, A to throw the ball and B to switch player.
 
@@ -55,7 +61,8 @@ the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblat
 
 ## Screens and modes
 
-ROUND 01 → play *(observed)*.
+ROUND 01 → play *(observed)*. In code: round → result sign → next round, until one side has three
+stars → match result → end *(code)*.
 
 ## Graphics
 
@@ -78,7 +85,27 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2).
 
+### Code map
+
+*(code, bank 4)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `dodgeball_main` / `dodgeball_init` | 0x043768 / 0x0436F3 | per-frame handler / set-up on entry (music 0x0D) |
+| `dodgeball_round_setup` / `dodgeball_team_init` | 0x042BA1 / 0x04291D | state 1: court, teams (bar 64, two players each) |
+| `dodgeball_player_team` / `dodgeball_cpu_team` | 0x0406FF / 0x040E4D | player keys / computer team |
+| `dodgeball_player_hit` / `dodgeball_bar_empty` | 0x041097 / 0x041080 | bar − 4, 8 or 16 per hit; at 0 the round ends |
+| `dodgeball_update_counter` | 0x042B47 | counter − 1 every 30 game frames; 0 → round to the computer |
+| `dodgeball_player_wins_round` / `dodgeball_cpu_wins_round` | 0x041053 / 0x041026 | stars; match won / lost after three |
+| `dodgeball_result_sign` | 0x0434A9 | round or match result sign |
+| `dodgeball_draw_hud` / `_draw_bar` / `_draw_stars` | 0x0431E8 / 0x04307B / 0x043147 | HUD |
+| [0x1600] | RAM | state: 1 round set-up, 2 play |
+| 0x1687 / 0x162A | RAM | player's / computer's team records (0x5D words) |
+| [0x16E2] / [0x1685] | RAM | player's / computer's team bar (64) |
+| [0x1606] / [0x1605] | RAM | player's / computer's stars |
+| [0x160B] / [0x1604] / [0x1622] | RAM | counter / round number / result event |
+
 ## Open questions
 
-- Do the bars show team health or the number of hits left? What are the stars (rounds won)?
-- What happens when the counter reaches 0?
+- None left from play: bars are team health, stars are rounds won, and counter 0 gives the round
+  to the computer *(code)*. Still open: what decides a 4, 8 or 16 hit.

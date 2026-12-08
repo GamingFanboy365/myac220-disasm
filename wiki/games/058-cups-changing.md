@@ -59,7 +59,10 @@ Code entry points *(code, bank 1)*: case 58 of the program's main switch, at 0x0
 ## Screens and modes
 
 LEVEL 1 → hide → shuffle → pick (repeat until found) → LEVEL COMPLETED → LEVEL 2 *(observed)*.
-The game-over screen was not reached.
+The game-over screen was not reached. In code there are **8 levels**: each sets its own round
+variables from the level number (`cupschanging_round_reset` 0x08F76F), and after the eighth an
+all-clear banner shows and the game returns to the menu (`cupschanging_round_cleared` 0x08F95B)
+*(code, bank 1)*.
 
 ## Graphics
 
@@ -84,6 +87,26 @@ None found. The meaning of the chip icons on the rim was not determined.
 - Frame wait argument 1 *(code)*.
 - The pointer is free-moving, not a three-position cursor *(observed)*.
 
+### Code map
+
+*(code, bank 1)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `cupschanging_main` / `cupschanging_init` | 0x08FA1E / 0x08DD77 | per-frame handler / set-up on entry |
+| `cupschanging_round_reset` / `cupschanging_round_show` | 0x08F76F / 0x08F8BE | state 0: round variables by round number, scene |
+| `cupschanging_read_input` | 0x08F97B | state 1: pointer and pick (B ignored, 0x08F99C) |
+| cup hit test / wrong pick | 0x08E829 / 0x08E994 | lift only cups under the pointer; half a heart lost |
+| `cupschanging_round_cleared` | 0x08F95B | next level, or all clear after level 8 |
+| `cupschanging_draw_hud` | 0x0BD5EA | LEVEL and hearts |
+| `cupschanging_banner_update` | 0x0BD9B8 | banner states 0–7 (brickblaster template) |
+| [0x1600] / [0x1601] | RAM | main state (0 set-up, 1 play, 2 banner) / banner state |
+| [0x1610] | RAM | level, 0-based (8 levels) |
+| [0x1612] | RAM | half hearts (6 at the start) |
+| [0x161E] | RAM | the cup that holds the chip |
+| 0x17F0 + i·0x29 / 0x165A, 0x165C | RAM | cup objects / pointer x, y |
+
 ## Open questions
 
-- What do the ×2 and other chip icons do? How many levels are there, and does shuffling speed up?
+- What do the ×2 and other chip icons do? Does shuffling speed up? (8 levels *(code)*; the
+  per-level values set by `cupschanging_round_reset` were not decoded.)

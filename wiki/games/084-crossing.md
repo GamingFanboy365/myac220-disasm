@@ -38,8 +38,12 @@ Code entry points *(code, bank 1)*:
 - Above the road a strip of lily pads and orange turtle shells, then the river with logs, some
   carrying small frogs or leaves, then the far bank with grass and a purple flower.
 - The clock runs at about real time (99 at frame 100, 59 at frame 2600).
-- No crossing was completed in the scripted runs, so the meaning of the five stars (homes
-  reached?) was not seen.
+- No crossing was completed in the scripted runs. In code the five stars are the **five homes**
+  ([0x160A]–[0x160E], set empty by `crossing_reset_round` 0x048F98, drawn by
+  `crossing_draw_hud_messages` 0x04BFE1) *(code, bank 1)*.
+- *(code)* TIME drops one step every 30 game frames, i.e. every 60 frames at the 2-frame wait: real
+  seconds, as observed. At 0 a time-up message shows. Each level starts with 3 lives, TIME 99 and
+  empty homes; there are **8 levels** ([0x1600] 0–7), each with its own lane set-up.
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move and A to jump, and the aim as getting the frog safely to the
 other side.
@@ -56,7 +60,8 @@ other side.
 
 ## Screens and modes
 
-Play starts at once *(observed)*. No round end or game over was reached.
+Play starts at once *(observed)*. No round end or game over was reached in play; the code has
+messages for the round events (codes 0x0B–0x0F, one of them time up) and 8 levels.
 
 ## Graphics
 
@@ -78,6 +83,25 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2).
 
+### Code map
+
+*(code, bank 1; game record at 0x1600, pointer [0x218B])*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `crossing_main` / `crossing_init` | 0x04C35A / 0x04B491 | per-frame handler (table 0xC798) / set-up on entry |
+| `crossing_level1_frame` … `8` | 0x04BD59 … 0x04BFCD | one frame of each level |
+| `crossing_setup_level1` … `8` | 0x04BD1C … 0x04BF89 | once per level: round reset, lanes |
+| `crossing_reset_round` | 0x048F98 | homes empty, lives 3, TIME 99 |
+| `crossing_frog_reset` / `crossing_frog_update` | 0x048FE5 / 0x04B8A5 | frog back to the start / D-pad hops |
+| `crossing_draw_hud_messages` | 0x04BFE1 | life icons, homes, messages |
+| `crossing_update_timer` | 0x04C24A | TIME −1 every 30 game frames; 0 = time up |
+| [0x1600] | RAM | level 0–7 (10 = leave) |
+| [0x1607] / [0x1610] | RAM | time (99) / lives (3) |
+| [0x160A]–[0x160E] | RAM | the five homes (stars), 2 = empty |
+| [0x1604] / [0x1606] | RAM | 100 while playing / message code |
+
 ## Open questions
 
-- Do the stars count homes reached? What does A do?
+- What does A do? (The stars are the homes *(code)*.) The exact level-end and game-over flow
+  through the message codes was not traced.

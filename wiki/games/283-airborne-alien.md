@@ -76,6 +76,21 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2).
 
+### Code map
+
+*(code, bank 3; Gold Miner template)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `airbornealien_main` / `airbornealien_init` | 0x08FCEC / 0x08E631 | per-frame handler / set-up on entry (music 0x0C) |
+| `airbornealien_setup_level` | 0x08E825 | state 600: level + 1, palettes and data |
+| `airbornealien_load_background` | 0x08E7A4 | state 608: background map |
+| `airbornealien_state_level_banner` | 0x08E565 | state 605: "level n" |
+| `airbornealien_state_play` / `airbornealien_draw_scene` | 0x08FCDA / 0x08ECAE | state 601: updates, drawing |
+| `airbornealien_state_message` | 0x08E5B7 | states 602/603/607: banner (e.g. FAILED!), then 600, 608 or exit |
+| `airbornealien_handle_fade_request` | 0x08E508 | fade request in [0x1601] |
+| [0x1604] / [0x1605] | RAM | state 600–608 / level |
+
 ## Open questions
 
 - What does the long bar measure, and what made the attempt fail?

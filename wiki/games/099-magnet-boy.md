@@ -46,7 +46,10 @@ Code entry points *(code, bank 1)*: case 99 of the program's main switch, at 0x0
 
 ## Screens and modes
 
-Play only *(observed)*; no level banner, clear or game-over screen was seen.
+Play only *(observed)*; no level banner, clear or game-over screen was seen. The code has all of
+them: level set-up, a level banner (state 1), play, a lose banner that leaves to the menu, a
+level-clear banner that moves to the next level, and a final banner *(code, bank 1,
+`magnetboy_run_state` 0x0CBEAB)*; the number of levels was not read.
 
 ## Graphics
 
@@ -65,6 +68,22 @@ None found.
 ## Notes for ports
 
 - Frame wait argument 2 *(code)*.
+
+### Code map
+
+*(code, bank 1; the six-state level frame shared with Elvish Boy, Forest Adventure, Highway Racing
+and Paper Planes)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `magnetboy_main` / `magnetboy_init` | 0x0CBE18 / 0x0CBE46 | per-frame handler / set-up on entry |
+| `magnetboy_run_state` | 0x0CBEAB | state switch (table 0xF161) |
+| `magnetboy_setup_level` | 0x0BEC38 | state 0: builds the level |
+| `magnetboy_level_intro` | 0x096FC6 | state 1: level banner |
+| `magnetboy_read_keys` | 0x0CACE6 | state 2: D-pad and buttons |
+| `magnetboy_game_over_exit` | 0x09705E | state 3: lose banner → menu |
+| `magnetboy_level_clear` / `magnetboy_all_clear_exit` | 0x0970F6 / 0x09716B | states 4 and 5 |
+| [0x1600] / [0x1602] | RAM | state 0–5 / level |
 
 ## Open questions
 

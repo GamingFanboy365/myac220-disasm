@@ -42,6 +42,13 @@ Code entry points *(code, bank 3)*:
 - With A pressed every 12 frames the player's horse pulled ahead of the field; in the generic run
   it fell behind and the others overtook. The three red balls went down to two during the race.
 - The finish was not reached in 2 700 frames.
+- *(code, bank 3)* The three red balls are **boosts**: A uses one and sets the speed to 84
+  (`horseracing_player_control` 0x08FD9A). Right speeds up and uses the horse's energy, Left
+  slows down, Up/Down change lane (every 3 frames, unless another runner is in the way). The
+  **PACE** bar shows the player's speed and the **ENERGY** bar the energy left (energy / 500).
+  At the finish the race is lost if any runner is ahead (0x03FD7F): only a win moves on. There are
+  **4 levels**; the rivals run faster each level (around level × 2 + 0x3E). A loss, or winning
+  level 4 (all-clear banner), returns to SELECT CHARACTER.
 - **Near silence**: only 0–9 sample starts per 300 frames over the whole game, in both runs. Most
   other games here start 60–200. The current emulator build (with the song-loop fix,
   [docs/spu.md](../../docs/spu.md) §7) gives the same: 2–9 per 300 frames. The game never starts
@@ -54,14 +61,17 @@ times per level; the three red balls fit that *(inferred)*.
 
 | Button | Action |
 |--------|--------|
-| Left / Right (select) | change horse *(inferred from the arrows)* |
-| A | choose *(observed)*; in the race, speed up *(observed: repeated A put the horse in front)* |
-| Up / Down | change lane *(inferred; not isolated)* |
+| Left / Right (select) | change horse *(code, `horseracing_select_input` 0x0B6912)* |
+| B (select) | leave to the menu *(code)* |
+| A | choose *(observed)*; in the race, a boost, three per level *(code; observed: repeated A put the horse in front)* |
+| Right / Left (race) | speed up (uses energy) / slow down *(code)* |
+| Up / Down | change lane *(code)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
 
-SELECT CHARACTER → LEVEL 1 → race *(observed)*.
+SELECT CHARACTER → LEVEL 1 → race *(observed)*. In code: → finish → win: next LEVEL (4 levels) /
+lose → SELECT CHARACTER *(code)*.
 
 ## Graphics
 
@@ -89,6 +99,28 @@ None found. Only horse 1 was tried.
 
 - Logic every frame (wait argument 1).
 
+### Code map
+
+*(code, bank 3)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `horseracing_main` / `horseracing_init` | 0x03F8A7 / 0x03F8E0 | per-frame handler / set-up on entry |
+| `horseracing_select_screen` / `horseracing_select_input` | 0x03FE33 / 0x0B6912 | SELECT CHARACTER; B leaves |
+| `horseracing_race_screen` | 0x03F928 | banner, countdown, race, finish, next level |
+| `horseracing_player_control` | 0x08FD9A | A boost, Right/Left speed, Up/Down lane |
+| `horseracing_rivals_start` / `horseracing_rivals_update` | 0x0AD621 / 0x0AD6C2 | rival speeds by level, lane changes |
+| `horseracing_blocked_ahead` / `_behind` / `_above` / `_below` | 0x0B270C / 0x0B27C6 / 0x0B2937 / 0x0B2877 | blocking checks |
+| `horseracing_scroll_course` | 0x0B249A | scrolling; finish post; places at the finish |
+| `horseracing_draw_pace_bar` / `horseracing_draw_energy_bar` | 0x0AD04B / 0x0AD13B | PACE = speed, ENERGY = stamina |
+| `horseracing_draw_boosts` | 0x0B2A66 | the three red balls |
+| [0x1601] / [0x1602] | RAM | screen (0 select, 1 race) / race phase (−1 banner, 0 count, 1 run, 2 end) |
+| [0x1603] / [0x1633] | RAM | horse 1–8 / level 1–4 |
+| [0x1649] / 0x163F[8] | RAM | player's speed / per-horse energy |
+| [0x1628] | RAM | boosts left (3) |
+| [0x1634] | RAM | runners ahead of the player at the finish |
+
 ## Open questions
 
-- What do PACE and ENERGY do, and how many levels are there?
+- How the two per-horse stats (tables 0xB7CB / 0xB7D3) differ between the eight horses. (PACE,
+  ENERGY and the 4 levels are settled above *(code)*.)

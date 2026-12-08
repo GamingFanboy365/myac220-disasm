@@ -72,6 +72,13 @@ None found; not searched.
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 4; Gold Miner template)* `superpizza_main` (0x084422) is the per-frame handler;
+`superpizza_init` (0x08D724) runs on entry (music 0x0C); `superpizza_play_frame` (0x084403) is
+state 0 of [0x1601]; `superpizza_handle_fade_request` (0x08D800) runs fades from [0x1600]. The
+topping and scoring routines have not been named.
+
 ## Open questions
 
 - How a topping is picked up; how "similarity" is scored; what the "?" slots hide.

@@ -74,6 +74,14 @@ None found; not searched. Whether a good time enters the ranking with a player n
 
 - Logic every second frame (wait argument 2) *(code)*.
 
+### Code map
+
+*(code, bank 4; Gold Miner template)* `xtraining_main` (0x079655) is the per-frame handler;
+`xtraining_init` (0x078705) runs on entry (music 9); `xtraining_play_frame` (0x079641) is state 0
+of [0x1601]; `xtraining_handle_fade_request` (0x078E8D) runs fades from [0x1600]. It shares its
+aiming code with Gold Miner (`xtraining_velocity_toward`, same code as `goldminer_velocity_toward`
+0x075583). The timer and ranking routines have not been named.
+
 ## Open questions
 
 - Times are shown to three decimals; how is the time counted (frames?).

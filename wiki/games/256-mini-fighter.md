@@ -58,7 +58,8 @@ Code entry points *(code, bank 3)*:
 |--------|--------|
 | Left / Right | move the cursor on the select screen *(observed)*; move the fighter *(inferred)* |
 | A | choose a fighter *(observed)*; attack: a blue projectile left Eric just after A at frame 450 *(observed timing; which input makes a projectile rather than a punch is not known)* |
-| B, Up, Down, A+B | not determined |
+| B | on the select screen: leave to the menu *(code, `minifighter_select_update` 0x0509F9)*; in the fight not determined |
+| Up, Down, A+B | not determined |
 
 ## Settings screen
 
@@ -67,8 +68,10 @@ None. The character select is part of the game.
 ## Screens and modes
 
 Select characters → stage → ROUND 1 / FIGHT! → round *(observed)*. Round end, later rounds, a
-next opponent or an ending were not reached. It is not known whether the opponent is fixed or
-random.
+next opponent or an ending were not reached. The opponent is chosen at random from the four
+other fighters (`minifighter_pick_opponent` 0x05092B) *(code, bank 3)*. The round timer counts
+30 calls per displayed second; at the 2-frame wait that is 60 frames, real time, as observed
+(`minifighter_round_timer` 0x054C6A) *(code)*.
 
 ## Graphics
 
@@ -97,8 +100,30 @@ None found yet. Checked: all five fighters can be reached on the select screen.
 - Logic every second frame (wait argument 2).
 - Program 0x33 shares the bank 3 dispatcher with program 0x32.
 
+### Code map
+
+*(code, bank 3)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `minifighter_main` / `minifighter_init` | 0x0560D7 / 0x055E41 | per-frame handler (table 0x05E772) / set-up on entry |
+| `minifighter_transition` | 0x055D5E | screen transitions by [0x1601]; 3 = leave |
+| `minifighter_select_setup` / `minifighter_select_update` | 0x050859 / 0x0509F9 | states 1–2: Select characters |
+| `minifighter_pick_opponent` | 0x05092B | random opponent among the other four |
+| `minifighter_fight_setup` | 0x054E21 | state 4: stage, fighters, timer 90 |
+| `minifighter_round_timer` / `minifighter_draw_timer` | 0x054C6A / 0x0552DD | 30 calls per second |
+| `minifighter_round_end` | 0x054678 | result poses, round wins, banners |
+| `minifighter_update_camera` | 0x054A48 | view centred between the fighters |
+| `minifighter_draw_fight` | 0x055C50 | stage, fighters, effects, HUD |
+| [0x1600] | RAM | state 0–5 (5 = fight) |
+| 0x1656 / 0x16DF | RAM | player / opponent fighter records |
+| [0x1618] / [0x161A] | RAM | the two fighters' characters |
+| [0x161B] / [0x161C] / [0x161E] | RAM | round wins / round wins / stage |
+| [0x163B] / [0x163C] | RAM | round timer seconds / frame count |
+
 ## Open questions
 
 - Full move list and button mapping.
-- Number of rounds and opponents; is there a story or ending?
+- Number of rounds and opponents; is there a story or ending? (The opponent is random *(code)*;
+  the round-win and stage counters exist, but the rules that use them were not traced.)
 - Exact spelling of the names (read from small sprite text).

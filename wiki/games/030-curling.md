@@ -102,6 +102,12 @@ None found yet. Checked: all four teams and the three difficulty values are sele
 - The house preview appears without input before each throw.
 - Settings hand-over through RAM 0x0000 with markers 0x03E7 / 0x0378.
 
+### Code map
+
+*(code, bank 3)* `curling_main` (0x0AC036) is the per-frame handler; `curling_clear_work_ram`
+(0x0AB4F6) and `curling_init_graphics` (0x0ABFB6) run on entry. No game routines have been named
+yet.
+
 ## Open questions
 
 - Exact controls for power, curl and sweeping.

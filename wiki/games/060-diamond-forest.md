@@ -108,6 +108,13 @@ reads them *(code)*. That is normal for a shared key routine, not unused content
   trace-history index (`hist_pos`, a signed `int`) overflowing after about 2^31 instructions. It
   is not a game fault. The runs above used a private copy with that index made unsigned.
 
+### Code map
+
+*(code, bank 1)* `diamondforest_main` (0x0C8A36) is the per-frame handler; `diamondforest_init`
+(0x0C87D4) runs on entry (calls the set-up routines 0x0B4A6A and 0x077FCD). The key scan is at
+0x0C7CD8 (see Controls). No other routine has been named yet; the RAM facts above came from
+watching RAM.
+
 ## Open questions
 
 - What ends a level: a score goal, a row count, or a time?

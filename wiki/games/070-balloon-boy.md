@@ -60,7 +60,10 @@ treading on the little monsters' balloons to burst them.
 
 ## Screens and modes
 
-LEVEL 1 → play *(observed)*. Level clear and game over were not reached.
+LEVEL 1 → play *(observed)*. Level clear and game over were not reached in play. In code: LEVEL n
+→ play → level clear → next level, with **4 levels** and a final banner after the fourth; when
+the lives run out (0x04AEC1) a GAME OVER banner shows and the game returns to the menu *(code,
+bank 4)*.
 
 ## Graphics
 
@@ -82,7 +85,23 @@ None found; not searched.
 - Logic every frame (wait argument 1).
 - Lift depends on how long A is held, not on how often it is pressed.
 
+### Code map
+
+*(code, bank 4)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `balloonboy_main` / `balloonboy_init` | 0x04A1E1 / 0x04A247 | per-frame handler / set-up on entry (music 0x12) |
+| `balloonboy_load_level` | 0x04A2BC | state 0: scrolling maps, level variables |
+| `balloonboy_level_intro` | 0x04A723 | state 1: LEVEL n banner, 0xB4 frames |
+| `balloonboy_state_play` | 0x04A417 | state 2: play-field updates |
+| `balloonboy_state_level_clear` | 0x04A44C | state 3: next level, or state 4 after level 4 |
+| `balloonboy_state_game_complete` / `balloonboy_state_game_over` | 0x04A63A / 0x04A6AB | states 4 and 5 → menu |
+| [0x1601] / [0x1600] | RAM | state / frames in the state |
+| [0x1602] / [0x1606] | RAM | level (4 levels) / lives |
+
 ## Open questions
 
 - Exactly how bears are defeated (landing on their balloon from above?).
-- What happens when 30 coins are collected?
+- Is collecting the 30 coins what clears a level (the code has the level-clear state, but its
+  trigger was not traced)?

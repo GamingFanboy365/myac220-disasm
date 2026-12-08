@@ -53,12 +53,18 @@ Code entry points *(code, bank 4)*:
 | Button | Action |
 |--------|--------|
 | Left / Right | steer the falling block *(observed)* |
-| A, B, Up | effect not determined *(observed: no clear change)* |
+| A / B | turn the falling piece one way / the other *(code, `buildroad_player_input` 0x026871)*; no clear change was seen in play |
+| Down | move the falling piece down *(code)* |
+| Up | not read *(code)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
 
-Play starts at once *(observed)*. Level end, time-up and losing a life were not reached.
+Play starts at once *(observed)*. Level end, time-up and losing a life were not reached in play.
+In code the girl walks along the connected road by herself (`buildroad_update_walker` 0x061383):
+reaching the goal clears the level, a gap makes her fall. A fall or time up costs a life, and at
+0 lives the game is over; after **8 levels** an all-clear message ends the game
+(`buildroad_overlay` 0x0600F6) *(code, bank 4)*.
 
 ## Graphics
 
@@ -77,10 +83,28 @@ None found; not searched.
 
 ## Notes for ports
 
-- 2-frame wait *(code)*. The TIME counter's rate (about 50 frames per unit) was measured in the
-  emulator only.
+- 2-frame wait *(code)*. The TIME counter's rate (about 50 frames per unit, observed) is set by
+  the game: one step every [0x1608] game frames (`buildroad_update_time` 0x024E4D) *(code)*.
+
+### Code map
+
+*(code, bank 4)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `buildroad_main` / `buildroad_init` | 0x091B43 / 0x091A39 | per-frame handler / set-up on entry (music 0x0A) |
+| `buildroad_reset_level` / `buildroad_draw_level_screen` | 0x024A57 / 0x060000 | state 0: level variables, background, HUD |
+| `buildroad_overlay` | 0x0600F6 | state 1: level, clear, fell, time up, game over, all clear |
+| `buildroad_player_input` | 0x026871 | A/B turn the piece, Left/Right move, Down drops |
+| `buildroad_fall_piece` / `buildroad_land_piece` | 0x026A77 / 0x026ACA | one row every 16 frames; land, next piece |
+| `buildroad_update_walker` | 0x061383 | the girl walks the connected road: goal or fall |
+| `buildroad_update_time` / `buildroad_draw_time` | 0x024E4D / 0x060433 | TIME, one step per [0x1608] frames |
+| `buildroad_draw_hud` | 0x06199B | level and score |
+| [0x1601] | RAM | state: 0 set-up, 1 overlay, 2 play |
+| [0x1602] / [0x1606] / [0x1607] | RAM | level 0–7 / lives / time left |
+| [0x160E] | RAM | overlay kind 0–5 |
+| [0x1AC3] / [0x1AAB] | RAM | falling piece / the girl's action |
 
 ## Open questions
 
-- Whether the girl's walking can be controlled; what the creatures at the left do; what A/B do
-  (drop faster? rotate?).
+- What the creatures at the left do. (The girl walks by herself and A/B turn the piece *(code)*.)

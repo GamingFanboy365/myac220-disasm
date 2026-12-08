@@ -78,6 +78,23 @@ None found; not searched.
 
 - 2-frame wait *(code)*; the timer still showed real seconds *(observed)*.
 
+### Code map
+
+*(code, bank 1)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `pocketchange_main` / `pocketchange_init` | 0x0BA541 / 0x0B9A2F | per-frame handler / set-up on entry (music 0x15) |
+| `pocketchange_start` | 0x0B9D80 | state 0: play starts at once |
+| `pocketchange_play` | 0x0BA47F | state 1: board, coins, HUD, result check |
+| `pocketchange_setup_tasks` | 0x0B9D21 | the level's task list (random values) |
+| `pocketchange_read_input` | 0x0B9D8A | Left/Right hand, A drops a coin, B clears the board |
+| `pocketchange_draw_hud` | 0x0B9FF8 | numbers and the minutes:seconds timer |
+| `pocketchange_do_pending_fade` | 0x0B9A03 | fade request in [0x1600] (100 in, 101 out) |
+| [0x1601] | RAM | state |
+| [0x1603] | RAM | level |
+| [0x1607] | RAM | hand position |
+
 ## Open questions
 
 - What happens at 0:00 and after the seventh task? How many levels are there, and does the

@@ -53,7 +53,10 @@ not determined.
 ## Screens and modes
 
 LEVEL 01 → play → YOU DIED! → LEVEL 01 again *(observed)*. Game over at LIFE 00 and level 2 were
-not reached.
+not reached in play. In code a lost life restarts the level while lives are left, else a GAME
+OVER banner blinks and the game returns to the menu; a cleared level leads to the next, and after
+**level 8** a final banner shows before the menu *(code, bank 1, `onfire_life_lost` 0x03DFBF,
+`onfire_level_clear` 0x03DDA2)*.
 
 ## Graphics
 
@@ -76,6 +79,23 @@ None found.
 ## Notes for ports
 
 - Frame wait argument 2 *(code)*.
+
+### Code map
+
+*(code, bank 1)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `onfire_main` / `onfire_init` | 0x03DAA8 / 0x03DAFE | per-frame handler / set-up on entry |
+| `onfire_setup_level` | 0x03DB70 | state 0: scene for the level |
+| `onfire_level_intro` | 0x03E0A2 | state 1: LEVEL nn banner, 90 frames |
+| `onfire_play` | 0x03DD65 | state 2: one frame of play |
+| `onfire_level_clear` / `onfire_all_clear_exit` | 0x03DDA2 / 0x03DF52 | state 3: next level / state 4 after level 8 |
+| `onfire_life_lost` | 0x03DFBF | state 6: YOU DIED!, retry while lives > 0 |
+| `onfire_game_over_exit` | 0x03E035 | state 5: GAME OVER → menu |
+| [0x1601] / [0x1600] | RAM | screen state / frames in the state |
+| [0x1602] | RAM | level (8 levels) |
+| [0x1606] | RAM | lives (LIFE) |
 
 ## Open questions
 

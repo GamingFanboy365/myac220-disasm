@@ -41,7 +41,13 @@ Code entry points *(code, bank 4)*:
 - From about frame 2200 the screen scrolled to the right, showing white fences and springs.
   By frame 2500 the counters showed **SCORE 0530** and **19/33** coins, and lives ×1.
 - The clock ran at real time: 060 at frame 100, 051 at 700, 041 at 1300.
-- The end of the level and the time-out were not reached.
+- The end of the level and the time-out were not reached in play.
+- *(code, bank 4)* The coin counter is the **level goal**: when the coins taken reach the coins
+  needed the level is cleared (`jumpingboy_draw_coins` 0x00E39F). Each of the **6 levels** has its
+  own goal and TIME: 33/60, 34/50, 24/40, 32/35, 31/30 and 31/30 (coins / seconds,
+  `jumpingboy_level_vars` 0x0649E6). Objects give +10 points, or +20 or +30 points and one coin
+  (`jumpingboy_collect` 0x06541B). Falling off the bottom costs a life; at TIME 000 or with no
+  lives left the game is over and returns to the menu. After level 6 an all-clear sign shows.
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move and A to jump, with the aim of collecting what the scene asks
 for by jumping.
@@ -58,7 +64,8 @@ for by jumping.
 ## Screens and modes
 
 Play starts at once after a short fade *(observed)*. No title, level-clear or game-over screen
-was reached.
+was reached in play. The code shows a level-number banner (state 1) before play, a level-clear
+sign, a GAME OVER sign and an all-clear sign *(code)*.
 
 ## Graphics
 
@@ -78,7 +85,27 @@ None found; not searched.
 
 - Logic every frame (wait argument 1).
 
+### Code map
+
+*(code, bank 4)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `jumpingboy_main` / `jumpingboy_init` | 0x092633 / 0x092661 | per-frame handler / set-up on entry |
+| `jumpingboy_states` | 0x0926C6 | state switch on [0x1600]; TIME updated in every state |
+| `jumpingboy_setup` / `jumpingboy_level_vars` | 0x086BBF / 0x0649E6 | state 0: map, objects; per-level coin goal and TIME |
+| `jumpingboy_level_banner` | 0x00DE15 | state 1: level number |
+| `jumpingboy_read_keys` | 0x087120 | D-pad, A, B; the boy's control |
+| `jumpingboy_collect` | 0x06541B | +10; +20 and a coin; +30 and a coin |
+| `jumpingboy_check_fall` | 0x066081 | fell off: life − 1, game over at 0 |
+| `jumpingboy_update_time` | 0x00E1C9 | TIME − 1 every 60 frames; 000 → game over |
+| `jumpingboy_draw_coins` | 0x00E39F | coin goal reached → level clear / all clear after 6 |
+| `jumpingboy_state_game_over` / `_level_clear` / `_all_clear` | 0x00DEDE / 0x00DF5A / 0x00DFCB | states 4, 5, 6 |
+| [0x162C] | RAM | level 1–6 |
+| [0x1641] / [0x1642] | RAM | TIME seconds / frame count |
+| [0x1643] / [0x1644] | RAM | coins taken / coins needed |
+| [0x1640] / [0x163F] | RAM | score / lives |
+
 ## Open questions
 
-- Is 33 coins the level goal, and what does the letter box give?
-- What happens at TIME 000?
+- What the letter box gives. (33 coins is level 1's goal, and TIME 000 ends the game *(code)*.)
