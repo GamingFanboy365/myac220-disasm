@@ -64,7 +64,8 @@ Play → RESULTS (with a fixed HI-SCORE 20000 *(observed in two runs)*) → play
 
 ## Unused content
 
-None found; not searched.
+- The scan re-found the banner states 2, 4 and 6 of `happynight_banner_update` (0x0AFF60).
+- Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08) lists 8 unreached routines at 0x080183–0x081A62 in bank 1 (855 words) that use the state and level variables 0x1600/0x1601/0x160D and draw sprites *(code)*. None of it was run, so whether it draws anything is not known; see [Games: unused content](../unused-content-games.md).
 
 ## Notes for ports
 

@@ -71,7 +71,7 @@ run. Most started waves: 0x1B6CC6, 0x1AF118, 0x1A873A.
 
 ## Unused content
 
-None found; not searched.
+None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08).
 
 ## Notes for ports
 

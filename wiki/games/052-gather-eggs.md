@@ -67,7 +67,7 @@ distinct waves in the 3 000-frame run *(observed)*: probably music and effects *
 
 ## Unused content
 
-None found.
+None found in play. Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08) lists four unreached routines in bank 1 (0x092989, 0x092A5F, 0x092B61, 0x093980; 696 words); the last plays effects 32, 33 and 34 *(code)*. None of it was run, so whether it draws anything is not known; see [Games: unused content](../unused-content-games.md).
 
 ## Notes for ports
 

@@ -22,13 +22,13 @@ those stay out of the repository like everything else in the ROM.
 <!-- progress:start -->
 ## Progress
 
-**Overall: 62%** `[############--------]`
+**Overall: 63%** `[#############-------]`
 
 | Area | Weight | Done | What is measured |
 |------|-------:|-----:|------------------|
-| Disassembly | 40% | 37% | routines found by `myac220dasm` in all 8 banks that have a name in `symbols/bankN.sym` (4638 / 12620 routines named) |
+| Disassembly | 40% | 37% | routines found by `myac220dasm` in all 8 banks that have a name in `symbols/bankN.sym` (4646 / 12638 routines named) |
 | Emulator | 30% | 75% | checklist in [PROGRESS.md](PROGRESS.md#emulator-weight-30) (13.5 / 18 items) |
-| Documentation and tools | 30% | 82% | checklist in [PROGRESS.md](PROGRESS.md#documentation-and-tools-weight-30) (9 / 11 items) |
+| Documentation and tools | 30% | 86% | checklist in [PROGRESS.md](PROGRESS.md#documentation-and-tools-weight-30) (9.5 / 11 items) |
 
 Measured with `tools/progress.py` on 2026-12-08; run it yourself with your own ROM dump (`tools/progress.py --rom ROM`).
 <!-- progress:end -->
@@ -41,7 +41,8 @@ build/myac220emu ROM -f 600 -o frames/          # boot to the menu, PNG every 60
 build/myac220emu ROM -c 34 -f 900 -o frames/    # start catalog game 34 directly
 build/myac220emu ROM -a out.wav -f 900          # also record the sound
 build/myac220emu ROM -H harvest/ -f 3000        # harvest sprites, layers and meta-sprites
-tools/dump_assets.py --rom ROM --out assets/    # static dump: PNG, WAV, CSV, manifest (docs/assets.md)
+tools/dump_assets.py --rom ROM --out ~/myac220-out/assets  # static dump: PNG, WAV, CSV, manifest (docs/assets.md)
+tools/find_unused.py --rom ROM --out ~/myac220-out/unused.txt  # candidates for unused content (wiki/unused-content-games.md)
 build/myac220dasm ROM -b 0 -o bank0.asm         # disassemble a bank
 ```
 

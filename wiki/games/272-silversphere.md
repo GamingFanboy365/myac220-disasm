@@ -71,7 +71,7 @@ distinct waves; none while the pause box was up.
 
 ## Unused content
 
-None found; not searched.
+Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08) lists three unreached routines in bank 3 (0x078E74, 0x0790C1, 0x07931E; 1 369 words): two near-identical ones on 0x19F9/0x19FC that play effect 12, and one on 0x161B–0x1621 *(code)*. None of it was run, so whether it draws anything is not known; see [Games: unused content](../unused-content-games.md).
 
 ## Notes for ports
 

@@ -80,7 +80,11 @@ single effects *(inferred)*.
 
 ## Unused content
 
-None found; not searched.
+**A + B ignores holes and the goal** *(code, bank 5)*: `balanceball_tile_check` (0x03C45B)
+returns "nothing here" at once while A and B are both held, so neither the fall nor the goal can
+start. The branch was seen to run with A+B held *(observed, emulator)*, but a scripted roll onto
+a hole set off no fall even without A+B, so the visible effect is not shown yet. Nothing on
+screen mentions it: probably a developer shortcut *(inferred)*. See [Games: unused content](../unused-content-games.md).
 
 ## Notes for ports
 

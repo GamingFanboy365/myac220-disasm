@@ -3,6 +3,7 @@
 One article per game. Each article marks its statements *(observed)*, *(code)* or *(inferred)*.
 
 - [Main menu: unused content](menu/unused-content.md)
+- [Games: unused content](unused-content-games.md) (dead-code and switch-state scan of all eight banks)
 - [Test mode](menu/test-mode.md)
 - Full catalog with program IDs: [docs/game-list.md](../docs/game-list.md)
 

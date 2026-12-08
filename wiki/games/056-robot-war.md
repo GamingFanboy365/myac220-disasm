@@ -79,7 +79,7 @@ is fixed ([docs/spu.md](../../docs/spu.md) §7). Most started waves: 0x1C6F3F, 0
 
 ## Unused content
 
-None found; not searched.
+Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08) lists five large routines inside the engine in bank 1 (0x0358C2, 7 165 words with a 730-word stack frame; 0x0353F8; 0x034DAC/0x0350D2; 0x0374BF and 0x0376A1, which read the D-pad and A into the game record at [0x218A]) that nothing reaches *(code)*. None of it was run, so whether it draws anything is not known; see [Games: unused content](../unused-content-games.md).
 
 ## Notes for ports
 

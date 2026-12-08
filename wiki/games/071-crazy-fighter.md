@@ -77,7 +77,7 @@ started waves: 0x17EC0D, 0x184171, 0x1874C7.
 
 ## Unused content
 
-None found; not searched.
+Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08) lists two unreached routines in bank 4 (0x053A4D, 0x053AF2; 381 words) that draw sprites and use 0x1636 and 0x1B84/0x1B86 *(code)*. None of it was run, so whether it draws anything is not known; see [Games: unused content](../unused-content-games.md).
 
 ## Notes for ports
 

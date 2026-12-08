@@ -82,7 +82,9 @@ started waves: 0x150DD1, 0x12C713, 0x13D3D7.
 
 ## Unused content
 
-None found; not searched.
+None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08). State 3 of the game's switch on [0x1601] is never stored, but its
+routine (`sub_046151`, bank 2) is also called directly from 0x04796E, so it runs anyway
+*(code; a RAM watch showed 0 → 1 → 2 → 4)*. It is not unused.
 
 ## Notes for ports
 

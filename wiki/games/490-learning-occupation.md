@@ -53,7 +53,7 @@ and pause sound 0x03E8E6 as in Learning Fruits.
 
 ## Unused content
 
-None found; not searched.
+None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08).
 
 ## Notes for ports
 

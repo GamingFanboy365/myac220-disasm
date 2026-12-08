@@ -78,7 +78,7 @@ it with GAME OVER. The state [0x1600] is 0 stage start, 1 play, 2 messages (sub-
 
 ## Unused content
 
-None found; not searched.
+None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08).
 
 ## Notes for ports
 

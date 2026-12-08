@@ -3013,6 +3013,11 @@
 08E235 glideobject_state_clear
 08E235 ; state 4: glider returns to the centre; A saves the time as best if lower, opens the next level and goes
 08E235 ; back to set-up (code)
+08E38C glideobject_unused_menu_setup
+08E38C ; no caller (tools/find_unused.py): black palette, TEXT maps 5 and 6, sprites: an in-game "MAIN MENU" with
+08E38C ; PLAY / HOW TO PLAY / QUIT. Seen by redirecting case 8 of glideobject_main's table 0xC4A7 to it
+08E38C ; (MYAC_PATCH=3:08CB2C=F048,E38C, [0x1601] = 8 for a few frames, then 7); wiki/unused-content-games.md
+08E4B4 ; glideobject_main case 7: empty function; case 8 (08E4BD) only clears the sprites; no code sets 7, 8 or 9 (code)
 
 # ==== end game-internal routines ====
 

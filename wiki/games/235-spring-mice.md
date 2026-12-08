@@ -75,7 +75,7 @@ waves: 0x148BBF, 0x148AE1, 0x14F495.
 
 ## Unused content
 
-None found; not searched.
+None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08).
 
 ## Notes for ports
 

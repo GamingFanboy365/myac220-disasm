@@ -59,7 +59,7 @@ A both 0x04F677, b and B 0x05023B): one spoken name per letter serves both games
 
 ## Unused content
 
-None found; not searched.
+None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08).
 
 ## Notes for ports
 

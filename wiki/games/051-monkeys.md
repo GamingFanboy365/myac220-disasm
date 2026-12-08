@@ -73,7 +73,7 @@ final message: there are **6 levels** *(code, bank 2, `monkeys_msg_level_clear` 
 
 **Level-skip combination:** holding A and B together skips to the next level *(code, bank 2;
 confirmed in the emulator)*. It is not mentioned on screen, so it is probably a leftover
-developer shortcut *(inferred)*. Nothing else was searched for.
+developer shortcut *(inferred)*. Nothing else was found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08), which re-found this combination by itself.
 
 ## Notes for ports
 

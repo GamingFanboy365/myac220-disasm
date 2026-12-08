@@ -1482,6 +1482,22 @@
 07BA40 boxing_main
 07BA40 ; screen 45
 
+# --- screen handlers that no main case calls (tools/find_unused.py; wiki/unused-content-games.md).
+#     Seen by pointing the tennis case's CALL at 0x0A161C at them: MYAC_PATCH=0:0A161C=F04A,LLLL with -c 10 ---
+0A1946 basketball_settings_main
+0A1946 ; a "BASKETBALL SETTINGS" screen (PLAYER SELECT: 1 Player / 2 Players), states [0x1600] 0-11 via table 0x8BC1.
+0A1946 ; On its first frame it runs its set-up (0x0A1996), stops the music and exits to catalog - 100 at once, so even
+0A1946 ; when called it would show nothing; with that exit patched out (MYAC_PATCH=...;0:0A1955=9F0F,1963) it runs (code; emulator)
+0A1996 basketball_settings_init
+0A3BDF controller_grip_note_main
+0A3BDF ; a picture of a hand holding a slim motion remote under a one-line note that starts "Note: Hold the
+0A3BDF ; controller" (screen [0x1600] 0, then 11 fades out and exits) (code; emulator)
+0A3C18 controller_grip_note_init
+0A6A1F swing_warning_main
+0A6A1F ; a black screen with a warning triangle and a caution about swinging the remote controller; without input
+0A6A1F ; the emulator showed the title screen ("PRESS A BUTTON") by frame 700 (code; emulator)
+0A6A58 swing_warning_init
+
 # --- vectors and shared startup code (same routines as in banks 1-7) ---
 00F800 crt0_reset
 00F800 ; reset vector target (C start-up)

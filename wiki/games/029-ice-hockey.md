@@ -101,6 +101,8 @@ hit in 2 000 frames) and leaves the beat counter off *(observed)*. Its only stea
 
 None found yet. Checked: all four characters are selectable and change the colours in play.
 
+Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08) lists one unreached 473-word routine in bank 3 (0x060F43) that draws sprites through the record at [0x2184] *(code)*. None of it was run, so whether it draws anything is not known; see [Games: unused content](../unused-content-games.md).
+
 ## Notes for ports
 
 - Logic every frame (wait argument 1).

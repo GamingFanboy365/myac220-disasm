@@ -70,7 +70,7 @@ distinct waves: a sparse tune running throughout; none while the pause box was u
 
 ## Unused content
 
-None found; not searched.
+None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08).
 
 ## Notes for ports
 

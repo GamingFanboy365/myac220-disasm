@@ -80,6 +80,15 @@ Ulrich, Yumi and Odd, the names in four of the five titles. The titles are in th
 data but not in its table. One explanation is that games using a third-party property were
 taken out of this release. That is a hypothesis, not something the ROM shows.
 
+## Screens for a motion controller
+
+Two screens in the menu bank are never called: a picture of a hand holding a motion remote by
+its wrist strap ("Note: Hold the controller…", 0x0A3BDF) and a warning not to hit people while
+swinging the remote (0x0A6A1F), which leads to a "FAMILY SPORT 220 in 1 / PRESS A BUTTON" title.
+This unit has only buttons. Evidence, how to show them with `MYAC_PATCH`, and the finished but
+switched-off Basketball settings screen are in
+[unused-content-games.md](../unused-content-games.md#confirmed-finds).
+
 ## Hidden test mode
 
 Holding **Up + Left** or **A + B** while the system starts opens a "TEST MODE" screen. Its items are

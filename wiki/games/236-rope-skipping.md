@@ -66,7 +66,7 @@ Most started waves: 0x149CDB, 0x150DD1, 0x14DC5F.
 
 ## Unused content
 
-None found; not searched. A "FASTER" message is likely but was not seen *(inferred)*.
+None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08). A "FASTER" message is likely but was not seen *(inferred)*.
 
 ## Notes for ports
 

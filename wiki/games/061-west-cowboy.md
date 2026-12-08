@@ -73,7 +73,7 @@ Most started waves: 0x1C6F3F, 0x1C7F4F, 0x1C503F.
 
 ## Unused content
 
-None found; not searched. The danger level on the poster has more star slots than were lit
+None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08). The danger level on the poster has more star slots than were lit
 (level 1); higher levels probably light more *(inferred)*.
 
 ## Notes for ports

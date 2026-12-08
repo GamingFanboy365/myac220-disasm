@@ -67,7 +67,7 @@ move 0x0480B7, choose 0x04820B, pause 0x047565.
 
 ## Unused content
 
-None found; not searched.
+None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08).
 
 ## Notes for ports
 

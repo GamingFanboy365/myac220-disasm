@@ -75,7 +75,7 @@ no drop-off. Most started waves: 0x12FA07, 0x0E6DAC, 0x150DD1.
 
 ## Unused content
 
-None found; not searched.
+None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08).
 
 ## Notes for ports
 

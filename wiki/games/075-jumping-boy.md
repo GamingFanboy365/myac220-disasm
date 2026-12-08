@@ -79,7 +79,7 @@ started waves: 0x18782D, 0x16ACE9, 0x16ABD7.
 
 ## Unused content
 
-None found; not searched.
+Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08) lists three unreached routines in bank 4 (0x0658C0, 0x065A5E, 0x065B83; 695 words) on variables 0x162C and 0x163B–0x1649 *(code)*. None of it was run, so whether it draws anything is not known; see [Games: unused content](../unused-content-games.md).
 
 ## Notes for ports
 

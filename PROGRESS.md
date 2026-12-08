@@ -59,11 +59,11 @@ because two games built on one template often use identical code for different t
 - [x] docs/spu.md (spec from vendor docs, plus emulator status)
 - [x] docs/game-list.md (all 220 menu entries with catalog numbers and program IDs, plus docs/game-list.csv)
 - [x] One wiki article per game: all 220 menu titles plus the 5 hidden games (index: wiki/README.md)
-- [~] Unused-content write-ups (menu done: hidden games (played, see wiki/games/), test mode (wiki/menu/test-mode.md), name-only titles, battery icons, developer lists; games to do)
+- [x] Unused-content write-ups: menu (wiki/menu/unused-content.md, test mode) and every game (wiki/unused-content-games.md; `tools/find_unused.py` dead-code / unset-state / key-combo scan, finds confirmed in the emulator). Still open: unused sound, sprite and text entries; running the single unreached routines
 - [x] BYOR asset dumper (extracts from your own dump, writes nothing to the repo): `myac220emu -H DIR` harvests what the game draws; `tools/dump_assets.py` extracts statically every graphics resource (tilemaps, tile sheets, meta-sprite frames, sprite characters, palette sets) and sound library (sfx, instrument and drum samples as WAV, songs indexed) per bank, with a manifest by catalog number; formats in [docs/assets.md](docs/assets.md). Checked against `-H` (all harvested sprites and meta-sprites decode to the same pixel indices) and against `src/spu.c` (every sample bit-exact). Still open: sprites and layers the game code builds itself, run-time palette choice, rendering songs to audio
 - [~] Meta-sprite compiler: `-H` composes the sprite-record blocks the game DMAs from ROM (menu verified); games that build sprites with CPU writes still to do
 
-<!-- disasm-cache: date=2026-12-08 bank0=660/1984 bank1=745/2644 bank2=707/1680 bank3=577/1744 bank4=588/2098 bank5=344/1228 bank6=385/573 bank7=632/669 -->
+<!-- disasm-cache: date=2026-12-08 bank0=666/2001 bank1=745/2644 bank2=707/1680 bank3=578/1745 bank4=588/2098 bank5=345/1228 bank6=385/573 bank7=632/669 -->
 
 ## Planned once the disassembly is complete (not counted in the total)
 

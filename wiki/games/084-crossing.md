@@ -77,7 +77,7 @@ build lost the music when a song looped, at about frame 1800 here; that is fixed
 
 ## Unused content
 
-None found; not searched.
+Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08) lists one unreached 787-word routine in bank 1 (0x04B17E) that draws sprites from the record at [0x218B] and plays effect 110 *(code)*. None of it was run, so whether it draws anything is not known; see [Games: unused content](../unused-content-games.md).
 
 ## Notes for ports
 

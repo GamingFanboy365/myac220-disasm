@@ -71,7 +71,7 @@ Wave 0x12EBFF started most often (210 times).
 
 ## Unused content
 
-None found; not searched. Whether the results table is saved across power cycles was not
+None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08). Whether the results table is saved across power cycles was not
 checked.
 
 ## Notes for ports

@@ -71,7 +71,7 @@ waves: 0x1AA5D2, 0x1C8EA2 (each about 295 times in 2 700 frames).
 
 ## Unused content
 
-None found; not searched.
+Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08) lists about 3 100 words of unreached code in bank 5: six routines at 0x068BD9–0x069434 (random numbers, effect 90, sprite drawing, one of 1 248 words) and, by address, more at 0x06A6AD–0x06BB22 and 0x06D148 *(code)*. None of it was run, so whether it draws anything is not known; see [Games: unused content](../unused-content-games.md).
 
 ## Notes for ports
 

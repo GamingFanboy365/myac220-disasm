@@ -77,7 +77,9 @@ distinct waves; none while the pause box was up. The game-over moment was not tr
 
 ## Unused content
 
-None found; not searched.
+None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08). The scan flagged an A + B check (0x08CED3, bank 0); it lights the
+3 × 3 cells around the cursor *(observed)*, a "chord" control as in other minesweeper games.
+That is an undocumented control, not unused content.
 
 ## Notes for ports
 

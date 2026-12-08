@@ -68,7 +68,7 @@ READY → GO! → play → GAME OVER! → RANKING (A replay / B exit) *(observed
 
 ## Unused content
 
-None found; not searched. Whether a good time enters the ranking with a player name (the table holds only "Com" names) was not reached.
+Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08) lists one unreached 664-word routine in bank 4 (0x078B8A) that uses `rand` and the variables 0x1612/0x1616/0x1617 *(code)*. None of it was run, so whether it draws anything is not known; see [Games: unused content](../unused-content-games.md). Whether a good time enters the ranking with a player name (the table holds only "Com" names) was not reached.
 
 ## Notes for ports
 

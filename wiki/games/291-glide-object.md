@@ -74,8 +74,14 @@ started waves: 0x1B3EA8, 0x1D13D0, 0x1ABD76.
 
 ## Unused content
 
-None found. The level select shows 15 levels; only level 1 was playable in a fresh run, and the
-rest were not reached, so their contents were not checked.
+- **An unused in-game main menu** *(code, bank 3; shown in the emulator)*: right after the
+  game's state routines sits 0x08E38C (`glideobject_unused_menu_setup`), which nothing calls. Run
+  by a patch, it shows a blue screen titled "MAIN MENU" with "PLAY", "HOW TO PLAY" and "QUIT"
+  buttons *(observed)*. States 7, 8 and 9 of `glideobject_main`'s switch on [0x1601] are never
+  set and are stubs (empty; sprite clear; D-pad read); state 9 may be what is left of the menu's
+  input *(inferred)*. Command and details: [Games: unused content](../unused-content-games.md).
+- The level select shows 15 levels; only level 1 was playable in a fresh run, and the rest were
+  not reached, so their contents were not checked.
 
 ## Notes for ports
 

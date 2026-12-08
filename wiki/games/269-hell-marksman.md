@@ -86,7 +86,7 @@ waves: 0x1D13D0, 0x1B5974, 0x1B5544.
 
 ## Unused content
 
-None found; not searched.
+Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08) lists one unreached 222-word routine in bank 3 (0x039900) that draws sprites and uses variables 0x19E3–0x19EE *(code)*. None of it was run, so whether it draws anything is not known; see [Games: unused content](../unused-content-games.md).
 
 ## Notes for ports
 

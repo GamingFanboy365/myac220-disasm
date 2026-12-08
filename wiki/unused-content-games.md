@@ -1,0 +1,213 @@
+# Games: unused content
+
+Content in the game code of all eight flash banks that the shipped code never reaches, found by
+a systematic scan (December 2026) and then checked by hand and in `myac220emu`. The menu's own
+unused content (hidden games, test mode, name strings) is on
+[the menu's page](menu/unused-content.md). Markers: *(observed)* = seen in `myac220emu` with the
+user's own dump; *(code)* = read from the disassembly; *(inferred)* = a conclusion not checked
+directly. Addresses are 22-bit CPU addresses in the bank named.
+
+## How the scan works
+
+[`tools/find_unused.py`](../tools/find_unused.py) (Python standard library; run it with your own
+dump, it writes nothing into the repository) disassembles each bank twice with `myac220dasm`
+and reports four kinds of candidates:
+
+- **Dead code.** The disassembler only follows code that something reaches, so the gaps in its
+  listing are searched for the compiler's function prologue (`PUSH BP TO [SP]`, `SP -= n`,
+  `BP = SP + 1`). Those addresses are disassembled too, then a reachability pass runs from the
+  reset and interrupt vectors through calls, jumps, fall-through and switch tables. Anything
+  whose address also appears as a far pointer in the bank counts as reached. A routine nothing
+  reaches is listed with its size, its callees and the game whose code surrounds it. Routines
+  with the same code shape in three or more places are grouped as one **family**.
+- **Switch states never entered.** For each `switch` on a plain RAM variable, every constant
+  stored into that variable is collected; cases no store selects are listed. Stores that are
+  not constants (increments, computed values) make the result weak, and those are listed
+  separately.
+- **Key combinations.** Two `input_get_key` tests (held or newly pressed) where the second is
+  only reached if the first passed, e.g. "A held and B held".
+- **Sound numbers.** The constant song and effect numbers each game plays. The sound libraries'
+  sizes are not decoded yet, so this does not find unused sounds.
+
+The result is a candidate list, not a list of finds: function pointers kept in RAM tables,
+writes through pointers and states entered by `state++` all give false candidates (an example
+is below). One run over the eight banks takes about four minutes.
+
+| Bank | Prologues in gaps | Dead routines | Dead words | Of them in families | Switches | Unset cases (constant stores only) | Key combinations |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 240 | 247 | 27 468 | 135 routines | 240 | 3 | 5 |
+| 1 | 304 | 312 | 43 724 | 236 | 308 | 7 | 4 |
+| 2 | 260 | 275 | 29 490 | 235 | 210 | 15 | 1 |
+| 3 | 253 | 266 | 24 734 | 205 | 252 | 2 | 0 |
+| 4 | 213 | 218 | 20 507 | 167 | 249 | 3 | 0 |
+| 5 | 221 | 222 | 32 255 | 170 | 237 | 2 | 1 |
+| 6 | 100 | 107 | 6 263 | 102 | 54 | 0 | 0 |
+| 7 | 181 | 150 | 11 750 | 129 | 52 | 0 | 0 |
+
+In all, 1 797 routines (196 191 words) are reached by nothing. 1 379 of them (119 667 words)
+belong to families: library and template code that every program carries (below). The other
+418 routines (76 524 words) have at most one other copy; 132 of them (14 107 words) carry a game's name prefix or sit between routines of one game.
+
+## Showing code that nothing calls
+
+Two debug variables of `myac220emu` (see the top of `src/main_emu.c`) make dead code visible
+without touching the dump file:
+
+- `MYAC_PATCH=BANK:ADDR=W1,W2` replaces words of the loaded flash image in memory. A far call is
+  `F04s LLLL` (s = the target's segment, 6 bits; LLLL = its low 16 bits), so pointing an existing
+  `CALL` at a dead screen handler makes the game run it.
+- `MYAC_POKE=ADDR=VAL@F0-F1` writes a RAM word before each of those frames, to force a state.
+
+## Confirmed finds
+
+### Three screens in the menu bank that no case calls (bank 0)
+
+Bank 0 holds the menu and the bank's own games. Its `main` dispatches every screen number through
+one switch; these three handlers have the usual screen shape (`screen_entered`, set-up, a state
+switch on [0x1600], exit) but no case of that switch, and no pointer, leads to them *(code)*. All
+three were shown by pointing the Tennis case's call at 0x0A161C at them and starting catalog 10:
+
+| Handler | What it shows *(observed)* | Command |
+|---|---|---|
+| 0x0A1946 `basketball_settings_main` | A "BASKETBALL SETTINGS" page in the style of the other sports' settings screens: "PLAYER SELECT" with a 1 Player and a 2 Players figure; Right moves the selection. See [Basketball](games/028-basketball.md) | `MYAC_PATCH="0:0A161C=F04A,1946;0:0A1955=9F0F,1963" myac220emu ROM -c 10` |
+| 0x0A3BDF `controller_grip_note_main` | A white page with a picture of a hand holding a slim white motion remote with a wrist strap, under a one-line note starting "Note: Hold the controller". It returned to the main menu within 200 frames without input | `MYAC_PATCH="0:0A161C=F04A,3BDF" myac220emu ROM -c 10` |
+| 0x0A6A1F `swing_warning_main` | A black page with a yellow warning triangle and a few lines asking the player not to hit people or objects while swinging the remote controller, and to grip it firmly. Without input the emulator then showed a "FAMILY SPORT 220 in 1" title with "PRESS A BUTTON" | `MYAC_PATCH="0:0A161C=F04A,6A1F" myac220emu ROM -c 10` |
+
+The Basketball handler would show nothing even if a case called it: on its first frame it runs its
+set-up (0x0A1996), stops the music and at once exits to "this catalog number − 100"
+(0x0A1953–0x0A195F) *(code)*. The second `MYAC_PATCH` word pair above turns that exit into a jump
+to the state switch, and only then does the page appear. That matches what Basketball's settings
+slot 128 does today: it goes straight on to the game.
+
+The unit has only buttons, yet the menu bank holds a motion-remote grip picture and a swing
+warning that leads to a "FAMILY SPORT 220 in 1" title, the name this collection already carries.
+So the same menu software was probably also used for, or built from, a motion-controlled
+"Family Sport" console *(inferred)*. A web search (2026-12-08) found no such product under that
+name; motion-controlled TV plug-and-play consoles with similar game counts do exist (e.g.
+Lexibook's "Plug N' Play Motion", whose listings mention 200+ games), but nothing links them to
+this ROM.
+
+### Glide Object: an unused in-game main menu (bank 3)
+
+`glideobject_main` (0x08CAF0) switches on [0x1601] through the table at 0xC4A7 (ten cases). The
+game starts at the level select. No code stores 7, 8 or 9, and those cases are stubs:
+case 7 (0x08E4B4) is an empty function, case 8 (0x08E4BD) only clears the sprites, case 9
+(0x08E4C9) reads the D-pad and calls 0x080B7E *(code)*. Right after case 6's routine sits
+0x08E38C (`glideobject_unused_menu_setup`), which nothing calls. It blacks the palette, loads
+palettes, draws TEXT maps 5 and 6 and places sprites *(code)*. Run once, it shows a blue screen
+titled "MAIN MENU" with three buttons, "PLAY", "HOW TO PLAY" and "QUIT" *(observed)*:
+
+    MYAC_PATCH="3:08CB2C=F048,E38C" MYAC_POKE="1601=8@400-403;1601=7@404-700" myac220emu ROM -c 291 -f 700 -o DIR
+
+(The game logic does not run every frame, so state 8 is held for four frames. State 7 then keeps
+the picture still. If the routine runs every frame it blacks the palette each time and the screen
+stays black.) The menu's input handling was not found; case 9 may be what is left of it
+*(inferred)*. See [Glide Object](games/291-glide-object.md).
+
+### Balance Ball: A+B ignores holes (bank 5)
+
+`balanceball_tile_check` (0x03C45B) tells the ball routine what the ball is over. It returns 1
+for a hole (the caller starts the fall, state 2), 2 for the goal (state 101), 3, or −1 for
+nothing. Its first lines return −1 at once while A and B (keys 6 and 7) are both held, so holes
+and the goal stop working *(code)*. With A+B held from frame 300, `MYAC_BREAK_PC=03C474` stops at
+frame 304, so the branch runs *(observed)*. A scripted run that rolled the ball onto the
+bottom-left hole set off neither a fall nor a goal, *with or without* A+B. The visible effect was
+therefore not shown, and the hole/goal rule needs more study. Nothing on screen mentions the
+combination: probably a developer shortcut *(inferred)*. See [Balance Ball](games/421-balance-ball.md).
+
+### Re-found known items
+
+The scan found these again without being told about them, which suggests it works: Monkeys' A+B
+level skip (`monkeys_read_input` 0x05F34B, bank 2, keys 6+7) and Happy Night's banner states
+2, 4 and 6 (`happynight_banner_update` 0x0AFF60, bank 1, listed among the weak switch results
+because the banner state is also incremented).
+
+## Families: template and library code left in every program
+
+Each family is reported once here. A game article only says how many of its unreached routines
+are family members. Sizes are in words, and "copies" counts the unreached copies in all banks
+*(code)*:
+
+| Family | Copies × size | Example | What it is |
+|---|---|---|---|
+| Digit-sprite number drawing | 17 × 415, 16 × 260, 14 × 253, 11 × 439, 7 × 523 | bank 1 0x0AF21A (Happy Night) | variants of "draw a score with digit sprites" (`div`/`mod` by 10, `draw_sprite_pair`); each game was built with the whole set and uses one or two |
+| Screen clear | 12 × 35 | bank 2 0x048AF8 (Bomb Man) | black palette, clear TEXT, clear sprites: the template's state-0 helper, unused where the game has its own |
+| LCD register trims | 48 × 43 | bank 0 0x0A4974 | read-modify-write of one STN LCD register 0x7080–0x7088 each, clamped to 0..0xFF: panel tuning helpers |
+| TFT panel set-up | 7 × 368, 221, 209, 150, 127; 6 × 115 | bank 0 0x08287C–0x082DCF | command/data writes through 0x7050/0x705B (the TFT controller port) and a GPIO helper they call (0x082DCF in bank 0). The unit drives an STN panel, so these look like drivers for other panels *(inferred)* |
+| Table-driven register writers | 7 × 428, 7 × 211, 6 × 294, 7 × 106, 7 × 94 | bank 2 0x07F6BB | read words from ROM tables (`far_read_word`); the largest also calls `delay_100` and `lcd_write_reg`: more panel set-up *(inferred)* |
+| TEXT-layer accessors | 13 × 25, 7 × 49, 7 × 46, 7 × 38, 7 × 33, 7 × 30, 7 × 26, 7 × 24, 6 × 71 | bank 2 0x04CF40 | get/set of TEXT control and attribute fields (`text_get_ctrl`, `text_set_attr`, ...) that the games never need |
+| SPU driver extras | 12 × 92, 12 × 28, 7 × 23, 6 × 321, 6 × 95, 6 × 89, 6 × 86 | bank 2 0x03ED1C | effect start/stop variants, status and channel-mask helpers of the sound driver |
+| Volume setting | 8 × 207 | bank 2 0x082045 | calls `sound_get_volume`, `sound_set_volume` and `sound_set_sfx_volume`; purpose not checked |
+| Old exit overlay | 8 × 147 | bank 2 0x085889 | the Back-key pause/exit box written with `key_read_vk` (Back 0x08, Up 0x26, Down 0x28, A 0x41): an earlier version of `exit_overlay_poll` *(code; "earlier" inferred)* |
+| Blocking fades | 7 × 464, 7 × 164 | bank 2 0x06EDF1 | fade loops that call `wait_frame` themselves (`sprite_buffer_upload`, `palette_fade_level`) |
+| DMA copy helpers | 6 × 580, 6 × 123 | bank 2 0x06B56B | `dma_copy` based copy routines (with `lsl16` address arithmetic) |
+| Serial-bus driver, rest | 11 routines, 0x08E524–0x08EB4F | bank 0 | the unreached part of the `sbus_*` serial-device driver (`sbus_init`, `sbus_read_line`, `memcpy16` callers); only the start-up read (`sbus_read_block`) is used |
+| Education feedback, second copy | 1 × (0x03B520 + 0x03B2D7–0x03B5E8) | bank 7 | a second compiled copy of the tick/cross banner and "Achievement" screen module (mode word 0x160F instead of 0x160E) that no game uses |
+
+Many smaller families (21–85 words) are arithmetic and GPIO helpers. The full list is in the
+tool's report.
+
+## Single unreached routines worth a look
+
+These are inside one game's code, have no copy elsewhere and are 100 words or more. None of them
+was run. Each is listed with what its code touches *(code)*. "Game" means the surrounding
+code; where the routine has no name, that attribution is by address *(inferred)*.
+
+| Bank | Address(es) | Game | Size | What the code does |
+|---:|---|---|---:|---|
+| 1 | 0x0358C2, 0x0353F8, 0x034DAC/0x0350D2, 0x0374BF, 0x0376A1 | [Robot War](games/056-robot-war.md) | 7 165, 873, 2 × 806, 482, 474 | inside Robot War's engine (0x030000–0x0381FF, entered from `robotwar_play_a`); the first has a 730-word stack frame; the last two read the D-pad/A into the game record at [0x218A] |
+| 1 | 0x04B17E | [Crossing](games/084-crossing.md) | 787 | draws sprites from the record at [0x218B], plays effect 110 |
+| 1 | 0x080183–0x081A62 (8 routines) | [Happy Night](games/065-happy-night.md) | 855 | state and level variables 0x1600/0x1601/0x160D, sprite drawing |
+| 1 | 0x092989, 0x092A5F, 0x092B61, 0x093980 | [Gather Eggs](games/052-gather-eggs.md) | 696 | the last plays effects 32, 33 and 34 |
+| 3 | 0x078E74, 0x0790C1, 0x07931E | [Silversphere](games/272-silversphere.md) | 1 369 | two near-identical routines on 0x19F9/0x19FC with effect 12; one on 0x161B–0x1621 |
+| 3 | 0x060F43 | [Ice Hockey](games/029-ice-hockey.md) | 473 | draws sprites through the record at [0x2184] |
+| 3 | 0x039900 | [Hell Marksman](games/269-hell-marksman.md) | 222 | sprites, variables 0x19E3–0x19EE |
+| 4 | 0x0658C0, 0x065A5E, 0x065B83 | [Jumping Boy](games/075-jumping-boy.md) | 695 | variables 0x162C, 0x163B–0x1649 |
+| 4 | 0x078B8A | [X-Training](games/224-x-training.md) | 664 | `rand`, variables 0x1612/0x1616/0x1617 |
+| 4 | 0x053A4D, 0x053AF2 | [Crazy Fighter](games/071-crazy-fighter.md) | 381 | sprites, 0x1636, 0x1B84/0x1B86 |
+| 5 | 0x068BD9–0x069434 (6 routines); by address also 0x06A6AD–0x06BB22 and 0x06D148 | [Earth Shaker](games/428-earth-shaker.md) | about 3 100 | `rand` users, effect 90, sprite drawing, one 1 248-word routine |
+| 5 | 0x03D623 | between Balance Ball and Monkey Brothers | 7 431 | `div_s32`/`lsl32` only: a large computation |
+| 5 | 0x04BC5F | between Monkey Brothers and Fly Through Flowers | 906 | `isqrt32`, `mul32`: geometry |
+| 0 | 0x0770DA | Test mode | 952 | next to `test_mode_button_test`; probably part of the known unused Button Test screens ([test mode](menu/test-mode.md)) *(inferred)* |
+
+The per-bank lists, including the smaller ones, are in the tool's report.
+
+## Switch states
+
+Constant-store analysis gives few clean results. For the 32 switches with "cases no constant
+store selects" the case code was read. Most are not content:
+
+- Empty `case n: break;` and difficulty or level tables (e.g. Tennis 0x080D08, Tank Spk
+  0x079736) are not screens.
+- **Flag Match** state 3 (`sub_046151`, bank 2) looked unused: no store writes 3, and a watch of
+  [0x1601] shows 0 → 1 → 2 → 4. But the routine is also called directly from 0x04796E, so its code
+  runs anyway *(observed)*. This is the kind of false candidate the list contains.
+- **Glide Object** states 7–9: see above.
+
+The weaker list (switches that also have computed stores, 285 of them) mostly reflects
+`level++`-style progressions and was not worked through.
+
+## Key combinations
+
+| Game | Where | Keys | What happens |
+|---|---|---|---|
+| [Monkeys](games/051-monkeys.md) | bank 2 0x05F34B | A + B held | level skip (known) |
+| [Balance Ball](games/421-balance-ball.md) | bank 5 0x03C464 | A + B held | holes and goal ignored (above) |
+| [Mine](games/040-mine.md) | bank 0 0x08CED3 | A + B held | lights the 3 × 3 cells around the cursor *(observed)*: a Windows-style "chord", a normal control that was not documented, not unused content |
+| [Golf](games/012-golf.md) | bank 0 0x05DAE8–0x05DB24 | key 4 held with key 10 in state 1 or 2 | counters 0x172D/0x172E/0x1732; part of the swing input *(inferred)*, not examined |
+| On Fire | bank 1 0x03DE33–0x03DE9C | two D-pad directions | diagonal movement |
+| Test mode | bank 0 0x076857/0x07686B | Up + Left, A + B | inside the test mode code |
+| every bank's `main_init` | e.g. bank 2 0x0800FE | Up + Left, A + B, A + Back, both volume keys | the test-mode entry check, copied into every game bank ([test mode](menu/test-mode.md)) |
+
+## Needs a human
+
+- The single unreached routines in the table above have not been run. Making them run means
+  finding their arguments and the state they expect, game by game.
+- Whether the three menu-bank screens point to a specific motion-controlled product needs outside
+  sources; nothing in this repository identifies one.
+- Balance Ball's hole rule: why the ball crossed the bottom-left hole without effect in both
+  scripted runs.
+- Unused entries in the sound, sprite and text tables: the tool lists the constant sound numbers
+  each game plays, but the library formats are not decoded far enough to list the entries nobody
+  plays.
+- Real hardware: everything here was seen in the emulator only.

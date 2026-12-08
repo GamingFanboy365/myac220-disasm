@@ -2114,6 +2114,10 @@
 03D3B3 balanceball_ball_goal
 03D3B3 ; state 101: sfx 12, the ball sinks into the goal hole (sprite 8); then state 0 with the next level
 03D3B3 ; (0x1602) (code; goal inferred from sfx 12, the level-clear sound in the other games)
+03C45B balanceball_tile_check
+03C45B ; tile_check(&ball): 1 (caller: state 2, fall), 2 (state 101, goal), 3, or -1 (nothing); returns -1 at once
+03C45B ; while A and B (keys 6 and 7) are both held, so holes and the goal are ignored: a debug combination
+03C45B ; (code; emulator: the branch at 0x03C474 runs with A+B held). Only caller 0x03CB6F (wiki/unused-content-games.md)
 03AB41 balanceball_clear_unused_sprites
 03AB41 ; clears sprite slots from [0x1604] (used this frame) to [0x1605]-1 (used last frame), then 0x1605 =
 03AB41 ; 0x1604, 0x1604 = 0 (code; same routine as eatbean_clear_unused_sprites in bank 2)

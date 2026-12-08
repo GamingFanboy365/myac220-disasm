@@ -56,8 +56,8 @@ like the other 14 settings slots ([docs/menu.md](../../docs/menu.md)). Its case 
 - Otherwise it calls 0x09E543 (which only calls 0x084A20) and switches straight to slot 28.
 
 `myac220emu ROM -c 128` therefore starts Basketball at once *(observed)*. This is the same flow
-as a settings screen (carousel → 1xx → game → 1xx → menu) with the screen left out. Whether a
-Basketball settings screen once existed is not known; see Unused content.
+as a settings screen (carousel → 1xx → game → 1xx → menu) with the screen left out. A finished
+Basketball settings screen is still in the ROM, unused; see Unused content.
 
 ## Screens and modes
 
@@ -84,10 +84,16 @@ effects on top (0x13FD3B, 0x1407B5 after shots; 0x0DA0F5 and 0x0D6993 near the e
 
 ## Unused content
 
-- **Slot 128, a settings slot with no screen** *(code)*: described above. It calls 0x09E543 once
-  before the game; what 0x084A20 does was not examined. This may be the remains of a settings
-  screen that was dropped, or just a way to keep the carousel flow uniform *(inferred; neither is
-  proven)*.
+- **A Basketball settings screen, left out** *(code, bank 0; shown in the emulator)*:
+  `basketball_settings_main` (0x0A1946) is a complete settings page, "BASKETBALL SETTINGS"
+  with "PLAYER SELECT" and 1 Player / 2 Players figures, in the style of the other sports'
+  settings screens. No case of the menu's switch and no pointer leads to it, and its own
+  first frame exits at once to "this number − 100", i.e. to the game; only with that exit
+  patched out does the page appear *(observed)*. So a settings screen did exist and was
+  switched off, and slot 128 is what remains of its place in the flow *(inferred)*. Command:
+  [Games: unused content](../unused-content-games.md).
+- **Slot 128** *(code)*: described above. It calls 0x09E543 once before the game; what
+  0x084A20 does was not examined.
 
 ## Notes for ports
 

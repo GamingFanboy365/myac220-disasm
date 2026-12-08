@@ -80,7 +80,7 @@ started waves (0x17EC0D, 0x184171, 0x1874C7, 0x18782D) and their counts are the 
 
 ## Unused content
 
-None found; not searched.
+None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08).
 
 ## Notes for ports
 

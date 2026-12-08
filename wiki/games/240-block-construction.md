@@ -71,7 +71,7 @@ LEVEL 10 → GET READY → play *(observed)*. Finishing a wall and time-out were
 
 ## Unused content
 
-None found; not searched. The start at "LEVEL 10" may be worth a look (a debug start level left in, or a level count that runs down?) *(not determined)*.
+None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08). The start at "LEVEL 10" may be worth a look (a debug start level left in, or a level count that runs down?) *(not determined)*.
 
 ## Notes for ports
 
