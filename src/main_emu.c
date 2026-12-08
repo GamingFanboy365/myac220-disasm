@@ -36,6 +36,14 @@
  *     MYAC_RAMDUMP=FILE      on a stop, write RAM 0000-6FFF (host-order words)
  *     MYAC_IODUMP=FILE       on a stop, write registers 7000-7FFF the same way
  *     MYAC_SPU_TRACE=1|2     log SPU channel starts/stops (2: every SPU write)
+ *     MYAC_POKE=ADDR=VAL@F0[-F1][;...]
+ *                            write VAL to RAM word ADDR before each frame F0..F1
+ *                            (decimal frames; one frame if -F1 is left out)
+ *     MYAC_PATCH=BANK:ADDR=W[,W...][;...]
+ *                            replace words of the loaded flash image (in memory
+ *                            only) at CPU address ADDR of BANK, mapped as in
+ *                            myac220dasm: e.g. redirect a CALL to show a screen
+ *                            that no code reaches
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -55,6 +63,48 @@ typedef struct {
 static uint32_t hist[HIST];
 static unsigned hist_pos;	/* unsigned: wraps cleanly after 2^32 instructions */
 static FILE *xtrace;
+
+#define MAX_POKE 64
+typedef struct { uint16_t addr, val; long f0, f1; } poke_t;
+static poke_t pokes[MAX_POKE];
+static int npoke;
+
+static void parse_pokes(const char *spec)
+{
+	while (spec && *spec && npoke < MAX_POKE) {
+		unsigned a, v;
+		long f0, f1;
+		int n = 0;
+		if (sscanf(spec, "%x=%x@%ld%n", &a, &v, &f0, &n) < 3) break;
+		spec += n;
+		f1 = f0;
+		if (*spec == '-') f1 = strtol(spec + 1, (char **)&spec, 10);
+		pokes[npoke++] = (poke_t){ (uint16_t)a, (uint16_t)v, f0, f1 };
+		if (*spec == ';') spec++;
+	}
+}
+
+static void apply_patches(soc_t *s, const char *spec)
+{
+	while (spec && *spec) {
+		unsigned b, a;
+		int n = 0;
+		if (sscanf(spec, "%u:%x=%n", &b, &a, &n) < 2 || !n) break;
+		spec += n;
+		for (;;) {
+			char *e;
+			unsigned long w = strtoul(spec, &e, 16);
+			uint32_t i = (a < 0x20000 ? a : a - 0x20000) + b * 0x800000u;
+			if (e == spec) break;
+			if (i < s->rom_words) s->rom[i] = (uint16_t)w;
+			a++;
+			spec = e;
+			if (*spec != ',') break;
+			spec++;
+		}
+		if (*spec == ';') spec++;
+	}
+}
 
 static uint32_t break_pc = 0xffffffff;
 static long break_skip;
@@ -150,6 +200,8 @@ int main(int argc, char **argv)
 	}
 	if (soc_load_rom(&s, rom)) { fprintf(stderr, "cannot read %s\n", rom); return 1; }
 	s.log = stderr;
+	if (getenv("MYAC_PATCH")) apply_patches(&s, getenv("MYAC_PATCH"));
+	if (getenv("MYAC_POKE")) parse_pokes(getenv("MYAC_POKE"));
 	if (s.harvest_dir) {
 		char p[1024];
 		snprintf(p, sizeof p, "mkdir -p '%s/sprites' '%s/layers' '%s/metasprites'", s.harvest_dir, s.harvest_dir, s.harvest_dir);
@@ -197,6 +249,9 @@ int main(int argc, char **argv)
 		for (int k = 0; k < npress; k++)
 			if (f >= presses[k].f0 && f <= presses[k].f1)
 				s.port_in[presses[k].port] &= ~presses[k].mask;
+		for (int k = 0; k < npoke; k++)
+			if (f >= pokes[k].f0 && f <= pokes[k].f1 && pokes[k].addr < 0x7000)
+				s.ram[pokes[k].addr] = pokes[k].val;
 		soc_run_frame(&s);
 		if (outdir && (f % every == 0 || f == frames - 1)) {
 			char path[512];
