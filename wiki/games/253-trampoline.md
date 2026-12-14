@@ -43,12 +43,47 @@ Code entry points *(code, bank 2)*:
 - After a fixed time "FINISH!" appears and then **SCORE** with a value (3.00 in one run with
   rough inputs).
 
+### Rules
+
+*(code, bank 2, sixth pass)*
+
+- **Bounces.** With the Up arrow shown ([0x1631] = 1) and fewer than 10 bounces so far, Up starts
+  a bounce (`trampoline_trick_input` 0x04A832). A routine is **11 bounces** ([0x166B]); after the
+  eleventh the round ends (`trampoline_update_gymnast` 0x04B204). This is the fixed length before
+  FINISH!.
+- **Trick prompts.** For each bounce the game makes a sequence of **3 to 8 buttons** from one of
+  six pattern tables by length (`trampoline_make_trick_sequence` 0x04BA42); the length grows with a
+  level value (3, 4, 5–6 or 7–8 steps, `trampoline_next_trick` 0x04BD68). In the air each button
+  pressed is compared with the next step: right → sfx 0x64 and the step blinks; wrong → sfx 0x65,
+  the step shakes and the sequence is marked as having a mistake (`trampoline_trick_input`).
+  The buttons are A, B and Up in one control set, another three keys in the second (two players).
+- **Rating** at the landing (`trampoline_start_rating` 0x04BDE1): no button entered, all steps
+  right, a wrong button, or otherwise each picks its own message sprite (which of BAD / MISS /
+  GOOD is which was not checked). The steps entered also set the lift of the next jump by rand
+  within 1–8, 8–19 or 20–29 (`trampoline_roll_jump_power` 0x04BEB0; its use as the lift is
+  *(inferred)*).
+- **Height** [0x160F] in centimetres, 0–999, shown as d.dd m (`trampoline_draw_height` 0x04B951).
+- **Score.** At the end of the routine the round's score 0x1608[round] is computed with a divide
+  by 1000 and **capped at 300**, shown as **3.00** (`trampoline_update_gymnast`). So the 3.00 seen
+  in play is the top score.
+- **Results.** After the last player the results board lists four rows: the players' scores and
+  **random rival scores** (all different), sorted highest first (`trampoline_build_results`
+  0x04BFEF). Rows slide in, blink and show their scores; after the last row's timer the game stops
+  the music and exits through catalog + 100, the settings screen
+  (`trampoline_result_show_score_exit` 0x04C5A4). 49 particles (confetti, *inferred*) fall once
+  the first score shows (`trampoline_init_results_particles` 0x04CAAE).
+- **Decoration.** Camera flashes in the crowd, waving banners and two figures on the arena's big
+  screen are drawn by their own routines (`trampoline_update_flash` 0x04C80A,
+  `trampoline_update_banner_wave` 0x04C84C, `trampoline_move_screen_figures` 0x04C91E); removing
+  each routine's drawing hid the star in the stands, the banners and the big-screen figures
+  *(observed in the naming pass)*.
+
 ## Controls
 
 | Button | Action |
 |--------|--------|
 | Up | bounce, when the purple arrow is shown at the bed *(observed)* |
-| A, B, Up (in the air) | enter the button sequence shown beside the gymnast *(inferred from the prompts; the scripted presses were not timed to them)* |
+| A, B, Up (in the air) | enter the button sequence shown beside the gymnast: each right button blinks, a wrong one shakes *(code, 0x04A832)* |
 | Left / Right / Down | no clear effect *(observed)* |
 
 ## Settings screen
@@ -64,8 +99,8 @@ the game reads RAM 0x0001 at 0x04A6C1 (bank 2). Same marker scheme as Tennis.
 
 ## Screens and modes
 
-Settings → GO! → routine → FINISH! → SCORE *(observed)*. What follows the score (retry, menu) was
-not reached in play.
+Settings → GO! → routine → FINISH! → SCORE *(observed)* → results board with three or four rows
+and the exit to the settings screen *(code)*.
 
 From the code *(bank 2)*: the game reads the settings block at RAM 0: word 2 is the number of
 players (0 = one, 1 = two), word 3 the first character (through table 0xE05F in one-player mode),
@@ -125,12 +160,25 @@ None found yet. Checked: all four characters are selectable.
 | [0x1602] | RAM | round (player 0 or 1) |
 | [0x1606] / [0x1607] | RAM | characters of player 1 / 2 (−1 = no second player) |
 | 0x1608 | RAM | score per round |
+| `trampoline_trick_input` | 0x04A832 | Up to bounce; trick buttons in the air |
+| `trampoline_update_gymnast` / `trampoline_update_jump` | 0x04B204 / 0x04ADEC | actions, 11 bounces, round score (max 300); flight and camera |
+| `trampoline_make_trick_sequence` / `trampoline_next_trick` | 0x04BA42 / 0x04BD68 | 3–8 step prompts |
+| `trampoline_start_rating` / `trampoline_draw_rating` | 0x04BDE1 / 0x04BE58 | rating message |
+| `trampoline_roll_jump_power` | 0x04BEB0 | next jump's lift from the steps entered |
+| `trampoline_draw_height` | 0x04B951 | height d.dd m |
+| `trampoline_build_results` / `trampoline_sort_desc` | 0x04BFEF / 0x04C136 | results with random rivals |
+| `trampoline_result_show_score_exit` | 0x04C5A4 | exit to catalog + 100 |
+| [0x166B] | RAM | bounces so far |
+| [0x160F] | RAM | height in cm (0–999) |
+| 0x168F / [0x16AF] | RAM | trick prompt steps / their number |
 - Settings hand-over through RAM 0x0000 with markers 0x03E7 / 0x0378; the settings code runs in
   bank 0 before the bank switch, so the block survives the jump (RAM is not cleared across it,
   see [docs/menu.md](../../docs/menu.md)).
 
 ## Open questions
 
-- How is the score computed (height, tricks, ratings)?
-- How long is a routine? Whether the character choice changes anything besides the sprite and
+- What goes into the round score before the divide by 1000 (height, tricks, ratings)?
+- (Answered: a routine is 11 bounces; the score is capped at 3.00; rival scores are random
+  *(code)*.)
+- Whether the character choice changes anything besides the sprite and
   palette (nothing else found in the named routines *(code)*).
