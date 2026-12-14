@@ -26,7 +26,7 @@ those stay out of the repository like everything else in the ROM.
 
 | Area | Weight | Done | What is measured |
 |------|-------:|-----:|------------------|
-| Disassembly | 40% | 57% | routines found by `myac220dasm` in all 8 banks that have a name in `symbols/bankN.sym` (7169 / 12647 routines named) |
+| Disassembly | 40% | 57% | routines found by `myac220dasm` in all 8 banks that have a name in `symbols/bankN.sym` (7201 / 12647 routines named) |
 | Emulator | 30% | 86% | checklist in [PROGRESS.md](PROGRESS.md#emulator-weight-30) (15.5 / 18 items) |
 | Documentation and tools | 30% | 95% | checklist in [PROGRESS.md](PROGRESS.md#documentation-and-tools-weight-30) (10.5 / 11 items) |
 

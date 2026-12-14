@@ -65,7 +65,7 @@ because two games built on one template often use identical code for different t
 - [x] BYOR asset dumper (extracts from your own dump, writes nothing to the repo): `myac220emu -H DIR` harvests what the game draws; `tools/dump_assets.py` extracts statically every graphics resource (tilemaps, tile sheets, meta-sprite frames, sprite characters, palette sets) and sound library (sfx, instrument and drum samples as WAV, songs indexed) per bank, with a manifest by catalog number; formats in [docs/assets.md](docs/assets.md). Checked against `-H` (all harvested sprites and meta-sprites decode to the same pixel indices) and against `src/spu.c` (every sample bit-exact). Still open: sprites and layers the game code builds itself, run-time palette choice, rendering songs to audio
 - [~] Meta-sprite compiler: `-H` composes the sprite-record blocks the game DMAs from ROM (menu verified); games that build sprites with CPU writes still to do
 
-<!-- disasm-cache: date=2026-12-14 bank0=873/2010 bank1=1221/2644 bank2=1065/1680 bank3=935/1745 bank4=1189/2098 bank5=729/1228 bank6=488/573 bank7=669/669 -->
+<!-- disasm-cache: date=2026-12-14 bank0=904/2010 bank1=1221/2644 bank2=1065/1680 bank3=935/1745 bank4=1190/2098 bank5=729/1228 bank6=488/573 bank7=669/669 -->
 
 ## Planned once the disassembly is complete (not counted in the total)
 
