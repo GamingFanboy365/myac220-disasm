@@ -88,6 +88,14 @@ a move to a home cell. `freecell_check_end` (0x070C12) then sets [0x1621] = −1
 In the in-game menu Up/Down move the cursor and A selects. UNDO is greyed and skipped when there is
 nothing to undo. B and the Back key do nothing there *(observed)*.
 
+*(code, bank 0, ninth pass)* The menu button is drawn highlighted (frame 1) while the hand is over
+it (`freecell_draw_menu_button` 0x0714CD). The menu box opens over 9 frames with sfx 0xD2
+(`freecell_draw_menu` 0x071556). Once it is open, option bit 2 of the enabled mask [0x1787] is
+cleared when the board is the same as the undo copy (`freecell_board_differs_from_undo` 0x0893F6
+compares the columns, free cells and home cells with their copies); that this option is UNDO is
+*(inferred)* from the observed greying above. The picked-up card is drawn with palette 5, the
+highlight seen as yellow (`freecell_draw_selected_card` 0x071AF3).
+
 ## Screens and modes
 
 1. Deal screen, play starts at once *(observed)*.
