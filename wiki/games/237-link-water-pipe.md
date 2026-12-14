@@ -42,12 +42,26 @@ Code entry points *(code, bank 2)*:
 - The cursor is a white glove with four small corner marks (blinking red and white) around the
   current cell. A turned the piece under it by a quarter turn.
 
+### Rules *(code, bank 2, eighth pass)*
+
+- **10 levels** (board size and outlet per level from the table at 0xD032). The pieces start in
+  random turns each level (`linkwaterpipe_random_turn` 0x05428E).
+- **Turning.** A on a piece turns it a quarter (sfx 1). A on the **valve wheel** (the top-left
+  cell) opens it and starts the water (`linkwaterpipe_press_a` 0x054AB5). There is no time limit:
+  the water only runs once the valve is turned.
+- **Flow.** The water fills one piece after another. Reaching the outlet completes the level
+  (+200 score); after the last level a final plaque shows and the game returns to the menu
+  (`linkwaterpipe_msg_final_then_exit` 0x05421E). Running off the board or into a piece with no
+  opening on that side is a **leak** (`linkwaterpipe_flow_step` 0x054F51): sfx 0xF, then the
+  level starts again, presumably with the score cleared *(inferred from the state that follows,
+  `linkwaterpipe_msg_leak` 0x055715)*.
+
 ## Controls
 
 | Button | Action |
 |--------|--------|
-| D-pad | move the cursor one cell *(observed)* |
-| A | rotate the piece under the cursor *(observed)* |
+| D-pad | move the glove 1 px per frame, anywhere on the screen; the corner marks show the cell under it *(code, `linkwaterpipe_read_input` 0x054439; observed: Right held for 21 frames moved the glove x [0x16C6] from 0xA0 to 0xB5, one pixel a frame, and a 1-frame press moved it 1 px)*. An earlier note said "one cell" per press; that was wrong. |
+| A | rotate the piece under the cursor *(observed)*; on the valve wheel, start the water *(code)* |
 | B | no visible effect *(observed)* |
 | Back | the shared "paused" box *(observed)* |
 
@@ -75,10 +89,20 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 
 ### Code map
 
-*(code, bank 2)* Only the handler `linkwaterpipe_main` (0x053D35) is named so far; the symbol file has no routine
-or RAM notes for this game yet.
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `linkwaterpipe_main` | 0x053D35 | per-frame handler; state [0x1601] |
+| `linkwaterpipe_read_input` / `linkwaterpipe_press_a` | 0x054439 / 0x054AB5 | glove 1 px a frame; A turns a piece or opens the valve |
+| `linkwaterpipe_random_turn` | 0x05428E | random start turn of a piece |
+| `linkwaterpipe_flow_step` | 0x054F51 | water into the next cell: outlet, leak or fill |
+| `linkwaterpipe_msg_leak` / `linkwaterpipe_msg_final_then_exit` | 0x055715 / 0x05421E | leak, then retry / final plaque and exit |
+| [0x1601] / [0x1602] / [0x16C3] | RAM | state (10 banner, 0 play, 5/7/8 flowing, 1 outlet, 2 level done, 4 all done, −1 leak, −2 retry) / level 0–9 / score |
+| 0x1619 + row × 8 + col | RAM | board (piece kind 1–9, −1 none); row 0 col 0 is the valve |
+| [0x16C6] / [0x16C7] | RAM | glove x / y in pixels; cells 24 px from (0x3C, 0x22) |
 
 ## Open questions
 
-- Is there a time limit (the duckling might be a timer)? What do the lifebuoys count? Does the
-  water run on its own or after a button press?
+- What do the lifebuoys count? (Answered: no time limit; the water runs after A on the valve
+  *(code)*.)
