@@ -1524,6 +1524,73 @@
 095495 palette_copy_rgb
 095495 ; (guess) per-entry RGB555 processing of a palette range (name shared with bank 1)
 
+# ==== library names (bank 0, added by hand 2026-12-14) ====
+# bank 0 is not a propagate_syms target (it is kept by hand), so these were taken from
+# `propagate_syms.py --targets 0 --dry-run -v`: each routine has the same normalised code as the named
+# copy shown (strict = same text apart from RAM/call addresses; loose = also apart from other constants).
+00FFB0 float_to_s16
+00FFB0 ; same code as bank 4 0x092B72 float_to_s16 (strict fingerprint match)
+02774F point_in_rect
+02774F ; same code as bank 1 0x0BE36E point_in_rect (strict fingerprint match)
+027825 point_in_polygon
+027825 ; same code as bank 1 0x0BE444 point_in_polygon (strict fingerprint match)
+027A26 point_in_polygon32
+027A26 ; same code as bank 5 0x08AA18 point_in_polygon32 (strict fingerprint match)
+027C0B atan2_deg
+027C0B ; same code as bank 2 0x079C51 atan2_deg (loose fingerprint match)
+06D438 text_scroll_by_deferred
+06D438 ; same code as bank 1 0x08281C text_scroll_by_deferred (strict fingerprint match)
+06D7EF text_set_palette
+06D7EF ; same code as bank 1 0x082BD3 text_set_palette (strict fingerprint match)
+06E3FF text_clear_span
+06E3FF ; same code as bank 7 0x00AB4F text_clear_span (strict fingerprint match)
+06E948 map_view_init
+06E948 ; same code as bank 1 0x083D2C map_view_init (strict fingerprint match)
+06EB05 map_view_cb_init
+06EB05 ; same code as bank 1 0x083EE9 map_view_cb_init (strict fingerprint match)
+06ECA7 map_view_scroll
+06ECA7 ; same code as bank 1 0x08408B map_view_scroll (strict fingerprint match)
+06ECFD map_view_step_y
+06ECFD ; same code as bank 1 0x0840E1 map_view_step_y (strict fingerprint match)
+06EF14 map_view_cb_step_y
+06EF14 ; same code as bank 1 0x0842F8 map_view_cb_step_y (loose fingerprint match)
+06F132 map_view_scroll_y
+06F132 ; same code as bank 1 0x084516 map_view_scroll_y (strict fingerprint match)
+06F1B2 map_view_cb_scroll_y
+06F1B2 ; same code as bank 1 0x084596 map_view_cb_scroll_y (strict fingerprint match)
+06F247 map_view_step_x
+06F247 ; same code as bank 1 0x08462B map_view_step_x (strict fingerprint match)
+06F69E map_view_scroll_x
+06F69E ; same code as bank 1 0x084A82 map_view_scroll_x (strict fingerprint match)
+06F7B3 map_view_scroll_to
+06F7B3 ; same code as bank 1 0x084B97 map_view_scroll_to (strict fingerprint match)
+089768 draw_sprite_pair_wrap
+089768 ; same code as bank 1 0x0B421D draw_sprite_pair_wrap (strict fingerprint match)
+08A1C8 sprite_set_depth_range
+08A1C8 ; same code as bank 1 0x0B4C7D sprite_set_depth_range (strict fingerprint match)
+08A322 sprite_move_x_range
+08A322 ; same code as bank 1 0x0B4DD7 sprite_move_x_range (strict fingerprint match)
+08A38A sprite_move_y_range
+08A38A ; same code as bank 3 0x0A7082 sprite_move_y_range (strict fingerprint match)
+0A458E frame_anim_init
+0A458E ; same code as bank 4 0x090322 frame_anim_init (strict fingerprint match)
+0A45D3 frame_anim_start
+0A45D3 ; same code as bank 4 0x090367 frame_anim_start (strict fingerprint match)
+0A462A frame_anim_pause
+0A462A ; same code as bank 4 0x0903BE frame_anim_pause (strict fingerprint match)
+0A4646 frame_anim_update
+0A4646 ; same code as bank 4 0x0903DA frame_anim_update (loose fingerprint match)
+0A477C frame_anim_set_mode
+0A477C ; same code as bank 4 0x090510 frame_anim_set_mode (strict fingerprint match)
+0A47DA frame_anim_set_frame
+0A47DA ; same code as bank 4 0x09056E frame_anim_set_frame (strict fingerprint match)
+0A6110 float_add
+0A6110 ; same code as bank 3 0x0B6BCA float_add (strict fingerprint match)
+0A67AC float_mul
+0A67AC ; same code as bank 4 0x091FB2 float_mul (strict fingerprint match)
+0A6C69 float_div
+0A6C69 ; same code as bank 4 0x05FED9 float_div (strict fingerprint match)
+
 # ==== fourth pass (banks 0/3) ====
 # --- Shudu (catalog 13), fourth pass. [0x1600] screen (0 difficulty, 1 play, 2 after a finished grid,
 #     3 hints question; table 0xBD3E); [0x1602] difficulty 0-3, [0x1604] hints on; grid 0x1664 (9x9 digits),
