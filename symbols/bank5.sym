@@ -3957,6 +3957,14 @@
 068A13 earthshaker_release_key
 068A13 ; (key): clears the slot 0x160E/0x160F or 0x1610/0x1611 that holds this key code (code; same code as
 068A13 ; fishkiller_release_key 0x087FD7 with this game's RAM)
+# --- Bubble Shooter (catalog 423), seventh pass: the compare helper left by the sixth pass ---
+094358 bubbleshooter_point_inside_rect
+094358 ; (x, y, rect): 1 when rect[0] < x < rect[2] and rect[1] < y < rect[3] (signed, strict), else 0; called at 0x036188 with an object's words 6/7 (code)
+# --- Earth Shaker and Balloon Archer, seventh pass: copies of small helpers ---
+093F51 earthshaker_point_inside_rect
+093F51 ; same code as bubbleshooter_point_inside_rect: (x, y, rect) 1 when strictly inside; called at 0x06A0F8 (code)
+04B7FA balloonarcher_labs32
+04B7FA ; absolute value of a signed 32-bit argument; a compile variant of labs32 (code)
 
 # --- end of game-internal routines ---
 

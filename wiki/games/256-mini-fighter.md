@@ -69,9 +69,25 @@ Code entry points *(code, bank 3)*:
   and for the round banner 0x35–0x38 by the round number (`minifighter_banner_voice` 0x056056;
   that they are "ROUND n" calls is *inferred*).
 - **Input:** during a fight the player's A, B, Left, Right, Up and Down are read into the fighter's
-  key record (`minifighter_read_player_keys` 0x050361) and turned into moves by 0x050479; which
-  keys make which move was not followed. The computer picks its moves with rand(100)
+  key record (`minifighter_read_player_keys` 0x050361). *(sixth pass)* Their presses, holds and
+  releases go into a key history with the frame number (`minifighter_update_key_history`
+  0x050479); `minifighter_read_command` 0x0504DD turns the press times into a command number and
+  `minifighter_player_moves` 0x052B14 picks the move from it, so moves come from key sequences.
+  Which sequence makes which move was not decoded. The computer picks its moves with rand(100)
   (`minifighter_cpu_control` 0x0522A5).
+- **Health and power** *(sixth pass)*: each fighter starts with health **124** (0x7C); a hit takes
+  4 (`minifighter_apply_hit` 0x053CFB, written at 0x053F86; 0x7C → 0x78 observed). Each hit also adds
+  4 to the power value of both fighters, capped at 100 (`minifighter_add_power` 0x053C18; +4
+  observed; that the second HUD bar shows it is *inferred*).
+- **Round timer** *(sixth pass)*: 90 seconds, set at fight set-up (`minifighter_set_round_timer`
+  0x054C41).
+- **Combo counter** *(sixth pass)*: while a fighter's hit count is above 1 and its timer runs, the
+  "n hits" sprite shows the count (`minifighter_draw_combo_count` 0x055B8F).
+- **Projectiles** *(sixth pass)*: some moves launch a projectile that flies until it leaves the
+  stage; two projectiles that meet cancel each other (sfx 0x2D), and one that reaches the other
+  fighter counts as a hit (`minifighter_projectile_contacts` 0x0541D9,
+  `minifighter_move_projectile` 0x0516E1). The computer picks plans at random from three tables
+  (`minifighter_cpu_plan` 0x051FF5).
 - **Hit flash:** a hit can flash the stage palette for 0x18 frames (`minifighter_start_flash`
   0x054BF2; the large hit sparks seen in play *(inferred)*).
 
@@ -143,8 +159,18 @@ None found yet. Checked: all five fighters can be reached on the select screen.
 | `minifighter_draw_hud` | 0x05537E | health bars, names, round-win marks |
 | `minifighter_update_camera` | 0x054A48 | view centred between the fighters |
 | `minifighter_draw_fight` | 0x055C50 | stage, fighters, effects, HUD |
+| `minifighter_update_key_history` / `minifighter_read_command` | 0x050479 / 0x0504DD | key history with frame times / command number |
+| `minifighter_player_moves` / `minifighter_set_move` | 0x052B14 / 0x051144 | player's move from the command / start a move |
+| `minifighter_update_fighter` | 0x051B24 | animation and move path per fighter |
+| `minifighter_hit_test` / `minifighter_apply_hit` | 0x052C72 / 0x053CFB | attack boxes / health −4, power, spark |
+| `minifighter_add_power` | 0x053C18 | power +n, at most 100 |
+| `minifighter_projectile_contacts` | 0x0541D9 | projectile against projectile or fighter |
+| `minifighter_cpu_plan` / `minifighter_cpu_set_move` | 0x051FF5 / 0x052117 | computer plans |
+| `minifighter_init_fighter` | 0x054B5E | health 124, start positions |
+| `minifighter_set_round_timer` | 0x054C41 | 90 seconds |
+| `minifighter_draw_combo_count` | 0x055B8F | "n hits" |
 | [0x1600] | RAM | state 0–5 (5 = fight) |
-| 0x1656 / 0x16DF | RAM | player / opponent fighter records |
+| 0x1656 / 0x16DF | RAM | player / opponent fighter records (0x89 words: +0 health, +1 power, +3 character, +0x12 move) |
 | [0x1618] / [0x161A] | RAM | the two fighters' characters |
 | [0x161B] / [0x161C] / [0x161E] | RAM | player's round wins / opponent's round wins / stage (at most 5) |
 | [0x161D] / [0x1617] | RAM | round number / matches won |
@@ -152,7 +178,8 @@ None found yet. Checked: all five fighters can be reached on the select screen.
 
 ## Open questions
 
-- Full move list and button mapping.
+- Full move list and button mapping (moves come from key sequences read by
+  `minifighter_read_command` 0x0504DD, not decoded yet *(code)*).
 - Is there an ending picture after the last match? (Answered from code: best of three rounds,
   the next opponent after each won match, at most five stages; see Rules.)
 - Exact spelling of the names (read from small sprite text).

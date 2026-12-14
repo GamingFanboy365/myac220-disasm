@@ -44,6 +44,7 @@ Code entry points *(code, bank 2)*: case 55 of the program's main switch, at 0x0
 |--------|--------|
 | Left / Right | move the cursor between stacks *(observed)* |
 | Up / Down | move the cursor up and down a stack *(observed)* |
+| D-pad held | the cursor speeds up: 3 pixels a frame, then 4, 6, 8 and 10 once held more than 10, 15, 20 and 25 frames *(code, `cartoonmatch_handle_input` 0x0635CE, sixth pass)* |
 | A | pick up / drop a drum *(inferred from the moving drums)* |
 | B | not determined (no named input routine was found for this game) |
 | Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
@@ -102,6 +103,7 @@ None found.
 | [0x1604] / [0x1605] | RAM | goal / score |
 | [0x172A]–[0x172E] | RAM | heights of the five stacks |
 | [0x172F] | RAM | drums about to drop *(inferred)* |
+| `cartoonmatch_handle_input` / `cartoonmatch_draw_cursor` | 0x0635CE / 0x0738D7 | the cursor at ([0x1738], [0x1739]); hold count [0x173A] |
 
 ## Open questions
 

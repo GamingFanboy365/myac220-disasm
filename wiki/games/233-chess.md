@@ -75,6 +75,18 @@ Whether 5 is shown as mate or stalemate, and what 1, 3 and 4 are, was not mapped
   with Left/Right and A, the computer cycles its own choice (`chess_promotion` 0x0219EE, state 8).
 - **En passant** is likely: the pawn check reads the move history (`chess_check_pawn_move`
   0x020E08) *(inferred)*.
+- **The computer's move** *(sixth pass)*: `chess_play_turn` tries, in order, a move prepared
+  after the player's move (`chess_take_ready_move`), then lists both sides' captures
+  (`chess_ai_list_captures` 0x023105) and tries: a **safe capture**, one that leaves its king safe
+  and after which no player piece can take on the target square (`chess_ai_try_safe_capture`
+  0x0234D2); a **defence** of its most valuable threatened piece through nine move finders
+  (`chess_ai_try_defend` 0x023937; "defence" *inferred* from the threat list it starts from); any
+  **capture** that keeps its king safe, most valuable first (`chess_ai_try_capture` 0x023B6D); a
+  **mate in one**, a move after which no player reply leaves the player's king safe
+  (`chess_ai_try_mate` 0x024651, *inferred* as checkmate); and last a **fallback**, five more move
+  finders and then a random legal move that keeps its king safe (`chess_ai_fallback_move`
+  0x023F2F). Each try plays trial moves on the board and takes them back. The king counts as 6 in
+  the piece values. What the fourteen move finders look for was not traced.
 - Moves are kept in a history of ten-word nodes from the pool at 0x190A (`chess_history_push`
   0x083CDA, `chess_history_undo` 0x083D7C), which the move checks and the computer's search use.
 
@@ -128,6 +140,8 @@ nothing else.
 | `chess_check_castling` | 0x021800 | castling test |
 | `chess_play_turn` | 0x0207CE | the player's move, checks, the computer's reply |
 | `chess_king_attacked` / `chess_player_has_legal_move` | 0x021EC4 / 0x024B30 | status 2 / status 5 |
+| `chess_ai_list_captures` | 0x023105 | captures of both sides (0x16CD computer, 0x1655 player) |
+| `chess_ai_try_safe_capture` / `_try_defend` / `_try_capture` / `_try_mate` / `_fallback_move` | 0x0234D2 / 0x023937 / 0x023B6D / 0x024651 / 0x023F2F | the computer's move choices, in order; the move goes to [0x160B]–[0x160E] |
 | `chess_promotion` | 0x0219EE | state 8: choice of four pieces |
 | `chess_history_push` / `chess_history_undo` | 0x083CDA / 0x083D7C | move history |
 | `chess_undo_key` | 0x083E5C | unreachable undo (Unused content) |

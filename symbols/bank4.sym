@@ -4266,7 +4266,7 @@
 03AEC0 ; returns 0x25, 0x28 or 0x2B by rand(3): the car's sprite set (code; inferred from its use by gasstation_car_arrives)
 039E5D gasstation_draw_cars
 039E5D ; for the two records 0x1614/0x1624 in use, runs and draws the car's state (+5, table 0xA0D4: 0x039FB5, 0x03A0E0,
-039E5D ; 0x03A2CE, 0x03A585, 0x03A8BB, 0x03ABD4) (code; 0x039F09 is the same loop for a second group of records)
+039E5D ; 0x03A2CE, 0x03A585, 0x03A8BB, 0x03ABD4) (code; the two top bays; gasstation_draw_lower_cars does records 2-6)
 # --- Motorboat (catalog 076), fifth pass: the race frame, both boats' update chains, clock and HUD. [0x1608] TIME,
 #     one step per [0x1611] frames ([0x1612] counts them); [0x1640] / [0x1666] the boats' finished flags (+0x20) (code) ---
 03CE25 motorboat_reset_anim_counters
@@ -4817,6 +4817,142 @@
 03FA1F ; (a, b, side, record): chooses the object kind and position from the course tables [0x1602]-[0x1605] and rand
 03FA1F ; (code; called by all three spawners; details not decoded)
 # ==== seventh pass (banks 3/4) ====
+# --- Gas Station (catalog 226), seventh pass: hotspots, the attendant, car states and the shop between levels (code).
+#     Hotspots (rects at 0xA080 + 4*n: x0, y0, x1, y1): 0 the till (inferred: fares are banked there), 1-4 the four shelves,
+#     5 the bin (top left), 6-9 the four bays' machines, 10-13 the four bays, 14-16 the three waiting places at the
+#     right. A press on a hotspot queues it (queue 0x16E1, 50 entries, write index [0x1713], read index [0x1613]);
+#     the attendant walks to the queued hotspots in turn. Holding A on a waiting car drags it to a bay.
+#     Attendant 0x160A: +0 sprite (0xF7 empty-handed, 0x10A carrying), +1 direction (0 down, 1 right, 2 up, 3 left,
+#     4 standing), +2/+3 x/y, +4 carried (0 nothing, 1-4 a shelf item kind + 1, 5 the fares), +5 frame, +6 speed
+#     ([0x1610], 5 at the start, raised in the shop), +8 hotspot being served, +9 queue read index.
+#     Car records 0x1614 + 0x10*i (0-3 the bays, 4-6 the waiting places): +0/+1 body/driver sprites, +2 impatience
+#     0-0x0F (the heart, sprite 0x37 frame 0x10 - it), +3 service progress 0-0x1C, +4 service rate (the bay's kind),
+#     +5 state (0 driving in, 1 waiting, 2 being served, 3 wants a shop item, 4 served / waiting to pay, 5 leaving),
+#     +6 the item it wants (0 none), +7/+8 x/y, +9 highlighted, +0x0C target offset, +0x0D in use, +0x0E item given,
+#     +0x0F tick. Bays 0x1684 + 0x0A*i: +0 sprite, +1 kind 1-3 (service rate from 0xA02F), +2 busy, +3/+4 x/y,
+#     +5 highlighted, +8 hotspot. Shelf items 0x16AC + 7*i: +0 sprite 0x47, +1/+2 x/y, +3 highlighted, +4 kind,
+#     +5 shelf + 1, +6 present ---
+0397BA gasstation_init_bays
+0397BA ; the four bay records 0x1684: kind 1, idle, x/y from 0xA005, hotspot 6 + i (code)
+03986C gasstation_put_item_on_shelf
+03986C ; puts the item a car asks for (arg = kind) on the first free shelf (records 0x16AC, sprite 0x47) (code)
+0398F8 gasstation_init_backdrop
+0398F8 ; record 0x16CF: sprite 0x6C, frame 1 off (code)
+03994B gasstation_draw_backdrop
+03994B ; sprite 0x6C frame 0 at (0, 0), and frame 1 when [0x16D0] is set (code)
+03999E gasstation_draw_shelf_items
+03999E ; each present shelf item, plus its highlight frame (+9) while the pointer is on it (code)
+039B5A gasstation_draw_top_bays
+039B5A ; bays 0 and 1: gasstation_draw_bay_idle or gasstation_draw_bay_busy by their busy flag (code)
+039BC1 gasstation_draw_bottom_bays
+039BC1 ; the same for bays 2 and 3; gasstation_draw_scene draws the attendant between the rows by his y (code)
+039C28 gasstation_draw_bay_idle
+039C28 ; a bay machine standing still, with its highlight and level sprite 0x72 (code)
+039CD2 gasstation_draw_bay_busy
+039CD2 ; a bay machine at work: animated, with the effect sprite 0x6E (code)
+039F09 gasstation_draw_lower_cars
+039F09 ; car records 2-6 (the lower bays and the waiting places): runs and draws each car's state (table 0xA0DA) (code)
+039FB5 gasstation_car_drive_in
+039FB5 ; car state 0: drives left 3 pixels a frame to x 0x113, then waits (state 1) (code)
+03A0E0 gasstation_car_waiting
+03A0E0 ; car state 1: impatience + 1 every 100 frames; past 0x0F the car leaves (state 5, sfx 0x33) and the money
+03A0E0 ; [0x1603] drops by 10 (not below 0) (code)
+03A2CE gasstation_car_being_served
+03A2CE ; car state 2: progress + 1 every 0x1E / rate frames; at 0x1C served (state 4) and the bay freed; a car that
+03A2CE ; wants an item (+6) and has not had it asks for it past progress 5 (state 3, gasstation_put_item_on_shelf) (code)
+03A585 gasstation_car_wants_item
+03A585 ; car state 3: waits for the attendant to bring the item; impatience grows and at its end the car leaves
+03A585 ; with a money penalty (code)
+03A8BB gasstation_car_waiting_to_pay
+03A8BB ; car state 4: waits to be paid off; impatience grows and at its end it leaves, money - 20 or - 30 (code)
+03ABD4 gasstation_car_drive_out
+03ABD4 ; car state 5: drives off and frees its record (+0x0D = 0); drops a drag in progress on it (code)
+03AEEE gasstation_car_driver_sprite
+03AEEE ; body sprite 0x25 / 0x28 / 0x2B -> second sprite 0x2E / 0x31 / 0x34 (code; "driver" inferred from the wiki)
+03AF14 gasstation_draw_attendant
+03AF14 ; by the attendant's direction (table 0xA0E0) (code)
+03AF47 gasstation_init_attendant
+03AF47 ; the attendant at hotspot 0's spot (0x9FE9), standing, empty-handed (sprite 0xF7), queue read index 0 (code)
+03AF8C gasstation_draw_attendant_down
+03AF8C ; walking frames plus what he carries (sprite 0xA9 fares or 0x47 item, offsets 0xA01D) (code)
+03B112 gasstation_draw_attendant_right
+03B112 ; the same for direction 1 (code)
+03B298 gasstation_draw_attendant_up
+03B298 ; the same for direction 2 (code)
+03B41E gasstation_draw_attendant_left
+03B41E ; the same for direction 3 (code)
+03B5A4 gasstation_draw_attendant_standing
+03B5A4 ; direction 4 (code)
+03B719 gasstation_hotspot_at_pointer
+03B719 ; (mode) the hotspot under the pointer ([0x16D2], [0x16D3]), -1 for none: mode 0 any active hotspot (16 down
+03B719 ; to 0), mode 1 a free bay to drop a dragged car on (code)
+03B827 gasstation_set_hit_rect
+03B827 ; copies a 4-word rect to 0x16DA (code)
+03B83E gasstation_handle_pointer
+03B83E ; highlights the hotspot under the pointer; A pressed queues hotspots 0-13; A held on a waiting car starts a
+03B83E ; drag ([0x16DE] car, [0x16DF]/[0x16E0] its old place) (code)
+03B9AB gasstation_clear_highlights
+03B9AB ; clears the highlight flags of the cars, bays and shelf items, [0x16CB] and [0x16D0] (code)
+03BA0B gasstation_hotspot_active
+03BA0B ; (hotspot) 1 if it can be used now: shelf item present, bay installed, car in use; 0 and 5 always (code)
+03BA6E gasstation_drag_car
+03BA6E ; the dragged waiting car (records 4-6) follows the pointer; gasstation_drop_car (code)
+03BAC3 gasstation_drop_car
+03BAC3 ; on A released: over a free bay the car record moves to that bay (rate from the bay's kind), else it goes
+03BAC3 ; back to its waiting place (code)
+03BB7A gasstation_bay_rate
+03BB7A ; bay kind 1-3 -> service rate (table 0xA02F: 1, 2, 3) (code)
+03BB8E gasstation_update_attendant
+03BB8E ; walks the attendant towards the next queued hotspot (spots 0x9FE9, x/y pairs; y first for hotspots 0-5, x
+03BB8E ; first for the rest) at his speed; on arrival gasstation_do_task; stands when the queue is empty (code)
+03BE9E gasstation_do_task
+03BE9E ; at hotspot 0 with the fares: money [0x1603] += [0x1714] (sfx 0x32), level clear when it reaches the target
+03BE9E ; [0x1609]; 1-4 picks up a shelf item; 5 throws away what he holds (not the fares); 6-9 starts the service of a
+03BE9E ; car waiting in that bay (sfx 0x34, impatience - 2); 10-13 takes a served car's fare (state 5, sfx 0x33,
+03BE9E ; gasstation_add_fare) or gives a car the item it wants (code)
+03C17B gasstation_add_fare
+03C17B ; [0x1714] += 35 / 30 / 20 / 15 for impatience 1-3 / 4-7 / 8-11 / 12-15, + 10 when the car got its item (code)
+03C1F6 gasstation_in_range
+03C1F6 ; (lo, hi, v): 1 if lo <= v <= hi (code)
+03C2F7 gasstation_draw_shop_panel
+03C2F7 ; the shop's panel, sprite 0xD7 frame 0 at (0x11, 0x19) (code)
+03C319 gasstation_draw_speed_offer
+03C319 ; the attendant-speed upgrade for the next speed (frames 0x1C / 0x1B / 0x1A) and its price for the level
+03C319 ; (0xA05A / 0xA062 / 0xA06A) (code)
+03C3D8 gasstation_draw_bay3_offer
+03C3D8 ; the kind-3 bay upgrade and its price (0xA052) (code)
+03C41F gasstation_draw_bay2_offer
+03C41F ; the kind-2 bay upgrade and its price (0xA04A) (code)
+03C463 gasstation_count_bay_kinds
+03C463 ; counts the bays of kind 1 / 2 / 3 into [0x16D7] / [0x16D8] / [0x16D9] (code)
+03C4BB gasstation_draw_price
+03C4BB ; a 3-digit price with its sign (sprite 0xD7) (code)
+03C590 gasstation_draw_shop_money
+03C590 ; money left after the basket: [0x1603] - [0x1715] (code)
+03C5B4 gasstation_draw_shop_number
+03C5B4 ; a 4-digit number (code)
+03C690 gasstation_draw_basket
+03C690 ; the bought items (list 0x1717, count [0x1716]) (code)
+03C6F0 gasstation_basket_add
+03C6F0 ; appends an item to the basket list 0x1717 (code)
+03C705 gasstation_basket_remove
+03C705 ; removes basket entry n (code)
+03C74D gasstation_draw_shop_cursor
+03C74D ; the shop cursor [0x171C] (x from 0xA07C), blinking frame [0x171D] (code)
+03C776 gasstation_shop_input
+03C776 ; Left/Right move the cursor over 4 choices; A buys: 0 attendant speed, 1 a kind-2 bay, 2 a kind-3 bay (if the
+03C776 ; money left covers the price), 3 done: the bays are upgraded, [0x1610] raised, the money paid and the next level
+03C776 ; starts; B on a choice takes its items back out of the basket (code)
+03CBBC gasstation_basket_has_speed
+03CBBC ; 1 if the basket holds a speed upgrade (code)
+03CBEE gasstation_basket_count_bay3
+03CBEE ; number of kind-3 bay upgrades in the basket (code)
+03CC38 gasstation_basket_count_bay2
+03CC38 ; number of kind-2 bay upgrades in the basket (code)
+03CC82 gasstation_find_bay_of_kind
+03CC82 ; (kind) first bay of that kind, -1 for none (code)
+03CCB2 gasstation_blink_shop_cursor
+03CCB2 ; steps the cursor blink every 8 frames (code)
 # --- Motorboat (catalog 076), seventh pass: the boats' poses and the third object pool. Boat records 0x1620 (the
 #     player) and 0x1646 (the computer): +0 pose tick, +0x0A pose (0 still, 1 straight, 2 / 3 steering one way or the
 #     other, 4 spinning), +0x0B pose started, +0x1E/+0x1F crash wobble. Pool [0x180B] (used) / [0x180C] (free):
@@ -4878,6 +5014,56 @@
 03EBBC ; the computer boat's copy of motorboat_player_pose_steer_b (code)
 03EC59 motorboat_cpu_pose_spin
 03EC59 ; the computer boat's copy of motorboat_player_pose_spin (code)
+# --- Panda Labyrinth (catalog 230), seventh pass: the panda, crates and the maze cells (code). Cell map 0x1606 +
+#     row*0x1A + col*2: word 0 the cell type (5 = the exit), word 1 up to two objects as nibbles (3, 2) and (1, 0) =
+#     (kind, index). Kinds: 1 group 0x1759 (5 words, sprite 0x38), 2 group 0x1782 (5 words, sprite 0x3A), 4 group
+#     0x17ED (7 words, sprite 0x3D), 5 crates 0x1826 (4 words: +0 0 still / 1 pushed, +1 row, +2 col, +3 draw order;
+#     count [0x1836]; sprite 0x3F), 6 group 0x1842 (7 words, sprite 0x40), 7 the panda, 8 group 0x1837 (5 words,
+#     sprite 0x60). Panda: [0x1889] state (0 still, 1-4 stepping), [0x188A] frame, [0x188B]/[0x188C] row/col,
+#     [0x188D]/[0x188E] x/y, [0x188F] draw order, [0x1890] tick; cell screen positions from the table 0xA49A ---
+02060F pandalabyrinth_build_maze
+02060F ; copies the level's maze from [0x1758] into the cell map and fills the object groups from the cells' object
+02060F ; nibbles (switch table 0xB408 on the kind) (code)
+020A3A pandalabyrinth_draw_maze
+020A3A ; one sprite 0x2F per maze cell at its table position, frame by the cell type (code)
+020CB0 pandalabyrinth_draw_level_title
+020CB0 ; the LEVEL title bar: sprite set 8 frames 0x24, 0x25, 0x22 and 0x0A + level at (0xA0, 0x14) (code)
+020DD3 pandalabyrinth_try_move
+020DD3 ; (direction) d-pad step: checks the cell ahead; a crate (kind 5) is pushed if the cell beyond is free
+020DD3 ; (pandalabyrinth_push_crate); moves the panda's object nibble (kind 7) to the new cell and starts the step
+020DD3 ; (state 1-4) (code)
+0215FF pandalabyrinth_update_panda
+0215FF ; by [0x1889] (table 0xB41C): pandalabyrinth_panda_still or one of the four step routines (code)
+02163B pandalabyrinth_panda_still
+02163B ; draws the panda (sprite 0x4C) on its cell; on the exit cell (type 5) state 3, level clear (code)
+021762 pandalabyrinth_panda_step_down_left
+021762 ; state 1: slides from (+0x0E, -9) to the cell in four steps, then still (code)
+021A1A pandalabyrinth_panda_step_down_right
+021A1A ; state 2: the same from (-0x0E, -9) (code)
+021CD3 pandalabyrinth_panda_step_up_right
+021CD3 ; state 3: the same from (-0x0E, +9) (code)
+021EDC pandalabyrinth_panda_step_up_left
+021EDC ; state 4: the same from (+0x0E, +9) (code)
+022195 pandalabyrinth_update_crates
+022195 ; each crate: still -> pandalabyrinth_draw_crate, pushed -> pandalabyrinth_crate_follow (code)
+0221D2 pandalabyrinth_draw_crate
+0221D2 ; sprite 0x3F at its cell (code)
+022235 pandalabyrinth_crate_follow
+022235 ; a pushed crate is drawn one cell ahead of the stepping panda (offsets by the panda's state, table 0xB435);
+022235 ; back to still when the panda stops (code)
+022374 pandalabyrinth_push_crate
+022374 ; (row, col, crate, direction) moves the crate's object nibble one cell on (pandalabyrinth_cell_remove_object /
+022374 ; pandalabyrinth_cell_add_object), crate state 1, sfx 0x3A (code)
+022739 pandalabyrinth_cell_remove_object
+022739 ; (kind, row, col) clears that kind's nibbles from the cell, then the cell's trigger check (0x0245A2) (code)
+02281A pandalabyrinth_cell_add_object
+02281A ; (kind, index, row, col) writes (kind, index) into the cell's first free nibble pair, then the trigger check
+02281A ; (code)
+0242B1 pandalabyrinth_assign_draw_order
+0242B1 ; walks the cells in map order and gives every object found a rising draw-order number [0x1605]
+0242B1 ; (pandalabyrinth_set_draw_order) (code; "draw order" inferred)
+0244F8 pandalabyrinth_set_draw_order
+0244F8 ; (kind, index, value) stores the value in that object's record (switch table 0xB44B by kind) (code)
 # --- Run (catalog 023), seventh pass: event set-up, backdrop frames and single helpers. [0x1725] is the event
 #     (run_read_event), [0x2169] points at the runner being handled (code) ---
 00FF28 run_race_banner
@@ -5034,6 +5220,17 @@
 046D5A ; record 0x1765 (sprite 8) placed on the top ramp at x + 0x19 (code; what it shows is not identified)
 046D92 seizejewelry_update_top_object
 046D92 ; by [0x1765]: 0 -> 0x046DB7 (just draws sprite 8), 1 -> 0x046E1D (code)
+# --- seventh pass: code-shape matches and empty functions ---
+090000 run_roadside_record_clear
+090000 ; clears one 2-word roadside record (code; same code as run_hurdle_clear; caller run_roadside_clear)
+048BA2 fencing_mirror_x
+048BA2 ; returns 0x98 - x (code; same code as run_mirror_x; caller fencing_update_camera)
+049D09 fencing_empty_hook
+049D09 ; empty function, called by 0x049D10 (code)
+072B4D opengoldbox_empty_hook_a
+072B4D ; empty function, called by 0x072C9A (code)
+072C93 opengoldbox_empty_hook_b
+072C93 ; empty function, called by 0x072C9A (code)
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----

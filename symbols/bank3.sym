@@ -2128,6 +2128,9 @@
 0B4A34 @code
 0B4A3C @code
 0B4A44 @code
+060118 @code
+060118 ; not a switch table: unreachable code in icehockey_tap_power after its unconditional `return 6` (PC = 0x01B0
+060118 ; at 0x060116); an if-chain on the three tap counters returning 0-9; traced so the listing shows it (code)
 
 # ==== game-internal routines (banks 3/4 pass) ====
 03010B citybattle_load_level
@@ -3968,8 +3971,9 @@
 060027 ; counts the states of key 0x0A (key 0x18 when +0x1BC = 1) into +0x1B8..+0x1BA (switch table 0xCA01) and clears
 060027 ; them after 0x2D idle ticks (code; same job as curling_count_button_taps)
 0600D9 icehockey_tap_power
-0600D9 ; sums the three tap counters +0x1B8..+0x1BA and returns a swing power through a switch (code; the switch
-0600D9 ; 0x060118-0x0601AF is not traced yet)
+0600D9 ; copies the three tap counters +0x1B8..+0x1BA and their sum, then always returns 6: the if-chain that would
+0600D9 ; grade them 0-9 (0x060118-0x0601AF) follows an unconditional jump to the exit and is never run (code;
+0600D9 ; corrected in the seventh pass: it is not a switch)
 0601B3 icehockey_read_handoff
 0601B3 ; with the 0x03E7/0x0378 markers at RAM 0x0000: player count = word 2 + 1 (icehockey_set_player_count), the
 0601B3 ; characters of players 1/2 from words 3/4 (tables 0xCA05/0xCA09, icehockey_set_character), word 5 to +0x004;
@@ -4524,6 +4528,51 @@
 048623 hellmarksman_shift_arrow_cells
 048623 ; (dx, dy), called by the four scroll routines: adds dx / 16 and dy / 16 to +0/+1 (the cell an arrow is stuck in,
 048623 ; -100 = none, written by hellmarksman_arrow_hit_wall) of every arrow in use (code)
+# --- Move Squares (catalog 281), seventh pass. State [0x1601] (switch table 0xB183): 0 set-up, 1 banner, 2 play,
+#     3 a square moving, 4 end of level, 5 game complete. Board 0x1628 + x*5 + y (5 x 5): 0 empty, 0x0E target,
+#     0x0F a used-up square, else a square's number; 0x160F the goal board; 0x1641 the same cells' sprite slots. Cursor [0x1608]/[0x1609]
+#     x/y, grabbed square [0x160A]/[0x160B], [0x1605] 1 while A holds a square, [0x1604] free-direction bits
+#     (1 y - 1, 2 y + 1, 4 x - 1, 8 x + 1), STEPS [0x1607], level [0x1602] 0-9, [0x1603] 1 = solved (code) ---
+09CACD movesquares_run_state
+09CACD ; the state switch; state 0 clears the screen, loads palettes, movesquares_load_level and the cursor, fade_in
+09CACD ; and state 1 (code)
+09CB76 movesquares_load_level
+09CB76 ; the board and squares for level [0x1602] from the level table 0xB089: 34-pixel cells from (0x24, 0x18),
+09CB76 ; sprite 0x16 tiles and 0x19 numbers; STEPS and LEVEL drawn (code)
+09CD1F movesquares_handle_input
+09CD1F ; Up/Down/Left/Right move the cursor within 0-4 (with A held on a square: movesquares_move_square); A pressed
+09CD1F ; grabs (movesquares_grab_square), A released lets go; B restarts the level (state 0) (code)
+09CE0E movesquares_move_square
+09CE0E ; moves the grabbed square towards the cursor's new cell; its number - 1 and STEPS changes; a square whose
+09CE0E ; number reaches 0 becomes 0x0F (code; details inferred)
+09D144 movesquares_draw_moving_square
+09D144 ; draws the square in flight at its offset (code)
+09D2FD movesquares_animate_move
+09D2FD ; state 3: slides the square 0x22 pixels to its new cell, then state 4 if [0x1603] is set, else back to play
+09D2FD ; (code)
+09D6AB movesquares_grab_square
+09D6AB ; A on a numbered square: remembers it ([0x160A]/[0x160B]), [0x1605] = 1, highlight frame, then
+09D6AB ; movesquares_free_directions and movesquares_draw_arrows (code)
+09D73C movesquares_draw_arrows
+09D73C ; the small arrows (sprite 0x5B frames 0-3) on the free sides given by [0x1604] (code)
+09D7DF movesquares_free_directions
+09D7DF ; sets [0x1604] bits for each side of the grabbed square that is on the board and empty or a target (code)
+09D9B2 movesquares_draw_cursor
+09D9B2 ; the glove (sprite 0x12) and bracket (0x14) at the cursor cell; when STEPS [0x1607] reaches 0 the board is
+09D9B2 ; compared with the goal 0x160F: [0x1603] = 1 if they match (sfx 5) else 0 (sfx 0x1B), state 4 (code)
+09DA82 movesquares_draw_steps
+09DA82 ; "STEPS" (sprite 0x19 frame 0x0A at (0x20, 0xCB)) and the two digits of [0x1607] (code)
+09DADD movesquares_draw_level
+09DADD ; "LEVEL" (sprite 0x50 frame 0x0A at (0x78, 0xCB)) and the level number [0x1602] + 1 (code)
+09DB42 movesquares_level_banner
+09DB42 ; state 1: blinks the LEVEL banner (sprite 0x24), then state 2 (code)
+09DBF7 movesquares_game_complete
+09DBF7 ; state 5: the final banner (sprite 0x0B), then fade_out and exit_to_catalog (code)
+09DC55 movesquares_level_clear
+09DC55 ; state 4 with [0x1603] set: banner (sprite set 8 frame 1) drops in and blinks; after level 10 (index 9) state 5,
+09DC55 ; else level + 1 and state 0 (code)
+09DD05 movesquares_level_failed
+09DD05 ; state 4 with [0x1603] clear: banner (sprite set 8 frame 2), then fade_out and the level restarts (code)
 # --- Tower Defense (catalog 293), seventh pass: set-up, list and pool helpers, table look-ups. [0x1605]:[0x1606] is
 #     a 32-bit bump pointer from which towerdefense_game_setup carves the object pools (code) ---
 069F71 towerdefense_list_append
@@ -4678,6 +4727,10 @@
 0A5466 ; empty function called by madball_init (code)
 0B01F5 waterrescue_init_hook
 0B01F5 ; empty function called by waterrescue_init (code)
+# --- seventh pass: code-shape matches ---
+07E7F1 blocksquad_cursor_accel
+07E7F1 ; same code as towerdefense_pointer_accel: while a direction is held (+1 > 1) the speed word rises by 2 up to
+07E7F1 ; 0x30 and the step is (speed + 8) >> 3; else the block is zeroed (code; caller blocksquad_move_cursor)
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----

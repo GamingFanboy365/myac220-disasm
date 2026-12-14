@@ -45,13 +45,43 @@ Code entry points *(code, bank 3)*:
 
 The SCORE / clock / GOAL layout is the same as Basketball's (bank 0) *(observed)*.
 
+### Rules *(code, bank 3, sixth pass)*
+
+All game RAM is reached through the pointer [0x2184], which `icehockey_init` sets to 0x1600; the
+offsets below are from it.
+
+- **Level targets.** One player: the points target (+0x010) and the seconds (+0x005) come from the
+  level's word pair in the table 0xC9CF; level 1 is **400 points in 40 seconds**. Two players get
+  40 seconds each (`icehockey_set_level_targets` 0x06398B).
+- **Clock.** One second comes off every 0x78 = 120 ticks, and the tick counter +0x007 goes up by
+  one each frame *(observed with `MYAC_WATCH=1607`)*, so a displayed second lasts about two real
+  seconds by design. Each of the last nine seconds beeps (sfx 0x5D). At 0, once no score pop-up is
+  showing and the puck is at rest, the time-up message runs (`icehockey_run_clock` 0x0639FE).
+- **Moving.** Left/Right move the skater 6 px, on a new press or every frame after 9 frames held,
+  within x 0–0x104 (`icehockey_skater_input` 0x061324).
+- **Shooting.** A starts a shot (*observed*: +0x035 = 1 for 7 frames after each A press). The swing
+  power +0x037 = 1–9 comes from `icehockey_tap_power` 0x0600D9, which sums tap counters of key
+  index 0x0A (`icehockey_count_button_taps` 0x060027; the button behind key 0x0A is not
+  pinned). At swing frame 0x0A the stick hits the puck if it is within 0x12 px across and 5 px
+  down of the stick; its speed comes from the power plus rand(10), with sfx 0x60
+  (`icehockey_hit_puck` 0x06233D).
+- **Serving.** While the clock runs a new puck comes in at speed 0x40 + (level + 1) × 0x40 / 10; a
+  serve counter sends it from the left six times, then from the right
+  (`icehockey_serve_puck` 0x06267A).
+- **Points.** A puck that reaches the opponents scores 25, 100 or 200 points with a reaction from
+  the opponent (`icehockey_puck_vs_opponents` 0x062798; which case is a save and which a goal is
+  not pinned), and the goal test in `icehockey_move_puck` 0x062CD9 adds points as well. Score
+  pop-ups come in six kinds, 25, 50, 100, 200, 400 and 800 (`icehockey_add_score` 0x064C17).
+- **Messages.** After a message, the game goes to the next level (+0x014 + 1 with new targets),
+  retries, hands over to the next player, or exits (`icehockey_run_message` 0x06426E).
+
 ## Controls
 
 | Button | Action |
 |--------|--------|
 | Left / Right | move the skater *(observed)* |
-| A | shoot *(inferred; A was pressed often, but no shot was clearly seen)* |
-| B, Up | effect not determined |
+| A | shoot *(code, 0x061324; observed: the shot flag is set on each press)* |
+| B, Up | no effect seen; the skater routines read only Left, Right, A and the tap key 0x0A *(code)* |
 
 ## Settings screen
 
@@ -69,6 +99,8 @@ the game reads RAM 0x0001 at 0x0601C9 (bank 3). Same marker scheme as Tennis.
 ## Screens and modes
 
 Settings → LEVEL 01 / START! → play *(observed)*. Time-up and level-clear screens were not reached.
+The phases are +0x001: 0 set-up, 1 intro message, 2 message, 3 play, 4 swing
+(`icehockey_update` 0x063C0C) *(code)*.
 
 ## Graphics
 
@@ -113,10 +145,29 @@ Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/
 
 *(code, bank 3)* `icehockey_main` (0x065060) is the per-frame handler; `icehockey_init`
 (0x0608E3) runs on entry; `icehockey_handle_fade_request` (0x0612EE) runs fade requests from the
-game record at [0x2184]. The clock and shot routines have not been named.
+game record at [0x2184].
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `icehockey_update` / `icehockey_draw` | 0x063C0C / 0x064DC1 | per-frame logic (phase switch, table 0xCA37) / drawing |
+| `icehockey_read_handoff` | 0x0601B3 | players, characters and option word from the settings screen |
+| `icehockey_set_level_targets` | 0x06398B | target and seconds per level (table 0xC9CF) |
+| `icehockey_run_clock` | 0x0639FE | one second per 120 ticks; beeps for the last nine seconds |
+| `icehockey_update_skater` / `icehockey_skater_input` | 0x06173C / 0x061324 | skater: move 6 px, A starts a shot |
+| `icehockey_count_button_taps` / `icehockey_tap_power` | 0x060027 / 0x0600D9 | tap counters of key 0x0A / swing power |
+| `icehockey_skater_swing` / `icehockey_hit_puck` | 0x0614E3 / 0x06233D | the swing / the stick meets the puck |
+| `icehockey_serve_puck` / `icehockey_move_puck` | 0x06267A / 0x062CD9 | new puck / puck motion and goal test |
+| `icehockey_update_opponents` / `icehockey_puck_vs_opponents` | 0x061900 / 0x062798 | goalkeeper and defenders |
+| `icehockey_add_score` | 0x064C17 | points and score pop-ups |
+| `icehockey_show_message` / `icehockey_run_message` | 0x063B14 / 0x06426E | messages and what follows them |
+| `icehockey_draw_hud` | 0x063E51 | SCORE, GOAL and clock |
+| `icehockey_sort_records` / `icehockey_project` | 0x0605E5 / 0x06075B | draw order / screen position |
+| [0x2184] + 0x005 / + 0x007 | RAM 0x1605 / 0x1607 | seconds left / clock ticks |
+| [0x2184] + 0x010 / + 0x012 / + 0x014 | RAM 0x1610 / 0x1612 / 0x1614 | target / score / level (0-based) |
 
 ## Open questions
 
-- How is a shot taken and aimed, and how many points is a goal?
-- **Clock speed**: about 128 emulated frames per displayed second here, about 120 in Basketball.
-  A game bug, a deliberate slow clock, or emulator timing (timers are not emulated yet)?
+- Which button is key index 0x0A, whose taps set the swing power, and which of the 25/100/200
+  point cases is a goal. (A takes the shot *(code, observed)*.)
+- (Answered: the slow clock is deliberate, 120 ticks per displayed second at one tick a frame
+  *(code, observed)*.)
