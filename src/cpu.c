@@ -47,6 +47,12 @@ static uint16_t pop(cpu_t *c, int sp)
 	return rd(c, c->r[sp]);
 }
 
+/* Which shift-buffer context is running (sb_ctx index). */
+static inline int sb_context(const cpu_t *c)
+{
+	return c->in_fiq ? 2 : (c->depth > 0 ? 1 : 0);
+}
+
 void cpu_reset(cpu_t *c)
 {
 	memset(c->r, 0, sizeof(c->r));
@@ -54,6 +60,7 @@ void cpu_reset(cpu_t *c)
 	c->fr = 0x0008;        /* PRI = 4'b1000 after reset */
 	c->depth = 0;
 	c->in_fiq = 0;
+	memset(c->sb_ctx, 0, sizeof(c->sb_ctx));
 	c->halted = 0;
 	c->irq_lines = 0;
 	c->fiq_line = 0;
@@ -400,6 +407,9 @@ static int take_interrupt(cpu_t *c)
 	   "RETI (IRQ, FIQ, BRK)" vs "RETI (Nested IRQ ON)" timing rows, which
 	   differ by one stack read).  The bank-0 sound IRQ at 0x084653 relies
 	   on this: it leaves through a hand-built PC/SR frame. */
+	/* FIQ, IRQ and user code each have their own SB (unSP Programmer's
+	   Guide V1.0 p.70, p.150): park the interrupted context's SB. */
+	c->sb_ctx[sb_context(c)] = (uint16_t)get_sb(c);
 	{
 		int save_fr = (vec != 0xfff6) && (c->fr & FR_INE);
 		uint16_t info = (uint16_t)((save_fr ? 1 : 0) | (vec == 0xfff6 ? 2 : 0) |
@@ -417,6 +427,7 @@ static int take_interrupt(cpu_t *c)
 		c->fr &= ~FR_IRQ;
 		if (c->fr & FR_INE) c->fr = (c->fr & ~FR_PRI_MASK) | irqn;
 	}
+	set_sb(c, c->sb_ctx[sb_context(c)]);
 	SR &= ~SR_CS_MASK;
 	PC = rd(c, vec);
 	c->cycles += 10;
@@ -479,7 +490,8 @@ int cpu_step(cpu_t *c)
 	case K_PUSH: {
 		int sp = d.rB;
 		int hi = d.rA, lo = d.rA - d.count + 1;
-		for (int r = hi; r >= lo; r--) push(c, sp, c->r[r]);
+		/* out-of-range registers (never encoded by the ROM) push 0 */
+		for (int r = hi; r >= lo; r--) push(c, sp, (r >= 0 && r < 16) ? c->r[r] : 0);
 		break;
 	}
 	case K_POP: {
@@ -489,17 +501,27 @@ int cpu_step(cpu_t *c)
 			SR = pop(c, sp);
 			PC = pop(c, sp);
 			if (c->depth > 0) {
+				c->sb_ctx[sb_context(c)] = (uint16_t)get_sb(c);
 				uint16_t info = c->depth <= 32 ? c->frame_info[c->depth - 1] : 1;
 				c->depth--;
 				if (info & 1) c->fr = pop(c, sp);
 				else c->fr = (c->fr & ~(FR_FIQ | FR_IRQ)) | ((info >> 8) & (FR_FIQ | FR_IRQ));
 				if (info & 2) c->in_fiq = 0;
+				/* back to the interrupted context's own SB; this
+				   also wins over the SB field of a popped FR */
+				set_sb(c, c->sb_ctx[sb_context(c)]);
 			}
 			break;
 		}
 		int lo = d.rA + 1, hi = d.rA + d.count;
-		for (int r = lo; r <= hi; r++) c->r[r] = pop(c, sp);
-		if (!(lo <= R_SR && hi >= R_SR)) set_nz(c, c->r[hi]);
+		/* an ext POP whose field is R15 would run past r[15]: the
+		   words are still popped, but dropped (docs/unsp-isa.md D9) */
+		uint16_t last = 0;
+		for (int r = lo; r <= hi; r++) {
+			last = pop(c, sp);
+			if (r < 16) c->r[r] = last;
+		}
+		if (!(lo <= R_SR && hi >= R_SR)) set_nz(c, last);
 		break;
 	}
 	case K_MUL:

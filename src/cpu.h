@@ -18,6 +18,10 @@ struct cpu {
 	   FIQ/IRQ enable bits to restore when FR was not pushed */
 	uint16_t frame_info[32];
 	int in_fiq;
+	/* shift buffer of each context: 0 = user, 1 = IRQ, 2 = FIQ.  The
+	   live SB is the one in fr; the entry for the running context is
+	   only brought up to date when the context changes. */
+	uint16_t sb_ctx[3];
 	uint64_t cycles;
 	int halted;          /* stopped on an invalid opcode / break       */
 

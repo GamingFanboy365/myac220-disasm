@@ -377,7 +377,7 @@ void soc_run_frame(soc_t *s)
  * without a version change; a changed chunk layout bumps the version.
  * The ROM itself is not stored.
  */
-#define STATE_VERSION 1
+#define STATE_VERSION 2
 
 typedef struct { uint8_t *p; size_t n, cap; int err; } sbuf_t;
 
@@ -461,6 +461,7 @@ int soc_save_state(soc_t *s, const char *path)
 	put32(&b, (uint32_t)k->fiq_line);
 	put32(&b, k->last_pc);
 	put32(&b, k->unknown_ops);
+	put16s(&b, k->sb_ctx, 3);
 	chunk_end(&b, c);
 
 	c = chunk_begin(&b, "MEM ");
@@ -550,6 +551,7 @@ static int load_chunk(soc_t *s, const char *tag, rbuf_t *r)
 		k->fiq_line = (int)get32(r);
 		k->last_pc = get32(r);
 		k->unknown_ops = get32(r);
+		get16s(r, k->sb_ctx, 3);
 	} else if (!memcmp(tag, "MEM ", 4)) {
 		get16s(r, s->ram, 0x7000);
 	} else if (!memcmp(tag, "IO  ", 4)) {

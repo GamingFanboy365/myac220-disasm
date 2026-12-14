@@ -228,7 +228,7 @@ shows the result for n = 3, with S3..S0 = SB before the shift (G p.81–85 and p
 - The LSL diagram on G p.82 (ISA 1.1 chapter) is a copy of the LSR one. The 1.2 chapter (G p.120) has the correct picture shown above.
 - The code matches the table for all five kinds (code: cpu.c barrel).
 - **ROM evidence for LSL.** The SPU beat handler saves SB with `R1 = 0; R1 = R1 ROR 4` and restores it with `R1 = R1 LSL 4` (0x08467C/0x084832). This only works if LSL moves the bits it shifts out into SB, so the ROM supports the p.120 diagram (obs).
-- **One SB per context.** The vendor says FIQ code, IRQ code and user code each have their own SB, and that SB is undefined after a multiply or FIR operation (G p.70, p.150). The code has only one SB (§13, item D1).
+- **One SB per context.** The vendor says FIQ code, IRQ code and user code each have their own SB, and that SB is undefined after a multiply or FIR operation (G p.70, p.150). The code keeps one SB per context since 2026-12-14 (§13, item D1).
 
 ---
 
@@ -551,16 +551,17 @@ D7).
 
 ### Behaviour (`src/cpu.c`)
 
-**D1. One shift buffer for all contexts.**
+**D1. One shift buffer for all contexts (fixed 2026-12-14).**
 - Vendor: FIQ, IRQ and user code each have their own SB (G p.70, p.150).
-- Code: one SB inside `fr`, shared by everything (code: cpu.c barrel/get_sb/set_sb).
+- Code before the fix: one SB inside `fr`, shared by everything (code: cpu.c barrel/get_sb/set_sb).
+- Code now: `cpu_t.sb_ctx[3]` holds the user, IRQ and FIQ SBs. Interrupt entry parks the interrupted context's SB and loads the handler context's; RETI does the reverse. The SB field in `fr` is always the running context's. Nested IRQs share the one IRQ SB, and on a RETI that pops FR the context's SB wins over the popped FR's SB field (an assumption; the vendor documents don't say). Savestates went to version 2 to carry the three SBs (code: cpu.c sb_context, take_interrupt, K_POP).
 - ROM:
   - Main-line code carries bits from one shift to the next through SB, e.g. `R4 = R4 ROR 4` … `R3 = R3 ROR 4` around a `MUL` at 0x0844D5–0x0844DA, and the same at 0x084EAA.
   - The IRQ5 frame handler calls game code that uses barrel shifts, and does not save SB.
   - The one routine that does save and restore SB, `spu_beat_handler` (0x08467A), runs *after* a `RETI`, that is in the user context, where SB really is shared.
 
   This pattern fits the vendor model (obs).
-- **Verdict:** the ROM supports the vendor. This is a probable emulator bug: an IRQ arriving in the middle of such a sequence would corrupt the interrupted code's SB. It would be rare and intermittent.
+- **Verdict:** the ROM supports the vendor, and the code now follows it. Frames and audio of the menu and eight games (catalog 9, 23, 25, 29, 71, 120, 429, 435) over 3,000 frames each were identical before and after the fix, which fits the bug having been rare.
 
 **D2. Flags of the 16-bit shifter.**
 - Vendor: only C changes (G p.122); ROL/ROR put the bit shifted out into C (G p.123).
@@ -608,7 +609,7 @@ budget in `src/soc.c` was tuned to compensate is unknown.
 - Code: treats it as RL − 1 (pops field+1 … field+N) (code: unsp.c decode_ext, cpu.c K_POP).
 - Under the code's rule, `POP R8, …` cannot be encoded at all, since R7 is not in the 3-bit R8–R15 field. A field of R15 with N ≥ 1 would make cpu.c write `c->r[16]` and beyond, past the end of `r[16]` into `fr`.
 - The base-POP table in S p.5 also says "RH", but it is contradicted by the RETF/RETI encodings in the same document. So the vendor table is not reliable on this point.
-- The ROM has no ext instructions. **Verdict:** unverified; at least guard the array bound.
+- The ROM has no ext instructions. **Verdict:** unverified. The array bound is now guarded (2026-12-14): words for registers past R15 are still popped (SP moves) but dropped, and a PUSH of a register outside R0–R15 pushes 0.
 
 **D10. DIVS/DIVQ algorithm.** The vendor documents use only (G p.125–126). The code's step
 functions are an inference and have never been run against ROM code. Unverified.
