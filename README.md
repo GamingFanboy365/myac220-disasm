@@ -22,15 +22,15 @@ those stay out of the repository like everything else in the ROM.
 <!-- progress:start -->
 ## Progress
 
-**Overall: 63%** `[#############-------]`
+**Overall: 71%** `[##############------]`
 
 | Area | Weight | Done | What is measured |
 |------|-------:|-----:|------------------|
-| Disassembly | 40% | 37% | routines found by `myac220dasm` in all 8 banks that have a name in `symbols/bankN.sym` (4646 / 12638 routines named) |
-| Emulator | 30% | 75% | checklist in [PROGRESS.md](PROGRESS.md#emulator-weight-30) (13.5 / 18 items) |
-| Documentation and tools | 30% | 86% | checklist in [PROGRESS.md](PROGRESS.md#documentation-and-tools-weight-30) (9.5 / 11 items) |
+| Disassembly | 40% | 41% | routines found by `myac220dasm` in all 8 banks that have a name in `symbols/bankN.sym` (5125 / 12638 routines named) |
+| Emulator | 30% | 86% | checklist in [PROGRESS.md](PROGRESS.md#emulator-weight-30) (15.5 / 18 items) |
+| Documentation and tools | 30% | 95% | checklist in [PROGRESS.md](PROGRESS.md#documentation-and-tools-weight-30) (10.5 / 11 items) |
 
-Measured with `tools/progress.py` on 2026-12-08; run it yourself with your own ROM dump (`tools/progress.py --rom ROM`).
+Measured with `tools/progress.py` on 2026-12-14; run it yourself with your own ROM dump (`tools/progress.py --rom ROM`).
 <!-- progress:end -->
 
 ## Usage
@@ -41,15 +41,24 @@ build/myac220emu ROM -f 600 -o frames/          # boot to the menu, PNG every 60
 build/myac220emu ROM -c 34 -f 900 -o frames/    # start catalog game 34 directly
 build/myac220emu ROM -a out.wav -f 900          # also record the sound
 build/myac220emu ROM -H harvest/ -f 3000        # harvest sprites, layers and meta-sprites
+build/myac220emu ROM -c 34 -f 600 -S st.bin     # run 600 frames, then save the machine state
+build/myac220emu ROM -L st.bin -f 300 -o frames/ # resume from it (frame numbers carry on)
+build/myac220emu ROM -c 34 -S st.bin@450 -f 900  # save at frame 450 of a longer run
+build/myac220emu ROM -E config.bin -f 600        # attach the port-B serial config device (docs/hardware.md)
 tools/dump_assets.py --rom ROM --out ~/myac220-out/assets  # static dump: PNG, WAV, CSV, manifest (docs/assets.md)
 tools/find_unused.py --rom ROM --out ~/myac220-out/unused.txt  # candidates for unused content (wiki/unused-content-games.md)
 build/myac220dasm ROM -b 0 -o bank0.asm         # disassemble a bank
 ```
 
 Catalog numbers for every game are in [docs/game-list.md](docs/game-list.md). The full option list
-is at the top of `src/main_emu.c`. Keep everything these commands write outside the repository.
+is at the top of `src/main_emu.c`. A savestate (`-S`/`-L`) holds the whole machine (CPU, RAM, I/O
+registers, sprite RAM, PPU and SPU state, IRQ lines, bank, frame counter, port latches, serial
+device), never the ROM, and loads only with the ROM it was saved with; a resumed run gives the
+same PNG frames and WAV samples as a run that did not stop. `-B` simulates a low battery (it was
+`-L` before savestates took that letter). Keep everything these commands write outside the repository.
 
 Start here: [docs/menu.md](docs/menu.md) (how games are listed and launched),
+[docs/unsp-isa.md](docs/unsp-isa.md) (the CPU's instruction set and how the listings print it),
 [docs/ppu.md](docs/ppu.md), [docs/spu.md](docs/spu.md), [docs/hardware.md](docs/hardware.md), and
 [the menu's unused content](wiki/menu/unused-content.md) (five hidden games and a test mode).
 Every game has a wiki article: [wiki/README.md](wiki/README.md) indexes all 220 menu titles

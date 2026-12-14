@@ -443,13 +443,13 @@ void unsp_format(const unsp_insn *d, char *buf, unsp_labeler lab, void *ctx)
 		break;
 	}
 	case K_MUL:
+		/* signed x signed is the default form and takes no suffix */
 		sprintf(buf, "MR = %s * %s%s%s", unsp_regname[d->rA], unsp_regname[d->rB],
-			d->sub == MUL_SS ? "" : ", ", mul_name[d->sub]);
+			d->sub == MUL_SS ? "" : ", ", d->sub == MUL_SS ? "" : mul_name[d->sub]);
 		break;
 	case K_MULS:
-		sprintf(buf, "MR = [%s] * [%s], %s%s%d", unsp_regname[d->rA],
-			unsp_regname[d->rB], mul_name[d->sub],
-			d->sub == MUL_SS ? "" : ", ", d->count);
+		sprintf(buf, "MR = [%s] * [%s], %s, %d", unsp_regname[d->rA],
+			unsp_regname[d->rB], mul_name[d->sub], d->count);
 		break;
 	case K_CALL:
 		fmt_addr(a, sizeof a, d->target, 1, lab, ctx);
