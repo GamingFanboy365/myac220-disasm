@@ -479,9 +479,11 @@
 08E9DB sbus_read3
 08E9DB ; never called: runs the script at 0x8B4D (device 0x7A read, 0xF5, 3 bytes) (code)
 08EA84 sbus_compare3
-08EA84 ; never called: compares two 3-byte buffers (code)
+08EA84 ; never called: (challenge, reply): returns non-zero when the 3-byte reply equals sbus_expected_reply(challenge)
+08EA84 ; (code; ninth pass, was "compares two 3-byte buffers")
 08EAC9 sbus_selftest
-08EAC9 ; never called: writes 00 01 02, reads them back and compares; result in [0x216B], tries in [0x216C], up to 99 (code)
+08EAC9 ; never called: writes the challenge 00 01 02, reads 3 bytes back and checks them with sbus_compare3 (the
+08EAC9 ; scrambled reply, not the same bytes); result in [0x216B], tries in [0x216C], up to 99 (code; corrected in the ninth pass)
 08EB4F sbus_read3_dev72
 08EB4F ; never called: script at 0x8B61 reads 3 bytes from a second device address 0x72 (0xE5) (code)
 
@@ -2657,8 +2659,10 @@
 050FEE ; ball at the net (0x16CD/5 against 0x162A/5): tabletennis_point_over(0) (code; reading inferred)
 05362A tabletennis_update_players
 05362A ; per player (one or two by [0x1658]): 0x05355C movement, 0x052354, 0x0523AB (code)
-0519A5 tabletennis_draw_players
-0519A5 ; draws side 0 (0x05176D, sprites 0x98/0xA1) and side 1 (0x0518A4) (code)
+0519A5 tabletennis_draw_ball
+0519A5 ; draws the ball and its shadow in view 0 (tabletennis_draw_ball_view0, sprites 0x98/0xA1) and, in two-player
+0519A5 ; games, view 1 (tabletennis_draw_ball_view1) (code; observed: patched, only the ball's 14 pixels change; ninth
+0519A5 ; pass, was tabletennis_draw_players)
 053409 tabletennis_sort_sprites
 053409 ; clears sprite slots 0x00-0x27 and sets each side's depth slots (0x0530C9, 0x053275) (code; inferred)
 08D458 tabletennis_game_end_screen
@@ -2942,8 +2946,9 @@
 0523E8 ; two-player games is not clear)
 05241B tabletennis_toggle_serve_count
 05241B ; [0x168F] mod 10: 0 -> [0x168F] = 1, 1 -> 0 (code; meaning of 0x168F not checked)
-0525F9 tabletennis_cpu_pick_side
-0525F9 ; (player): +0x2B = 1 with rand(100) < 50, else 2 (code)
+0525F9 tabletennis_cpu_pick_special_shot
+0525F9 ; (player): +0x2B = 1 with rand(100) < 50, else 2: the special-shot kind (1 = fast and low, see the ninth-pass
+0525F9 ; table tennis header), not a side (code; ninth pass, was tabletennis_cpu_pick_side)
 0509EE tabletennis_init_geometry
 0509EE ; state_load: sets the camera blocks 0x16AF-0x16BE and the table/area limits 0x16C8-0x16D4 for one or two
 0509EE ; players ([0x1658]) (code)
@@ -5920,3 +5925,750 @@
 06F068 ; return point of the far callback call at 0x06F067 in map_view_cb_step_y (code)
 06F5B4 @code
 06F5B4 ; return point of the far callback call at 0x06F5B3 in map_view_cb_step_x (code)
+
+# ==== ninth pass (bank 0) ====
+# --- Table Tennis (catalog 22), ninth pass: ball drawing, swing timing and the computer's shot choice. Swing
+#     animations come in threes (6-8, 9-11, 12-14, 15-17): the first is the ready pose, the third the swing.
+#     Player record (0x16ED / 0x18EB) additions: +0x0D move target x (32-bit), +0x1B sprite slot, +0x22 frames
+#     until the swing starts, +0x23 frames until the ready pose, +0x26 chosen ready animation, +0x2B special
+#     shot (0 none, 1 fast/low, 2 other; set by tabletennis_cpu_pick_special_shot), +0x2C/+0x2D shot style 0-4.
+#     Ball: [0x1628]/[0x1629] drawn in view 0/1, screen positions 0x163E/0x163F and 0x1640/0x1641, frames
+#     [0x1649]/[0x164B], sprite slots [0x1642]/[0x1643]; [0x164F] predicted x at the hitter (32-bit), [0x1655]
+#     frames until the ball arrives, [0x1656] hits in the rally; return aim [0x1685] height offset, [0x1687] x,
+#     [0x1689] net clearance (all 32-bit). Two-player games draw two views (camera 0x16AF and 0x16B7) (code) ---
+05097D tabletennis_set_anim_tables
+05097D ; (player, kind 0-3): +0x31 = 0xD907, +0x32 = 0xD91E; the switch on kind (table 0xD8AC) stores the same
+05097D ; two tables in every case (code)
+050BC4 tabletennis_swing_anim_for_ready
+050BC4 ; (anim): 6/7 -> 8, 9/10 -> 0x0B, 12/13 -> 0x0E, 15/16 -> 0x11 (switch table 0xD8B0); otherwise anim - 1 (code)
+050C04 tabletennis_anim_frames_to_hit
+050C04 ; (player, anim): looks up the frame list of tabletennis_swing_anim_for_ready(anim) in the tables +0x31/+0x32,
+050C04 ; counts the list words before the first one with event 1 (word / 1000 = 1) and returns that count times the
+050C04 ; frame time (third word mod 1000); 0 if the list ends (10001) first (code)
+0510F0 tabletennis_ball_wall_bounce
+0510F0 ; from tabletennis_ball_update_rally: ball x [0x162D] outside -0x41A0..0x41A0 -> vx [0x162A] = -vx / 4; z [0x1631]
+0510F0 ; outside -0x60E0..0x60E0 -> vz [0x162C] = -vz / 4 (rounded toward zero); the limits are the same for one and
+0510F0 ; two players (code)
+0515DA tabletennis_ball_frame_view0
+0515DA ; (z: 32-bit): ball sprite frame 0-8 for view 0 by depth: 0 below z = -0x2A38, then steps at -0x2650, -0x2268,
+0515DA ; -0x1E80, -0xDAC, -0x3E8, 0xDB3, 0x1B57; 8 beyond (smaller with distance from the near player) (code)
+051679 tabletennis_ball_frame_view1
+051679 ; (z): the same for view 1 with z mirrored (0 above 0x2A38 ... 8 below -0x1EDC) (code)
+051714 tabletennis_shadow_frame_by_height
+051714 ; (y: 32-bit): shadow frame 6 (y < -0x44C), 5, 4, 3, else 2 (y >= -0x12C); used during the serve toss (state 4),
+051714 ; otherwise the shadow takes the ball's frame (code)
+05176D tabletennis_draw_ball_view0
+05176D ; when [0x1628] != 0: projects the ball with camera 0x16AF into 0x163E/0x163F and draws sprite 0x98 (frame
+05176D ; tabletennis_ball_frame_view0), then its shadow, sprite 0xA1, at the bounce height [0x1633]; in two-player games
+05176D ; only in the top half (y <= 0x77/0x7C) (code; observed: patched to RETF, the ball disappears)
+0518A4 tabletennis_draw_ball_view1
+0518A4 ; the same for view 1 (camera 0x16B7, x mirrored, [0x1629], slot [0x1643]) (code)
+0519BD tabletennis_player_stop_at_wall
+0519BD ; (player): x speed +1 = 0 when x +7 (32-bit) is outside -0x41A0..0x41A0 (code)
+051CC6 tabletennis_draw_table_sprites
+051CC6 ; sprites 0xB7 at (0xA0, 0x9D) and 0xAB at (0x3B, 0x63) in slots [0x1646]/[0x1644]; two-player games draw each
+051CC6 ; twice, for the top view (y 0x75/0x3B) and the bottom one (0xE5/0xAB) (code; observed: patched to RETF, the
+051CC6 ; table top and net are black)
+051FAF tabletennis_pick_swing_anim
+051FAF ; (player): ready animation 0x0F when the predicted ball x [0x164F] is beyond the player's x +7, else 6, 9 or
+051FAF ; 0x0C (rand(100) < 40 / < 70 / else); with chance [0x1654] % the two sides are swapped (code)
+05213C tabletennis_move_to_swing_spot
+05213C ; (player): +0x26 = tabletennis_pick_swing_anim, move target +0x0D = predicted ball x [0x164F] minus or plus the
+05213C ; swing's reach (tabletennis_swing_reach), x speed +1 = 0x12C or -0x12C toward it, tabletennis_start_move (code)
+052213 tabletennis_stop_at_move_target
+052213 ; (player): while moving (+1 != 0), on passing the target +0x0D: +1 = 0, x +7 = target, and a run or idle
+052213 ; animation (4, 5, 0) becomes 0x12 (waiting for a swing, +0x22 = 0) or 0 (code)
+052317 tabletennis_schedule_swing
+052317 ; (player): +0x22 = [0x1655] - tabletennis_anim_frames_to_hit(player, +0x26) so the hit frame meets the ball,
+052317 ; +0x23 = [0x1655] - 12 (at least 1) (code)
+052354 tabletennis_swing_timer
+052354 ; (player): counts +0x22 down; at 0 a side-1 player (+0x2A = 1) switches to the swing animation
+052354 ; (tabletennis_swing_anim_for_ready of +0x26). Side 0 swings on its button instead (code)
+0523AB tabletennis_ready_pose_timer
+0523AB ; (player): counts +0x23 down; at 0 sets the ready animation +0x26 (code)
+052628 tabletennis_choose_shot_kind
+052628 ; (hitter, other): from tabletennis_return_hit. Until the rally count [0x1656] reaches level [0x165A] + 5 the
+052628 ; special shot +0x2B is cleared or set by small chances; after that a style +0x2C (rand(3), 4 when rand(100) <
+052628 ; 4 * level + 12, 2 after animations 8/0x11) and special shots by chances that grow with the level (code)
+052926 tabletennis_set_return_aim
+052926 ; (side): picks the return's height offset [0x1685], net clearance [0x1689] (small random values by the style
+052926 ; +0x2C) and target x [0x1687] (tabletennis_pick_target_x); for special shot 1 the height offset is -0xC0 and
+052926 ; the target x is halfway between the ball and the picked x (code)
+0530C9 tabletennis_sort_sprites_view0
+0530C9 ; sprite slot order for view 0: ball, player 0x16ED (+0x1B), table [0x1646] and [0x1644], with the ball's place in
+0530C9 ; the list by its depth against the table end [0x16CA] and the net [0x16CE] + [0x16D0] (code)
+053275 tabletennis_sort_sprites_view1
+053275 ; the same for view 1 (player 0x18EB, slots from 0x14, table end and net mirrored) (code)
+08DAE4 tabletennis_draw_turn_marker
+08DAE4 ; two-player games only: sprite 0xB8 at x 0x12C next to the view of the side to play ([0x1690] 1 top, 2
+08DAE4 ; bottom); blinks 10 of every 20 frames during the serve (state 4); cleared when [0x1690] = 0 (code)
+# --- Linking Pet (catalog 18), ninth pass. Board grid 0x19B6: 8 rows x 12 columns (row * 12 + column), the 6 x 10
+#     tiles in rows 1-6 / columns 1-10, -1 = empty, else (kind << 4) + variant. Tile list (count [0x1633]): kind
+#     0x1826, variant 0x17C2, column 0x188A, row 0x18EE, sprite slot 0x1952. Kinds for the level: 21 entries of 3
+#     words at 0x168E (kind, variant, copies left). Picks: first (column [0x1663], row [0x1664], variant [0x1662],
+#     kind [0x1661]), second (0x1667/0x1668/0x1666/0x1665), last pick shown 0x165F/0x1660; [0x1635] picks made.
+#     Path found: cells column 0x1A1A, row 0x1A4C, piece 0x1A7E (0 straight up/down, 1 across, 2-5 corners),
+#     count [0x163A]; [0x1641] = 1 when a path was found. State [0x162A]: 0 new level, 1 path search, 3 next level,
+#     0x0A play. Cursor x [0x1673], y [0x1674] (sprite 0x5F, slot [0x1675]); level [0x1644]; score [0x1645] (32-bit);
+#     points toward the next magnifier [0x1647]; magnifiers [0x164A]; timer bar [0x164F] (0 full), one step every
+#     [0x1651] frames (code) ---
+06836D linkingpet_deal_board
+06836D ; for rows 1-6 and columns 1-10 picks a random kind from the 21 at 0x168E (rand(21) until one with copies left),
+06836D ; writes the grid cell and the tile list and gives each tile a sprite slot from [0x1630]; then the slots of the
+06836D ; pick markers [0x1677], the pair flash 0x162E/0x162F and the cursor [0x1675] at (0x98, 0x70). Its argument
+06836D ; ([0x162D]) is not used (code)
+0684DE linkingpet_clear_text_rows
+0684DE ; clears ten 16-pixel text rows from y 0x30 (text_clear_span over the cells from linkingpet_text_cell) (code)
+068543 linkingpet_restore_tile_bg
+068543 ; (tile index): copies the board background tiles around a removed tile (28 x 28 cell at column * 28 - 9,
+068543 ; row * 28 + 12) from the layer opened at 0x1685 into 0x167C (code)
+068668 linkingpet_draw_pick_markers
+068668 ; marker sprite 0x77 on the first pick (and the second when [0x1635] = 1, unless it is the same cell); once both
+068668 ; are shown clears the markers and the last-pick cell (code)
+0686F0 linkingpet_mark_last_pick
+0686F0 ; marker sprite 0x77 on the last pick (0x165F/0x1660) and [0x1635] += 1 (code)
+06871A linkingpet_remove_pair
+06871A ; removes the two tiles of the matched pair (0x1669/0x166A and 0x166D/0x166E): clears their sprites and grid
+06871A ; cells, restores the background (linkingpet_restore_tile_bg) and closes the gap in the tile list (code)
+068BAC linkingpet_path_step_up
+068BAC ; one step of the path search leaving the first pick upward: the walk position 0x1636/0x1637 moves along the
+068BAC ; empty cells, offset [0x1638] grows after each failed leg, and the legs are recorded with their pieces; the path
+068BAC ; may turn twice to reach the second pick (code)
+068918 linkingpet_path_step_down
+068918 ; the same leaving downward (row + [0x1638]) (code)
+068E3E linkingpet_path_step_left
+068E3E ; the same leaving to the left (column - [0x1638]) (code)
+0690D6 linkingpet_path_step_right
+0690D6 ; the same leaving to the right (column + [0x1638]) (code)
+06936C linkingpet_path_search
+06936C ; runs the step for direction [0x1640] (1 up, 2 down, 3 left, 4 right; switch table 0xC0E8). Path found: copies
+06936C ; the pair to 0x1669-0x1670, empties both grid cells, state 0x0A. A direction used up: the next of [0x163D],
+06936C ; [0x163E], [0x163F]; all four failed: the second pick becomes the first, sfx 0x46 (code)
+069476 linkingpet_check_pair
+069476 ; after the second pick: another kind -> refused (sfx 0x46, the second pick becomes the first); the two tiles
+069476 ; side by side -> matched at once; either tile closed in on all four sides -> refused; else orders the four
+069476 ; directions by where the second tile lies (0x163C-0x163F) and starts the search (state 1) (code)
+06986D linkingpet_find_any_pair
+06986D ; while [0x1659] = 1: tries every pair of tiles of the same kind with linkingpet_check_pair and the path search;
+06986D ; stops at the first that connects; when none does: [0x1659] = -1 and [0x1652] = 1 (the board is rearranged)
+06986D ; (code)
+069983 linkingpet_use_hint
+069983 ; with magnifiers left ([0x164A] > 0): sfx 0x0C and the same search as linkingpet_find_any_pair; the pair found
+069983 ; is shown ([0x1656] = 1) (code; called on B, key 7)
+069A7A linkingpet_award_pair
+069A7A ; a pair removed: score [0x1645] += 50 (+500 more when the board is empty), capped at 99950 (0x1866E); every 8000
+069A7A ; points one more magnifier (up to 9, sfx 0x0B); the timer bar [0x164F] goes back 4 steps (code)
+069B3B linkingpet_input
+069B3B ; D-pad moves the cursor (2-5 pixels a frame, faster the longer it is held, [0x1655]) within x 0x1B-0x124 and y
+069B3B ; 0x31-0xCA; A (key 6) picks the tile under the cursor (sfx 0x45, column = (x - 0x13) / 28 + 1, row = (y - 12) /
+069B3B ; 28) and checks the pair on the second pick; B (key 7) uses a magnifier (linkingpet_use_hint) (code)
+069E19 linkingpet_update
+069E19 ; every frame: cursor and tile sprites, the timer bar (one step every [0x1651] frames, time-out sfx 0x47), the
+069E19 ; path pieces (sprite 0x65) and pair removal with linkingpet_remove_pair and linkingpet_award_pair, level-clear
+069E19 ; and game-over banners (sprites 0x6B-0x72), rearranging (linkingpet_rearrange_board), exit_to_catalog, the score
+069E19 ; digits and the magnifier count (code)
+06E8EE linkingpet_text_cell
+06E8EE ; (x, y, w, h, px, py): text_wrap_rect on the arguments, returns x / w (code; only caller
+06E8EE ; linkingpet_clear_text_rows)
+09BFF1 linkingpet_level_init
+09BFF1 ; state 0: music 5, clears the level variables and the grid (-1), opens the board layers, draws the HUD (level
+09BFF1 ; [0x1644]) and loads the level's palettes (switch tables 0xC0F2, 0xC0F6), then linkingpet_pick_kinds (code)
+09C277 linkingpet_pick_kinds
+09C277 ; fills the 21 kind entries at 0x168E for level [0x1644] from the table at 0xC039 (10 words per level: two kind
+09C277 ; groups, the chance of the first, the number of kinds) with random variants rand(15), no entry twice (code)
+09C4E2 linkingpet_next_level
+09C4E2 ; state 3: level [0x1644] += 1, state 0; timer step [0x1651] by level (switch table 0xC105): 0x17, 0x15, 0x14,
+09C4E2 ; 0x13 ... down to 0x0D at level 16 (code)
+09C572 linkingpet_rearrange_board
+09C572 ; no pair left: rewrites the kinds of the remaining tiles in list order as tile 0's kind, the kind of the last
+09C572 ; other tile that matches it, then the others' kinds, so tile 1 (the next cell) pairs with tile 0; no rand. Sets
+09C572 ; [0x1659] = 1 so linkingpet_find_any_pair checks the board again (code)
+# --- Benthal Jewel (catalog 17), ninth pass. Well: 98 cell records of 13 words at 0x1605 (pointers at 0x1B4D, 14 rows
+#     x 7 columns, row start table 0x1D3E = row * 7): +0 colour (0-5 jewels, 7-9 special), +1/+2 x/y, +4 sprite (-1
+#     empty), +5 frame, +9 timer, +0x0A flags (bit 0 marked for clearing, bit 1 clearing, bit 2 landing), +0x0C frame.
+#     Next column 0x1AFF (pointers 0x1BAF), falling column 0x1B26 (0x1BB2); 20 effect records of 7 words at 0x1BC9
+#     (pointers 0x1BB5: +0 kind 0 free/1 animation/2 rising bubble, +1/+2 x/y, +3 timer, +4 y speed, +5 sprite, +6
+#     frame). Mode [0x1604]: 0 play, 1 check after settling, 2 settle, 3 banner. Score [0x1D52] (32-bit), jewels
+#     cleared toward the level goal [0x1D54] (32-bit), level [0x1D50]; capsule progress [0x1D4D] (0-19), capsules
+#     [0x1D4E]. Capsule sweep: [0x1D70] active, x [0x1D71], y [0x1D72], sprite [0x1D73]/[0x1D74], row [0x1D75],
+#     column [0x1D76]. Crossing creature: [0x1D61] active, x [0x1D63], y [0x1D64], sprite [0x1D65], row [0x1D67],
+#     column [0x1D68], jewels left to change [0x1D69], crossings left [0x1D6D], frames to the next [0x1D6E] (code) ---
+0446E0 benthaljewel_init_records
+0446E0 ; state set-up: the 98 well cells (x from 0x58 in steps of 0x15, y from -0x34 in steps of 0x14, all empty), the
+0446E0 ; next and falling column records (x 0x10B, y 0x1A + 20 * n) and the 20 effect records (free) (code)
+044858 benthaljewel_spawn_effect
+044858 ; (sprite, x, y): first free effect record: kind 1 (a 6-frame animation), or for sprite 0xC6 kind 2, a bubble
+044858 ; rising 1-2 pixels a frame whose frame is set by y (code)
+04493C benthaljewel_update_effects
+04493C ; (sprite slot): steps and draws the first 10 effect records: kind 1 one frame every 15 ticks for 6 frames; kind
+04493C ; 2 rises and turns into sprite 0xC6/0xF1/0xF4 by height, freed above y -10; returns the next free slot (code)
+044B81 benthaljewel_mark_cell
+044B81 ; (cell): a filled cell not yet marked gets +0x0A bit 0 and its timers +8/+0x0C cleared (code)
+044BE6 benthaljewel_level_goal
+044BE6 ; (level): word level of the table at 0xBFD9 (the count [0x1D54] needed to finish the level) (code)
+044BF7 benthaljewel_check_after_settle
+044BF7 ; mode 1: no more lines (benthaljewel_find_lines on every cell of rows 3-13 finds none of 3) -> a jewel in row 2
+044BF7 ; ends the game (banner 3); [0x1D54] reaching the level goal starts the next level (banner 2); then the next
+044BF7 ; column and mode 0. A line still there: sfx 0x0A and mode 2 again (chain) (code)
+044D1F benthaljewel_settle_jewels
+044D1F ; mode 2: in each column, from the bottom row up, moves the jewel above into every empty cell (swaps the cell
+044D1F ; records and their positions), then mode 1 (code)
+044ECA benthaljewel_level_param
+044ECA ; (n): word n of the table at 0xBF89 (two words per level: [0x1D6D] crossings and [0x1D69] jewels changed) (code)
+044EDB benthaljewel_update_banner
+044EDB ; (sprite slot): mode 3, banner kind [0x1D7A] (switch table 0xC01F), timer [0x1D7B]: 0 "LEVEL n" for 120 frames ->
+044EDB ; 1; 1 "START" for 60 frames, then play with the level's crossing counts and first delay; 2 level clear: after
+044EDB ; 0xB4 frames kind 5 past level 0x27, else kind 0; 3 game over and 4/5 end screens: exit_to_catalog with catalog
+044EDB ; + 100 (code)
+0451A8 benthaljewel_gauge_bob
+0451A8 ; [0x1D5F] = 1, [0x1D5E] = 10: starts the bob of the capsule gauge (sprite 0x13, frame = gauge steps [0x1D4D],
+0451A8 ; drawn at y [0x1D5D] + 0xAA by benthaljewel_draw_hud); called at every gauge step (code)
+0451B5 benthaljewel_update_board
+0451B5 ; every frame: HUD, effects, the well cells with their landing/clearing animations (+10 score per cleared jewel,
+0451B5 ; capped at 99999; every 5 cleared jewels one gauge step, 20 steps one capsule, up to 8, with sfx 0x0B), the
+0451B5 ; gauge bob, the falling column, the capsule sweep and the crossing creature, then the mode routine (switch table
+0451B5 ; 0xC025) and random bubbles (code)
+046349 benthaljewel_collect_special_neighbours
+046349 ; (&count, row, column): adds the cells above, below, left and right of (row, column) that hold a special jewel
+046349 ; (colour > 6) to the list at 0x1CF1 (code)
+046513 benthaljewel_find_lines
+046513 ; (row, column, mark): counts the jewels of the cell's colour in a line through it (across, up/down and both
+046513 ; diagonals; lists 0x1C57/0x1CA4, specials beside them 0x1CF1); with mark set marks the cells of lines of 3 or
+046513 ; more (benthaljewel_mark_cell); returns the longest count (code)
+0471C6 benthaljewel_count_row
+0471C6 ; (row): number of filled cells in that row (code)
+047327 benthaljewel_update_capsule_sweep
+047327 ; while [0x1D70]: moves the capsule's sweeper 2 pixels a frame along row [0x1D75] (left from x 0x14A or right from
+047327 ; -0x50 by [0x1D79]) and sets every jewel it passes clearing (flag 2, sfx 0x0E); bubbles behind it (code)
+0474D6 benthaljewel_start_creature
+0474D6 ; (row): a creature crosses that row (y = row * 20 - 7), sprite 0x65 from x 0x15E leftward or 0xAA from -0x1E
+0474D6 ; rightward (rand(100) > 49); one crossing fewer [0x1D6D]; next delay [0x1D6E] = (rand(30) + 10 + level / 2) * 60
+0474D6 ; frames; sfx 0x0F (code)
+0475C5 benthaljewel_update_creature
+0475C5 ; counts [0x1D6E] down and starts a crossing on row 13 - rand(4); while crossing moves it, and as it passes a
+0475C5 ; normal jewel turns it (60 % chance, up to [0x1D69] jewels) into special jewel 7 (colours 0-1), 8 (2-3) or 9
+0475C5 ; (4-5) with sfx 0x10 (code)
+047C63 benthaljewel_draw_number_padded
+047C63 ; (align 0-2, sprite, x, y, width table, value: 32-bit, slot, digits): draws a decimal number with at least that
+047C63 ; many digits (the score: 5); returns sprites used (code)
+0480AA benthaljewel_draw_number
+0480AA ; (align, sprite, x, y, width table, value: 32-bit, slot): the same without padding (the level) (code)
+04839E benthaljewel_draw_level_banner
+04839E ; (.., value, slot): the level number for the "LEVEL n" banner, then the label (sprite 0x27 frame 8+) (code)
+# --- Black Jack (catalog 39), ninth pass. Player record 0x16B5 +8 flags: bit 1 bank below the bet (no double),
+#     bit 2 split allowed, bit 4 playing hand 2, bit 6 split done, bit 8 bust; +0x0A hand 2 cards. A card word: bits
+#     0-6 card (rank = card >> 2, 0 ace, 9-12 ten-valued), bit 7 face up. Dealer animations are queue requests of
+#     type 0x28/0x29/0x2B drawn as sprite 0x73 at (0x6F, 0x2F), one frame every 8 ticks; the requesting routine
+#     keeps the slot in [0x162E]/[0x162F]/[0x1630] and returns 1 once the request is done (code) ---
+0657EE blackjack_compare
+0657EE ; (a, b): -1 if a < b, 0 if equal, 1 if greater (code)
+0659B7 blackjack_remove_last_card
+0659B7 ; (&hand): unlinks the last card of the list and frees its node (mem_pool_free on the pool 0x171C) (code)
+065C59 blackjack_set_action_flags
+065C59 ; (player): +8 bit 0 set; bit 1 when the bank +0 (32-bit) is below the bet +2, else bits 1 and 3 cleared; bit 2
+065C59 ; (split) when the bank covers the bet and the first two cards have the same rank or are both ten-valued (code)
+065D8D blackjack_is_blackjack
+065D8D ; (hand): 1 when the hand is exactly two cards, an ace and a ten-valued card (code)
+0665D2 blackjack_resolve_round
+0665D2 ; (player): after the dealer's turn: dealer bust (sfx 0xE0, sprite 0xD3 "bust"), dealer blackjack (sfx 0xDF), else
+0665D2 ; each hand's total against the dealer's (blackjack_hand_total); the outcome goes to the sub-state [0x1609]
+0665D2 ; (0x0C hand 1 wins, 0x0D hand 2 wins, 0x0E push, 0x11/0x12 dealer wins, 0x13/0x14 next) (code)
+066BAC blackjack_after_hit
+066BAC ; (player): after a hit card: 21 -> the total is said and the hand stands; bust -> +8 bit 8, sprite 0xD3, sfx
+066BAC ; 0xE0, bets redrawn; else the total is said and the turn goes on; the same for hand 2 after a split (code)
+066EC2 blackjack_after_double
+066EC2 ; (player): after the one card of a double: bust (sfx 0xE0, sprite 0xD3) or the total said; the hand then ends
+066EC2 ; (code)
+0679B8 blackjack_split
+0679B8 ; (player): moves the second card of hand 1 to hand 2 (+0x0A), takes a second bet from the bank (+0 -= bet,
+0679B8 ; +4 = bet), sets the split flags, draws the chips and amounts and updates the action buttons (code)
+06AA9E blackjack_make_u32
+06AA9E ; (hi, lo): returns (hi << 16) + lo; same job as make_u32, not the same code (code)
+06ABE8 blackjack_update_draw_slot
+06ABE8 ; (&request): copies the fields of a request (slot, type, 32-bit value, sprite, x, y, ...) into queue slot n at
+06ABE8 ; 0x16D6 + 7 * n, skipping fields that are -1 (code)
+06B4FD blackjack_draw_blink_request
+06B4FD ; (slot): draws a queued sprite whose frame alternates every 8 frames between the low and high half of its
+06B4FD ; 32-bit value ([0x217C] toggles when [0x214E] & 7 = 0) (code)
+06C943 blackjack_dealer_anim_turn_card
+06C943 ; dealer turn: queues animation 0x28 (frames 0-8) and returns 1 when it is over; then the hole card is turned
+06C943 ; face up (code)
+06C9A1 blackjack_draw_dealer_anim_turn_card
+06C9A1 ; (slot): request 0x28: sprite 0x73 frame +3 at (0x6F, 0x2F), next frame every 8 ticks, done after frame 8 (code)
+06CA5A blackjack_dealer_anim_deal_end
+06CA5A ; end of the deal: queues animation 0x29 (frames 0-5), returns 1 when it is over (code)
+06CAAD blackjack_draw_dealer_anim_deal_end
+06CAAD ; (slot): request 0x29, the same sprite, done after frame 5 (code)
+06CB66 blackjack_dealer_anim_turn_card_rest
+06CB66 ; dealer turn when [0x160E] = 1: queues animation 0x2B starting at frame 6 (the rest of the 0x29 one), returns 1
+06CB66 ; when it is over; then the hole card is turned (code)
+06CBC4 blackjack_draw_dealer_anim_turn_card_rest
+06CBC4 ; (slot): request 0x2B, the same sprite, done after frame 8 (code)
+# --- Move Box (catalog 14), ninth pass. Level map cells at 0x16B9 (width = low byte, height = high byte of [0x17BC]),
+#     low nibble: 0 floor, 1 goal hole, 2 wall, 3 boy, 4 boy on a goal, 5 crate, 6 crate on a goal. Map origin x
+#     [0x17C1], y [0x17C2], cell 24 pixels. Goal holes (up to 8, count [0x16B7]): x 0x1654 / y 0x1655 (10-word
+#     records with a frame_anim at 0x164C, +1 critter out), cell [0x16A4 + n], timer and cell 0x169C. Scenery
+#     records (frame_anim) at 0x162D, sparkle positions 0x160A/0x1619 (count [0x1629]) (code) ---
+060231 movebox_center_map
+060231 ; [0x17C0] = 24 (cell size); x origin [0x17C1] and y origin [0x17C2] centre the map on the 320 x 240 screen
+060231 ; (below a 0x20 HUD band), rounded to 8 pixels (code)
+0602FD movebox_count_map_objects
+0602FD ; counts the goal cells (kinds 1 and 4) and the cells of kinds 1-5 (switch table 0xBDA5) to size the sprite
+0602FD ; blocks [0x17D2]/[0x17D3]; holes [0x16B7] = 2, [0x16B8] = 2, [0x17D4] = 0x6E (code)
+06056B movebox_scenery_list_addr
+06056B ; returns the far address (segment 0x1D) of the scenery list for level index * 10 + theme ([0x17BF], [0x17D0];
+06056B ; switch table 0xBDAE, 0x144 cases) (code)
+06096E movebox_load_scenery
+06096E ; reads the scenery list (4 words per entry: sprite, frame, x, y; -1 ends it) and draws it: sprite 8 entries
+06096E ; become animated records (0x162D), sprite 0x33 entries become sparkle spots, the others plain sprites (code)
+060B7A movebox_add_hole
+060B7A ; (x, y, cell): records a goal hole at (x + 0x0C, y + 0x28) for cell, [0x16B7] += 1 (code)
+060BD3 movebox_cover_hole
+060BD3 ; (cell): when the boy or a crate moves onto a hole whose critter is out: sfx 0x43, the critter goes in (sprite
+060BD3 ; cleared) and its hole gets a new wait of 120-149 (code)
+061267 movebox_move_cell
+061267 ; (dr, dc, row, column): moves the boy or crate in that cell by (dr, dc): the cell left becomes goal (1) or floor
+061267 ; (0); on a goal the mover becomes 4 (boy) or 6 (crate), off a goal 3 or 5 (code)
+062666 movebox_animate_sparkle
+062666 ; every 20-39 frames a sparkle (sprite 0x33, frame_anim 0x1600) plays at one of the [0x1629] sparkle spots chosen
+062666 ; by rand (code; observed: patched to RETF, the flower sparkle at the top stops)
+0626E9 movebox_animate_scenery_sprites
+0626E9 ; steps the animated scenery records (frame_anim 0x162D + 10 * n) and moves them a little at random (code;
+0626E9 ; observed: patched to RETF, the flower bed at the bottom stops moving)
+0628F9 movebox_animate_scenery
+0628F9 ; movebox_animate_sparkle and movebox_animate_scenery_sprites (code)
+062907 movebox_hole_by_timer_cell
+062907 ; (cell): index 0-7 of the hole whose timer word 0x169C + n holds that cell in its low 7 bits (code)
+06293E movebox_update_holes
+06293E ; the critter in each goal hole: animates the ones that are out (sprite 0x8E) and sends them back in with a new
+06293E ; wait; picks a random hole whose wait ran out and that is not covered (cell kind 4 or 6) and lets its critter
+06293E ; out (code; observed: patched to RETF, the critter at the left goal is not drawn)
+062B61 movebox_hole_by_cell
+062B61 ; (cell): index 0-7 of the hole with [0x16A4 + n] = cell, or none (code)
+062B8B movebox_init_holes
+062B8B ; level set-up: the 8 hole records empty, waits 60-179 frames, critter animations (sprite 0x8E, 11 frames), sprite
+062B8B ; slots from [0x17D2] (code)
+# --- Darts (catalog 27), ninth pass: the throw phases [0x1619] (0 pick up a dart, 1 aim around the board, 2 aim
+#     in and out, 4 power gauge, 5 hand wobble, 6 flight) and the drawing. Board centre (0xA0, 0x5D); aim angle
+#     [0x1613] (degrees), aim radius [0x1614]; aim mark position [0x160D]/[0x160E], hand/dart position
+#     [0x160F]/[0x1610], hand sprite [0x1615], side sign [0x1617] (1 player 1, -1 player 2); turn total [0x1621];
+#     player record +5 darts thrown this turn, +6 darts thrown in all (code) ---
+07262F darts_draw_frame
+07262F ; per frame from darts_play: on tick 0 sets up the screen, both player records and the music (8); each turn
+07262F ; switches the current player ([0x160C], hand sprite, palette); then by sub-state the end-of-turn routine or the
+07262F ; throw phase routine, and the blinking prompts (code)
+072920 darts_draw_darts_left
+072920 ; the darts still in hand (3 - darts thrown) along the bottom, from x 0x33 (player 1) or 0x10D (player 2) (code)
+0729AA darts_phase_pick_dart
+0729AA ; phase 0: every 6 ticks the next frame (1-8) of the hand picking up a dart, sfx 0xB1 at the start, darts thrown
+0729AA ; +5 and +6 += 1; then phase 1 (code)
+072A85 darts_phase_aim_circle
+072A85 ; phase 1: the aim mark (sprite 0x1B) and the hand go round the board on a circle of radius 53 (cos/sin of the
+072A85 ; angle [0x1613] * 53 / 1000), the angle going up one degree a frame and wrapping after 359 (code)
+072CA9 darts_phase_aim_radius
+072CA9 ; phase 2: at the chosen angle the aim mark moves in and out, radius [0x1614] stepping by [0x1618] between 0 and
+072CA9 ; 0x34 (code)
+072D7C darts_phase_wobble
+072D7C ; phase 5: every 15 ticks the hand shifts back and forth by [0x161B]/[0x161C] (code)
+072EC0 darts_throw_step
+072EC0 ; (step) from darts_throw_input: 3 clears the key-0x0A counters, 2 counts them (darts_count_key0a_states) after 20
+072EC0 ; ticks; 1 on A: with more than 25 counted the dart is released at once (phase 6), else the hand is placed on the
+072EC0 ; aim and the power gauge starts (phase 4) (code; what key 0x0A is, is not known)
+07300D darts_phase_flight
+07300D ; phase 6, every other tick: the dart flies (frames 9-0x11) on a path bent by the gauge power [0x161D]; sfx 0xAC
+07300D ; at frame 9 and 0xAD on arrival; then sub-state 6 (scoring) (code)
+0730FB darts_draw_turn_total
+0730FB ; the turn total [0x1621] in digits (sprite 0x5B) at y 0x4E with the "points" label (frame 0x0A), laid out by the
+0730FB ; number of digits (code)
+073545 darts_draw_dart_scores
+073545 ; (player record): the scores of the turn's darts in the player's box (sprite 0x1C) (code)
+0738BD darts_draw_rounds
+0738BD ; (player record): the list of past rounds in the player's column (sprite slots 7-0x42 for player 1, 0x4B-0x86 for
+0738BD ; player 2), cleared after 12 entries (code)
+073F8F darts_end_of_turn
+073F8F ; sub-state 1 after a turn: fades the turn total in and out with sprite_set_global_blend; then either the game end
+073F8F ; ([0x160A] = 5 with [0x1609] = 1 -> [0x160A] = 7), the other player's turn (fade_out) or the next dart (phase 0)
+073F8F ; (code)
+074058 darts_blink_sprite
+074058 ; (sprite, first frame, x, y, first slot, last slot): every 20 ticks shows the next of two frames (code)
+# --- Color Stone (catalog 26), ninth pass: stage layout and block groups. Layout grid 16 x 16 at 0x162D (scratch
+#     copy 0x172D): 0 empty, 1 wall, 2-5 the four colours. Block records 0x183D (5 words: +0 sprite, +1 frame, +2
+#     group, +3 x = column * 12 + 0x6D, +4 y = row * 12 + 0x18), count = word [0x1605] of 0x160A; blocks per
+#     colour [0x1830]-[0x1833]. Group records 0x1B2B (3 words: +0 sprite of the colour, +1 high byte block count,
+#     +2 low byte 1 = can move, high byte 1 = moving), count [0x1608]. Layout index [0x1605], move direction
+#     [0x160A] 1-4 (code) ---
+048848 colorstone_clear_groups
+048848 ; the 100 group records: +0 = -1, counts 0, +2 low byte = 1 (code)
+0488AC colorstone_clear_blocks
+0488AC ; the 150 block records: sprite 0, frame/group -1, position 0 (code)
+048904 colorstone_pick_layout
+048904 ; [0x1605] = a layout for stage [0x1606] (switch table 0xE7F2): stage 1 layout 1, then a random one of a group of
+048904 ; three or four per stage pair (2-5, 6-9, 0x0A-0x0D, 0x0E-0x10, ... 0x20-0x22), the second stage of a pair never the
+048904 ; same as the first (code)
+048A63 colorstone_load_stage
+048A63 ; reads layout [0x1605] from the ROM table at segment 0x1E offset 0xC14C (lengths at 0x160B), unpacks it into
+048A63 ; the grid, applies colorstone_transform_layout and makes a block record per wall (sprite 0x14) and coloured cell
+048A63 ; (sprites 8, 0x0E, 0x0B, 0x11 with frames 1, 4, 7, 0x0A), counting each colour (code)
+048DBF colorstone_transform_layout
+048DBF ; picks rand(15) >> 2: 0 leaves the 16 x 16 layout as it is, 1-3 flip it top to bottom, rotate it or flip it
+048DBF ; diagonally through the copy at 0x172D (switch table 0xE80B) (code)
+0490E5 colorstone_build_groups
+0490E5 ; maps the blocks onto the grid and joins orthogonally touching blocks of the same colour into groups (+2 of
+0490E5 ; each block = its group record) (code)
+049604 colorstone_merge_groups
+049604 ; (a, b): adds group b's block count to group a, moves b's blocks into a, renumbers the higher groups and removes
+049604 ; record b ([0x1608] - 1) (code)
+0497AF colorstone_find_movable_groups
+0497AF ; for direction [0x160A] (switch table 0xE80F): every group starts as movable except walls; a group with a block
+0497AF ; whose neighbour cell in that direction holds a block of an unmovable group becomes unmovable, repeated until
+0497AF ; nothing changes (code)
+04AAD3 colorstone_join_touching_groups
+04AAD3 ; after a step: merges groups of the same colour whose blocks now touch (colorstone_merge_groups), sfx 0xA2 (code)
+04B8F0 colorstone_draw_stage_icons
+04B8F0 ; the 20 stage icons (sprite 0x1C, 4 columns x 5 rows from (0x1A, 0x30)): frame 0 for stages before [0x1606],
+04B8F0 ; else 1 (code)
+04BEF5 colorstone_check_stage_cleared
+04BEF5 ; when no group is moving: every colour present forms a single group -> screen 3 (STAGE CLEARED), [0x1602] =
+04BEF5 ; 0xEF; a colour that is one group gets its joined frame (3, 6, 9, 0x0C) (code)
+# --- Super Memory (catalog 16), ninth pass. Record [0x217E] = 0x1600: +6 misses left (6 at the start, drawn as three
+#     hearts of two halves), +8/+9 rows/columns, +0x0B/+0x0C cursor row/column, row starts +0x15, card pointers
+#     +0x115 (card: +0 sprite, +1 frame, +2 flags (bit 0 on the table, bit 2 face up, bit 4 turning, bit 6
+#     selectable), +3/+4 x/y, +5 picture), first/second pick +0x0F/+0x10, picks made +0x11, +0x183 cards left (code) ---
+04C71B supermemory_compact_list
+04C71B ; (&{list, n}): moves the -1 entries of a word list to its end by repeated neighbour swaps (code)
+04D7F6 supermemory_cursor_up_down
+04D7F6 ; (step -1/+1): moves the cursor row +0x0B on Up/Down (keys 0/1) to the next selectable card (flag 0x40), with the
+04D7F6 ; limits of layout +0xA (switch table 0xECC2); sfx 0x41 when it moves (code)
+04DA44 supermemory_cursor_left_right
+04DA44 ; (step): the same for the column +0x0C on Left/Right (keys 2/3) (code)
+04DBB3 supermemory_pick_card
+04DBB3 ; A (key 6): a card on the table that is face down and not turning is turned (flags 4 and 0x10, frames by sprite
+04DBB3 ; 0x7A/0x84 or 8) as the first or second pick (+0x0F/+0x10, +0x11 = 1/2), sfx 0xA1 (code)
+04DFA1 supermemory_draw_number
+04DFA1 ; (align, sprite, x, y, width table, value: 32-bit, slot): draws a decimal number, returns sprites used (code)
+04E3A4 supermemory_draw_hearts
+04E3A4 ; (slot): six icons of sprite 0x35 from x 0xD7, y 0x13: frame 0 for each two misses left in +6, frame 1 for an odd
+04E3A4 ; one, frame 2 for the rest (code)
+04E4CB supermemory_draw_hud
+04E4CB ; redraws the HUD parts whose bits are set in +0x17E (label sprite 0x45, the level number, the timer/score number
+04E4CB ; at (0x113, 0xD1), the hearts), then clears the bits (code)
+04E60F supermemory_card_turn_back
+04E60F ; (card): flags |= 0x20, frame 3, animation timers 0: starts turning the card face down (code)
+04E63D supermemory_update_cards
+04E63D ; every frame: animates and draws the cards; after two picks compares their pictures: the same -> sfx 0xA2, after
+04E63D ; a short wait both leave the table and cards left +0x183 -= 2 (0 -> message 2, level done); different -> sfx 0x46,
+04E63D ; one miss (+6 - 1; 0 -> message 3, game over) and both turn back (code)
+04F166 supermemory_draw_message_number
+04F166 ; (.., value, slot): the number shown in a message box (digits, then the label sprite 0x45 frame 8+) (code)
+04F570 supermemory_draw_side_marks
+04F570 ; (slot): sprite 0x8E at x 5 and x 0x130, each at y 0x28, 0x72 and 0xBC (code)
+# --- FreeCell (catalog 34), ninth pass: menu button, undo test, hover and selection drawing. Card sprite
+#     descriptors are 0x162B + 6*card (sprite, frame, x, y, slot<<7|frame) (code) ---
+0714CD freecell_draw_menu_button
+0714CD ; point_in_rect(button rect [0x1777]/[0x1778], size [0x177A]; cursor [0x1614]/[0x1615]): draws sprite [0x1775]
+0714CD ; frame 1 when the cursor is on the button, frame 0 otherwise, and keeps the hover flag in [0x1785] (code)
+071556 freecell_draw_menu
+071556 ; menu box: opens over frames [0x161E] 0..8 (sfx 0xD2 on frame 0, picture frame = [0x161E]/3); once open, clears
+071556 ; option bit 2 of the enabled mask [0x1787] when freecell_board_differs_from_undo is 0, moves the choice
+071556 ; [0x1786] to the highest enabled bit, and draws sprites 0x5D (box), 0x61 (marker, 0x15 pixels per row) and
+071556 ; 0x63 (frame [0x1786]) at [0x1777]+0x12, [0x1778]+4 (code; option meanings not followed)
+0893F6 freecell_board_differs_from_undo
+0893F6 ; returns 1 when any column (0x1798 vs 0x1840), free cell (0x1788 vs 0x178C) or home cell (0x1790 vs 0x1794)
+0893F6 ; differs from the undo copy, else 0 (code)
+071A03 freecell_draw_hovered_card
+071A03 ; with the cursor below y 0x36: column (x-0x10)/0x25, inside the card's 0x1D width, row (y-0x37)/0x0D up to the
+071A03 ; column's top card; draws that card's two sprites again in slots [0x161F]-1/-2 (code; effect not checked)
+071AF3 freecell_draw_selected_card
+071AF3 ; card [0x1625] (0..0x33): draws its two sprites in slots [0x161F]-3/-4 and sets palette 5 on them (switch on
+071AF3 ; the suit, table 0xEA5D); -1 clears the two slots and stores -2 (code)
+0722DA freecell_draw_descriptor
+0722DA ; freecell_draw_descriptor(&desc, show, blink): show 0 clears the descriptor's sprite slots; blink hides it
+0722DA ; while bit 4 of the frame counter [0x1627] is set; otherwise draw_sprite_pair(sprite, 0, x, y, slot) (code)
+089072 freecell_hide_middle_columns
+089072 ; clears the sprite slots of every card in columns 2-5, rows 0-13 (the board area under the message box) (code;
+089072 ; purpose inferred)
+0890F8 freecell_show_middle_columns
+0890F8 ; draws those cards again from their descriptors (code)
+# --- Golf (catalog 12), ninth pass: cup close-up physics and drawing (32-bit pairs: fine position x 0x1639,
+#     y 0x163B, z 0x163D; velocity 0x1643/0x1645/0x1647; cup centre point 0x1680/0x1682), flight helpers,
+#     putt helpers. The hole's course points (golf_hole_points) are (x, z) word pairs ending in -1 (code) ---
+027DE7 atan2_points_deg
+027DE7 ; (x0, y0, x1, y1 as 32-bit): angle 0-359 of the vector from point 0 to point 1 (0x5A/0x10E/0/0xB4 for the
+027DE7 ; axis cases, else ratio * 64 with div_s32 and a table, by quadrant); next to atan2_deg (0x027C0B), which takes
+027DE7 ; (dx, dy); callers golf_view_fill_grid, golf_cup_collide, golf_angle_increased (code)
+07CB6C golf_point_line_distance
+07CB6C ; (a, b, c as 32-bit points): |(by-ay)(cx-ax) + (bx-ax)(ay-cy)| / |b-a| (isqrt32; length 0 -> 1): the distance
+07CB6C ; from point c to the line through a and b (code)
+07CCD5 golf_angle_increased
+07CCD5 ; (pos, vel, centre): 1 when the angle (atan2_points_deg) from the position to the centre is larger than from
+07CCD5 ; the position 10 frames back (pos - 10 * vel), with the 359/0 wrap handled (code)
+07CDD7 golf_point_on_circle
+07CDD7 ; (cx, cy, r as 32-bit, angle, &x, &y): x = cx + r * cos_deg(angle) / 1000, y = cy + r * sin_deg(angle) / 1000 (code)
+05F091 golf_velocity_toward
+05F091 ; (x, y, tx, ty, speed as 32-bit, &vx, &vy): velocity of the given speed from (x, y) toward (tx, ty), worked in
+05F091 ; tenths (0 when the points meet); golf_cup_collide uses it to send a holed ball to the cup centre (code)
+05E629 golf_direction8
+05E629 ; (x0, y0, x1, y1 as 32-bit): one of 8 directions (0-7) of the vector between the points from the ratio
+05E629 ; 10 * dy / dx against 0x17 and its inverse (about 67.5 degrees), 2 for a zero vector (code)
+07C41A golf_cup_ball_sprite_by_heading
+07C41A ; [0x1653] = rolling-ball sprite 0x197-0x1B3 for the direction (golf_direction8, table 0xB77C) from the fine
+07C41A ; position to the position 10 frames ahead (code)
+07BB8D golf_cup_draw_ball
+07BB8D ; close-up: the ball sprite [0x1653] with spin frame [0x1655] (0-3) stepped every 5, 10 or 15 frames by the
+07BB8D ; speed (squared speed above 0x1387 / 0x3E7 / below), hidden outside x 0x3C-0x103, y 0x40-0xBE; shadow sprite
+07BB8D ; 0x1B7 at y/0x39/2 + 0xC0 while the height is above 0x17F (code)
+07C3E1 golf_cup_draw_rim
+07C3E1 ; with the ball in the hole (result [0x165D] 1 or 3) and its height word [0x1637] past 6: sprite 0x114 at
+07C3E1 ; (0xA0, 0x78), slot 0x40 (code; that the sprite is the cup's near rim is inferred)
+07C4D2 golf_cup_speed_factor
+07C4D2 ; (pin distance [0x1759], shot strength [0x1724], &num, &den): a fraction from fixed bands of the two values
+07C4D2 ; (0x0C/0x18/0x20/0x28/0x30... steps; e.g. -3/5, -0x0C/0x19); den -1 when none applies (code)
+07C768 golf_cup_place_ball
+07C768 ; close-up set-up: cup centre (0, -0x90) and point (0, -0x2000), the ball at the shot start 0x161F/0x1621
+07C768 ; plus the rolling offset minus the pin [0x1678]/[0x167A]+8 (<< 10), velocity scaled by golf_cup_speed_factor,
+07C768 ; y acceleration 0x14, [0x163F] = 0x400, result [0x165D] = 0, timers [0x165E]/[0x165F] = -1 (code)
+07C9A2 golf_cup_check_end
+07C9A2 ; returns 1 when the close-up is over: result 0/2 with the ball stopped (sets the wait [0x165E] = 0x3C);
+07C9A2 ; result 1 or 3 below y 0x90/0x92 (sets [0x165F] = 0x10E); or the ball leaving the screen area x 0x3C-0x103,
+07C9A2 ; y 0x40-0xBE while moving outward (code)
+091DF6 golf_hole_points
+091DF6 ; returns the course point list of hole [0x1690] (0..5, table 0xB75A: 0x9B39 + 6 * hole) (code)
+091CB9 golf_find_hole_segment
+091CB9 ; [0x1727] = index of the course point segment (golf_hole_points) that the ball map position
+091CB9 ; [0x1751]+[0x160C], [0x1752]+[0x160E] lies in (by z, then isqrt32 distances) (code)
+093A97 golf_putt_trim_strength
+093A97 ; (pin distance): when the putt strength [0x1724] is up to about 0x10 past the band the distance falls in
+093A97 ; (bands of 0x0C up to 0x48), it is set to that band's top (0x0C, 0x18, 0x20, ... 0x50) (code; called by
+093A97 ; golf_start_putt)
+0936A2 golf_draw_backdrop
+0936A2 ; (y): putt view and scorecard backdrop: hole index 2 draws sprite 0x24D and starts animation 0x173D (0x290) at
+0936A2 ; (0x64, y-0x24); other holes draw the scenery sprites [0x1693]/[0x1692] at x -[0x1CDD] (code)
+093F72 golf_draw_landing_anim
+093F72 ; frame_anim_update(0x173D) and its three sprite pairs at [0x1745]/[0x1746] (the animation golf_flight_update
+093F72 ; starts at the ball's landing spot) (code)
+05F40B golf_clear_text_box
+05F40B ; with the pin distance class [0x1CE3] <= 2: clears rows 5-7, columns 4-16 of both text layers (code)
+05EB8B golf_draw_give_up_score
+05EB8B ; give-up screen: sprites 0x22 and 0xC7 and the golf_score_vs_par number (layout_row) (code)
+091EDA golf_landing_roll_step
+091EDA ; landing view each frame: golf_ball_accelerate, golf_ball_move_fine; once below ground after the close-up
+091EDA ; (previous state 0x11/0x12, ball off the hole shape) halves the 0x162D/0x1631 accelerations once ([0x1660]);
+091EDA ; shows the shot distance golf_distance32 / 4 (3/4 of it on the green, lie 3) with unit sprites 0x16D9/0x16DB (code)
+09CBB4 golf_flight_ball_frame
+09CBB4 ; (depth [0x1604] 32-bit): ball frame = depth / 0x50, 0..10 (smaller with distance) (code)
+09CC2F golf_flight_shadow_frame
+09CC2F ; (depth): shadow frame depth / 100 (at most 2), -1 (no shadow) beyond 0x190 (code)
+094164 golf_putt_downswing_frame
+094164 ; (previous frame): putt animation frame [0x173A] = 0x18, or 0x1B - frame when past 3 (code; called as the putt
+094164 ; is struck)
+09417B golf_putt_backswing_frame
+09417B ; (previous frame): [0x173A] = 0-5 from the address animation's frame (7/9 -> 0, 0/6/10 -> 1, 1/5 -> 2, 2/4 -> 3,
+09417B ; 3 -> 4) (code; called as the backswing starts)
+09CF4E golf_shot_swing_frame
+09CF4E ; (frame 0..8, table 0xB7D2): [0x173A] = 0x0D, 0x0C, 0x0B or 9 (code; from golf_shot_swing_control)
+05375A golf_view_neighbour_kinds
+05375A ; (&rec): for the 8 neighbours of grid cell (rec[1], rec[2]) in the 10 x 20 grid 0x17D8 (0x2C words a row):
+05375A ; 3 off the grid, 0 empty (-1), 1 value 0x168, 2 otherwise, into the list rec[0] (code)
+# --- Bowling (catalog 21), ninth pass. Game record at [0x217D] (0x1600 in play, observed): +0 last / +1 first node
+#     of the depth-sorted draw list; player records at +2 + 0x4D * player (+3 character, +6[10] running frame
+#     scores (-1 none), +0x11[] first-ball pins (-1 after a strike), +0x1C[] second-ball pins, +0x27[] bonus balls
+#     still owed (2 strike, 1 spare), +0x32[] mark (2 strike, 1 spare), +0x3D[] bonus pins, +0x48-0x4A tenth-frame
+#     balls, +0x4B frame 0-9, +0x4C tenth-frame extra ball); players +0x214, player up +0x215, balls left in the
+#     frame +0x217, pins down this ball +0x218, state +0x221 (table 0xE79E), view +0x225-0x22A, pin record pointers
+#     +0x1E6[10], ball record +0x1F0. Pin records (0x21 words): +0/+1 list links, +2 sprite 0x9C, +4 x, +5 y, +6 z,
+#     +0x15/+0x17/+0x19 rest position (32-bit), +0x1B flags (bit 0 standing, bit 1 hit), +0x1C fall state
+#     (2 falling, 3 down), +0x1D fall direction, +0x1F/+0x20 frame timer and delay (code).
+#     States seen with MYAC_WATCH=1821 (code + observed): 0 rack, 1 lane view load, 2, 3 aim, 4 roll, 5 pin view,
+#     6 result wait (0x3C frames), 7 frame over (message), 8 sweep, 9/0x0A sweep before the second ball, 0x0B game over ---
+0203BF bowling_clear_button_taps
+0203BF ; record +0x265..+0x268 = 0 (code; same code as bank 3 icehockey_clear_button_taps)
+0206A5 bowling_set_view
+0206A5 ; (6 values): record +0x225..+0x22A = args (code; same code as bank 3 icehockey_set_view)
+0206F8 bowling_project
+0206F8 ; turns a world position into screen coordinates with the view +0x226..+0x229 (mul32, div_s32) (code; same
+0206F8 ; code as bank 3 icehockey_project)
+0220BD bowling_select_view
+0220BD ; (0 lane, 1 pins): bowling_set_view(0, 0x9D, -0xC8, 0xA0, 0xD9, 0xDC) or (0, 0xD1, -0xE6, 0xA0, 0xEF, 0x108),
+0220BD ; and the ball depth scale +0x22B (code)
+020880 bowling_list_clear
+020880 ; record +0/+1 (last and first node of the draw list) = 0 (code)
+020893 bowling_list_append
+020893 ; (node): links node after the last node (node +0 previous, +1 next) (code)
+0208E9 bowling_list_insert_before
+0208E9 ; (ref, node): links node in front of ref, updating the first node (code)
+020967 bowling_list_insert_after
+020967 ; (ref, node): links node after ref, updating the last node (code)
+0209E4 bowling_list_remove
+0209E4 ; (node): unlinks node and clears its links (code)
+020A80 bowling_list_swap
+020A80 ; (a, b): exchanges two nodes' places (bowling_list_remove and the insert routines) (code)
+021E7C bowling_list_resort
+021E7C ; (node): moves one node to its place in the list ordered by +6 (z), then +4 (x) (code)
+021FBC bowling_list_sort
+021FBC ; bubble sort of the whole list by +6, then +4 (bowling_list_swap) (code)
+021BEC bowling_rack_pins
+021BEC ; state 0: clears the list, sets the 10 pin records in rows of 1-4 (0x28 apart across, 0x24 deep),
+021BEC ; standing (+0x1B bit 0), rest positions kept; adds the ball record +0x1F0, sorts, camera
+021BEC ; +0x234-0x236 = (0, 0x14, -0x14) (code)
+021B4F bowling_reset_players
+021B4F ; clears both player records (keeping +3), frame scores -1; +0x249 = 0, player up +0x215 = 0, +0x245 = 1 (code)
+025ACF bowling_update
+025ACF ; the game state machine on record +0x221 (table 0xE79E, states 0-0x0B as in the header); next player and
+025ACF ; game-over test (frame +0x4B past 9) after each frame (code; state order observed)
+023F66 bowling_load_pin_view
+023F66 ; entering state 5: palettes, the pin view text map (text_draw_map_w), ball position rescaled to the pin
+023F66 ; view (code; observed: state 5 shows the close pin view)
+024183 bowling_pin_view_move_ball
+024183 ; state 5: moves the ball down the pin view and re-sorts it in the draw list; sfx 0xAB (code; observed:
+024183 ; patched, the ball stays where it entered the view)
+026024 bowling_pin_collisions
+026024 ; state 5: ball against pins and pins against pins; a hit pin gets +0x1B bit 1, a random fall direction
+026024 ; +0x1D (rand 12) and speed +0x20 (2-4), and +0x218 counts it; extra random pin falls when +0x211 is 7-9
+026024 ; (rand(100) thresholds, damped by the counter +0x24B); sfx 0xAA (code)
+026B7F bowling_animate_pins
+026B7F ; state 5: steps each hit pin's fall (+0x1C 2 -> 3, frames +0x1D/+0x1E), random wobble (rand 100/30);
+026B7F ; returns 1 when no pin is still moving (code)
+0217C4 bowling_atan_lookup
+0217C4 ; binary search of a ratio (x 64) in the 45-entry table 0xDAAF; 45 above 0x3F (code; same job as
+0217C4 ; crazypush_atan_lookup)
+021982 bowling_atan2_deg
+021982 ; (x0, y0, x1, y1 as 32-bit): angle of the vector by octant with bowling_labs32 and bowling_atan_lookup (code;
+021982 ; same job as crazypush_atan2_deg)
+0249CB bowling_score_ball
+0249CB ; after each ball: adds the pins +0x218 to the bonus of earlier strikes/spares (+0x27/+0x3D) and fills their
+0249CB ; frame scores; strike (10 on the first ball): first-ball pins -1, mark 2, 2 bonus balls; spare: mark 1, 1 bonus
+0249CB ; ball; tenth frame in +0x48-0x4A with a third ball after a strike or spare; sfx 0x8A + 0x71 on a strike or
+0249CB ; spare; sets state 7 or 9 (code)
+02462A bowling_state_sweep_fallen
+02462A ; state 0x0A (between the two balls of a frame): the sweep animation (+0x21E steps, +0x23E/+0x23F/+0x240
+02462A ; counters); returns 1 when done (code; observed: lane view without the pins)
+025907 bowling_state_sweep_all
+025907 ; state 8 (end of a frame): sweep animation in steps +0x21E 0-4 (bowling_sweep_step_pins); returns 1 when done (code)
+02583C bowling_sweep_step_pins
+02583C ; (step): moves every standing pin back 0x64 in z; on step 3 clears the standing flags (code)
+0258BE bowling_all_pins_down
+0258BE ; returns 1 when no pin has its standing flag (+0x1B bit 0), else 0 (code)
+023E8F bowling_tidy_pins
+023E8F ; back to the lane view: pins not hit return to their rest positions (sprite 0x9C), hit pins that were standing
+023E8F ; get flags 2 (down); +0x22B = 0 (code)
+021343 bowling_draw_number
+021343 ; draws a number digit by digit (div/mod 10, draw_sprite_pair); used by the score sheets (code)
+02571A bowling_state_game_over
+02571A ; state 0x0B: final screen (palettes 0x4B-0x57, sfx 0x3F), the final score sheets and result; input_get_key and
+02571A ; exit_to_catalog (code; which key leaves is not followed)
+025595 bowling_draw_final_banner
+025595 ; game over: sprite 0x223 or 0x227 at (0xA0, 0xB0) with sfx 0x9F or 0xA0 once (+0x243/+0x244) (code; which
+025595 ; result each banner means is not followed)
+0253D1 bowling_draw_final_scores
+0253D1 ; game over: score sheet frame per player (sprites 0x142, 0x192, 0x22A, numbers by bowling_draw_number) (code)
+024F85 bowling_draw_frame_marks
+024F85 ; (x, y, player, slot): strike/spare marks (sprite 0x18E frames 0-3) and pin counts per frame (code)
+02051C bowling_swing_power_level
+02051C ; record +0x271 = +0x270; returns +0x270 / 5 clamped to 1-9 (code; used by bowling_step_swing)
+# --- Boxing (catalog 45), ninth pass: player animation script, hits on the CPU, CPU decisions, effects and the
+#     ring. Difficulty [0x1622] (hand-off word 3, 0-2), opponent [0x1641]; ring pan position [0x161E] (0..0x9F)
+#     and step [0x1620] (last step [0x1621]); CPU x [0x16C5]; CPU combo count [0x16CF], rest timer [0x16D5],
+#     hits taken [0x16D2], frame count [0x16D3], special state [0x16D4] and timer [0x16D1]; hit effects 0x16E5
+#     (3 x 7 words: active, sprite, frame, frames, x, y, timer). Player animation scripts: a word 0x2711 ends
+#     the move, 1xxx is the hit frame, 2xxx a frame where the CPU may defend (code) ---
+06D477 text_scroll_x_by_deferred
+06D477 ; same code as bank 1 0x08285B text_scroll_x_by_deferred (compared word for word; only the internal jump
+06D477 ; target differs): adds dx to 0x1FFF (layer 0) or 0x2002 (layer 1) and sets the flag 0x2001/0x2004 (code)
+07A122 boxing_load_ring_maps
+07A122 ; (pan): text layer 0 = the ring map (0x1E0 wide) scrolled to pan; layer 1 rows from two tile sets copied to
+07A122 ; 0x1649 and 0x1685 (row sizes in [0x1646]-[0x1648]), scrolled (pan, -0x30) (code)
+07A318 boxing_animate_backdrop
+07A318 ; every 16 frames ([0x1617] & 0x0F) copies the other of the two tile sets 0x1649/0x1685 into text layer 1
+07A318 ; ([0x1645] picks) (code; that it animates the crowd is inferred)
+07A2B3 boxing_pan_ring
+07A2B3 ; (step): every third frame scrolls both text layers by step (text_scroll_x_by_deferred) and moves [0x161E];
+07A2B3 ; at 0 / 0x9F the direction flips (CPU animation 0x1E / 2); CPU x [0x16C5] = 0xA0 + (pos - 0x50) * 2/3 (code)
+07A56F boxing_reset_cpu
+07A56F ; CPU at (0xA0, 0xDE), pan 0x50, step -2, special counters 0, CPU animation 1 (code)
+07ADBE boxing_start_round
+07ADBE ; game state 1: boxing_reset_round, clock, health, animations, round marks, palettes by the opponent [0x1641]
+07ADBE ; (0x20/0x2F/0x38/0x41), boxing_load_ring_maps, fade_in; game state 2 (code)
+07AA79 boxing_empty_stub
+07AA79 ; sets four locals and returns: does nothing (code; called by boxing_start_round)
+07B252 boxing_player_anim_step
+07B252 ; steps the player's animation script ([0x1610] + [0x1606], [0x1602] frames per step): 0x2711 ->
+07B252 ; boxing_player_anim_end; 1xxx -> boxing_player_hit_cpu(side [0x160A]); 2xxx -> when rand(100) > 0x36 - 6 *
+07B252 ; difficulty, boxing_cpu_try_defend (code)
+07AEA7 boxing_player_anim_end
+07AEA7 ; the move that follows a finished one (switch 0x9514 on [0x1601]), or animation 2 after a stagger
+07AEA7 ; ([0x160E] = 1) (code)
+07AFF0 boxing_player_hit_cpu
+07AFF0 ; (side): blocked when the CPU animation is 0x0D/0x0E/0x29/0x2A (effect 0x45C, sfx 0xCA); else CPU health
+07AFF0 ; [0x1624] -= [0x160C], sfx 0xC8 (moves 0x0A/0x0C/0x26/0x28) or 0xC9; at 0: sfx 0xC6 + 0xD1, CPU animation 0x14
+07AFF0 ; and, with clock left, [0x1628] + 1 (the player's round wins); otherwise rand(100) > 0x46 (29%, not in the
+07AFF0 ; special state) gives animation 0x14 (down; 40% of those set [0x160E] for the player's animation 2), else a
+07AFF0 ; hit reaction (boxing_cpu_hit_anim); hits taken [0x16D2] + 1; effect sprite 0x08 or 0x388 (code; 0x14 as
+07AFF0 ; a knock-down inferred from boxing_cpu_anim_end, which follows it with 0x15, or 0x1B at health 0)
+07AF27 boxing_hit_effect_offset
+07AF27 ; (&dx, &dy, side): effect offset by the player's move [0x1601] (switch 0x9525), x mirrored for side 0 (code)
+07AFB1 boxing_cpu_hit_anim
+07AFB1 ; (side): CPU reaction 0x12/0x2E when hit during its own punch (0x0A/0x0C or 0x26/0x28), else 0x11/0x2D (code)
+07AB83 boxing_spawn_hit_effect
+07AB83 ; (&{sprite, x, y}): fills the first free of effect slots 0/1; 5 pictures for sprites 0x08/0x388, else 3 (code)
+07AC34 boxing_spawn_player_hit_effect
+07AC34 ; (sprite, x, y): effect slot 2, 3 pictures (code; from boxing_cpu_update)
+07AA96 boxing_draw_hit_effects
+07AA96 ; effect slots 0/1: next picture every 5 frames, cleared after the last; sprites from slot 0x29 (code)
+07ACA3 boxing_draw_player_hit_effect
+07ACA3 ; effect slot 2 the same way, sprite slots 0x73/0x74, drawn 0x12 higher (code)
+07B215 boxing_cpu_try_defend
+07B215 ; (side): only when the CPU is standing or stepping (animations 1, 2, 0x1D, 0x1E): boxing_cpu_defence_anim (code)
+07B198 boxing_cpu_defence_anim
+07B198 ; (side): one of four defence animations at 25% each: 0x0D-0x10 (side 0) or 0x29-0x2C; 0x0D/0x0E and
+07B198 ; 0x29/0x2A are the ones that block (boxing_player_hit_cpu) (code)
+07B5B1 boxing_cpu_anim_end
+07B5B1 ; when the CPU's animation ends: knock-down and round-end handling (boxing_round_result, boxing_end_round_message),
+07B5B1 ; else boxing_cpu_next_action (code)
+07B4B8 boxing_cpu_next_action
+07B4B8 ; after a wind-up (switch 0x9536) the matching punch (4, 8, 0x0A, 0x20, 0x24, 0x26) and boxing_cpu_after_punch;
+07B4B8 ; in the special state animation 0x2F for 0xB4 frames; with a combo left another attack; else rand(100): <= 0x31
+07B4B8 ; step (always while resting), >= 0x4B - 5 * difficulty attack, otherwise stand (code)
+07B3A3 boxing_cpu_start_attack
+07B3A3 ; one of six wind-ups (3, 7, 9, 0x1F, 0x23, 0x25, about 1/6 each); a new combo of rand(difficulty + 3) + 1
+07B3A3 ; punches when none is left (code)
+07B47C boxing_cpu_after_punch
+07B47C ; combo - 1; at 0 the rest timer [0x16D5] = rand(120) + 60 + (2 - difficulty) * 10; sfx 0x23 37% of the time (code)
+07B42F boxing_cpu_step
+07B42F ; step animation 0x1E or 2 by the last pan direction [0x1621], panning resumes (code)
+07B453 boxing_cpu_stand
+07B453 ; stand animation 1 or 0x1D by [0x1621], panning stops (code)
+07B8CB boxing_cpu_special_timer
+07B8CB ; counts the special state down ([0x16D1]; at 0 stand and clear the counters); after 0x12B frames with more
+07B8CB ; than 5 hits taken sets the special state [0x16D4] = 1 (code)
+07B81C boxing_cpu_idle_frame
+07B81C ; every 8 frames steps [0x16CB] 0-3 and [0x16CA] = table 0x903B[step] (0xA7 with animation 0x38) (code; drawn
+07B81C ; by boxing_draw_cpu between rounds)
+07B55F boxing_clear_sprites_if_down
+07B55F ; player health [0x1623] <= 0: clears sprite slots 0x2E-0x39 (code)
+07B576 boxing_end_round_message
+07B576 ; game state 2 with the message by [0x1635]: player won -> 0x0C K.O. (CPU health 0) or 6 YOU WIN!, CPU won -> 8,
+07B576 ; else 0x0A DRAW!; clears sprites 0x2E-0x39, [0x1600] = 1 (code)
+# --- Unreached routines and small leftovers, ninth pass ---
+0274EF bowling_draw_meter_unused
+0274EF ; never called: when record +0x272 is set, steps +0x270 by +0x272 toward +0x271 (hold timer +0x273 = -0x1E)
+0274EF ; and draws a vertical bar +0x270 pixels high from sprite 0x264 (frame 3 = 16-pixel and frame 2 = 7-pixel
+0274EF ; pieces, frames 0/1 the ends) at (x, y); +0x270 is the value bowling_swing_power_level reads (code)
+08E7DD sbus_mix_byte
+08E7DD ; (b): (b & 0x0F) + 1 rounds of b = (b + 1) ^ 0x12, b ^= b >> 7, then b = 0xAA - b when b & 3 else b + 0xBB (8-bit);
+08E7DD ; returns b + 1; only caller sbus_expected_reply (code)
+08E8AD sbus_expected_reply
+08E8AD ; (in[3], out[3]): out0 = sbus_mix_byte(in0), out1 = in1 - sbus_mix_byte(out0 + 2), out2 = 2 * sbus_mix_byte(in2 - 1)
+08E8AD ; + out1 (bytes): the reply sbus_compare3 expects from the serial-bus device for a 3-byte challenge; unreached like
+08E8AD ; the rest of the sbus self-test (code)
+03DFE6 subwarfare_set_box
+03DFE6 ; (x, y, &box, l, t, r, b): box = (x + l, y + t, x + r, y + b) (code; same job as bank 4 crazyfighter_set_box)
+063A17 baseball_return_true
+063A17 ; returns 1 (code; same code as bank 2 parkinglot_return_true)
+# --- Basketball (catalog 28), ninth pass ---
+08ABE8 basketball_draw_hud_labels
+08ABE8 ; draws the bottom bar sprite 0x37 at (0, 0xCD) and the HUD labels (sprite 0x38: frames 9 and 0 at x 0x25 / 0x11D
+08ABE8 ; in one-player mode, frames 7 and 8 in two-player mode [0x166D]) (code; called by basketball_load_court)
+0857C7 basketball_set_ball_layer
+0857C7 ; clears sprites 0-0x14 and sets the sprite slot bases [0x1681]/[0x1687]/[0x16CE]/[0x16A8] by the ball depth
+0857C7 ; 0x16B9/0x16BA (bands below 0xFFFF9B80, below 0xFFFFA600, else): whether the ball is drawn behind or in front of
+0857C7 ; the hoop (code; the purpose is inferred)

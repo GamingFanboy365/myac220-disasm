@@ -5249,6 +5249,41 @@
 08E4BD ; glideobject_main case 8: sprite_buffer_clear; only reached by the unused menu patch (code)
 08E4C9 glideobject_state_9_input
 08E4C9 ; glideobject_main case 9: glideobject_player_input and glideobject_draw_popup; no code sets state 9 (code)
+06EC4D submarine_fire_weapon
+06EC4D ; (kind) puts a shot into the first free of 5 records at 0x167D: kind 1 a torpedo from the sub's nose (one
+06EC4D ; [0x1668] used, speed by the sub's tilt frame [0x1654]), kind 2 a mine (one [0x1665] used) (code)
+06F8AC submarine_sort_scores
+06F8AC ; bubble-sorts seven 32-bit scores in place, highest first (code; caller submarine_update_sub at the end of a
+06F8AC ; run, use for the high-score board inferred)
+06FD14 submarine_draw_sub
+06FD14 ; draws the shots, the submarine (0x1648/0x1649, frame [0x1654]), its shield ring while [0x165D] > 0 (blinking
+06FD14 ; near the end) and the sinking frames (code)
+09A110 submarine_level_params
+09A110 ; loads the level's four words from the table at 0xD843 + level * 4 into [0x166C], [0x166D], [0x166E], [0x1658]
+09A110 ; (spawn ranges, inferred; mode 0 level 1 overrides [0x166D]) (code)
+09AA5F submarine_touch_torpedo_item
+09AA5F ; pickup: sfx 0x7C, adds to the torpedo count [0x1668] (the HUD icon with a number at x 0x104) (code;
+09AA5F ; icon observed with MYAC_POKE)
+09AB71 submarine_touch_shield_item
+09AB71 ; pickup: sfx 0x7D, starts the shield timer [0x165D] ("S" icon in the HUD; hazards do nothing while it runs)
+09AB71 ; (code; icon observed)
+09AC81 submarine_touch_mine_item
+09AC81 ; pickup: sfx 0x7C, adds to the mine count [0x1665] (spiked-ball icon with a number at x 0x129) (code; icon
+09AC81 ; observed)
+09AD93 submarine_touch_crosshair_item
+09AD93 ; pickup: sfx 0x7D, starts the timer [0x165E] shown as a crosshair icon (code; icon observed, effect not
+09AD93 ; pinned)
+09AEA3 submarine_touch_propeller_item
+09AEA3 ; pickup: starts the timer [0x165F] (two propeller icons at the bottom left, frames [0x1660]/[0x1661]) (code;
+09AEA3 ; icons observed, effect not pinned)
+09AF6B submarine_touch_drifting_hazard
+09AF6B ; moves a hazard by its 32-bit velocity; on touching the sub: sfx 0x4D and, without shield [0x165D], the
+09AF6B ; sub starts sinking ([0x1657] = 1) (code)
+09B0B2 submarine_touch_animated_hazard
+09B0B2 ; the same with a 4-frame animation (code)
+09B23F submarine_touch_single_hazard
+09B23F ; the same for the hazard kind that exists once at a time: clears its flag [0x167A] when it leaves (code;
+09B23F ; submarine_spawn_objects sets the flag)
 # --- ninth pass: the bank's main (library; bank 1 master name). crt0_reset ends with CALL 0x0B3AB7, like bank 1's
 #     CALL main; it holds the catalog switch whose case blocks are listed at the top of this file (code) ---
 0B3AB7 main
