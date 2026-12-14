@@ -39,7 +39,10 @@ Code entry points *(code, bank 4)*:
   ladders; a stone ledge at the top. Boulders appear at the top and roll down the slopes, falling
   from ramp to ramp.
 - The bonus counts down by 100 about every 100 frames (3000 at frame 200, 2300 at frame 1000)
-  and goes back to 3000 after a life is lost.
+  and goes back to 3000 after a life is lost. *(code)* BONUS is [0x1607] drawn with "00" after
+  it; it falls by one once every 60 game frames of play (120 video frames, which fits the
+  observed rate), and **at 0 the hero dies** (action 5) (`seizejewelry_update_bonus` 0x044021).
+  So the bonus is also the time limit for a life.
 - A boulder hit costs a life: 8 → 7 at about frame 1050, 7 → 6 at about frame 1900.
 - The top was not reached, so the jewel and the level end were not seen.
 
@@ -51,8 +54,8 @@ by a villain at the top while climbing to the top level.
 | Button | Action |
 |--------|--------|
 | Left / Right | walk along a ramp *(observed)* |
-| Up | climb a ladder *(inferred)* |
-| A | jump *(from the Denver overview; not isolated in the emulator)* |
+| Up / Down | climb a ladder *(code, `seizejewelry_hero_ladder` 0x0450E8)* |
+| A | read by the input routine and sets an action (`seizejewelry_handle_input` 0x043A02); a jump per the Denver overview, not isolated in the emulator |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
@@ -94,9 +97,18 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `seizejewelry_lose_life` | 0x0453D3 | hit: lives − 1 and level objects reset; none left → state 6 |
 | `seizejewelry_state_level_clear` / `_game_complete` | 0x04396F / 0x043BCE | states 3 and 4 |
 | `seizejewelry_state_out_of_lives` / `_game_over` | 0x043C4C / 0x043CC3 | states 6 and 5 → menu |
+| `seizejewelry_handle_input` | 0x043A02 | Left/Right, Up/Down (ladders), A → hero action |
+| `seizejewelry_update_hero` | 0x044AF4 | switch on the hero's action (0–0x0C) |
+| `seizejewelry_check_footing` | 0x045ADD | past the end of a ramp → fall |
+| `seizejewelry_hero_goal` | 0x0454A3 | action 6: goal animation, then state 3 |
+| `seizejewelry_update_bonus` | 0x044021 | BONUS − 1 every 60 frames; 0 → the hero dies |
+| `seizejewelry_draw_hud` | 0x043EAB | score, lives, level, bonus |
 | [0x1601] / [0x1600] | RAM | state / frames in the state |
+| [0x1603] / [0x1607] | RAM | SCORE / BONUS ÷ 100 |
+| 0x160E / [0x1611] | RAM | hero record / its action (0 stand, 1/2 walk, 3 fall, 4 ladder, 5 dying, 6 goal) |
 | [0x1602] / [0x1606] | RAM | level / lives |
 
 ## Open questions
 
 - Is the remaining bonus added to the score at the top? Are there points for jumping boulders?
+  (Answered: the bonus running out kills the hero *(code)*.)

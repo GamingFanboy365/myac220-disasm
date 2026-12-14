@@ -4143,6 +4143,9 @@
 05225A castlesmasher_pieces_settled
 05225A ; returns 1 when no castle piece in the lists 0x1697, 0x16A6, 0x16C4, 0x16E5 is still moving (code; inferred from
 05225A ; its use in castlesmasher_check_level_end and castlesmasher_pan_camera)
+052958 castlesmasher_bonus_stones
+052958 ; adds 3 to STONES [0x1623] with sfx 0x56 (seen 11 -> 14 at frame 699, written at 0x0529B1) (observed; which object
+052958 ; gives the stones is not decoded)
 052F84 castlesmasher_add_hit_score
 052F84 ; by what the stone hit [0x160C]: SCORE + 1, 2 or 3 (100, 200 or 300 points) and a "+100/+200/+300" pop-up (0x0A-0x0C)
 052F84 ; at the stone's position in 0x16C4/0x16C7/0x16CA (code)

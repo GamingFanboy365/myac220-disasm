@@ -35,6 +35,12 @@ at 0x034CCD runs no game; it sets the next catalog from [0x215B] and calls `exit
   at a time in the centre.
 - Right / Left slide the row by one piece (about 30 frames); A takes the centre piece and joins it
   to the bottom half.
+- *(code)* The row is a carousel of **six** choices, four of them on screen. Left moves the choice
+  [0x1606] up and Right down, wrapping between 5 and 0, and the slide lasts 15 game frames (30
+  video frames, matching the observed time) (`findtheotherpart_step_slide_left` 0x03347E,
+  `findtheotherpart_step_slide_right` 0x0335B0). A compares the choice with the question's answer:
+  right plays sfx 0x78 and the completed picture blinks for 30 frames, wrong plays sfx 4
+  (`findtheotherpart_check_answer` 0x0336E2, `findtheotherpart_show_right` 0x033729).
 - Bottoms seen: a magenta trapezoid, a blue triangle, a yellow trapezoid, a red pentagon bottom.
   Three wrong answers gave the cross; the red top joined the red bottom into a pentagon (the run
   ended before the tick would show).
@@ -84,6 +90,9 @@ Number](450-find-the-largest-number.md#code-map)).
 | `findtheotherpart_main` | 0x033216 | per-frame handler |
 | `findtheotherpart_play_unit` | 0x033368 | stages 1-3: draw_background on the first frame, input, question |
 | `findtheotherpart_question` | 0x033384 | question state machine (switch on 0x1607): draw_scene, fade in, step routines; right → … |
+| `findtheotherpart_step_slide_left` / `_slide_right` | 0x03347E / 0x0335B0 | steps 1/2: slide the carousel for 15 frames |
+| `findtheotherpart_check_answer` | 0x0336E2 | step 4: right (sfx 0x78) or wrong (sfx 4) |
+| `findtheotherpart_show_right` | 0x033729 | step 5: the completed picture blinks |
 | `findtheotherpart_shuffle` | 0x0333DF | randomises the answer order of the current question with rand(6) *(inferred)* |
 | `findtheotherpart_draw_background` | 0x036FA4 | clears sprites and maps, TEXT1 = map 0, palette set 0x0D, then findtheotherpart_shuffle |
 | `findtheotherpart_next_screen` | 0x036E74 | after an answer: right/wrong banner or, after the eighth question, the Achievement screen |
@@ -94,8 +103,10 @@ Number](450-find-the-largest-number.md#code-map)).
 | [0x1600] | RAM | frame counter of the current screen |
 | [0x1602] | RAM | unit 0–2 |
 | [0x1603] | RAM | question 0–7 |
+| [0x1606] | RAM | choice under the centre, 0–5 |
 | [0x1610] / [0x1611] | RAM | feedback mode (0x3F2 right, 0x3F3 wrong, 0x3F4 Achievement) / its frame counter |
 
 ## Open questions
 
-- Is the row of pieces endless (wrapping) or does it stop at the ends?
+- None open. (Answered: the row is an endless carousel of six choices; the choice index wraps
+  between 5 and 0 *(code)*.)

@@ -85,6 +85,15 @@ with 10 cars and the record pointer [0x1875].
   waits 200 frames (state 2), then wreck state 3 (`gtracing_car_check_wreck` 0x06FBCF,
   `gtracing_car_wreck_slide` 0x06FBFC, `gtracing_car_wreck_wait` 0x06FC67). What raises +0x0A and
   what state 3 does were not followed.
+- The same word +0x0A also sets the target speed of driver types 2 and 3: type 2 aims at 0x190,
+  0x12C or 0xC8 and type 3 at 0x1A4, 0x118 or 0xC8 for +0x0A = 0, 1 or more
+  (`gtracing_car_speed_type2` 0x06E99C, `gtracing_car_speed_type3` 0x06E9D3) *(code)*. So these
+  cars slow down as +0x0A rises; what raises it is still not known.
+- GT Racing runs a copy of the Rally engine with its own RAM layout (car pointer [0x1875], place
+  [0x16F1]); the fifth naming pass mapped its routines to the Rally names by code shape. One
+  difference: the player-car entry of the draw list (`gtracing_draw_player_car` 0x0AB18C) calls an
+  empty routine (`gtracing_player_car_stub` 0x0AB185, a lone RETF) where Rally's draws the car
+  *(code)*; the player's car is the cockpit view instead *(inferred from the screen)*.
 
 ## Graphics
 
@@ -130,7 +139,11 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `gtracing_update_player` | 0x06FCDC | input, collisions, off-road, drift, side hits, steering |
 | `gtracing_car_check_wreck` / `_wreck_slide` / `_wreck_wait` | 0x06FBCF / 0x06FBFC / 0x06FC67 | computer-car wrecks |
 | `gtracing_count_car_ahead` | 0x06F88D | counts the cars ahead into the place |
+| `gtracing_car_speed_type2` / `_type3` | 0x06E99C / 0x06E9D3 | target speed by car word +0x0A |
+| `gtracing_draw_player_car` / `gtracing_player_car_stub` | 0x0AB18C / 0x0AB185 | player entry of the draw list / empty routine |
+| `gtracing_course_setup` / `gtracing_race_screen_setup` | 0x0C9ED8 / 0x0CA092 | course constants, tables, layers and road map / course set-up and HUD |
 
 ## Open questions
 
-- What makes a computer car wreck (its word +0x0A). (Answered: B is the brake *(code)*.)
+- What raises a computer car's word +0x0A, which slows driver types 2 and 3 and at more than 2
+  wrecks the car. (Answered: B is the brake *(code)*.)

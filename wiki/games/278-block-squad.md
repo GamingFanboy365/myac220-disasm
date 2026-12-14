@@ -57,6 +57,12 @@ Code entry points *(code, bank 3)*:
 
 LEVEL 1 → play *(observed)*. A solved level was not reached.
 
+*(code, bank 3)* There are **8 levels**: `blocksquad_load_level_data` (0x07D411) jumps through an
+8-entry table at 0xABA2 to one loader per level, each pointing the level header 0x164D at that
+level's tables. When the walker reaches a cell (`blocksquad_walker_check_cell` 0x07DF8E), a hazard
+(kind 2 or 3) gives message 3 (retry the level), and the goal (kind 4) gives message 2 (next level)
+while the level index [0x1603] is 6 or less, and message 5 after the eighth level (game done).
+
 ## Graphics
 
 *(observed)* Sepia background with engraved ring patterns; grey stone blocks; metal HUD bar with green arrow buttons.
@@ -83,13 +89,17 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `blocksquad_main` / `blocksquad_init` | 0x07F5CF / 0x07F55F | per-frame handler / set-up on entry (music 8) |
 | `blocksquad_screen_transitions` | 0x07F4F6 | screen states 0–3; 3 = leave |
 | `blocksquad_level_setup` | 0x07DA99 | state 1: map, blocks, arrows, walkers of the level |
+| `blocksquad_load_level_data` | 0x07D411 | one of 8 level loaders (table 0xABA2) |
+| `blocksquad_build_objects` | 0x07D6DE | blocks, arrows and goal into the list 0x164B |
+| `blocksquad_walker_follow_arrows` | 0x07E5D9 | one walker step, turning at arrows |
+| `blocksquad_walker_check_cell` | 0x07DF8E | hazard → message 3, goal → message 2 or 5 |
 | `blocksquad_move_cursor` / `blocksquad_cursor_click` | 0x07EC50 / 0x07E978 | hand cursor; A on an arrow button or board cell |
 | `blocksquad_update_walker` | 0x07E7C7 | walker follows the arrows; checks what it reached |
 | `blocksquad_level_result` | 0x07E0D0 | message when the walker reaches its goal |
 | `blocksquad_update_message` | 0x07F342 | banner, then retry, next level or leave |
 | `blocksquad_draw_sprites` | 0x07F4A3 | walkers, objects, HUD, cursor, message |
 | [0x1600] / [0x1601] | RAM | state (1 set-up, 2 play) / screen transition |
-| [0x1603] | RAM | level, 0-based |
+| [0x1603] | RAM | level, 0-based (8 levels) |
 | 0x160D / 0x1626 / 0x1646 | RAM | walker / cursor / message records |
 | [0x1640] / [0x1641] | RAM | arrow counts |
 

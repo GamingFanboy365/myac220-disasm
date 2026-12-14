@@ -43,7 +43,7 @@ Code entry points *(code, bank 1)*: case 251 of the program's main switch, at 0x
 |--------|--------|
 | Left / Right | walk *(observed)* |
 | A | jump *(observed)* |
-| B | a swinging pose was seen once; perhaps an attack *(inferred)* |
+| B | throw a ring: B at frame 500 gave the swinging pose and a small blue ring flew forward along the ledge (ring flag [0x19C2] set at frame 505) *(observed)*. As in Elvish Boy the ring traps the enemy it touches rather than killing it *(code)*. An earlier version of this article called it "perhaps an attack" |
 | Up / Down | no effect seen *(observed)* |
 | Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
 
@@ -56,6 +56,14 @@ points, a life is lost when they run out or when the hero falls off the bottom o
 GAME OVER (then the menu) follows the last life. Items give an extra life, a heart, points or a
 power-up (`forestadventure_pickup_items` 0x0A6E20). A cleared stage leads to the next, and a
 final banner ends the game.
+
+*(code, bank 1, fifth pass)* The ring: `forestadventure_handle_keys` (0x0C7635) starts it on B
+with sfx 0x24 when none is out (`forestadventure_fire_ring` 0x0A6CD9); an enemy it touches loses
+the ring and takes its trapped picture, state 3 (`forestadventure_enemy_check_ring` 0x07557F),
+as in [Elvish Boy](250-elvish-boy.md#rules). There are **4 stages** of 40, 44, 73 and 75 terrain
+segments (table 0xA1B4, `forestadventure_terrain_init` 0x027E17). A stage ends when the hero's map
+x [0x19B9] passes 0x1E77: state 4 (stage clear) on stages 1–3, and straight to state 5 (all clear)
+on stage 4.
 
 ## Graphics
 
@@ -92,11 +100,18 @@ None found.
 | `forestadventure_check_fall` | 0x0A6392 | fell off (Y > 0x12B): life lost |
 | `forestadventure_pickup_items` | 0x0A6E20 | extra life, heart, points, power-up |
 | `forestadventure_game_over_exit` / `_level_clear` / `_all_clear_exit` | 0x05FAB6 / 0x05FB31 / 0x05FBB5 | states 3, 4, 5 |
-| [0x1600] / [0x1602] | RAM | state 0–5 / stage |
+| `forestadventure_handle_keys` | 0x0C7635 | walk, scroll, terrain segments, stage end; A jump, B ring |
+| `forestadventure_fire_ring` / `forestadventure_ring_update` | 0x0A6CD9 / 0x05FC23 | the ring shot |
+| `forestadventure_enemy_check_ring` | 0x07557F | ring hit → enemy trapped (state 3) |
+| `forestadventure_terrain_init` | 0x027E17 | segment count by stage (table 0xA1B4) |
+| [0x1600] / [0x1602] | RAM | state 0–5 / stage (4 stages) |
+| [0x19B9] | RAM | hero map x |
+| 0x19C2–0x19CB | RAM | ring record |
 | [0x19AF] | RAM | player action (5 dying, 6 respawn) |
 | [0x19B4] / [0x19B5] / [0x19B6] | RAM | lives / hearts / score (max 9 999) |
 | [0x19B7] / [0x19B8] | RAM | screen X / Y |
 
 ## Open questions
 
-- Stage layout and length, enemies, what the flowers are (items?), and what B does.
+- The enemies and what the flowers are (items?). (Answered: B throws the trapping ring; 4 stages
+  of 40–75 terrain segments, each ending at map x 0x1E77 *(code)*.)

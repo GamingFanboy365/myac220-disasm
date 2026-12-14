@@ -65,7 +65,9 @@ controlling speed as the key to winning.
 ## Screens and modes
 
 3-2-1-GO! → race *(observed)*. In code: race number → count → race → win (next race; 4 races) or
-lose (GAME OVER) → menu *(code)*.
+lose (GAME OVER) → menu *(code)*. TIME [0x1608] goes down by one every [0x1611] frames while the
+player has not finished, with a tick sound from 5 down; if it reaches 0 and the player did not
+come first, the race ends with message 4, time up (`motorboat_update_time` 0x03CD61) *(code)*.
 
 ## Graphics
 
@@ -101,7 +103,9 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `motorboat_check_finish` | 0x03FDD1 | first boat over the line wins |
 | `motorboat_add_points` | 0x03FDFF | SCORE boxes |
 | `motorboat_draw_player_speed` / `_draw_cpu_speed` | 0x07BE04 / 0x07BE46 | speed gauges |
+| `motorboat_update_time` | 0x03CD61 | TIME; 0 before the finish → message 4 (time up) |
 | [0x1606] / [0x1613] | RAM | state 0–2 / message 0–6 |
+| [0x1608] / [0x1611] | RAM | TIME / frames per TIME step |
 | [0x1607] / [0x1609] | RAM | race 0–3 / course length |
 | 0x1620 / 0x1646 | RAM | player / computer boat records (+0x10 speed 0–320) |
 | [0x160D] | RAM | first to finish (1 = player) |
@@ -109,5 +113,6 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 
 ## Open questions
 
-- Which object kind is a rock, a turtle or a whirlpool (bump, spin or crash), and what the TIME
-  counter does at 000. (The winner is the first over the line *(code)*.)
+- Which object kind is a rock, a turtle or a whirlpool (bump, spin or crash). (The winner is the
+  first over the line; TIME at 000 before the finish ends the race with the time-up message
+  *(code)*.)

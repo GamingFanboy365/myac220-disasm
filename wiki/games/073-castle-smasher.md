@@ -37,7 +37,14 @@ Code entry points *(code, bank 4)*:
 - A cross-hair marks the aim and a vertical gauge stands at the left. Holding A filled the gauge; on
   release the catapult threw a stone and STONES went down by one.
 - A stone that hit the castle showed "+200" and "+300", SCORE became 00600 and STONES went from 11 to 14
-  (frames 640–750), so hits seem to earn stones back *(inferred from one hit)*.
+  (frames 640–750), so hits seem to earn stones back *(inferred from one hit)*. A later run with A
+  held for 40 frames every 200 frames repeated it: STONES went 12 → 11 at the throw (frame 648) and
+  11 → 14 at frame 699, written by an unnamed routine at 0x052958 (pc 0x0529B1), which adds **3
+  stones** with sfx 0x56 when one of the castle's objects is hit; SCORE [0x1603] went 0 → 1 → 3 → 6
+  (hundreds) at frames 699–721. The later throws (frames 852–1 452) each cost a stone and earned
+  none back *(observed with `MYAC_WATCH`)*. The fifth naming pass had found no stone regain; it
+  exists, but which object gives it was not decoded (the routine tests the words at 0x1629 + 6n
+  and 0x162E + 6n).
 - A full gauge (A held 100 frames) threw the stone past the castle.
 - The [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives Left/Right to set the angle, A to confirm and releasing A to shoot.
 
@@ -46,11 +53,29 @@ Code entry points *(code, bank 4)*:
 | Button | Action |
 |--------|--------|
 | A | hold to set the power, release to throw *(observed)* |
-| Left / Right | set the angle, per the Denver list; a change was not isolated here |
+| Left / Right | turn the aim by 1° per step within −65°…25° (sfx 0x5D), only while no stone flies *(code, `castlesmasher_handle_input` 0x0503F9)* |
 | B, Up, Down | no effect seen *(observed)* |
 | Back (port C bit 11) | the shared "paused" box with resume / exit; Back at frame 800 opened it and A at 870 resumed play *(observed)* |
 
 ## Screens and modes
+
+### Rules
+
+*(code, bank 4)*
+
+- **Throw.** A held raises the power [0x1627]; on release the stone leaves the catapult with a
+  velocity from the aim angle (cosine/sine) times the power / 1000, and STONES [0x1623] goes down
+  by 1 (`castlesmasher_launch_stone` 0x050AB7). Gravity adds 0x1E to the vertical velocity each
+  frame while the stone is in the air (`castlesmasher_apply_gravity` 0x050CC3).
+- **Score.** By what the stone hit, SCORE + 100, 200 or 300 with a "+100/+200/+300" pop-up
+  (`castlesmasher_add_hit_score` 0x052F84). SCORE [0x1603] counts hundreds and is drawn with two
+  fixed zeros (`castlesmasher_draw_score` 0x05068F).
+- **Stones back.** See Gameplay: +3 stones from 0x052958 *(observed)*.
+- **Stage end.** The stage is clear when all 16 targets (records at 0x162C) are down
+  (`castlesmasher_all_targets_down` 0x052F57), checked once the castle pieces have stopped moving
+  (`castlesmasher_pieces_settled` 0x05225A); otherwise it ends in game over
+  (`castlesmasher_check_level_end` 0x052F1D; that this happens when the stones run out is
+  *inferred*).
 
 STAGE 1 → pan to the castle → play *(observed)*. Stage clear and running out of stones were not
 reached in play. In code each stage ends in a level-clear banner (next stage) or a game-over
@@ -90,7 +115,16 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `castlesmasher_state_game_complete` / `castlesmasher_state_game_over` | 0x050521 / 0x050591 | states 4 and 5 → menu |
 | [0x1601] / [0x1600] | RAM | state / frames in the state |
 | [0x1602] | RAM | stage |
+| `castlesmasher_handle_input` | 0x0503F9 | aim, power, throw |
+| `castlesmasher_launch_stone` / `castlesmasher_update_stone` | 0x050AB7 / 0x050B3E | the stone's flight and hits |
+| `castlesmasher_add_hit_score` | 0x052F84 | +100/+200/+300 |
+| `castlesmasher_all_targets_down` / `castlesmasher_pieces_settled` | 0x052F57 / 0x05225A | the two stage-end checks |
+| 0x052958 (unnamed) | 0x052958 | +3 stones, sfx 0x56 |
+| [0x1603] / [0x1623] | RAM | SCORE ÷ 100 / STONES |
+| [0x1626] / [0x1627] | RAM | aim angle / power |
+| 0x162C | RAM | 16 target records (6 words; +0 = 1 standing) |
 
 ## Open questions
 
-- How many hits destroy a castle; what earns stones.
+- Which hit earns the 3 stones back (0x052958), and what the 16 targets are on screen. (Answered:
+  a stage is clear when all 16 targets are down; hits give 100–300 points by kind.)

@@ -1697,7 +1697,8 @@
 00E946 ; draw_choices(list 0x1640, x 0x28, cursor [0x1608], mode 0/1): draws the letter choices from the list at y 0x10A,
 00E946 ; the one under the cursor with table [0x1624], the others with [0x1623]; mode picks the layout table 0x8D0D/0x8D11 (code)
 00EA02 missingletters_draw_blank_markers
-00EA02 ; one blank on stage 2 ([0x161B] - 1 == 2), else two; while fewer than that are filled ([0x1611]) it clears sprites
+00EA02 ; one blank when [0x161B] - 1 == 2, i.e. [0x161B] = 3, else two (corrected: [0x161B] is 3 all through unit 1, which
+00EA02 ; shows one blank, and 1 through unit 2, which shows two; observed in the emulator); while fewer than that are filled ([0x1611]) it clears sprites
 00EA02 ; 0x6A-0x6E and blinks marker sprite 0xCD (on 9 of every 20 frames, [0x1600] mod 20) under each open blank,
 00EA02 ; positions from 0x1625 (code; that the marker shows the open blanks is inferred)
 00EB39 missingletters_find_blanks

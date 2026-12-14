@@ -37,6 +37,10 @@ Code entry points *(code, bank 3)*:
 - Grey blocks with faces drop at random columns and stack on the ground between two rock pillars
   covered in vines. The blocks form a growing pile that the ball can presumably climb
   *(inferred from the Height counter)*.
+- *(code)* Items appear at random (`jumpingball_spawn_item` 0x08525A); the ball touching one
+  plays sfx 0x22 and adds the item's value × 10 to the score [0x17A8], with a pop-up
+  (`jumpingball_collect_items` 0x0852F5). So the items are bonus points; the help objects of the
+  Denver text may be these.
 - In the generic run the ball was crushed or trapped three times (game over at about frames 450,
   1050 and 2450); Height stayed at 0 m.
 - **GAME OVER** screen: a yellow board titled **RANKING** with columns NO., NAME, SCORE and
@@ -97,6 +101,10 @@ reached.
 | `jumpingball_state_play` / `jumpingball_update_ball` | 0x085034 / 0x08562D | state 2: ball, blocks, items, HUD |
 | `jumpingball_player_input` | 0x085863 | Left/Right accelerate, Up jumps (held: longer) |
 | `jumpingball_update_blocks` | 0x085EC1 | falling blocks at random columns |
+| `jumpingball_update_items` | 0x085241 | spawn, draw and collect the bonus items |
+| `jumpingball_collect_items` | 0x0852F5 | sfx 0x22, value × 10 to the score |
+| `jumpingball_draw_start_banner` / `jumpingball_end_start_banner` | 0x084FC5 / 0x085006 | START! banner, then state 2 |
+| `jumpingball_ball_crushed` | 0x085676 | crushed animation, fade-out, state 3 |
 | `jumpingball_draw_height_marker` | 0x08517E | the pole: height climbed |
 | `jumpingball_state_crushed` | 0x086D74 | state 4: crushed ball, then ranking |
 | `jumpingball_state_ranking` / `jumpingball_insert_rank` | 0x0864C0 / 0x0865E3 | state 3: GAME OVER / RANKING |
@@ -109,4 +117,5 @@ reached.
 ## Open questions
 
 - None from play are left: no name entry, the ranking is RAM-only, and the pole shows the height
-  climbed (`jumpingball_draw_height_marker` 0x08517E) *(code)*. Still open: what the items do.
+  climbed (`jumpingball_draw_height_marker` 0x08517E) *(code)*. The items are bonus points
+  (`jumpingball_collect_items` 0x0852F5) *(code)*; their values and pictures were not checked.

@@ -45,7 +45,7 @@ Code entry points *(code, bank 2)*:
 |--------|--------|
 | D-pad | move the glove one square *(observed)* |
 | A | pick up a piece / put it down on the target square *(observed)* |
-| B | no effect seen *(observed)* |
+| B | no effect seen *(observed)*; an undo routine looks for it but reads the wrong RAM word (Unused content) |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
@@ -56,7 +56,27 @@ screen), 5 start banner (180 frames), 6 play, 7 result and 10 a short pause befo
 In play a status value [0x160F] of 1–5 plays a sound; 1 and 2 blink a message for 45
 frames, 3–5 end the game (state 7), whose result message blinks for 180 frames; A (key code 6) then
 starts a new game *(code, bank 2, `chess_status_message` 0x020BA3, `chess_result_message` 0x020C97,
-`chess_wait_restart` 0x020CF9)*. Which status means check, mate or stalemate was not mapped.
+`chess_wait_restart` 0x020CF9)*. Two status values are now mapped from `chess_play_turn` (0x0207CE):
+**2** = the player's move left their own king attacked and was taken back, and **5** = the player
+has no legal move left (`chess_player_has_legal_move` 0x024B30), which ends the game *(code)*.
+Whether 5 is shown as mate or stalemate, and what 1, 3 and 4 are, was not mapped.
+
+### Rules in the code
+
+*(code, bank 2)*
+
+- Board: piece type per square at 0x1885 + row × 8 + column (**0 pawn, 1 rook, 2 knight, 3 bishop,
+  4 king, 5 queen**, the case order of `chess_check_piece_move`), side per square at 0x18C5 (1 the
+  player, 2 the computer, 0 empty).
+- **Castling** is implemented: a two-square king move is allowed when neither the king nor that
+  rook has moved and the squares between are empty, and the rook is moved with it
+  (`chess_check_castling` 0x021800, `chess_record_move_effects` 0x021D28).
+- **Promotion**: a pawn reaching the last rank opens a choice of four pieces; the player picks
+  with Left/Right and A, the computer cycles its own choice (`chess_promotion` 0x0219EE, state 8).
+- **En passant** is likely: the pawn check reads the move history (`chess_check_pawn_move`
+  0x020E08) *(inferred)*.
+- Moves are kept in a history of ten-word nodes from the pool at 0x190A (`chess_history_push`
+  0x083CDA, `chess_history_undo` 0x083D7C), which the move checks and the computer's search use.
 
 ## Graphics
 
@@ -71,15 +91,26 @@ distinct waves; none while the pause box was up.
 
 ## Unused content
 
-None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08).
+**An undo key that cannot be pressed.** `chess_undo_key` (0x083E5C) is called every frame by
+`chess_main` (0x08654A). On the player's turn, with moves in the history, it takes back two moves
+(the player's and the computer's, `chess_history_undo` twice) with sfx 2 when
+`input_get_key(0x42)` returns 3 (newly pressed). 0x42 is the virtual-key code of B, but
+`input_get_key` indexes the key-state array (base 0x2022 in this bank), so the test reads RAM
+0x2064, a palette shadow word *(code)*. In a 1 500-frame run that word was written only during the
+fade-in and then stayed 0x4105; it never held 3, and B (pressed at frame 600) did nothing
+*(observed with `MYAC_WATCH=2064`)*. So the undo cannot happen in play: probably an undo on B
+that was wired to the wrong key call *(inferred)*. Also listed in
+[the games' unused content](../unused-content-games.md).
+
+The dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08) found
+nothing else.
 
 ## Notes for ports
 
 - 1-frame wait *(code)*. The computer's reply came within about 25 frames of the player's move
   in the emulator *(observed)*.
-- Move legality goes through one dispatcher on the piece type (0–5) with from/to row and column;
-  type 2 is the knight (1+2 step test) and type 4 the king (one step, otherwise a further check,
-  probably castling *(inferred)*) *(code)*. The other types were not mapped.
+- Move legality goes through one dispatcher on the piece type (0–5) with from/to row and column
+  (types listed under Rules in the code) *(code)*.
 
 ### Code map
 
@@ -93,8 +124,17 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `chess_move_glove` | 0x020615 | state 6: D-pad (press, or repeat after 12 frames held) moves the glove 20 px with wrap-around; A picks/places |
 | `chess_check_piece_move` | 0x020D24 | legality dispatcher by piece type; result in [0x161C] |
 | `chess_check_knight_move` / `chess_check_king_move` | 0x02137E / 0x0216BE | per-piece checks |
+| `chess_check_pawn_move` / `_rook_move` / `_bishop_move` / `_queen_move` | 0x020E08 / 0x02113F / 0x02140B / 0x0217A2 | per-piece checks |
+| `chess_check_castling` | 0x021800 | castling test |
+| `chess_play_turn` | 0x0207CE | the player's move, checks, the computer's reply |
+| `chess_king_attacked` / `chess_player_has_legal_move` | 0x021EC4 / 0x024B30 | status 2 / status 5 |
+| `chess_promotion` | 0x0219EE | state 8: choice of four pieces |
+| `chess_history_push` / `chess_history_undo` | 0x083CDA / 0x083D7C | move history |
+| `chess_undo_key` | 0x083E5C | unreachable undo (Unused content) |
 | `chess_status_message` / `chess_result_message` | 0x020BA3 / 0x020C97 | in-game and final messages |
-| [0x1602] | RAM | game state (3, 5, 6, 7, 10) |
+| [0x1602] | RAM | game state (3, 5, 6, 7, 8 promotion, 10) |
+| 0x1885 / 0x18C5 | RAM | piece type / side per square |
+| [0x1906] | RAM | side to move (1 player, 2 computer) |
 | [0x1608]/[0x1609] | RAM | glove x/y |
 | [0x160B]/[0x160C] | RAM | glove row/column |
 | [0x160F] | RAM | status 1–5 |
@@ -102,6 +142,6 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 
 ## Open questions
 
-- Meaning of Y and W; which status number means check, mate or draw; does the game enforce all
-  rules (castling looks handled in the king check *(inferred)*; en passant, promotion)? No
-  difficulty selection was found in the state machine above (states 3–10 only) *(code)*.
+- Meaning of Y and W; which status numbers (1, 3, 4, 5) are shown as check, mate or draw; whether
+  en passant is allowed. No difficulty selection was found in the state machine (states 3–10
+  only) *(code)*. (Answered: castling and promotion are implemented.)

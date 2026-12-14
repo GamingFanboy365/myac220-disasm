@@ -94,9 +94,17 @@ None found.
 | [0x1601] / [0x1600] / [0x1602] | RAM | state / frames in the state / level |
 | [0x1603] / [0x1609] | RAM | money / target |
 | [0x1606] / [0x16D6] | RAM | time (m:ss) / cars |
+| `gasstation_move_pointer` / `gasstation_draw_pointer` | 0x039048 / 0x03B6EE | the glove pointer (faster after 30 frames held); reads A |
+| `gasstation_car_timer` / `gasstation_car_arrives` | 0x03C21C / 0x03ADEF | a car every interval (table 0xA032 by level) into a free waiting place, sfx 0x31 |
+| `gasstation_random_car` | 0x03AEC0 | car body 0x25, 0x28 or 0x2B by rand(3) |
+| `gasstation_draw_cars` | 0x039E5D | runs and draws each car's state (+5, 0–5) |
+| `gasstation_draw_money` / `gasstation_draw_level` | 0x03956A / 0x0396A9 | HUD |
+| 0x1614 / 0x1654, 0x1664, 0x1674 | RAM | car records (0x10 words) / the three waiting places at the right |
 
 ## Open questions
 
 - How a car is moved to the pump and served, what the store and bin are for, and how much each
   service pays.
-- What happens when a car's heart runs out?
+- What happens when a car's heart runs out? *(code, known so far)* Cars arrive at the level's
+  interval (table 0xA032) into three waiting places at the right, each with one of three bodies;
+  a car waits only if a place is free (`gasstation_car_arrives` 0x03ADEF).

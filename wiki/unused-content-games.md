@@ -130,6 +130,26 @@ leave it on the select value at the start of a frame *(code)*:
 All three are reached with the poke and work as written *(observed)*. They look like a level
 select left switched off for the release *(inferred)*.
 
+### Chess: an undo key that reads the wrong word (bank 2)
+
+`chess_undo_key` (0x083E5C) runs every frame from `chess_main` (call at 0x08654A). On the player's
+turn, with moves in the history, it takes back the last two moves (`chess_history_undo` twice,
+sfx 2) when `input_get_key(0x42)` returns 3. 0x42 is the virtual-key code of B, but
+`input_get_key` indexes the key-state array (base 0x2022 in bank 2), so it reads RAM 0x2064, a
+palette shadow word *(code)*. That word was written only during the fade-in and then stayed
+0x4105 in a 1 500-frame run, and B did nothing *(observed with `MYAC_WATCH=2064`)*. The undo is
+reached by the code but cannot trigger: an undo on B wired to the wrong key call *(inferred)*.
+Found in the fifth naming pass, not by the scan. See [Chess](games/233-chess.md).
+
+### Polar Slot Machine: an unreachable bet case and a ×5 bet (bank 1)
+
+In `polarslotmachine_bet_state` (0x0BDA2B) the switch on the pressed button [0x1619] (table
+0xC331) has a case 0 that calls `sub_0BE31C`, but the routine returns before the switch unless
+[0x1619] > 0, so case 0 never runs *(code)*. `polarslotmachine_spin_start` (0x0BDABA) debits five
+times the bet when [0x161C] is set; no slot routine writes [0x161C], and it
+stayed 0 through a run with a spin *(code, observed with `MYAC_WATCH=161C`)*. Found in the fifth
+naming pass. See [Polar Slot Machine](games/081-polar-slot-machine.md).
+
 ### Re-found known items
 
 The scan found these again without being told about them, which suggests it works: Monkeys' A+B

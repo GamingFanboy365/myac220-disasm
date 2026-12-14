@@ -62,6 +62,25 @@ clear (next level, fade-out, back to 0) and 5 all clear (message, then back to t
 does nothing. No game-over state exists, so deaths only count up *(code, bank 2,
 `nimblestone_run_state` 0x08605B)*.
 
+### Rules
+
+*(code, bank 2)*
+
+- **8 levels.** Every per-level routine (backgrounds, coins, dots, walls, goal) is a switch on the
+  level [0x1602] with eight cases, and `nimblestone_check_goal` (0x06D5F0) gives state 5 (all
+  clear) after level index 7.
+- The square moves 2 px per frame in each held direction; a move into a wall is undone
+  (`nimblestone_move_player` 0x0859FB, `nimblestone_walls` 0x06CB9D).
+- **Coins.** A level has up to three coins (sprite 0x24); touching one takes it with sfx 0x3B
+  (`nimblestone_take_coins` 0x06D530). The goal zone only counts once every coin is taken
+  ([0x178B] = 0).
+- **Dots.** A dot within 16 px of the square hits it (`nimblestone_dots_vs_player` 0x06D6B7); the
+  square fades for 10 frames, sfx 0x18, DEATHS + 1 (at most 998), and it goes back to the
+  checkpoint with the coins reset (`nimblestone_draw_player` 0x06CAEC, `nimblestone_respawn`
+  0x06D388). Dots run back and forth (level 1) or on circles (levels 3 and 4), among other paths.
+- **Checkpoints.** On levels 4, 5 and 7 reaching a safe zone in the middle moves the checkpoint
+  there (`nimblestone_checkpoints` 0x06D485). Elsewhere the checkpoint is the start.
+
 ## Graphics
 
 *(observed)* Seen from above: a corridor of rose-and-brown chequer tiles with raised red walls, grey tiled zones at each end, a wooden border.
@@ -95,8 +114,16 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | [0x1601] | RAM | frame counter |
 | [0x1602] | RAM | level, 0-based |
 | [0x1606]–[0x1609] | RAM | D-pad states (1 pressed, 2 held) |
+| `nimblestone_level_setup` | 0x084D5B | state 0: background, labels, coins, dots, square |
+| `nimblestone_update_player` | 0x06CB5F | walls, respawn, checkpoints, coins, goal, dots |
+| `nimblestone_check_goal` | 0x06D5F0 | goal zone → state 4, after level 8 state 5 |
+| `nimblestone_dots_setup` / `nimblestone_move_dots` | 0x058AE8 / 0x059491 | per-level dots |
+| [0x1781] | RAM | square state (0 alive, 1 hit, 2 back to the checkpoint) |
+| [0x1784]/[0x1785], [0x1788]/[0x1789] | RAM | square x/y, checkpoint |
+| [0x178B] / [0x178C] | RAM | coins still to take / deaths |
 
 ## Open questions
 
-- Number of levels (where state 5 is chosen was not traced). The death counter cannot end the
-  game: there is no game-over state *(code)*.
+- Which levels have coins and what the dots of levels 2 and 5–8 do; no level after the first has
+  been seen in the emulator. (Answered: 8 levels; state 5 follows the goal of level 8. The death
+  counter cannot end the game: there is no game-over state *(code)*.)

@@ -52,6 +52,14 @@ at 0x034BAF runs no game; it sets the next catalog from [0x215B] and calls `exit
 
 Title card → 8 questions → "Achievement" → unit 2 with two blanks *(observed)*.
 
+*(code, bank 7)* `missingletters_draw_blank_markers` (0x00EA02) blinks a marker under each open
+blank: **one** blank when [0x161B] − 1 = 2, otherwise **two**. The fifth naming pass read
+[0x161B] as the stage number (so "stage 2 has one blank, stages 1 and 3 two"), but in the emulator
+[0x161B] is 3 through the whole of unit 1 (one blank) and 1 through unit 2 (two blanks)
+*(observed with `MYAC_WATCH=161B`, A every 120 frames)*. So the one-blank unit is the first one,
+as seen on screen. Unit 3 was not reached; with a value other than 3 it would have two blanks
+*(inferred)*.
+
 In code *(bank 7)* a game has **3 units of 8 questions**: the handler counts the question; after the
 eighth it moves to the next unit and shows the Achievement screen (one star per right answer); after
 the third unit's Achievement screen the game returns to the menu list (catalog + 100). A wrong
@@ -89,6 +97,9 @@ Number](450-find-the-largest-number.md#code-map)).
 | `missingletters_draw_background` | 0x00D84A | blank palette, clears both TEXT maps and the sprites, TEXT1 = map 0, palette set 0x14 |
 | `missingletters_input` | 0x00D884 | arrow keys move the letter cursor (sfx 3; calls missingletters_cursor_limit), A answers … |
 | `missingletters_play_unit` | 0x00DBFE | stages 1-3: draw_background, input, then the question routines |
+| `missingletters_draw_word` | 0x00E834 | centres and draws the word; missing letters left as 11-px gaps |
+| `missingletters_draw_choices` | 0x00E946 | the letter tiles, the one under the cursor highlighted |
+| `missingletters_draw_blank_markers` | 0x00EA02 | blinking markers under the open blanks (one or two) |
 | `missingletters_cursor_limit` | 0x00E5AE | computes the cursor position limit 0x1608 from the current word (0x1603, … *(inferred)* |
 | `missingletters_next_screen` | 0x00DB3D | after an answer: right/wrong banner or, after the eighth question, the Achievement screen |
 | `missingletters_feedback_update` | 0x038849 | runs the banner or Achievement overlay; game logic is skipped meanwhile |
@@ -99,6 +110,7 @@ Number](450-find-the-largest-number.md#code-map)).
 | [0x1601] | RAM | stage: 0 title card, 1–3 the units |
 | [0x1602] | RAM | unit 0–2 |
 | [0x1603] | RAM | question 0–7 |
+| [0x161B] | RAM | picks one or two blanks (3 in unit 1, 1 in unit 2 *(observed)*) |
 | [0x161D] / [0x161E] | RAM | feedback mode (0x3F2 right, 0x3F3 wrong, 0x3F4 Achievement) / its frame counter |
 
 ## Open questions

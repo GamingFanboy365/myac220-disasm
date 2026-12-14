@@ -39,7 +39,10 @@ Code entry points *(code, bank 3)*: case 273 of the program's main switch, at 0x
   misses falls into the sea with a splash and the heart count drops by one (8 → 4 in 3 000
   frames).
 - The sample trace of a run with no input was almost identical to the scripted run's (1 027 against
-  1 028 sample starts), so the sound does not seem to depend on catches *(inferred)*.
+  1 028 sample starts). The code does give catches and misses their own sounds, sfx 0x08 for a
+  catch and sfx 0x12 with the splash for a miss (`waterrescue_jumper_caught` 0x0AAC35,
+  `waterrescue_jumper_missed` 0x0AAB9B) *(code)*, so the near-equal counts only show that these few
+  effects are lost among the music's sample starts *(inferred)*.
 - Game over (hearts at 0) was not reached in play.
 - *(code, bank 3, read for this article)* Each rescue adds 1 to the score and to a per-level
   count; when the count reaches the level's goal (table 0x9D1B) the level is cleared (0x0AAD51).
@@ -71,8 +74,8 @@ striped lifeboats.
 ## Sound
 
 *(observed with `MYAC_SPU_TRACE=1`)* About 170–200 sample starts per 500 frames. The sample trace
-of a run with no input was almost identical to the scripted run's, so the sound does not seem to
-depend on catches *(inferred)*. With the emulator build that fixes the song-loop timing, a
+of a run with no input was almost identical to the scripted run's; catches (sfx 0x08) and misses
+(sfx 0x12) do have their own effects *(code)*. With the emulator build that fixes the song-loop timing, a
 2 700-frame run with no input started 96–125 samples per 300 frames from start to end, with no gap
 *(observed)*. Earlier builds stopped all sound partway through this game (an emulator bug, since
 fixed).
@@ -95,10 +98,13 @@ None found.
 | `waterrescue_load_level` | 0x0B01FC | state 0: hearts = 8, layout, HUD, level-number banner |
 | `waterrescue_state_start` | 0x0B0394 | state 1: lifeboat start positions by level |
 | `waterrescue_state_play` | 0x0B0409 | state 2: per-frame updates |
-| rescue / miss | 0x0AAD51 / 0x0AAC1B | score + 1 and level count; heart − 1, 0 → state 4 |
+| `waterrescue_jumper_caught` / `waterrescue_jumper_missed` | 0x0AAC35 / 0x0AAB9B | sfx 0x08, score + 1 and level count (goal check at 0x0AAD51) / splash, sfx 0x12, heart − 1, 0 → state 4 (at 0x0AAC1B) |
+| `waterrescue_move_boats` / `waterrescue_draw_boats` | 0x0B0715 / 0x0AA7C0 | Left/Right move the boat row [0x1605] (0x1E–0x13F) |
+| `waterrescue_draw_hearts` / `waterrescue_draw_score` | 0x0AADF5 / 0x0AAE60 | HUD |
 | `waterrescue_state_level_clear` | 0x0B0555 | state 3: next level; after level 6 final banner → menu |
 | `waterrescue_state_game_over` | 0x0B0683 | state 4: GAME OVER → menu |
 | [0x1601] | RAM | state 0–4 |
+| [0x1605] | RAM | boat row x |
 | [0x1602] / [0x1603] / [0x1604] | RAM | score / level (1-based) / hearts (8) |
 | [0x1685] | RAM | rescues this level (goal: table 0x9D1B by level) |
 

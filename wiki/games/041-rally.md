@@ -157,6 +157,11 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `rally_init_best_times` | 0x0C4266 | preset best times of the 15 legs (RAM only) |
 | `rally_update_best_time` | 0x0A9574 | new best time at the finish |
 | `rally_draw_position` / `rally_draw_course_map` | 0x09046F / 0x091303 | POS. n TH / cars; course map dots |
+| `rally_race_screen_setup` | 0x0C423E | leg parameters, HUD, position, rev counter at 0 |
+| `rally_reset_dividers` | 0x0A9350 | clears the frame dividers [0x1722]–[0x1727] |
+| `rally_roadside_refill` | 0x0C8FE4 | drops passed roadside objects, spawns new ones (ring of 8) |
+| `rally_draw_cars_from` / `rally_draw_roadside_from` | 0x09118A / 0x0911B9 | draw the sorted cars / the roadside ring 0x16C8 back to front |
+| `rally_row_to_screen_y` | 0x0A902E | screen y = 0xF0 − row, at least 0x66 |
 | 0x1600 + 0x14 × car | RAM | car records (car 0 = player): +1 lateral x, +9 speed, +0x0D driver type, +0x12 distance |
 | 0x1896 + leg | RAM | best time of the leg (centiseconds) |
 

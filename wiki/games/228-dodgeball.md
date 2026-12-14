@@ -62,7 +62,11 @@ the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblat
 ## Screens and modes
 
 ROUND 01 → play *(observed)*. In code: round → result sign → next round, until one side has three
-stars → match result → end *(code)*.
+stars → match result → end *(code)*. At the end of a round every player of the winning team takes
+pose 5 (cheering) and every player of the losing team pose 6 (dejected) (`dodgeball_team_pose_win`
+0x040FDB, `dodgeball_team_pose_lose` 0x040F90); poses 3 and 4 are hit and down, during which a
+player cannot act (`dodgeball_player_can_act` 0x040624) *(code; the pose names are inferred from
+where they are set)*.
 
 ## Graphics
 
@@ -84,6 +88,9 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 ## Notes for ports
 
 - Logic every second frame (wait argument 2).
+- The court is drawn in perspective: `dodgeball_project` (0x041CF5) subtracts the camera
+  [0x160F]/[0x1610]/[0x1611] from a point (x, y, depth) and scales x and y by [0x1612] / depth
+  *(code)*.
 
 ### Code map
 
@@ -99,6 +106,9 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `dodgeball_player_wins_round` / `dodgeball_cpu_wins_round` | 0x041053 / 0x041026 | stars; match won / lost after three |
 | `dodgeball_result_sign` | 0x0434A9 | round or match result sign |
 | `dodgeball_draw_hud` / `_draw_bar` / `_draw_stars` | 0x0431E8 / 0x04307B / 0x043147 | HUD |
+| `dodgeball_team_pose_win` / `dodgeball_team_pose_lose` | 0x040FDB / 0x040F90 | poses 5 / 6 for a round's teams |
+| `dodgeball_project` | 0x041CF5 | perspective projection |
+| `dodgeball_update_ball` | 0x042180 | ball flight, hits, catches |
 | [0x1600] | RAM | state: 1 round set-up, 2 play |
 | 0x1687 / 0x162A | RAM | player's / computer's team records (0x5D words) |
 | [0x16E2] / [0x1685] | RAM | player's / computer's team bar (64) |

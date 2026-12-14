@@ -55,7 +55,8 @@ Game articles.
 
 | Button | Action |
 |--------|--------|
-| Up / Down | move the submarine *(inferred)*; in menus, move the cursor *(observed)* |
+| D-pad | in play, all four directions change the submarine's velocity *(code, `submarine_handle_input` 0x06F4BA)*; in menus, move the cursor *(observed)*; on the level grids Up/Down move by a row of 5 and Left/Right by one *(code, `submarine_grid_cursor` 0x0B1746)* |
+| B | on a level grid or the HIGH SCORES board, back to the title menu (sfx 0x26) *(code)*; on the title menu only the sound |
 | A | menus: select *(observed)*. CAPTAIN mode: fire a torpedo *(observed)* |
 | Back | the shared "paused" box *(observed)* |
 
@@ -63,6 +64,19 @@ Game articles.
 
 Title menu → SAILOR / CAPTAIN level grid → play → YOUR SUB SUNK! (RETRY / QUIT); SCORES → high
 score board *(observed)*.
+
+*(code, bank 3)* The title menu is state 610 (`submarine_state_title_menu` 0x0B1DCC; cursor
+[0x162C] 0–3). The two level grids (`submarine_state_level_grid_a` 0x0B1992 and `_b` 0x0B19A6)
+each let the cursor reach only the levels up to a limit, [0x1637] for one grid and [0x1638] for the
+other (the highest open level of each mode, *inferred*; which grid is SAILOR was not pinned). A on
+an open level stores it in [0x1636], sets the mode [0x1609] to 0 or 1 and goes to state 600 (play
+set-up) (`submarine_level_grid_a_input` 0x0B18EF, `_b_input` 0x0B1942). The board is drawn by
+`submarine_draw_high_scores` (0x0B1AA6).
+
+A gold coin clears its map object, plays sfx 0x22 and adds 0x19000 to the 32-bit score
+[0x160D]/[0x160E] (`submarine_touch_coin` 0x09A98A). The game uses 10-bit fixed point throughout,
+so this is 100 points *(inferred)*; the observed score of 180 shows that points also come from
+elsewhere *(inferred)*.
 
 ## Graphics
 
@@ -91,9 +105,14 @@ None found. Levels 2–15 of both modes were locked in a fresh run and were not 
 `submarine_init` (0x0A1170) runs on entry; `submarine_setup_level` (0x0A1279) is state 600 (music
 0x17, wide map, objects, then 601); `submarine_state_play` (0x0A20CB) is state 601;
 `submarine_handle_fade_request` (0x0A110F) runs fades from [0x1605]; [0x1608] is the state.
-Menu, high-score and unlock routines have not been named.
+`submarine_update_sub` (0x06F975) moves the submarine and runs the sinking sequence;
+`submarine_update_objects` (0x09B69E) spawns objects ahead of the view and checks pick-ups with nine
+per-kind touch handlers (`submarine_check_pickups` 0x09B389); `submarine_draw_hud` (0x0A1D85)
+draws the HUD and the result box. Menu routines are listed under Screens and modes. Where
+[0x1637]/[0x1638] are raised (the unlock) was not found.
 
 ## Open questions
 
-- What do the two weapon icons and their counters in CAPTAIN mode stand for, and what does B do?
-- What unlocks the next level (reaching the end of the progress bar?).
+- What do the two weapon icons and their counters in CAPTAIN mode stand for?
+- What raises the level limits [0x1637]/[0x1638] (reaching the end of the progress bar?), and what
+  else scores besides coins. (Answered: B goes back from the grids and the board.)

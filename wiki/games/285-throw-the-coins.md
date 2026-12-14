@@ -37,20 +37,29 @@ Code entry points *(code, bank 3)*: case 285 of the program's main switch, at 0x
   nothing.
 - When all the throwables were used with SCORE 36 ≥ 30, "LEVEL 2" followed: **MISSION 40**, score
   back to 0, and a new stock of 3 gold, 4 silver, 2 brown *(observed)*.
-- What happens when the stock runs out below the mission was not seen.
+- What happens when the stock runs out below the mission was not seen in play. *(code)* At the end
+  of a level `throwthecoins_level_result` (0x0764A6) shows banner frame 0 with sfx 0x1B when SCORE
+  [0x162C] ≥ MISSION [0x1603] (cleared), otherwise frame 5, the failure banner, with sfx 0x05
+  (frame 4 is shown instead when [0x1602] is set; what that flag means was not followed).
+- Controls checked in a later run: B at frame 400 left the red type arrow on the gold coin; Left
+  held at frames 500–540 moved it to the brown item (wrapping round), Up did nothing, and Right
+  moved it back to the gold coin *(observed)*. In play the code reads only Left, Right (also held)
+  and A (`throwthecoins_handle_input` 0x073FA9).
 
 ## Controls
 
 | Button | Action |
 |--------|--------|
-| D-pad | move the aiming cross *(inferred: the cross was seen at different places after D-pad presses)* |
+| Left / Right | choose the throwable type (the red arrow; wraps round) *(observed)*. An earlier version of this article had the D-pad move the aiming cross; the cross is not steered by the D-pad, as only Left/Right and A are read in play *(code)* |
 | A | throw (power taken from the bar) *(inferred)* |
-| B | change the throwable type *(inferred from the red arrow moving)* |
+| B | not read in play *(code)*; no effect *(observed)*. An earlier version of this article had B change the type |
+| Up / Down | not read in play *(code)* |
 | Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
 
 ## Screens and modes
 
-LEVEL n → throws → next level *(observed)*. The failure case was not reached.
+LEVEL n → throws → next level *(observed)*. The failure case was not reached; in code it shows the
+failure banner (frame 5 of sprite 0xA5) at the end of the level.
 
 ## Graphics
 
@@ -72,8 +81,21 @@ None found.
 ### Code map
 
 *(code, bank 3)* `throwthecoins_main` (0x073728) is the per-frame handler; `throwthecoins_init`
-(0x0737B2) runs on entry. Game routines have not been named.
+(0x0737B2) runs on entry.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `throwthecoins_setup_screen` | 0x0738C8 | state 0: palettes, TEXT map, then the music |
+| `throwthecoins_level_banner` | 0x0767E3 | LEVEL n before play |
+| `throwthecoins_update_play` | 0x07398B | per-frame play: aim, flight, landing, pop-ups, HUD |
+| `throwthecoins_handle_input` | 0x073FA9 | Left/Right and A, the only keys read in play |
+| `throwthecoins_fly_throwable` | 0x0742B1 | the thrown coin's flight (3D, sine/cosine) |
+| `throwthecoins_draw_hud` / `throwthecoins_draw_stock` | 0x073AC4 / 0x0741D9 | LEVEL, MISSION, SCORE / the three types and counts |
+| `throwthecoins_level_result` | 0x0764A6 | cleared or failure banner |
+| [0x1603] / [0x162C] | RAM | MISSION / SCORE |
 
 ## Open questions
 
-- The exact role of the power bar, whether hitting the urn's rim scores less, and the fail case.
+- The exact role of the power bar and how the aiming cross moves; whether hitting the urn's rim
+  scores less; what follows the failure banner. (Answered: B is not used; Left/Right choose the
+  type.)

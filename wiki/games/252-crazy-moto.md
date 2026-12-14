@@ -15,7 +15,10 @@ checked directly.
 | Settings screen | none |
 | Start the game directly | `myac220emu ROM -c 252` |
 
-A pseudo-3D motorbike race seen from behind the rider, against five computer riders.
+A pseudo-3D motorbike race seen from behind the rider, against five computer riders. The code is
+the bank-4 [Racing](025-racing.md) engine reused for motorbikes: most `crazymoto_*` race routines
+have the same structure as a `racing_*` routine, with their own RAM *(code, bank 6; the pairs are
+listed in `symbols/bank6.sym`)*.
 
 Code entry points *(code, bank 6)*:
 
@@ -44,7 +47,40 @@ Code entry points *(code, bank 6)*:
   tapped, the rider stayed in 6th place at 0 km/h and the clock kept running (01'35"44 at frame
   5999); no time limit or end of race was seen.
 - The clock counts 10 s per 600 frames, i.e. real time at 60 frames per second.
-- The end of the race (laps, finish line, results) was not reached.
+- With A held from frame 250 for 12 000 frames (and no steering), the race ended at frame 6 197
+  with **GOAL!** at a clock of 01'38"75; the rider, slowed by crashes, came 6th. The **RESULTS**
+  table (rank, name Com 1–Com 5 / Player, time) followed, with "A OK"; the held A did not
+  dismiss it *(observed)*. There are no laps (Rules below).
+- B pressed while riding swings the rider round in a punch or kick towards a neighbouring rider
+  ([0x189D], the player's attack word, went to 1 at each press) *(observed)*.
+
+### Rules
+
+*(code, bank 6)*
+
+- **No laps.** Each race is a fixed distance [0x185B] set by `crazymoto_course_setup` (0x0266B7)
+  from the race number [0x19EA]: 0x5780, 0x4330, 0x5140 and 0x4650 for races 0–3. The player's
+  distance (+0x2F of the bike record) grows by the speed each frame; at [0x185B]
+  `crazymoto_player_advance` (0x00A87F) records the finish time, shows message 2 (GOAL!) and stops
+  the engine sound. The progress dot under the place moves one step every [0x185B]/74.
+- **Finish.** After 0x78 frames of autodrive, message 3 with sfx 0xE3 for 1st place, else message
+  4 with sfx 0xE4 (`crazymoto_check_finish` 0x00DC5E). The observed 6th-place run wrote message 4
+  at frame 6 494 *(observed with `MYAC_WATCH=1862`)*.
+- **Attack.** B (key 7) starts one of three attacks (rand % 3, a punch or kick by the sprite) on the
+  side of the closest other rider (`crazymoto_player_input` 0x0096EF,
+  `crazymoto_attack_target_side` 0x009BC2); the hit test uses the attack's reach offsets
+  (`crazymoto_player_hit_riders` 0x009D70). A (key 6) accelerates; Left/Right (keys 2/3) lean the
+  bike. No brake was found.
+- **Contact.** Bikes that touch push each other apart and trade speed, sfx 0xDE
+  (`crazymoto_bikes_bump` 0x00A345); off the road the bike slows, sfx 0xDF
+  (`crazymoto_player_offroad_slow` 0x00A517); hitting a roadside object near the road edge crashes
+  the bike to speed 0, sfx 0xDE (`crazymoto_player_check_crash` 0x00A698). Speed is capped at
+  0x17C (`crazymoto_bike_limit_speed` 0x00A764).
+- **Road items.** A bike touching an item on the road (sfx 0xD9 for the player) gets power-up 1
+  for 600 frames (item kind 0) or 2 for 480 frames (kind 1) (`crazymoto_bike_pickup_item`
+  0x038AE7). What the two power-ups do was not followed.
+- **Bikes.** Six records of 0x30 words at 0x1876 (bike 0 the player). The clock counts to at
+  most 99'59"99 (`crazymoto_update_clock` 0x026BC4).
 
 ## Controls
 
@@ -52,7 +88,7 @@ Code entry points *(code, bank 6)*:
 |--------|--------|
 | A | accelerate *(observed: held A → 360 km/h and 1st place)* |
 | Left / Right | steer *(inferred: the bike leaned during Left and Right presses; not measured)* |
-| B | no effect when held alone from frame 250 to 900 *(observed)*; may be a brake while moving (not tested) |
+| B | punch or kick at the nearest rider *(code, observed while riding)*; at a standstill, held from frame 250 to 900, no effect was seen *(observed)* |
 | Up | no effect when held alone *(observed)* |
 
 ## Settings screen
@@ -61,7 +97,8 @@ None.
 
 ## Screens and modes
 
-Countdown → race *(observed)*. No title, results or retry screen was reached in play.
+Countdown → race → GOAL! → RESULTS table *(observed)*. No title screen; the next race and the final
+message were not reached.
 
 The code has them *(bank 6)*. The outer state [0x1A33] is 0 load, 5 race, 0xA results, each with
 a sub-state [0x1A34]. Race sub-states: 5 set-up, 10 intro (one of four palette sets picked at
@@ -125,6 +162,14 @@ run.
 | `crazymoto_countdown` | 0x039E63 | 3-2-1 and GO! |
 | `crazymoto_race_frame` | 0x039FDD | bike, road, opponents, HUD |
 | `crazymoto_message_update` | 0x039EDC | messages 1–6 |
+| `crazymoto_player_input` | 0x0096EF | A accelerates, B attacks, Left/Right lean |
+| `crazymoto_player_advance` | 0x00A87F | distance, progress dot, finish |
+| `crazymoto_course_setup` | 0x0266B7 | race distance and layers by race number |
+| `crazymoto_check_finish` | 0x00DC5E | message 3 (1st) or 4 |
+| `crazymoto_bikes_bump` / `crazymoto_player_check_crash` | 0x00A345 / 0x00A698 | contact and crashes |
+| `crazymoto_bike_pickup_item` | 0x038AE7 | road power-ups |
+| 0x1876 | RAM | six bike records (0x30 words; bike 0 = player) |
+| [0x185B] | RAM | race distance |
 | `crazymoto_state_results` / `crazymoto_results_input` | 0x00F86A / 0x00FE75 | outer state 0xA |
 | [0x1A33] / [0x1A34] | RAM | outer state / sub-state |
 | [0x1641] | RAM | frame/timer word |
@@ -136,5 +181,5 @@ run.
 
 ## Open questions
 
-- Number of laps and what ends a race; what sets [0x1756] (the end of the series).
-- Is there a brake, boost or jump?
+- What sets [0x1756] (the end of the series), and what the two road power-ups do.
+- (Answered: there are no laps, a race ends at a fixed distance; B attacks, there is no brake.)

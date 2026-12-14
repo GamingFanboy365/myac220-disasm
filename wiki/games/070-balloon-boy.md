@@ -43,7 +43,13 @@ Code entry points *(code, bank 4)*:
   removing a bear is worth points (100 each, *inferred* from the steps). How the bears were
   removed was not seen clearly.
 - No coins were collected in the scripted runs; the coin target **30** is probably the level
-  goal *(inferred from the counter)*.
+  goal *(inferred from the counter)*. The counter shows coins taken [0x160C] and needed [0x160D]
+  (`balloonboy_draw_coins` 0x04A95F) *(code)*.
+- *(code, bank 4)* All points go through `balloonboy_add_score` (0x04CFB1), which also shows the
+  pop-up; every 400 points give **one extra life** (lives + 1, sfx 0x45; the count of extra lives
+  given is kept in [0x160A]). A boy who falls into the water loses a life, and with none left the
+  game goes to state 5, GAME OVER (`balloonboy_boy_lost` 0x04AEC1); otherwise a new boy floats down
+  from the top at x 0xA0 (`balloonboy_respawn_boy` 0x04D163).
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) describes picking up all the coins in a scene to go on, avoiding obstacles, and
 treading on the little monsters' balloons to burst them.
@@ -54,7 +60,7 @@ treading on the little monsters' balloons to burst them.
 |--------|--------|
 | A (held) | rise *(observed: holding A from frame 420 to 520 lifted the boy from the platform to the top)* |
 | A (tapped every 10 frames) | not enough to stay up: the boy sank into the water *(observed)* |
-| Left / Right | move sideways *(inferred; the boy drifted while they were held but this was not measured)* |
+| Left / Right | move sideways *(code, `balloonboy_handle_input` 0x04A4D0; the boy drifted while they were held, observed but not measured)* |
 | Up | no lift *(observed)* |
 | Back | the shared "paused" box *(observed)* |
 
@@ -99,6 +105,12 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `balloonboy_state_game_complete` / `balloonboy_state_game_over` | 0x04A63A / 0x04A6AB | states 4 and 5 → menu |
 | [0x1601] / [0x1600] | RAM | state / frames in the state |
 | [0x1602] / [0x1606] | RAM | level (4 levels) / lives |
+| `balloonboy_handle_input` | 0x04A4D0 | Left/Right steer, A lifts |
+| `balloonboy_update_boy` / `balloonboy_boy_lost` | 0x04AB0A / 0x04AEC1 | the boy's actions 0–6 / fell in the water |
+| `balloonboy_add_score` | 0x04CFB1 | points, pop-up, extra life every 400 |
+| `balloonboy_build_level` | 0x04AFF1 | platforms, coins and enemies per level |
+| [0x1603] | RAM | SCORE |
+| [0x160A] / [0x160C] / [0x160D] | RAM | extra lives given / coins taken / coins needed |
 
 ## Open questions
 

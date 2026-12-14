@@ -56,6 +56,15 @@ Code entry points *(code, bank 1)*:
 
 LEVEL 1 / START! → play → (time up) FAILED! → GAME OVER → main menu *(observed)*.
 
+*(code, bank 1)* There are **20 levels** ([0x1604], 1–20). Each level's row of the table at 0xDB43
+gives the grid width and height, the grid positions and the time limit
+(`spinmatch_board_setup` 0x0BC69E). The banner state [0x1608] is 100 level start ("LEVEL n" /
+START), 101 level clear (then the next level), 102 all levels clear (then the menu) and 103 time
+up (`spinmatch_banner_update` 0x0B0F7D). TIME falls by one each second (30 calls at the 30 Hz
+logic); below 10 a warning sfx 0x10 plays each second, and at 0 the time-up sequence shows
+FAILED! and GAME OVER and returns to the menu (`spinmatch_timer_tick` 0x0B0298,
+`spinmatch_banner_time_up` 0x0B0EB7).
+
 ## Graphics
 
 *(observed)* Purple background with wavy bands and ring patterns; white balls on two translucent blue panels; neon-style "LEVEL" banner.
@@ -78,8 +87,21 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 *(code, bank 1)* `spinmatch_main` (0x0B0FD0) is the per-frame handler; `spinmatch_init`
 (0x0BCF44) runs on entry (music 0x1D); `spinmatch_play` (0x0B0FB7) is state 0 of [0x1601] (state
 1 leaves to the menu); `spinmatch_handle_input` (0x0B08FB) reads the D-pad and A and acts on the
-board state 0x1A02–0x1A0C. Scoring and timer routines have not been named.
+board state 0x1A02–0x1A0C.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `spinmatch_level_start` / `spinmatch_level_load` | 0x0BD00C / 0x0BC82D | first frame of a level: banner 100, palettes, layers |
+| `spinmatch_board_setup` | 0x0BC69E | grid size, positions and time from table 0xDB43 |
+| `spinmatch_rotate_group` | 0x0B02EA | turns the 2 × 2 group under the selector |
+| `spinmatch_timer_tick` | 0x0B0298 | TIME − 1 per second, warning below 10, time up |
+| `spinmatch_banner_update` | 0x0B0F7D | banners 100–103 |
+| `spinmatch_draw_hud` | 0x0B0275 | level, time, score |
+| [0x1602] / [0x1604] | RAM | time left (s) / level 1–20 |
+| [0x1608] / [0x1610] | RAM | banner state / score |
+| [0x1616] / [0x1617] | RAM | grid width / height |
 
 ## Open questions
 
-- Scoring per level and the time limit of later levels.
+- Scoring per level and the time limits and grid sizes of later levels (in the table at 0xDB43;
+  not read for this article). (Answered: 20 levels, then an all-clear banner and the menu.)

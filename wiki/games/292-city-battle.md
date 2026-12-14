@@ -41,13 +41,34 @@ Code entry points *(code, bank 3)*:
   counter went from ×5 to ×4.
 - Power-ups and the use of the bottom bar were not seen in action.
 
+### Rules
+
+*(code, bank 3)*
+
+- **Power bar.** Kills count toward a power capsule (`citybattle_spawn_capsule` 0x036271); when the
+  ship touches the capsule, the capsules held [0x160D] go up by 1 with sfx 0x22
+  (`citybattle_update_capsule` 0x036364). The five boxes of the bottom bar light up when their cost
+  (ROM table 0xC5D5–0xC5D9) is covered by [0x160D], and **B** buys the weapon, subtracting its
+  cost, with sfx 0x2F (`citybattle_power_bar` 0x036706). Losing a life clears the capsules
+  (`citybattle_reset_player` 0x03127C).
+- **Shots.** The player's shots are 22 records of seven kinds (`citybattle_update_shots`
+  0x031829); some kinds start explosions of their own. A kill adds to SCORE [0x1609], which is drawn
+  with a fixed trailing 0 (`citybattle_shot_hit_test` 0x031E71, `citybattle_draw_score` 0x036AA8).
+- **Lives.** When the ship's explosion ends, lives [0x160C] at 0 give state 5 (game over),
+  otherwise one life is taken and the ship flies in again with a 90-frame entry (the white blink)
+  (`citybattle_update_explosions` 0x035F51, `citybattle_reset_player`).
+- **Bosses.** Each of the 4 levels has its own boss routine (`citybattle_update_boss` 0x037087);
+  the boss starts with energy 100 (`citybattle_init_boss` 0x037033) and fires its own shot list
+  aimed at the ship. A road enemy is copied from a level table every 0x1D frames
+  (`citybattle_spawn_ground_enemy` 0x035932).
+
 ## Controls
 
 | Button | Action |
 |--------|--------|
 | D-pad | move the ship in all directions: Right moved it right, Up moved it to the top of the screen *(observed)* |
 | A | fire *(observed: enemies exploded and the score rose while A was being pressed)* |
-| B | not determined (perhaps selects the highlighted power-up; *inferred* only from the bar's design) |
+| B | buy a lit weapon box of the power bar, paying its cost in capsules *(code, `citybattle_power_bar` 0x036706; which box is bought when several are lit was not read)* |
 
 ## Settings screen
 
@@ -112,10 +133,17 @@ None found yet. Not examined beyond the first part of level 1.
 | `citybattle_state_game_complete` | 0x030F83 | state 4: final banner → menu |
 | `citybattle_state_pre_game_over` / `citybattle_state_game_over` | 0x030FF1 / 0x031030 | states 6 and 5: game over → menu |
 | [0x1607] / [0x1608] | RAM | state 0–6 / level (4 levels) |
+| `citybattle_handle_input` / `citybattle_fire` | 0x0308B5 / 0x0316D3 | D-pad moves, A fires the current weapon |
+| `citybattle_update_player` | 0x0312DF | ship record 0x1612; leaving at the end of a level gives state 3 |
+| `citybattle_power_bar` | 0x036706 | the bottom bar; B buys |
+| `citybattle_update_explosions` | 0x035F51 | lives, game over (state 5) |
+| `citybattle_update_boss` | 0x037087 | the four boss routines (0x0370BF, 0x03790A, 0x038131, 0x03885D) |
+| [0x1609] / [0x160C] / [0x160D] | RAM | SCORE / lives / power capsules held |
 
 ## Open questions
 
-- How the power-up bar works (what fills it, which button selects).
+- Which weapon each box gives, and which box B buys when several are lit. (Answered: capsules
+  from kills fill the bar and B buys.)
 - Boss behaviour and continue rules. (There are **4 levels**, then a final banner and the menu;
   game over also returns to the menu, with no continue state in the code *(code,
   `citybattle_state_level_clear` 0x030834)*.)

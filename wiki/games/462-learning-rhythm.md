@@ -56,6 +56,10 @@ frames from frame 400)*
 
 Title card → mole field *(observed)*. No end, score screen or "Achievement" screen was seen.
 
+*(code, bank 7)* A round is **24 moles**. Then the result screen (state 2,
+`learningrhythm_result_screen` 0x0347CD) plays a voice: one of 3 (table 0x90FA) when 11 or fewer
+moles were hit ([0x160B]), otherwise one of 2 (table 0x90FD). What the voices say was not checked.
+
 ## Graphics
 
 *(observed)* Green meadow with pine trees, blue sky and clouds, a wooden fence at the back; brown
@@ -86,6 +90,7 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `learningrhythm_input` | 0x034450 | A, exit key 0x0D |
 | `learningrhythm_play` | 0x034492 | stage 1 |
 | `learningrhythm_mole_game` | 0x0344AA | moles from holes picked with rand(4), each with a note; mallet on A (sound 0x6E) |
+| `learningrhythm_result_screen` | 0x0347CD | state 2: voice by the hit count [0x160B] after 24 moles |
 
 ## Open questions
 
