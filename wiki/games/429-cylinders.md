@@ -64,6 +64,13 @@ Code entry points *(code, bank 5)*:
 - The water only flows after that valve click: the wheel turns for 56 frames and at frame 32
   `cylinders_start_flow` (0x022366) runs and the play phase becomes 2 (`cylinders_draw_valve`
   0x044B0B).
+- **Streams** *(tenth pass)*. Water flows from each outlet as a path of segments that advances
+  one 27-pixel cell at a time in its direction; each new segment's kind comes from the grid cell
+  entered (`cylinders_advance_stream` 0x02267E). When the heads of two streams reach the same cell
+  they are joined: the later stream gets state 1, or an earlier stream's first segment becomes
+  kind 7 with state 2 (`cylinders_merge_streams` 0x02221B; that this is streams meeting is
+  *inferred*). Type-6 cylinders spill drops, at most 50 at once, offset by the orientation of the
+  cylinder's end (`cylinders_spawn_drop` 0x04690C).
 - When the flow has finished, `cylinders_check_result` (0x026253) compares two counts and sets
   phase 3 (cleared) or 4 (failed). What the two counts are was not followed.
 - A failed level shows message frame 0 with sfx 0x16 and restarts the same level after 140 frames;
@@ -127,6 +134,8 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | [0x161E] | RAM | a cylinder is held |
 | [0x1622] / [0x1623] | RAM | arrow x / y |
 | [0x18D3] | RAM | valve turning |
+| `cylinders_advance_stream` / `cylinders_merge_streams` | 0x02267E / 0x02221B | water path, one cell a step / two streams meeting |
+| `cylinders_spawn_drop` | 0x04690C | drops from type-6 cylinders, at most 50 |
 
 The translation to Windows virtual-key codes suggests the game logic was first written for a PC
 *(inferred)*.

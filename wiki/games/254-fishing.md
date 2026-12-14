@@ -92,6 +92,22 @@ second per 66 emulated frames (04:00 → 03:35 between frames 350 and 2000).
   the landed count goes up by one (`fishing_fight_fish` 0x067FB4, `fishing_catch_screen`
   0x0685A0, `fishing_draw_catch_panel` 0x068685, `fishing_catch_skip` 0x0687EF).
 
+### Fish, bubbles and water *(code, bank 2, tenth pass)*
+
+- **Fish movement** (`fishing_fish_move` 0x077FE4): a fish's state 0–6 or 0xF swims left, 7–0xE
+  right; states 1/2/9/0xA rise to the fish's upper limit and 4/5/0xC/0xD sink to its lower limit.
+  A fish leaving at x < −0x96 turns right, at x > 0x28A turns left.
+- **Speed** (`fishing_fish_set_speed` 0x07819D): swim period and speed come from per-kind tables
+  (turning states use another table). A hooked fish stops moving and its animation runs twice as
+  fast.
+- **Bubbles** (`fishing_update_bubbles` 0x06881B): underwater, up to 3 bubbles rise 1 pixel a
+  step; a new one starts 30 % of the time at a random spot *(code; observed: missing when the
+  routine is patched out)*.
+- **Lake surface** (`fishing_draw_lake_water` 0x082710): the animated water is one sprite at y 146
+  that scrolls with the view *(code; observed)*.
+- **Cast marker** (`fishing_draw_cast_lure` 0x00FA2E): right after the cast a small lure sprite
+  marks where the line meets the water, offset by the character *(observed, frames 583–589)*.
+
 ## Controls
 
 | Button | Action |
@@ -143,7 +159,9 @@ from frame 14, for example waves 0x149EA9, 0x150DD1, 0x14EB99), with effects for
 
 ## Unused content
 
-None found yet. Checked: both characters are selectable; several lures can be cycled.
+None found yet. Checked: both characters are selectable; several lures can be cycled. Surface
+phase 2 of [0x1AB1] is an empty case that nothing sets (`fishing_surface_phase2_stub` 0x00FF94)
+*(code, tenth pass)*: a compiler or template leftover with nothing in it, not content.
 
 ## Notes for ports
 
@@ -180,6 +198,9 @@ None found yet. Checked: both characters are selectable; several lures can be cy
 | 0x1AB1–0x1AC2 | RAM | current fish and lure; [0x1AB1] surface phase, [0x1AC0] gauge state, [0x1ABE] yards, [0x1AC1] line tension |
 | [0x1AC3] / [0x1AC5] / [0x1AC6] | RAM | clock in seconds / quota / fish landed |
 | [0x1643] / [0x1785] | RAM | view (0 surface, 1 underwater) / lure phase (0 sinking, 1 reeling, 2 fish hooked) |
+| `fishing_fish_move` / `fishing_fish_set_speed` | 0x077FE4 / 0x07819D | fish swim states, turning at the edges / per-kind speed, hooked fish |
+| `fishing_update_bubbles` / `fishing_draw_lake_water` / `fishing_draw_cast_lure` | 0x06881B / 0x082710 / 0x00FA2E | bubbles / lake surface sprite / cast marker |
+| `fishing_surface_phase2_stub` | 0x00FF94 | surface phase 2 of [0x1AB1]: an empty case that nothing selects |
 
 ## Open questions
 

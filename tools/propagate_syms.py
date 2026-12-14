@@ -87,7 +87,9 @@ How it works
      written for that address;
    - if two source banks give different names for one target routine, the
      source bank listed first in --priority (default 0,1,2,...,7) wins and
-     the conflict is reported;
+     the conflict is reported.  A source whose comment is only a "same code
+     as bank N ..." pointer ranks after every source with a description, so
+     the copied comment is the full one;
    - if a name would land on two addresses in one target bank, or is already
      used by hand at another address there, the extra one is skipped and
      reported;
@@ -134,6 +136,7 @@ INS_RE = re.compile(r"^    (.*?)\s*; ([0-9A-F]{6})  [0-9A-F ]+$")
 HEX4_RE = re.compile(r"0x([0-9A-F]{4})\b")
 HEX2_RE = re.compile(r"0x([0-9A-F]{2})\b")
 AUTO_RE = re.compile(r"^(sub|loc)_[0-9A-F]{6}$|^vec_")
+POINTER_RE = re.compile(r"^same code as bank [0-7] 0x[0-9A-Fa-f]+ ")
 LEVELS = ("strict", "loose", "shape")
 
 
@@ -482,6 +485,18 @@ def main():
                 print("note: bank %d %06X %s is not a routine entry; not propagated"
                       % (s, a, name))
 
+    # A source whose only comment is a pointer to another bank ("same code as
+    # bank N 0xADDR name ...", as bank 0's hand-copied library names have)
+    # carries no description of its own.  Rank it after every source with a
+    # real comment, so a target gets the full description from the bank that
+    # documents the routine rather than the pointer note.  The order among
+    # sources of each kind stays --priority order.
+    def pointer_only(s, a):
+        cs = [c for c in hand_comments[s].get(a, ()) if c]
+        return bool(cs) and all(POINTER_RE.match(c) for c in cs)
+
+    sources.sort(key=lambda x: pointer_only(x[0], x[1]))   # stable
+
     # Game prefixes per bank: "<game>_main" handlers.  A name whose prefix is
     # a game of its SOURCE bank is game-specific; matching code in another
     # game is usually the same template doing something else, so such a name
@@ -490,8 +505,16 @@ def main():
     games = {b: {n[:-5] for n in hand_names[b].values() if n.endswith("_main")}
              for b in BANKS}
 
+    def game_prefix(name, s):
+        """The game of bank s that name belongs to, or None.  Games can have
+        multi-word prefixes (swing_warning_main), so test whole prefixes."""
+        for g in games[s]:
+            if name.startswith(g + "_"):
+                return g
+        return None
+
     def game_specific(name, s):
-        return name.split("_", 1)[0] in games[s]
+        return game_prefix(name, s) is not None
 
     conflicts = []
     skipped_game = collections.Counter()
@@ -500,7 +523,7 @@ def main():
         for t in targets:
             if t == s or a not in pairs[s, t]:
                 continue
-            if game_specific(name, s) and name.split("_", 1)[0] not in games[t]:
+            if game_specific(name, s) and game_prefix(name, s) not in games[t]:
                 skipped_game[t] += 1
                 continue
             b, how = pairs[s, t][a]

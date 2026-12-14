@@ -58,6 +58,11 @@ Code entry points *(code, bank 2)*:
 - There are **10 levels** (`fruitfamily_play_frame` 0x0857AB wraps the level after 10).
 - The snail at the bottom left blinks, and plays a short animation when a pair is removed
   (`fruitfamily_snail_update` 0x085621).
+- **Free tiles** *(tenth pass, `fruitfamily_update_tile_free` 0x06DBA8)*: a tile on the upper
+  layer is always free. A bottom-layer tile is free when no upper tile covers it and at least one
+  of its four neighbours (above, below, left or right, 22 pixels away) is gone. Blocked tiles are
+  drawn with another sprite (0x4F instead of 0x31). At set-up, a covered tile with the same fruit
+  as the tile over it gets a new random fruit for both.
 
 ## Controls
 
@@ -124,9 +129,10 @@ on screen shows it, and no key combination reaches it. See
 | [0x1601] | RAM | frame counter |
 | [0x1602] | RAM | level, 0-based |
 | [0x166C]–[0x1671] | RAM | held-key counters |
+| `fruitfamily_update_tile_free` | 0x06DBA8 | free / blocked tiles (sprite 0x31 / 0x4F); set-up reroll of same-fruit stacks |
 
 ## Open questions
 
-- Which tiles count as free; where the time limit is shown, and what leads to the lose state 3.
-  (Answered: the rocket restarts the level *(observed)*, the magnet removes a pair for 30 points
+- Where the time limit is shown, and what leads to the lose state 3. (Answered: free tiles, see
+  Rules *(code)*; the rocket restarts the level *(observed)*, the magnet removes a pair for 30 points
   *(code)*; B is not read in play *(code)*.)

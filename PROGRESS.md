@@ -21,16 +21,29 @@ Tick an item only when it works (emulator) or is written and committed (docs).
 Measured by `tools/progress.py --rom ROM`; nothing to tick here.
 
 The tracer does not follow switch jump tables by itself, so they are marked by hand
-(`@data`/`@code` in `symbols/bankN.sym`) and each bank's count includes its games. A sweep
-marked all the tables then known; the bank-0 seventh pass found 18 more there (which removed
-18 false routine entries and uncovered 11 real routines), so a few may still be unmarked in
-other banks. Five naming passes have been made so far (each name carries its
-evidence as a comment). Bank 7 (Education) has every discovered entry named, but 9 of those
-entries are continuation labels (`*_partN`), not routines: the rest of a function reached by
-a `PC = 0xXXXX` jump over words the tracer did not follow. The large play-loop routines of the
-action and sports games are the main gap. Library names are copied between
-banks by `tools/propagate_syms.py`; game-specific names are only copied into the same game,
-because two games built on one template often use identical code for different things.
+(`@data`/`@code` in `symbols/bankN.sym`) and each bank's count includes its games. Every
+bank has now been swept for dispatches in reachable code; the tables still unmarked all sit in
+code nothing calls (listed in the naming-pass reports, not marked, because marking them would
+only trace dead code). The tracer also stops at far-callback calls (`POP SR, PC FROM [R3]`),
+so their return points are marked `@code` where the code is reached (three in bank 0, one in
+bank 1).
+
+Ten naming passes have been made (each name carries its evidence as a comment, tagged
+*(code)*, *(observed)* or *(inferred)*; a name whose meaning is not certain says so). Banks 1, 2,
+5, 6 and 7 have every discovered entry named; bank 0 is at 1990 of 1999 and banks 3 and 4 at
+97%. A few named entries are continuation labels (`*_partN`), not routines: the rest of a
+function reached by a `PC = 0xXXXX` jump over words the tracer did not follow. What is left
+unnamed is listed per bank with the reason (routine size, what is known) in the last pass's
+notes: Puzzle Ball's large simulation routines, Piggy Golf's vector maths, Mini Fighter's
+move tests and about 60 small bank 4 helpers, plus nine Baseball fielding-AI helpers in
+bank 0. Six bank 3 routines are shared with games in banks 1, 4 and 5 that use the same code
+for different things; they stay unnamed until one name fits all of them.
+
+Library names are copied between banks by `tools/propagate_syms.py`; game-specific names are
+only copied into the same game, because two games built on one template often use identical
+code for different things. A hand name always wins over a copied one; the three conflicts the
+tool reports (bank 3 0x040051, and the x/y map-view scroll pair bank 1 0x084596 / bank 4
+0x05A3F1) are known and correct.
 
 ## Emulator (weight 30%)
 
@@ -67,7 +80,7 @@ because two games built on one template often use identical code for different t
 - [x] BYOR asset dumper (extracts from your own dump, writes nothing to the repo): `myac220emu -H DIR` harvests what the game draws; `tools/dump_assets.py` extracts statically every graphics resource (tilemaps, tile sheets, meta-sprite frames, sprite characters, palette sets) and sound library (sfx, instrument and drum samples as WAV, songs indexed) per bank, with a manifest by catalog number; formats in [docs/assets.md](docs/assets.md). Checked against `-H` (all harvested sprites and meta-sprites decode to the same pixel indices) and against `src/spu.c` (every sample bit-exact). Still open: sprites and layers the game code builds itself, run-time palette choice, rendering songs to audio
 - [~] Meta-sprite compiler: `-H` composes the sprite-record blocks the game DMAs from ROM (menu verified); games that build sprites with CPU writes still to do
 
-<!-- disasm-cache: date=2026-12-14 bank0=904/2010 bank1=1221/2644 bank2=1065/1680 bank3=935/1745 bank4=1190/2098 bank5=729/1228 bank6=488/573 bank7=669/669 -->
+<!-- disasm-cache: date=2026-12-14 bank0=1990/1999 bank1=2646/2646 bank2=1680/1680 bank3=1693/1746 bank4=2038/2100 bank5=1228/1228 bank6=573/573 bank7=669/669 -->
 
 ## Planned once the disassembly is complete (not counted in the total)
 

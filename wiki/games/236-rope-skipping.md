@@ -45,7 +45,11 @@ Code entry points *(code, bank 2)*:
 `ropeskipping_jump_key` 0x084C71). She is caught when the rope reaches phase 0x0B while she is on
 the ground (sfx 0x4C, `ropeskipping_check_caught` 0x084C9C); a fall costs a try, and with none
 left the game ends (`ropeskipping_update_girl` 0x07BBDF). The rope's speed changes at random
-(`ropeskipping_update_rope_speed` 0x084B90). At the end a message shows the count, then the game
+(`ropeskipping_update_rope_speed` 0x084B90): every 10 rope turns one of 3 speeds is picked
+(rand mod 3), and when it differs from the current one sfx 0x4D plays and a speed message
+(sprite 0x19, one frame per speed) slides in from the left across y 0x78
+(`ropeskipping_draw_speed_message` 0x07BDA2) *(code, tenth pass; observed "SLOWER!" in frames
+560–680)*. At the end a message shows the count, then the game
 exits to catalog + 100 (`ropeskipping_end_sequence` 0x07BEFC).
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives A to jump and describes watching the changing rope speed and timing the jumps.
@@ -95,6 +99,7 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `ropeskipping_end_sequence` | 0x07BEFC | state 2: end message, exit to catalog + 100 |
 | [0x1603] / [0x1604] / [0x1605] | RAM | tries / GOAL / RECORDS |
 | [0x1609] / [0x160C] | RAM | jump state (0 standing, 1 jumping, 2 caught) / rope phase |
+| `ropeskipping_draw_speed_message` | 0x07BDA2 | the speed message (sprite 0x19) |
 
 ## Open questions
 

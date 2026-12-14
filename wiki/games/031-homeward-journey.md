@@ -34,6 +34,9 @@ Code entry points *(code, bank 2)*: case 31 of the program's main switch, at 0x0
   as off the edge *(observed: [0x165B] 1 → 0 at frame 344, then [0x1603] = 2)*.
 - On the grid: a white sheep in the top-left corner, a stone well, a post with a red flag (the
   goal *(inferred)*), a tree stump, and two green plants in pots.
+- The decoration outside the grid depends on the level mod 4: two trees (sprite 0x2B) on levels
+  1, 5, 9, …; nothing on levels 2, 6, …; sets of sprite 0x2D and of sprite 0x2E on the other two
+  (`homewardjourney_draw_decor` 0x07F082) *(code, tenth pass; the level-1 trees observed)*.
 - When a direction was pressed the sheep walked several squares in that direction without
   stopping. When it walked off the edge of the grid, the level restarted from the "LEVEL 1" banner
   with everything back in place. This happened five times in 3 000 frames of the scripted run.
@@ -125,6 +128,7 @@ None found.
 | [0x165F] | RAM | facing 0–3 |
 | [0x1660] | RAM | 1 while moving *(observed)* |
 | [0x1661] | RAM | step counter within a cell |
+| `homewardjourney_draw_decor` | 0x07F082 | decoration outside the grid by level mod 4 |
 
 ## Open questions
 

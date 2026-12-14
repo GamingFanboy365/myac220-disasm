@@ -39,6 +39,13 @@ Code entry points *(code, bank 5)*:
   with strawberries, cherries and cakes on them; the bottom shelf holds big ice-cream sundaes.
 - A second, identical monkey is on the same shelf at the start and walks beside the player's
   monkey at times. Whether it is the "brother" (a partner) or an opponent was not determined.
+- *(Tenth pass, code.)* A kind-7 walker object stops at fixed x points (0xA00, 0x1B80, 0x2D00
+  one way; 0x2300, 0x3480, 0x4600 the other) and, if a fruit lies 0x500 ahead on its shelf, goes
+  for it about half the time (([0x16C0] & 7) > 3) (`monkeybrothers_walker_find_fruit` 0x0434BD).
+  That this walker is the second monkey, taking fruit in competition with the player, is
+  *inferred*.
+- The purple frieze across the top is drawn only when the top of the field scrolls into view
+  (`monkeybrothers_draw_top_border` 0x040449) *(code; observed)*.
 - Up made the monkey jump to the shelf above, the view scrolled up by one shelf, and "+100"
   appeared with the score going to 0100.
 - After A a small dark object flew from the monkey to the right (frame 384).
@@ -112,8 +119,11 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | [0x165B] / [0x165C] / [0x165D] | RAM | lives (3) / score / target score |
 | `monkeybrothers_level_vars_init` | 0x040353 | lives, score, target by level |
 | `monkeybrothers_msg_final_then_exit` / `monkeybrothers_msg_gameover_then_exit` | 0x07327D / 0x0731FB | state 5 final message / state 6 game over |
+| `monkeybrothers_walker_find_fruit` | 0x0434BD | kind-7 walker: stops and goes for fruit (probably the second monkey) |
+| `monkeybrothers_draw_top_border` | 0x040449 | purple frieze at the top of the field |
 
 ## Open questions
 
-- Who is the second monkey? (Answered: 1100 is the level-1 target score *(code, observed)*.)
+- Who is the second monkey? Probably the kind-7 walker that goes for fruit on its shelf
+  *(inferred from code; see Gameplay)*. (Answered: 1100 is the level-1 target score *(code, observed)*.)
 - What scores the +100 (the shelf climbed, or the fruit)?

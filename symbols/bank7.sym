@@ -1747,7 +1747,8 @@
 0347CD learningrhythm_result_screen
 0347CD ; state 2, after a round of 24 moles: plays one of 3 voices (table 0x90FA) if 11 or fewer were hit ([0x160B]),
 0347CD ; else one of 2 (table 0x90FD) (code)
-021F52 whichoneisredundant_get_sprite_pos
+021F52 sprite_get_pos
+021F52 ; library routine: the same code does the same job in banks 0, 3, 4 and 7, so all four carry this name (code); was whichoneisredundant_get_sprite_pos
 021F52 ; get_sprite_pos(slot, &x, &y): reads words 1 and 2 of the slot's 4-word entry in the sprite buffer ([0x1FEA] +
 021F52 ; 4 * slot) and returns them as signed screen coordinates ((x + 0x60) & 0x1FF) - 0x60, ((y + 0x80) & 0x1FF) - 0x80 (code)
 036036 dev_number_list_pick_input

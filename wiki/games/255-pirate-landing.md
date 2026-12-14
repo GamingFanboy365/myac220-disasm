@@ -112,7 +112,12 @@ None found.
   (wheel); by the shop's row order [0x1669] is the cannon *(inferred)*. The mast adds a sprite to
   the boat; the wheel level sets the steer step to 3, 2 or 1 (`piratelanding_set_steer_by_wheel`
   0x0528EB). Prices are in the shop table at [0x165A] (filled by `piratelanding_shop_init` 0x06A941;
-  the values were not read).
+  the values were not read). The ship upgrade sets the boat's x acceleration in flight [0x1681]:
+  −3 without it ([0x1668] = 0), −1 with it, so the upgraded boat loses speed more slowly
+  (`piratelanding_set_boat_drag` 0x052A32) *(code, tenth pass; "slows" inferred from the sign)*.
+- While the boat flies above the top of the screen (screen y ≤ 10), a grey boat marker is shown
+  at the top centre (`piratelanding_draw_boat_marker` 0x05285E) *(code; observed, frames
+  316–356)*.
 - Six sea objects (stride 0x19 words at 0x1690) are respawned with a random type (rand(100)
   thresholds) when they leave the screen *(code, `piratelanding_random_object_type` 0x05256E)*.
 
@@ -138,10 +143,12 @@ None found.
 | [0x1629] / [0x1631] | RAM | cannon angle 0–12 / power 0–0x4A |
 | [0x1668]–[0x166B] | RAM | upgrade levels |
 | 0x1677 / 0x1690 | RAM | boat object / six sea objects |
+| `piratelanding_set_boat_drag` / `piratelanding_draw_boat_marker` | 0x052A32 / 0x05285E | boat x drag by the ship upgrade / marker while the boat is off the top |
 
 ## Open questions
 
-- The upgrade prices (table values not read) and the exact effect of the ship upgrade [0x1668].
+- The upgrade prices (table values not read), and whether the ship upgrade [0x1668] has effects
+  besides the smaller drag in flight (partly answered *(code)*).
 - How far the goal is in flights or days: it appears once [0x1671] passes 0x4D *(code, 0x052D5E)*,
   and the map marker steps at progress thresholds 4, 8, 13, 19, 28, … (`piratelanding_draw_map_marker`
   0x06A39D); how [0x1671] grows per flight was not followed.

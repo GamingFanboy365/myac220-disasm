@@ -97,6 +97,16 @@ Code entry points *(code, bank 6)*:
 - **Road items.** A bike touching an item on the road (sfx 0xD9 for the player) gets power-up 1
   for 600 frames (item kind 0) or 2 for 480 frames (kind 1) (`crazymoto_bike_pickup_item`
   0x038AE7). What the two power-ups do was not followed.
+- **Bends** *(tenth pass)*. The bend strength [0x186B] is |bend| >> 4. The curve's sideways
+  drift on the player only acts at strength 2 and up and speed above 0x3F
+  (`crazymoto_player_curve_drift` 0x00A5A0). Computer riders lean into bends by 0, 8, 0x10 or
+  0x18 for strengths ≤ 1, 2–3, 4–7 and 8 and up (`crazymoto_bend_lean` 0x033C52).
+- **Road drawing** *(tenth pass)*. The road surface is TEXT layer 0 (four rows of 32-pixel tiles)
+  with per-line horizontal offsets; as a bend shifts the lines, new tile columns are copied in
+  from the road map on the side the road moves toward (`crazymoto_view_scroll_columns` 0x0311CB,
+  `crazymoto_view_init` 0x030CE3) *(code; observed: with it disabled, stale columns stay at the
+  left in a bend, frame 1 100)*. The road's motion swaps between 8 road maps and shifts the first
+  64 tile numbers of layer 0 by 0x80 a step (`crazymoto_road_frame_step` 0x034185).
 - **Bikes.** Six records of 0x30 words at 0x1876 (bike 0 the player). The clock counts to at
   most 99'59"99 (`crazymoto_update_clock` 0x026BC4).
 
@@ -201,6 +211,8 @@ run.
 | [0x1862] | RAM | message number 1–6 (timer [0x1860], length [0x1861]) |
 | [0x19EA] | RAM | race number, from 0 |
 | 0x184A–0x184F | RAM | sound queue |
+| `crazymoto_player_curve_drift` / `crazymoto_bend_lean` | 0x00A5A0 / 0x033C52 | bend drift on the player / computer riders' lean by bend strength [0x186B] |
+| `crazymoto_view_init` / `crazymoto_view_scroll_columns` / `crazymoto_road_frame_step` | 0x030CE3 / 0x0311CB / 0x034185 | road layer set-up / new columns in bends / road animation |
 
 ## Open questions
 

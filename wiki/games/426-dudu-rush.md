@@ -70,7 +70,10 @@ Code entry points *(code, bank 5)*:
 - **Items.** Each ledge can carry two items, picked by weights (`dudurush_random_item` 0x08D010).
   By kind they give a high jump (sfx 0x2A), a ride (boy action 8), a speed boost, a trap that ends
   the run ([0x1605] = 0), or +3 / −3 stars (sfx 0x28) (`dudurush_boy_vs_items` 0x086030); which
-  picture goes with which effect was not checked. The stars are only a counter shown with DIST
+  picture goes with which effect was not checked. Ledge items also animate by kind: kind 7 runs
+  frames 0–2 every 10 ticks, kind 3 falls by its speeds and lands on its ledge (y speed set to
+  0xBB8 on contact), kind 4 toggles its frame (`dudurush_update_items` 0x0854D2) *(code, tenth
+  pass)*. The stars are only a counter shown with DIST
   and on the score scroll; no code that spends them was found *(inferred)*.
 - **Flyers.** The pterodactyl (sprite 0x40) flies right to left at 3 px a frame near the top, every
   100–499 frames (`dudurush_ptero_spawn` 0x0852D5, `dudurush_update_ptero` 0x085304). No test
@@ -143,6 +146,7 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | [0x1615] / [0x1617] | RAM | DIST / stars of this run |
 | [0x161B] / [0x161C] | RAM | BEST DIST / its stars |
 | [0x1604] | RAM | fade request |
+| `dudurush_update_items` | 0x0854D2 | ledge item animation and falling items |
 
 ## Open questions
 

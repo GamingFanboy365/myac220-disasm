@@ -4347,8 +4347,9 @@
 07F87F ; same code as spacesword_make_box (bank 2): (box, point*, l, t, r, b) = x - l, y - t, x + r, y + b (code)
 08388D curling_text_array_ptr
 08388D ; same code as text_num_array_ptr (bank 0): returns [0x1FE8] or [0x1FE9] by the argument (code)
-0A6E24 heroboy_get_sprite_pos
-0A6E24 ; same code as whichoneisredundant_get_sprite_pos (bank 7): reads words 1 and 2 of a sprite slot (code)
+0A6E24 sprite_get_pos
+0A6E24 ; library routine: the same code does the same job in banks 0, 3, 4 and 7, so all four carry this name (code); was heroboy_get_sprite_pos
+0A6E24 ; same code as bank 7 0x021F52 sprite_get_pos: reads words 1 and 2 of a sprite slot (code)
 0AE7E4 puzzleball_clear_screen
 0AE7E4 ; same code as missingletters_draw_background (bank 7): blank palette, both TEXT maps and the sprites cleared,
 0AE7E4 ; TEXT layer init, map 0x140 x 0xF0, palette set (code)
@@ -5558,7 +5559,7 @@
 08AF41 ; window of the building's range (not the other person's), marks that window burning and puts the person
 08AF41 ; there in state 1 (code; callers heroboy_setup_level, heroboy_scroll_street)
 08B335 heroboy_hide_offscreen_sprites
-08B335 ; (first, last): clears each sprite of the range whose x (heroboy_get_sprite_pos) is left of -0x40 or right
+08B335 ; (first, last): clears each sprite of the range whose x (sprite_get_pos) is left of -0x40 or right
 08B335 ; of 0x140 (code; caller heroboy_draw_buildings)
 08B721 heroboy_draw_fires
 08B721 ; draws the flames (sprite 0x0B, frame 0x1693 + i) at every burning window on screen (code; caller
@@ -6738,7 +6739,7 @@
 0B5B19 ; (propagated from bank 0 07FE74)
 0B5B19 ; catalog_to_program_id(n): far_read_word of the catalog table at flash 0x1ED1EE + n
 0B5C45 stub_empty_g
-0B5C45 ; (propagated from bank 1 0C9E9B)
+0B5C45 ; (propagated from bank 0 07FFA0)
 0B5C45 ; empty function
 0B66F9 make_u32
 0B66F9 ; (propagated from bank 0 0A5566)

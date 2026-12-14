@@ -74,6 +74,12 @@ were not reached in play. From the code *(bank 2)*:
   0x064634). The 20 puzzles are put in a random order at start: entries 0–19, with five random
   swaps between the first and second halves (`parkinglot_shuffle_puzzles` 0x06538F), so a game
   plays 8 of 20 layouts *(inferred from the order table and the level count)*.
+- **Walls and the exit** *(tenth pass)*: a sliding vehicle stops at the lot walls (x ≤ 0x20,
+  y ≤ 0x18, bottom > 0xD9, right > 0xE1) except in the exit gap (y 0x59–0x98). A vehicle passing
+  the right edge there drives out to x 0x141 and sets the state [0x1600] = 3
+  (`parkinglot_vehicle_can_move` 0x064336). Each step of a held vehicle moves it one 32-pixel cell
+  (`parkinglot_set_slide_target` 0x065049), and the glove is kept inside x 0x0C–0x134,
+  y 0x0C–0xE4 (`parkinglot_move_glove` 0x06426D).
 
 ## Graphics
 
@@ -112,6 +118,7 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | [0x161A] / [0x161B] | RAM | move limit / moves used |
 | [0x161D] | RAM | 1 while a car is held |
 | 0x1804 | RAM | 16 vehicles, 0x1A words each |
+| `parkinglot_vehicle_can_move` / `parkinglot_set_slide_target` / `parkinglot_move_glove` | 0x064336 / 0x065049 / 0x06426D | walls and exit gap / one 32-px cell per step / glove limits |
 
 ## Open questions
 

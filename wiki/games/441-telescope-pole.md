@@ -62,7 +62,11 @@ Code entry points *(code, bank 5)*:
   out and start the ball. Releasing A clears the latch, so each press counts once
   (`telescopepole_pole_input` 0x0625A6).
 - The ball moves every fifth frame and stops at poles and at the frame (`telescopepole_update`
-  0x0631E3). When it is on the hole (`telescopepole_ball_in_hole` 0x0646E2) it sinks (sfx 8 every
+  0x0631E3): it is blocked when an active record other than kinds 0, 0xD and 0xE sits in the
+  next cell in its direction (`telescopepole_ball_blocked` 0x064575) *(code, tenth pass)*. The
+  board objects are 5-word records from 0x1621 (+0 column, +1 row, +2 kind); [0x161B] holds the
+  record index of the hole and [0x161C] that of the ball. When the two records have the same
+  column and row (`telescopepole_ball_in_hole` 0x0646E2) the ball sinks (sfx 8 every
   10 frames) and message sprite 0x61 is shown (0x5F after level 15) for 30 frames; then the next
   level, or the exit (catalog + 100) after level 15 (`telescopepole_level_clear` 0x06472B).
 - B restarts the screen ([0x1600] = −1).
@@ -128,7 +132,9 @@ nothing else.
 | [0x1603] | RAM | mode: 1 level select, else play |
 | [0x1616] | RAM | MOVES |
 | [0x161F] / [0x1620] | RAM | arrow position |
-| [0x161B] / [0x161C] | RAM | ball position |
+| `telescopepole_ball_blocked` | 0x064575 | the ball stops before an active record in its path |
+| [0x161B] / [0x161C] | RAM | record index of the hole / of the ball (not positions; corrected in the tenth pass) *(code; observed on level 1: 5 and 6, unchanged every frame; record 5 at column 6, row 4, kind 0; record 6, the ball, at column 3, row 4, kind 0xD, to the left of the hole as on screen)* |
+| 0x1621 + 5 × n | RAM | board records: column, row, kind, … |
 
 ## Open questions
 

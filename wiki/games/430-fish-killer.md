@@ -87,7 +87,11 @@ Code entry points *(code, bank 5)*: case 430 of the program's main switch, at 0x
   to the next full cell or sends every bigger fish on screen away (`fishkiller_collect_items`
   0x060D0C, `fishkiller_clear_screen_fish` 0x06CCB7). One kind instead crosses the screen to the
   right and, once past x 500, brings the sent-away fish back (`fishkiller_respawn_off_fish`
-  0x06CBC5).
+  0x06CBC5). *(Tenth pass.)* The full list of item kinds in `fishkiller_collect_items` (switch
+  0xCE30): 1 POWER; 2 auto-eat, in which the player jumps from fish to fish eating every eatable
+  fish in view and then returns to where he was (`fishkiller_auto_eat_in_view` 0x060ED5); 3 the
+  player's action 5 with [0x1629] = 200 (its effect was not followed); 4 sends the bigger fish
+  away; 5 +150 to the clock [0x1606] (5 s on the timed levels) *(code)*.
 - The points for an eaten fish are shown as a number at the fish, in sprite 0x38 digits
   (`fishkiller_draw_number` 0x074A22).
 - **HUD.** The three silhouettes show the growth stage: those above the stage [0x160F] are dimmed
@@ -174,6 +178,7 @@ None found.
 | `fishkiller_draw_top_hud` | 0x074747 | panel, growth icons and bar, POWER, lives, SCORE |
 | [0x160F] / [0x1618] | RAM | growth stage / power |
 | [0x1609]/[0x160A] | RAM | score (32-bit) |
+| `fishkiller_auto_eat_in_view` | 0x060ED5 | item 2: eat every eatable fish in view, then return |
 
 ## Open questions
 

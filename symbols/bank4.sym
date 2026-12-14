@@ -4783,8 +4783,9 @@
 08D9EA superpizza_draw_score
 08D9EA ; same code as spinmatch_draw_score (bank 1): the score [0x1613] as digits (div/mod, digits in [0x1614]/[0x1615])
 08D9EA ; (code)
-07D1E9 jumpingboy_get_sprite_pos
-07D1E9 ; same code as whichoneisredundant_get_sprite_pos (bank 7): reads words 1 and 2 of a sprite slot (code)
+07D1E9 sprite_get_pos
+07D1E9 ; library routine: the same code does the same job in banks 0, 3, 4 and 7, so all four carry this name (code); was jumpingboy_get_sprite_pos
+07D1E9 ; same code as bank 7 0x021F52 sprite_get_pos: reads words 1 and 2 of a sprite slot (code)
 # --- Motorboat (catalog 076), sixth pass: course objects. Three object pools built like racing's scenery lists
 #     (16-word records, used list head / free list head pairs): [0x1738]/[0x1739] for the player's side,
 #     [0x180B]/[0x180C] and [0x18E0]/[0x18E1] run from motorboat_update_cpu (code) ---
@@ -6827,6 +6828,12 @@
 0795BE xtraining_count_time
 0795BE ; while playing: every 0x1E frames the time [0x1602]:[0x1603] + 1 and more shots (xtraining_spawn_shots)
 0795BE ; (code)
+# ==== coordinator fixes (2026-12-14) ====
+05A3F1 map_view_cb_scroll_x
+05A3F1 ; (view, dx, cb): the horizontal twin of bank 1 0x084596 map_view_cb_scroll_y, which it matches by shape; it steps
+05A3F1 ; the view's x field (R3 += 0x07) and calls map_view_cb_step_x 0x05A133, so it is the x routine. Same code as
+05A3F1 ; bank 0 0x06F71E map_view_cb_scroll_x. Named by hand so propagation from bank 1 cannot give it the y name (code)
+
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
@@ -7031,10 +7038,6 @@
 05A371 map_view_scroll_x
 05A371 ; (propagated from bank 1 084A82)
 05A371 ; map_view_scroll_x(view, dx): calls map_view_step_x in steps of view[7] (char width) (code; 12 callers)
-05A3F1 map_view_cb_scroll_y
-05A3F1 ; (propagated from bank 1 084596)
-05A3F1 ; (view, dy, cb): calls map_view_cb_step_y in steps, as map_view_scroll_y (code; strict match with bank 0 0x06F1B2; caller
-05A3F1 ; 0x0A0764 passes cb = 0xF1B8, a descriptor for 0x0A069D)
 05A486 map_view_scroll_to
 05A486 ; (propagated from bank 1 084B97)
 05A486 ; map_view_scroll_to(view, x, y): map_view_scroll(view, x - view[2], y - view[3]) (code)
@@ -7396,7 +7399,7 @@
 090F4D ; (propagated from bank 0 07FE74)
 090F4D ; catalog_to_program_id(n): far_read_word of the catalog table at flash 0x1ED1EE + n
 091079 stub_empty_g
-091079 ; (propagated from bank 1 0C9E9B)
+091079 ; (propagated from bank 0 07FFA0)
 091079 ; empty function
 0912A6 make_u32
 0912A6 ; (propagated from bank 0 0A5566)

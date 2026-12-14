@@ -46,8 +46,21 @@ Code entry points *(code, bank 2)*:
 - The clock starts at 120 s per level and counts one second per 30 logic ticks; at 0 the time-up
   message is shown (sound 0x31) and the game ends *(code, `springmice_tick_timer` 0x069972,
   `springmice_phase_messages` 0x069A2C)*. A level clear advances the level number [0x160E] and fades
-  out to the next level; a final message ends the game after the last level *(code)*. What triggers
-  the level clear (an altitude target?) was not traced.
+  out to the next level; a final message ends the game after the last level *(code)*.
+
+### Rules *(code, bank 2, tenth pass)*
+
+- **Level end**: a kind-3 ledge item is the goal. Landing on it gives gold, sfx 0xC and mouse
+  state 2, and stops the scroll; `springmice_read_input` then plays a short animation (at
+  0x069881) and sets the level-clear phase [0x1612] = 101 (`springmice_update_ledge_item`
+  0x06905C).
+- **Items**: kind 1 adds its table value to GOLD (sfx 0x32); kind 2 adds 20 s to the clock
+  [0x160C] (sfx 0x32).
+- **Ledges** (`springmice_update_ledges` 0x06930A): ledges move and bounce between per-ledge
+  limits; kind 0x2E ledges crumble once landed on and then vanish; kind 0x34 ledges are
+  checkpoints. Falling below y 0x258 restarts from the last checkpoint, not from the start
+  (`springmice_restart_from_checkpoint` 0x07FDA7).
+- **6 levels**, with 14, 16, 15, 16, 16 and 19 ledges (`springmice_load_ledges` 0x07FC15).
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to steer and A to jump, and describes climbing a tower.
 
@@ -100,7 +113,11 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | [0x1617] | RAM | gold (digits 0x1618–0x161C) |
 | [0x161E]/[0x161F] | RAM | altitude |
 | [0x17B3], [0x17B7], [0x17BB] | RAM | mouse state, x, x speed |
+| `springmice_update_ledge_item` | 0x06905C | items: gold, +20 s, kind 3 the goal |
+| `springmice_update_ledges` / `springmice_restart_from_checkpoint` | 0x06930A / 0x07FDA7 | moving, crumbling and checkpoint ledges / restart after a fall |
+| `springmice_load_ledges` | 0x07FC15 | ledges of the six levels |
 
 ## Open questions
 
-- What ends a level (a target altitude per level?). A is not read by the input routine *(code)*.
+- (Answered: a level ends on landing on the kind-3 goal item, not at an altitude *(code)*. A is
+  not read by the input routine *(code)*.)

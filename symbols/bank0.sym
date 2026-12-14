@@ -7353,3 +7353,12 @@
 05B887 ; the RAM table 0x1628[code - 0x30] for codes up to 0x8F, else 0x1688[code - 0x90] with attribute 4; the cell's
 05B887 ; attribute byte (array [0x1600], two cells a word) is cleared first (code; tennis_load_court calls it for cells
 05B887 ; 0-255 with code = cell, after copying the two tables from the court's tilemap resources)
+
+# ==== coordinator: cross-bank decisions (2026-12-14) ====
+08A12C sprite_get_pos
+08A12C ; same code as bank 7 0x021F52 sprite_get_pos (and banks 3, 4): reads words 1 and 2 of a sprite slot's 4-word entry
+08A12C ; and returns them as signed screen coordinates; used by Golf here. Library name shared by all four banks (code)
+0A6ABD swing_warning_reset_state
+0A6ABD ; clears [0x1600] and [0x1601]; called only by swing_warning_main (0x0A6A2E) before its state machine starts (code).
+0A6ABD ; The same 9-word shape clears two other words in Soda Pop, Fruit Family, Super Porter and Balloon Archer, which keep
+0A6ABD ; their own names: what the two words mean differs per game

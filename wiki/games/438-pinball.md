@@ -40,6 +40,10 @@ Code entry points *(code, bank 5)*: case 438 of the program's main switch, at 0x
   to the main menu (log: frame 1 850); with flipper presses it lasted until frame 2 364. No
   game-over text was caught at the dump interval used.
 
+- *(Tenth pass, code.)* A wall bounces the ball only when it moves into the wall (its velocity's
+  dot product with the wall normal is not positive); the velocity is then mirrored about the wall,
+  with sfx 0x4B (`pinball_ball_leaving_wall` 0x026C00, `pinball_reflect_velocity` 0x026DDC).
+
 ## Controls
 
 | Button | Action |
@@ -124,6 +128,7 @@ None found.
 | [0x160B] | RAM | stage, 0-based |
 | [0x1610] | RAM | message frame |
 | [0x1616]–[0x1619] | RAM | flipper states |
+| `pinball_ball_leaving_wall` / `pinball_reflect_velocity` | 0x026C00 / 0x026DDC | no bounce when moving away from a wall / mirror the velocity, sfx 0x4B |
 
 ## Open questions
 

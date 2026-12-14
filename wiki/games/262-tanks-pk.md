@@ -66,8 +66,12 @@ Code entry points *(code, bank 2)*:
   over the landed crate takes its item 1–5 (sfx 0x32; `tankspk_player_take_crate` 0x07DE92,
   `tankspk_com_take_crate` 0x0796DF); the computer drives to it on purpose when it is its target.
   Item 4 halves the damage taken; item 5 repairs **+3** health (at most 12;
-  `tankspk_player_use_repair` 0x07DF0B). What items 1–3 do apart from the damage step was not
-  pinned.
+  `tankspk_player_use_repair` 0x07DF0B). Item 3 also lets the player's shells pass the tower:
+  on the player's turn a shell in the box x 0x1BF–0x1F2, y 0x64–0xD7 is stopped unless the
+  player holds item 3 ([0x16DD] = 3) (`tankspk_shell_hits_tower` 0x06BF02) *(code, tenth
+  pass)*. What items 1 and 2 do apart from the damage step was not pinned.
+- **Effects**: up to 6 smoke and explosion effects run at once (`tankspk_effect_start` 0x06C2D4,
+  `tankspk_effects_clear` 0x084143); the two crates are cleared at set-up (0x0841AB) *(code)*.
 - **The computer's vehicle** changes with the stage: kind 1–5 with sprites 0x101, 0x125, 0x16D,
   0x191, 0x1B5 for stages 1–5 (`tankspk_com_setup`). Its turn is move, aim (target x and shot
   power by rand), fire (`tankspk_com_turn` 0x07935C).
@@ -136,10 +140,13 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `tankspk_com_turn` / `tankspk_com_setup` | 0x07935C / 0x078EC6 | computer's turn; its vehicle by stage |
 | `tankspk_shell_impact` / `tankspk_check_result` | 0x06BF7B / 0x07A629 | damage 1/2/4; lost, stage clear or won |
 | `tankspk_maybe_drop_crate` / `tankspk_player_take_crate` / `tankspk_player_use_repair` | 0x06C6C8 / 0x07DE92 / 0x07DF0B | supply crates |
+| `tankspk_shell_hits_tower` | 0x06BF02 | the tower box stops shells, except the player's with item 3 |
+| `tankspk_effect_start` / `tankspk_effects_clear` | 0x06C2D4 / 0x084143 | up to 6 effects |
 
 ## Open questions
 
-- What crate items 1–3 do apart from the damage step, and how the hit zone is decided.
+- What crate items 1 and 2 do apart from the damage step (item 3 also passes the tower *(code)*),
+  and how the hit zone is decided.
 - Wind: none was seen in the shot velocity routines *(code)*, but the shell flight routine was not
   read in full.
 - (Answered: five stages, the win after the fifth *(code)*; crate item 4 halves damage, item 5

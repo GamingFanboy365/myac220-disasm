@@ -57,6 +57,11 @@ Code entry points *(code, bank 2)*:
   kept within 0x69 × 0x5A pixels of the grid centre ([0x1604]/[0x1605]) (`precipice_move_piece`
   0x07C407). This fits the observation that a held Right moved it several steps.
 - B pressed twice did not change the piece.
+- *(Tenth pass, code.)* On levels with [0x1602] mod 4 = 2 a sprite (0x3D) circles the screen
+  centre, one degree at a random interval of 1–3 frames (`precipice_draw_circling_sprite`
+  0x07AEFE); it was not seen on screen. During the level-clear and final messages the layer-0
+  tile columns outside the visible window are cleared (`precipice_clear_hidden_columns`
+  0x07B00F; no visible change observed).
 - The [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the arrow keys to move and A to confirm; the aim is to fit the boxes together so the
   hero can walk across.
 
@@ -119,6 +124,7 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | [0x1604]/[0x1605] | RAM | grid centre (limits for the piece) |
 | [0x1982]–[0x1985] | RAM | D-pad hold counters, one per direction (`precipice_move_piece`) |
 | [0x1987] | RAM | message selector (0 banner, 1 clear, 2 final) |
+| `precipice_draw_circling_sprite` / `precipice_clear_hidden_columns` | 0x07AEFE / 0x07B00F | circling sprite on levels mod 4 = 2 / clears off-screen layer-0 columns at the messages |
 
 ## Open questions
 
