@@ -4969,6 +4969,227 @@
 0B5A8B menu_exit_callback
 0B5A8B ; the shape of bank 0's menu_exit_callback 0x07FDE6 (49 of the first 64 words equal; the rest are relocated call
 0B5A8B ; addresses); far pointer 0x0B:0x5A8B at 0xE778, passed to set_exit_callback at 0x0B3A34 (code)
+# ==== ninth pass (banks 3/4) ====
+# --- Curling (catalog 30), ninth pass: the number format, the stone physics, the computer thrower and the 3D views.
+#     World positions and speeds are 32-bit fixed point with 6 fraction bits (curling_project shifts them right by 6
+#     before the perspective divide). Stone record (0x25 words; 1P 0x16E8, COM 0x1810): +0 in play, +1/+3/+5 x / height
+#     / z (32-bit, z along the sheet), +7/+9/+0x0B velocity, +0x0D/+0x0F/+0x11 acceleration, +0x14 turn frame, +0x16 its
+#     tick, +0x18/+0x19 screen x/y, +0x22 swept, +0x23 at rest, +0x24 out-of-play countdown. The step
+#     (curling_move_stones): velocity += acceleration (skipped one frame in [0x16E1] while swept), position +=
+#     velocity. Lines on the sheet in z units / 64: near tee 350, near hog line 850, far hog line 4750, far tee 5500
+#     (0x55F00), back line 5718; the stone leaves the thrower view at z 0xD47F (the near hog line) (code) ---
+065093 curling_muldiv_round
+065093 ; (v32, d32, m): v * m / d rounded half away from zero (computed as (v * m * 10 / d +- 5) / 10) (code)
+065114 curling_stop_accel
+065114 ; (target32, pos32, speed32): the constant acceleration -(speed^2) / (2 * (target - pos)) that brings the speed to
+065114 ; 0 at the target, 0 when pos = target; brakes the follow camera when the stone passes z 0x3E800, to stop at
+065114 ; 0x4E200 (code)
+0653A9 curling_crossed_line
+0653A9 ; (old32, new32, line32): 1 when old < line <= new, i.e. the stone passed the line this frame (code)
+065414 curling_point_around_tee
+065414 ; (r32, angle, &x, &z): the point at distance r and angle (cos1000_deg / sin1000_deg) from the far tee (0, 0x55F00)
+065414 ; (code; used by curling_com_pick_target)
+0654BE curling_distance_to_tee
+0654BE ; (stone): isqrt32 of the squared x / z distance (in whole units, >> 6) from the far tee (0, 0x55F00), shifted back
+0654BE ; << 6 (code)
+06559E curling_nearest_1p_stone
+06559E ; the ranked 1P stone (0x16A0 != -1) nearest the tee (curling_distance_to_tee), -1 for none (code)
+065619 curling_com_pick_target
+065619 ; COM's choice of a target (0x16D2-0x16D6) by rand rolls: a point around the tee (curling_point_around_tee) or a
+065619 ; 1P stone to hit (curling_nearest_1p_stone); [0x1642] changes the odds (code; the weights not decoded)
+065B01 curling_rate_throw
+065B01 ; (stone, other side's records, their count) in the house view: 0 when the stone lies more than 75 px from the
+065B01 ; centre (0xA0, 0x64), 2 when it is nearer than every stone of the other side, else 1; curling_reaction_sfx picks
+065B01 ; its sound by it (code)
+0663CB curling_sort_stones_by_depth
+0663CB ; lists every stone in play with its z >> 6 (0x1680 depths, 0x1690 indices, COM + 8) and sorts them, so the 3D
+0663CB ; views draw the far stones first (code)
+066626 curling_com_aim_for_target
+066626 ; COM: the aim value [0x167C] that sends the stone at its target (labs32, div_s32) (code; called from
+066626 ; curling_release_stone on COM's throw)
+06674B curling_com_power_for_distance
+06674B ; (z32): the gauge value COM needs: d = z - 0x4E200 (0 if not beyond), speed = isqrt32(24 * d), power =
+06674B ; (speed - 400) / 20, at most 0x2C and rounded up to even (code; the inverse of curling_release_stone and the
+06674B ; braking of 12 from z 0x4E200 on, see curling_set_friction)
+066D79 curling_set_camera
+066D79 ; (view): the camera [0x1643]-[0x164A]: view 0 (thrower) height -0x87, near plane -0xD5; view 1 (follow) -0x132 /
+066D79 ; -0x200; screen centre (0xA0, 0xEC); view 0 also zeroes the camera depth [0x1668] (code)
+066DE4 curling_move_thrower
+066DE4 ; [0x160B] (32-bit) += [0x160F], the thrower's depth moving at the slide speed; curling_draw_thrower draws at
+066DE4 ; [0x160B] (code; "thrower's depth" inferred)
+066EFD curling_classify_taps
+066EFD ; sorts the tap counts [0x1619]-[0x161B] (curling_count_button_taps) into a pattern 0-9; curling_read_throw_button
+066EFD ; stores it in [0x165A], which nothing reads (code)
+067358 curling_draw_stone_in_hand
+067358 ; the stone about to be thrown at its projected position, sprite slot 0x34, palette 5 (code; hiding it removes the
+067358 ; stone at the thrower's hand, observed)
+067532 curling_stone_size_frame
+067532 ; (stone): frame from the table 0xCA50 by depth (z - camera): 0 nearer than 0x4E20, 1 nearer than 0x88B8, else
+067532 ; depth / k + 2, at most 10 (code)
+0675B6 curling_turn_stone_anim
+0675B6 ; (stone): while |vx| + |vz| > 0x3B the turn frame +0x14 steps 0-14 every 6, 5 or 4 ticks (speed up to 0xC7, 0x257,
+0675B6 ; above) (code)
+067672 curling_remove_stone
+067672 ; (stone): out of play (+0, +0x22, +0x24 = 0), curling_stop_stone, [0x16E3] = 1, sweep sounds (channels 2, 4) off
+067672 ; (code)
+0676A2 curling_draw_stones_3d
+0676A2 ; the stones in play in depth order (curling_sort_stones_by_depth): size and turn frames, projected, blended;
+0676A2 ; stones whose out countdown ends are removed (code; hiding it removes the sliding stone, observed)
+067BF6 curling_set_friction
+067BF6 ; (stone): acceleration x / z = -12 * velocity / |velocity| (isqrt32, curling_muldiv_round), a braking of 12/64 px
+067BF6 ; per frame squared against the motion; set when the stone passes z 0x4E200 and after a collision (code). Before
+067BF6 ; 0x4E200 the stone keeps its release speed
+067CA1 curling_stop_stone
+067CA1 ; (stone): velocity and acceleration zero, at rest (+0x23 = 1); a stone with its out countdown running is removed
+067CA1 ; (curling_remove_stone) (code)
+067CED curling_settle_stones
+067CED ; state 2: every stone with |vx| + |vz| = 0 is marked at rest, one at 0x32 or less is stopped (curling_stop_stone)
+067CED ; (code)
+068DBD curling_set_sweep_skip
+068DBD ; by the sweep strokes [0x16E0]: 0-1 no skipping, 2-3 friction skipped one frame in 8, 4-5 one in 6, 6+ one in 4
+068DBD ; ([0x16E1], [0x16E2] = 1 starts the frame count) (code)
+068DF4 curling_check_out_of_play
+068DF4 ; (stone): x outside +-0x2BC0 or z beyond 0x5A938 starts the out countdown (+0x24 = 0x14); past a side the stone
+068DF4 ; is stopped and taken out of play at once (code)
+0697CA curling_init_lines_thrower
+0697CA ; the four line records 0x1942 + 0x0D*i for the thrower view: z 0x640 and 0x5780 (sprite 0xBF), 0xD480 (sprite
+0697CA ; 0x147, the hog line) and 0x2800 (code)
+069815 curling_line_frame
+069815 ; (record): thickness frame by depth: sprite 0xBF frame 2 - d / 0x1D2A (1-2), sprite 0x147 frame 8 - d / 0xAA0 (0-8)
+069815 ; (code)
+0698F8 curling_draw_hack
+0698F8 ; sprite 0x23B frame 0 twice, 0x14 px apart, at the projected start position (code; hiding it removes the two
+0698F8 ; blocks at the thrower's feet, observed)
+06994F curling_draw_lines
+06994F ; thrower view: every used line record projected and drawn as five sprites 0x40 px apart (code; hiding it removes
+06994F ; the grey line across the ice, observed)
+069A64 curling_alloc_line
+069A64 ; takes the first free of the four line records (+0 = 1), returns its index or -1 (code)
+069AB4 curling_draw_lines_follow
+069AB4 ; follow view: draws the line records, frees those that pass below y 0xF4, and as the camera passes each mark adds
+069AB4 ; the next ones ([0x166E] 1: z 0x38400; 2: 0x4A380 hog line; 3: 0x55F00 tee and 0x595B0 back line) (code, a line
+069AB4 ; hidden observed)
+069D1C curling_init_lines_follow
+069D1C ; the line records for the follow view: z 0xD480 (hog line), 0x12C00 and 0x25800 (code)
+069D56 curling_near_house_frame
+069D56 ; size frame of the near house: (0x5780 - camera depth) / k + 4, at most 0x1D (code)
+069D8F curling_draw_near_house
+069D8F ; thrower view: the house rings (sprite 0xCE) at the projected near tee (code; hiding it removes the rings round the
+069D8F ; thrower, observed)
+069DE3 curling_far_house_frame
+069DE3 ; size frame of the far house from the camera depth [0x1668] - 0x39D00, clamped 0-0x2F (code)
+069E36 curling_draw_far_house
+069E36 ; follow view: the far house (sprite 0x8D) at its projected position (code; inferred from the thrower-view twin)
+069E8A curling_camera_step
+069E8A ; camera speed [0x1666] += acceleration [0x166A]; once it reaches 0 speed and acceleration are cleared; camera
+069E8A ; depth [0x1668] += speed (code)
+0A4DF5 curling_draw_side_marker
+0A4DF5 ; the label over the thrower (sprite 0x22C at (0x8F, 0x82)): 1P frames 0-3, COM +8, 2P +4, animated every 8 ticks
+0A4DF5 ; ([0x166F], [0x1670]) (code; hiding it removes "1P", observed)
+0A4E98 curling_draw_aim_line
+0A4E98 ; the aim wedge in front of the thrower (sprite [0x167A], frame by the aim [0x167C]) at (0xA0, 0xCC), blended
+0A4E98 ; (code; hiding it removes the blue wedge, observed)
+0AB592 curling_draw_side_boards
+0AB592 ; thrower view: the animated side boards (sprites 0x1F / 0x29 frame [0x1660] at x 0 / 0x140, y 0x6B) and sprites
+0AB592 ; 0x35 / 0x40 at the bottom centre (code; boards observed)
+0AB926 curling_draw_side_boards_follow
+0AB926 ; follow view: the side boards (sprites 0x4B / 0x5B at (0x3B, 0xD5) / (0x103, 0xD5)) (code; hiding it blacks out
+0AB926 ; the dark side stripes, observed)
+0ABA43 curling_house_view_positions
+0ABA43 ; every stone's house-view position: +0x18 = x / k + 0xA0, +0x19 = (z - 0x55F00) / k + 0x6F (code)
+# --- Glide Object (catalog 291), ninth pass: the level select page, the play screen's object lists and the
+#     popups. Level select: two pages of a five-wide grid (levels 1-15, 16-25), boxes at x 0x3C + 0x32*col,
+#     y 0x5A + 0x32*row (sprite 0xA0). Course objects, each list spawned from the level's stream by
+#     glideobject_spawn_objects, drawn and tested against the glider ([0x1623]/[0x1624]): obstacles 0x1630 + 6*i
+#     (70), turning objects 0x17D4 + 8*i (20; +7 an angle in degrees), a corner pair 0x187A / 0x1882 (8 words each),
+#     a dropped object 0x188A, crossers 0x1892 + 8*i (5), decorations 0x18BA + 6*i (5). The level time [0x1600]
+#     counts 30 ticks a second (shown as seconds and tenths). Popup [0x162C] kind / [0x162D] timer (code) ---
+080000 glideobject_draw_select_boxes
+080000 ; the LEVEL SELECT title (sprite 0xA0 frames 0 and 0x1A at (0xA0, 0x23)) and the first two rows of level boxes
+080000 ; (frame 1), blended (code; screen observed)
+0800D6 glideobject_draw_select_row3
+0800D6 ; on the first page ([0x1620] <= 14) the third row of five boxes at y 0xBE (code, observed)
+080166 glideobject_draw_closed_levels
+080166 ; for every level above the highest open one [0x1621]: its number in grey (sprite 0xA0 frame 0x1D + level) in its
+080166 ; box, on the page of the chosen level (code; grey numbers 2-15 observed with only level 1 open)
+0802E1 glideobject_draw_page_arrow
+0802E1 ; first page: the down arrow (frame 0x36 at (0xA0, 0xE4)); second page: the up arrow (frame 0x37 at (0xA0, 0x41))
+0802E1 ; (code; down arrow observed)
+080392 glideobject_draw_select_cursor
+080392 ; the yellow cursor box (sprite 0xA0 frame 0x1C) on the chosen level [0x1620] (code, observed)
+080410 glideobject_draw_time_ranks
+080410 ; per open level on the page with a best time (0x1607[level] != 0): a rank mark (sprite 0x1BA frame 0-2) chosen by
+080410 ; comparing the best time with two limits worked out from the level's par time (32-bit table 0xC447) (code;
+080410 ; "rank" inferred, no run with best times made)
+0806AE glideobject_draw_open_level_number
+0806AE ; (slot, level): the white number of an open level in its box: one digit (frame 0x38 + level) for levels 1-9, a
+0806AE ; switch (table 0xC4DE) placing two digits for 10-25 (code; white "1" observed)
+080B7E glideobject_draw_popup
+080B7E ; while the popup timer [0x162D] runs, by its kind [0x162C] (table 0xC4EE): 1 a blinking banner (sprite 0x191
+080B7E ; frame 3), 2 the result box with the time [0x1600] and the best time 0x1607[level] (digits of sprite 0x80, 30 ticks
+080B7E ; a second), ... 7 the hit mark at [0x162E]/[0x162F] set by glideobject_glider_hit (code)
+08136A glideobject_draw_mode2_timer
+08136A ; while the glider is in mode 2: sprite 0x109 frame 0x2B - [0x162A] / 8 at (0x13, 0x98), a countdown on the
+08136A ; left gauge (code; what mode 2 is not found)
+0816CA glideobject_draw_obstacles
+0816CA ; every live record of 0x1630 (sprite, frame, x, y in the record) moved down by the scroll [0x1604], on sprites
+0816CA ; 0x0B-0x51 (code; the diamond blocks of level 1, inferred as the main obstacle list)
+08182F glideobject_draw_turning_objects
+08182F ; the records of 0x17D4: switch on the kind (table 0xC4FA, 9 cases); the turning kinds are placed with
+08182F ; cos1000_deg / sin1000_deg of the angle +7; sprites 0x52-0x66, blended, palette 0xF (code)
+081C97 glideobject_draw_dropped_object
+081C97 ; the record 0x188A: after its delay [0x1891] it closes in on its target x [0x188F] by a tenth of the distance a
+081C97 ; frame; drawn on sprites 0xCF-0xD3 (code)
+081D6A glideobject_draw_corner_pair
+081D6A ; the two records 0x187A / 0x1882 launched by glideobject_spawn_corner_pair, moved along their slope (div_s32,
+081D6A ; mul32) and drawn on sprites 0x89-0x8B (code)
+081FE5 glideobject_draw_crossers
+081FE5 ; the five records of 0x1892 (sprite 0xEA), crossing the screen sideways, on sprites 0x67-0x85 (code)
+08250C glideobject_draw_decorations
+08250C ; five records 0x18BA: each re-placed at random (x 0x1E-0x117, y 0-0x63) every 60-89 frames and drifting down
+08250C ; with the scroll [0x1604] (sprites 0-0x0A) (code; decoration inferred: nothing tests them)
+08CD52 glideobject_level_stream
+08CD52 ; switch on the level [0x1620] (table 0xC4B1, 25 cases): the 32-bit address of the level's object stream into
+08CD52 ; [0x1605]/[0x1606] (code)
+08CEA6 glideobject_load_backdrop
+08CEA6 ; palettes and the three TEXT layers of the course map 0x18D8 for the level's group of five ([0x1620] / 5,
+08CEA6 ; switch table 0xC4CA) (code)
+08CFFF glideobject_draw_hud_frame
+08CFFF ; the fixed play-screen frame: the time box (sprite 0x80 frame 0 at (0xA0, 0x15)), the LEVEL label with the level
+08CFFF ; number [0x1620] + 1, the gauge frames (code; HUD observed)
+08D3CF glideobject_move_step
+08D3CF ; (held): the glider's step 2, 4, 6 or 8 pixels for held / 5 = 0, 1, 2, 3+ (table 0xC4CF); the move_* routines pass
+08D3CF ; the hold counter [0x1625] (code)
+08D602 glideobject_spawn_obstacle
+08D602 ; (&stream entry): a free record of 0x1630 (70): frame by the level group (0x0E, 0x1C, 0x2A, 0x38, 0x46), sprite
+08D602 ; from 0xC47A by the kind, x/y from the entry; state 2 for kind 5, else 1 (code)
+08D6DD glideobject_spawn_turning_object
+08D6DD ; (&entry): a free record of 0x17D4 (20): kinds up to 9 become kind - 5 with angle 90, kind 10 becomes 5 or 6
+08D6DD ; by the side of the screen, 0x14 -> 7 (angle 0), 0x15 -> 8 (angle 360); sprite and frame from 0xC479/0xC47A (code)
+08D849 glideobject_spawn_corner_pair
+08D849 ; starts both records 0x187A / 0x1882 at the top corners (0, 0x1E) and (0x140, 0x1E), each with a slope that
+08D849 ; aims it at the glider's position (code)
+08D8E1 glideobject_spawn_dropped_object
+08D8E1 ; the record 0x188A: sprite 0x71 at the top above the glider's x, delay rand(0x3C) + ... in [0x1891] (code)
+08D909 glideobject_spawn_crosser
+08D909 ; a free record of 0x1892 (5): sprite 0xEA, starting at x -0x0A or 0x14A by the entry's side, frame 5 (code)
+08DB76 glideobject_hit_obstacles
+08DB76 ; each live obstacle (0x1630) overlapping the glider calls glideobject_glider_hit (code)
+08DD70 glideobject_hit_turning_objects
+08DD70 ; the same test for the 0x17D4 list (code)
+08DF05 glideobject_hit_dropped_object
+08DF05 ; the dropped object (0x188A, delay over) within 0x14 px of the glider in x and 0x1E above it: it bursts (+0 = 9,
+08DF05 ; sprite 0x54, timer 10) and glideobject_glider_hit (code)
+08DF5C glideobject_hit_corner_pair
+08DF5C ; the same for each of 0x187A / 0x1882 within 0x0F px in x and 0x0A in y (code)
+08DFE2 glideobject_hit_crossers
+08DFE2 ; the same test for the 0x1892 list (code)
+08E4B4 glideobject_state_7_empty
+08E4B4 ; glideobject_main case 7: does nothing; no code sets state 7 (code)
+08E4BD glideobject_state_8_clear
+08E4BD ; glideobject_main case 8: sprite_buffer_clear; only reached by the unused menu patch (code)
+08E4C9 glideobject_state_9_input
+08E4C9 ; glideobject_main case 9: glideobject_player_input and glideobject_draw_popup; no code sets state 9 (code)
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----

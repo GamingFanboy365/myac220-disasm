@@ -30,8 +30,11 @@ Code entry points *(code, bank 3)*: case 271 of the program's main switch, at 0x
   centre, a gold trophy at the left, and a long wooden fence runs across the middle between them.
 - The wooden panel at the bottom holds two arrow buttons (**down** and **left**), a row of
   empty command slots in two rows, a **GO** button, a **RESTART** button, a counter **0/10**
-  (probably commands used out of 10 *(inferred)*), and a trophy outline.
-- A white glove pointer moves freely over the whole screen, including the panel.
+  (probably commands used out of 10 *(inferred)*; in code the number is [0x1609], drawn as "10"
+  when above 9 by `iqcow_draw_panel` 0x09113C), and a trophy outline.
+- A white glove pointer moves freely over the whole screen, including the panel. In code the D-pad
+  speeds it up to 6 px per frame; it stops at the screen edges and when the D-pad is released
+  (`iqcow_pointer_input` 0x090468).
 - In the runs no command was added to the slots: A pressed with the pointer near the arrow
   buttons did not fill a slot. So GO, the cow's movement and the end of a level were not seen.
 - There is no timer: nothing changed in 3 000 frames with no input.
@@ -50,7 +53,10 @@ the trophy *(inferred)*.
 
 ## Screens and modes
 
-LEVEL 1 → command entry *(observed)*. Running a program and later levels were not seen.
+LEVEL 1 → command entry *(observed)*. Running a program and later levels were not seen. In code
+there are **10 levels**: `iqcow_build_level` (0x0902F0) switches on the level through a table of
+ten cases (0x90BD), placing the cow from the table 0x8BCE and loading that level's object list. The
+LEVEL banner blinks for 0x55 frames before play (`iqcow_level_banner` 0x09005B) *(code)*.
 
 ## Graphics
 
@@ -82,9 +88,16 @@ None found.
 | `iqcow_state_play` | 0x091627 | state 601: updates, drawing and the A key (0x09149E) |
 | `iqcow_state_level_end` | 0x091644 | state 602: result, then next level (600) or exit (604) |
 | `iqcow_handle_fade_request` | 0x090000 | fade request in [0x1602] (0x3DE in, 0x3DF out) |
+| `iqcow_level_banner` | 0x09005B | LEVEL n for 0x55 frames, then state 601 |
+| `iqcow_build_level` / `iqcow_reset_cow` / `iqcow_load_objects` | 0x0902F0 / 0x090285 / 0x090193 | 10 levels: cow start, object list |
+| `iqcow_pointer_input` | 0x090468 | glove speeds up to ±6 px a frame |
+| `iqcow_draw_panel` / `iqcow_draw_scene` | 0x09113C / 0x09149E | panel with the commands-used number / scene |
 | [0x1605] / [0x1607] | RAM | state 600–604 / level |
+| [0x1609] | RAM | commands used (the n/10 counter) |
+| [0x161E] / [0x161F] / [0x1626] | RAM | cow x / y / direction code 0x190–0x194 |
+| [0x1615] / [0x1616] | RAM | glove x / y |
 
 ## Open questions
 
 - How a command is entered (exact pointer position or a different key?), how a command repeats
-  (moves one square or until blocked), and how many levels there are.
+  (moves one square or until blocked). (Answered: 10 levels *(code)*.)

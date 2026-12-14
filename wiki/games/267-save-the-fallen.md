@@ -63,11 +63,23 @@ Code entry points *(code, bank 2)*:
 
   | Kind | Effect |
   |---|---|
-  | 0 | sets [0x1622] = 1 (effect not pinned) |
+  | 0 | sets [0x1622] = 1, which switches the bullets to another sprite set (`savethefallen_bullet_type` 0x041831 adds 8 to the kind only while [0x1622] is 0; what the new bullets do differently was not traced) |
   | 1 | health +10 (at most 20) |
   | 2 | time +30 s |
   | 3 | score +20 |
 
+- *(eighth pass)* **Wounded soldiers** are of two kinds per level (lists 0x1694 and 0x16A0). The
+  player, empty-handed and walking or standing, picks one up within 20 × 8 px (sfx 0x47) and
+  carries one at a time ([0x1624] = 1 or 2) (`savethefallen_pick_up_soldier_a` 0x041BEA / `_b`
+  0x041E29).
+- *(eighth pass)* **Moving.** The D-pad sets seven facings including diagonals and walks at ±3; B
+  jumps (y speed −5) from walking or standing; A fires, again every 8 frames while held
+  (`savethefallen_read_input` 0x04041D). A jump lands on the level's platforms (list of y and x
+  range) when crossed from above (`savethefallen_player_land` 0x0414FE).
+- *(eighth pass)* **Barrier.** Levels 2 and 4 have a three-part barrier that blocks the way
+  (`savethefallen_barrier_init` 0x042A01, `savethefallen_player_move` 0x041197) until the player
+  comes within 8 px across and 25 px above its third part, the switch, which opens it
+  (`savethefallen_check_barrier_switch` 0x042BB5).
 - **HUD:** one small icon per rescued soldier is drawn under the health bar
   (`savethefallen_draw_rescued_icons` 0x040C81).
 
@@ -80,8 +92,9 @@ the game ends when health runs out.
 | Button | Action |
 |--------|--------|
 | Left / Right | walk *(observed)* |
-| A | jump *(from the Denver overview; not isolated)* |
-| B | shoot *(from the Denver overview; not isolated)* |
+| A | shoot; held, a shot every 8 frames *(code, 0x04041D; observed: A at frame 500 reached `savethefallen_fire_bullet` at frame 501 and the player state [0x1623] did not go to 0)* |
+| B | jump *(code; observed: B at frame 500 set the state [0x1623] to 0, jumping, at 0x040801)*. The Denver overview gives these two the other way round; the code and the emulator agree on A shoot, B jump. |
+| Up / Down | with Left/Right, diagonal facings for the gun *(code)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
@@ -135,7 +148,13 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | [0x1607] | RAM | clock in seconds |
 | [0x16E8] | RAM | soldiers rescued this level |
 | [0x162D] / [0x1603] | RAM | health (20) / score (at most 999) |
-| [0x1623] | RAM | player state (2 knocked down; table 0xC027) |
+| [0x1623] | RAM | player state (0 jump, 1 walk, 2 knocked down, 3 stand; table 0xC027) |
+| `savethefallen_read_input` | 0x04041D | D-pad facings and walk, A fire, B jump |
+| `savethefallen_player_move` / `savethefallen_player_land` | 0x041197 / 0x0414FE | move, barrier stop, camera / land on platforms |
+| `savethefallen_pick_up_soldier_a` / `_b` | 0x041BEA / 0x041E29 | pick up a wounded soldier of either kind |
+| `savethefallen_barrier_init` / `savethefallen_check_barrier_switch` | 0x042A01 / 0x042BB5 | barrier on levels 2 and 4 / switch opens it |
+| `savethefallen_bullet_type` | 0x041831 | bullet sprite by facing and pick-up kind 0 |
+| [0x1624] / [0x16F7] | RAM | carried soldier (0 none, 1/2 kind) / barrier (4 closed, 5 open) |
 | `savethefallen_check_shell_hit` / `savethefallen_check_hazard_touch` | 0x0428FC / 0x04223A | shell and hazard damage |
 | `savethefallen_fire_bullet` / `savethefallen_bullets_vs_shells` | 0x0416C3 / 0x042799 | 15 bullets; shells shot down |
 | `savethefallen_check_pickup` | 0x042006 | pick-up kinds 0–3 |
@@ -143,9 +162,9 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 
 ## Open questions
 
-- How a wounded soldier is picked up, and what scores. Dropping happens automatically near the
-  camp (see Notes for ports) *(code)*.
-- What pick-up kind 0 does ([0x1622] = 1), and how health running out leads to the player-down
+- What scores besides shells and pick-ups. (Answered: a soldier is picked up by walking or
+  standing within 20 × 8 px of them; dropping happens automatically near the camp *(code)*.)
+- What the second bullet set from pick-up kind 0 does, and how health running out leads to the player-down
   state: the knocked-down animation (0x04103B) ends with state 7 when [0x1632] is set, and
   `savethefallen_check_shell_hit` sets [0x1632]; the exact rule was not followed.
 - How many points a destroyed shell gives.

@@ -64,9 +64,17 @@ the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblat
 ROUND 01 → play *(observed)*. In code: round → result sign → next round, until one side has three
 stars → match result → end *(code)*. At the end of a round every player of the winning team takes
 pose 5 (cheering) and every player of the losing team pose 6 (dejected) (`dodgeball_team_pose_win`
-0x040FDB, `dodgeball_team_pose_lose` 0x040F90); poses 3 and 4 are hit and down, during which a
-player cannot act (`dodgeball_player_can_act` 0x040624) *(code; the pose names are inferred from
-where they are set)*.
+0x040FDB, `dodgeball_team_pose_lose` 0x040F90). Pose 3 is the **throw**: the ball leaves the hand
+on its third animation frame (sixth for the computer's side) with sfx 0x37 and 0x38
+(`dodgeball_release_ball` 0x040315); pose 4 is **hit** (`dodgeball_player_hit` 0x041097). In
+neither can a player act (`dodgeball_player_can_act` 0x040624) *(code)*. An earlier reading here
+called poses 3 and 4 "hit and down"; that was wrong. *(Observed: the computer's first player
+[0x163D] took pose 3 at frame 259, `dodgeball_release_ball` ran at frame 296, and the player's
+second player [0x16B8] took pose 4 at frame 307, written by `dodgeball_player_hit`.)*
+
+Balls: after a ball goes loose, a countdown of a random 0–9 throws picks a kind 1 or 2 at random
+for the player's balls, drawn with sprite sets 0x92 / 0x91 instead of the normal 0x7B
+(`dodgeball_ball_reset` 0x04112B, 0x0420AF) *(code; what the two kinds do was not traced)*.
 
 ## Graphics
 
@@ -107,10 +115,13 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `dodgeball_result_sign` | 0x0434A9 | round or match result sign |
 | `dodgeball_draw_hud` / `_draw_bar` / `_draw_stars` | 0x0431E8 / 0x04307B / 0x043147 | HUD |
 | `dodgeball_team_pose_win` / `dodgeball_team_pose_lose` | 0x040FDB / 0x040F90 | poses 5 / 6 for a round's teams |
+| `dodgeball_start_pose_anim` | 0x040083 | pose sprite sets: 0x52 stand/walk, 0x3A throw, 0x4A hit, 0x53 cheer, 0x44 dejected |
+| `dodgeball_release_ball` | 0x040315 | throw: ball leaves the hand on the release frame, x speed ±12 |
+| `dodgeball_ball_reset` | 0x04112B | loose ball; random kind 1 / 2 for the player's balls |
 | `dodgeball_project` | 0x041CF5 | perspective projection |
 | `dodgeball_update_ball` | 0x042180 | ball flight, hits, catches |
 | [0x1600] | RAM | state: 1 round set-up, 2 play |
-| 0x1687 / 0x162A | RAM | player's / computer's team records (0x5D words) |
+| 0x1687 / 0x162A | RAM | player's / computer's team records (0x5D words; players of 0x1E words, +0x13 pose 0 stand, 1 walk, 3 throw, 4 hit, 5 cheer, 6 dejected) |
 | [0x16E2] / [0x1685] | RAM | player's / computer's team bar (64) |
 | [0x1606] / [0x1605] | RAM | player's / computer's stars |
 | [0x160B] / [0x1604] / [0x1622] | RAM | counter / round number / result event |

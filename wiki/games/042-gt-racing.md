@@ -43,6 +43,12 @@ Code entry points *(code, bank 1)*:
 - The lap and total times run at about real time (35.99 s at frame 2600, counted from frame
   about 400).
 - A full lap was not completed in 2 700 frames without acceleration.
+- *(code, bank 1, eighth pass)* Before a bend a warning sign shows at (0xB2, 0x9F): its kind
+  [0x1721] (1–4 one way, 5–8 the other) picks the picture, and it blinks every 16 ticks for four
+  phases (`gtracing_draw_curve_warning` 0x0ABBDA). *(Observed: with A held from frame 400, [0x1721]
+  was set to 1 at frames 801 and 1753, written at 0x0C5414; the naming pass also saw kinds 2 and
+  5.)* After each of the first two laps a lap sign with the laps done blinks at (0x10A, 0xAF) for
+  0xA0 ticks; nothing is shown after the third (`gtracing_draw_lap_sign` 0x0ABE10).
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) also lists GT Racing, but its control text there (moving fingers, confirm) does not
 fit a racing game, so it was not used here.
@@ -141,6 +147,9 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `gtracing_count_car_ahead` | 0x06F88D | counts the cars ahead into the place |
 | `gtracing_car_speed_type2` / `_type3` | 0x06E99C / 0x06E9D3 | target speed by car word +0x0A |
 | `gtracing_draw_player_car` / `gtracing_player_car_stub` | 0x0AB18C / 0x0AB185 | player entry of the draw list / empty routine |
+| `gtracing_draw_curve_warning` | 0x0ABBDA | bend warning sign, kind [0x1721] |
+| `gtracing_draw_lap_sign` | 0x0ABE10 | laps-done sign after laps 1 and 2 |
+| `gtracing_draw_left_limit_marks` | 0x0ABA37 | two marks at the bottom while the car is left of centre (same code as Rally's) |
 | `gtracing_course_setup` / `gtracing_race_screen_setup` | 0x0C9ED8 / 0x0CA092 | course constants, tables, layers and road map / course set-up and HUD |
 
 ## Open questions

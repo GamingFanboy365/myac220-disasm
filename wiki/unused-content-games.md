@@ -220,6 +220,40 @@ older way of turning the swing input into power *(inferred)*. In a 3 000-frame r
 0x05F592 never stopped *(observed with `MYAC_BREAK_PC`)*. A code-only finding: nothing on screen
 shows it. Found in the seventh naming pass. See [Golf](games/012-golf.md).
 
+### Block Construction: nine walls before the starting level (bank 2)
+
+`blockconstruction_main` (0x042BEE) calls `blockconstruction_reset` (0x0451E0) with level 1 (call
+at 0x042C01) and straight away again with level 10 (0x042C0A). The level only goes up from there
+and the game ends after level 17 (`blockconstruction_banners` 0x0440E0), so the walls of levels
+1–9 are never played *(code)*. With the level word watched, [0x1673] was written 1 and then 0x0A
+in the first frame *(observed with `MYAC_WATCH=1673`)*. With the second call patched to level 1
+(`MYAC_PATCH="2:042C08=9241"`), the game opened at "Lv 01" with a wall of a different shape from
+level 10's *(observed)*. Perhaps a test start level left in *(inferred)*. Found in the eighth
+naming pass. See [Block Construction](games/240-block-construction.md).
+
+### Bombman: a bigger-blast item that never appears (bank 2)
+
+`bombman_item_pickup` (0x04835A) handles four item kinds: 0xB stops the other side, 0xC a
+shield, 0xD a **bigger blast** (flags [0x1631]/[0x1632]) and 0xE extra speed, and
+`bombman_bomb_explode` (0x04882C) widens the blast from one cell to two for an owner with the 0xD
+flag. But `bombman_spawn_item` (0x048117) picks the kind from a random 0–99 as 0xB (up to 0x20),
+0xC (up to 0x41) or 0xE (0x0482B5–0x0482CF), and nothing else writes a kind to [0x162C] (the round reset
+only clears it to −1), so kind 0xD is never placed *(code)*. In a 6 000-frame run six items were spawned, all 0xB, 0xC or 0xE *(observed with `MYAC_WATCH=162C`, `-c 266`, Left held)*. A code-only finding: the item
+is never on screen. Found in the eighth naming pass. See [Bombman](games/266-bombman.md).
+
+### Chess: a defence step that walks the wrong list (bank 2)
+
+When several of the computer's pieces are threatened, `chess_ai_try_defend` (0x023937) first
+copies the threats whose square no computer piece guards from the list at 0x1776 to 0x181E
+(`chess_list_undefended_threats` 0x027375, count [0x187E]). The next step,
+`chess_defend_multi_take_safely` (0x0275F1), walks 0x181E (`R4 = 0x181E` at 0x027621), but the one
+after it, `chess_defend_multi_flee` (0x02787B), walks 0x1776 (`R4 = 0x1776` at 0x02789A) for the
+same count, as does `chess_defend_multi_take_any` (0x027B18). So the flee step can move a piece
+that is already guarded and skip an unguarded one *(code)*. Probably an oversight in the game
+rather than a dropped feature *(inferred)*. A code-only finding: it changes which move the
+computer picks, which was not tried in the emulator. Found in the eighth naming pass. See
+[Chess](games/233-chess.md).
+
 ### Fruit Family: a level skip on a key counter that is never set (bank 2)
 
 `fruitfamily_play_frame` (0x0857AB) starts by testing the sixth held-key counter [0x1671]. When it

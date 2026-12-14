@@ -40,6 +40,11 @@ Code entry points *(code, bank 3)*:
   all four directions.
 - A D-pad press moved a box that was on its way: a green box travelling left moved down one row after
   Down. It then missed the core and travelled on.
+- *(code, eighth pass)* The gates take turns: left, top, right, bottom, then left again; a new box
+  starts at board cell (0, 7), (7, 0), (14, 7) or (7, 14) (`fourboxes_next_gate` 0x027EF8). While a
+  box travels, the two D-pad keys across its path shift it one cell sideways and the key along its
+  path moves it one cell ahead, each only into an empty cell (`fourboxes_box_input` 0x04FC17). The
+  board has 16-px cells from (0x5D, 0x10) (`fourboxes_convert_position` 0x09C9B6).
 - A skull mark appeared next to the core later (meaning not determined). The score stayed 0 in the runs.
 - *(code, bank 3)* After a box lands, a connected group of **four or more** boxes of one colour
   clears (sfx 0x1F) and scores **20 points per box** (`fourboxes_update` 0x09B76E). The level goes
@@ -54,7 +59,7 @@ Code entry points *(code, bank 3)*:
 
 | Button | Action |
 |--------|--------|
-| D-pad | shift the box in flight *(observed once for Down)* |
+| D-pad | shift the box in flight one cell sideways (the two keys across its path) or one cell ahead (the key along it), only into empty cells *(code, 0x04FC17; observed once for Down)* |
 | A, B | no effect seen *(observed)* |
 | Back (port C bit 11) | the shared "paused" box with resume / exit; Back at frame 800 opened it and A at 870 resumed play *(observed)* |
 
@@ -91,6 +96,11 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `fourboxes_mark_colour` / `_flood_group` / `_count_marked` / `_remove_group` | 0x09BF2D / 0x09C73E / 0x09C8CF / 0x09C941 | find and clear a group of 4+ |
 | `fourboxes_check_level_up` | 0x09BBF3 | level up at (level mod 4) × 3 + 10 cleared |
 | `fourboxes_menu_input` | 0x04FF49 | two-choice menu: Up/Down, A = restart or exit |
+| `fourboxes_box_input` | 0x04FC17 | D-pad: sideways or one cell ahead into an empty cell |
+| `fourboxes_next_gate` | 0x027EF8 | gates in turn: left, top, right, bottom |
+| `fourboxes_step` / `fourboxes_step_if_free` | 0x09BE65 / 0x027E34 | box pixel step / step only into an empty cell |
+| `fourboxes_convert_position` | 0x09C9B6 | pixel ↔ cell (16 px, origin 0x5D, 0x10) |
+| `fourboxes_level_banner` | 0x09BC54 | level banner shaking by a pixel |
 | `fourboxes_draw_board` | 0x0275D4 | 15 × 15 board and the box in flight |
 | [0x1602] / [0x1604] | RAM | level (13 levels) / score |
 | [0x1608] / [0x1606] | RAM | phase (2 level end, 3 menu) / menu cursor |

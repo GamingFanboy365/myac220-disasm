@@ -49,6 +49,26 @@ Code entry points *(code, bank 2)*: case 53 of the program's main switch, at 0x0
   levels**, after which a final message returns to the menu *(code, `minibee_check_level_clear`
   0x039997, `minibee_msg_clear_wait` 0x03880C)*.
 
+### Rules *(code, bank 2, eighth pass)*
+
+- **Waves.** Each level has its own wave script (0x9897, 0x98ED, 0x9957, 0x99AD for levels 1–4;
+  `minibee_level_wave_table` 0x03B442). It places enemies on a grid (x = 35 + 27 × column,
+  y = 50 + 27 × row) and, as its last wave, a **big enemy** that enters from the right
+  (x 0x26C) with 20 + 5 × level hits (sfx 0x23) (`minibee_spawn_next_wave` 0x039499).
+- **Points.** An enemy scores 50 and the big enemy 500 (`minibee_shot_hit_enemies` 0x03AC0E).
+  Diving does not change the points.
+- **Formation.** Every 60 frames the formation moves 8 px down, as long as its lowest enemy is at
+  y 0x95 or above (`minibee_formation_descend` 0x03B6F3). When an enemy's attack timer runs out it
+  dives with a chance of 20 + 8 × level in 100 (level counted from 0), and the timer restarts at
+  80 + a random 0–99 frames (`minibee_enemy_maybe_dive` 0x0398AC).
+- **Items.** A hit enemy drops an item when fewer than 3 are out and a random 0–99 is at least
+  60 + 10 × the items out; the two kinds are equally likely (`minibee_maybe_drop_item` 0x039F48).
+  One gives a **piercing shot**, which flies on through enemies until it leaves the top of the
+  screen; the other gives one **five-shot spread** (five shots 15 px apart), after which the weapon
+  is back to the single shot (`minibee_update_items` 0x03A375, `minibee_spawn_player_shot`
+  0x039CFF; sfx 0x17 on pick-up). Which kind is the "B" and which the "P" capsule was not
+  matched.
+
 ## Controls
 
 | Button | Action |
@@ -99,6 +119,11 @@ None found.
 | `minibee_add_score` | 0x03984A | score, extra life every 3 000 |
 | `minibee_check_level_clear` / `minibee_check_game_over` | 0x039997 / 0x03B5A2 | level end tests |
 | `minibee_message_state` | 0x038953 | state 2 messages |
+| `minibee_level_wave_table` / `minibee_spawn_next_wave` | 0x03B442 / 0x039499 | wave script per level; enemies and the big enemy |
+| `minibee_shot_hit_enemies` | 0x03AC0E | hits; 50 / 500 points |
+| `minibee_formation_descend` / `minibee_enemy_maybe_dive` | 0x03B6F3 / 0x0398AC | 8 px down every 60 frames / dive chance |
+| `minibee_maybe_drop_item` / `minibee_update_items` / `minibee_spawn_player_shot` | 0x039F48 / 0x03A375 / 0x039CFF | item drops, pick-ups, weapon 0–2 |
+| [0x1610] / [0x1616] | RAM | weapon (0 single, 1 piercing, 2 spread) / big enemy state |
 | [0x1600] / [0x1601] | RAM | state / message sub-state |
 | [0x1609] | RAM | level, 0-based (4 levels) |
 | [0x160B] | RAM | lives (max 9) |
@@ -109,4 +134,5 @@ None found.
 
 ## Open questions
 
-- What the B and P capsules do; points for diving enemies. (There are 4 levels *(code)*.)
+- Which capsule letter goes with which weapon. (Answered: the two items give a piercing shot and
+  a five-shot spread; diving enemies score the usual 50; there are 4 levels *(code)*.)

@@ -46,21 +46,36 @@ object must be collected before the stage can be passed.
 
 ### Rules *(code, bank 3, sixth pass)*
 
-- **Stages.** Six stages; each sets the coins needed ([0x17FB]: 2, 4, 6 or 9) and an exit cell
-  (`madball_setup_stage` 0x0A5B7B). After the sixth the game fades out and exits to the menu
-  (`madball_stage_clear` 0x0A591F, sfx 0x3B).
+- **Stages.** **Five** stages ([0x1606] 1–5; the per-stage tables 0xC0FF–0xC126 have five
+  entries); each sets the coins needed ([0x17FB]: 2, 4, 6 or 9) and an exit cell
+  (`madball_setup_stage` 0x0A5B7B). After the fifth the game fades out and exits to the menu
+  (`madball_stage_clear` 0x0A591F, sfx 0x3B; the test `[0x1606]` < 5 at 0x0A5994). An earlier
+  version of this article said six stages; that was wrong. *(Observed: with the stage poked to 4
+  and the stage-clear state forced at frame 310, stage 5 loaded with a 0/4 coin counter; with the
+  stage poked to 5, the game reached `exit_to_catalog` (0x0A5A7E) at frame 471.)*
 - **Rolling.** Left/Right change the ball's x speed by 2, up to ±8; **Up** on the ground jumps
   (y speed −0x0D, sfx 0x3E) (`madball_ball_input` 0x0A603E). A is not read.
-- **Coins.** A coin near the ball plays sfx 0x40 and adds its points (table 0xBD07; +10 observed)
+- **Coins.** A coin within 0x14 px of the ball in x and y (`madball_touch_coins` 0x0B652C) plays sfx 0x40 and adds its points (table 0xBD07; +10 observed)
   to SCORE and to the stage's own tally [0x1609] (`madball_take_coins` 0x0B65A9).
 - **Exit.** When all the coins are taken and the ball is within 0x0C px of the exit cell, the stage
   is cleared (`madball_check_fall_and_exit` 0x08890F). The tall yellow block is probably that exit
   *(inferred; not reached in play)*.
 - **Bursting.** The ball bursts (state 9) when it falls below the map's bottom row (sfx 0x41,
   0x08890F) or comes within reach of one of the 15 hazard records (sfx 0x3F,
-  `madball_check_hazards` 0x0B5CDF; what the hazards look like was not pinned). After the burst
+  `madball_check_hazards` 0x0B5CDF). The hazards are sprite set 0x98 in two kinds that keep to
+  odd or even animation frames, inferred to be two facings (`madball_spawn_hazard` 0x0B5D98,
+  `madball_draw_hazards` 0x092C9C). After the burst
   animation the stage restarts and SCORE loses the points won in that stage
   (`madball_retry_stage` 0x0A5A83), which is why SCORE went back to 0000 on stage 1.
+- **Ground.** On the ground the ball's x speed moves one step towards 0 each frame; ball states
+  5 and 6 push it left or right by 1 per frame (sloped or moving ground, *inferred*)
+  (`madball_ball_drag` 0x086E31).
+- **Updrafts.** Stages 2 and 4 have updrafts, drawn semi-transparent (sprite set 0xAF): a falling
+  ball near one goes to state 3 and is carried up at up to 6 px per frame
+  (`madball_check_updrafts` 0x0B644A, `madball_updraft_lift` 0x0B64D4; "updraft" is *inferred*
+  from this).
+- **Torches.** The flaming wall torches (sprite set 0x5B, two records) are only decoration
+  (`madball_draw_torches` 0x0927E4; one seen on stage 3 by the eighth naming pass).
 - **Special modes.** Ball state 7 has its own four-direction input
   (`madball_ball_input_mode7` 0x0A3A5C); what puts the ball in it was not seen.
 
@@ -113,15 +128,18 @@ runs on entry (music 0x11); `madball_draw_sprite_pair` (0x091850) is its drawing
 | `madball_move_ball` / `madball_scroll_view` | 0x0870B2 / 0x086F03 | speeds and view scrolling |
 | `madball_fall` / `madball_rise` / `madball_map_collide` | 0x0A70EA / 0x0A7101 / 0x087F88 | falling, rising, map collision |
 | `madball_check_fall_and_exit` / `madball_check_hazards` | 0x08890F / 0x0B5CDF | burst below the map or on a hazard; exit |
-| `madball_take_coins` | 0x0B65A9 | coins and points |
+| `madball_take_coins` / `madball_touch_coins` | 0x0B65A9 / 0x0B652C | coins and points / coin within 0x14 px |
+| `madball_ball_drag` | 0x086E31 | ground slowdown; states 5/6 push |
+| `madball_spawn_hazard` / `madball_draw_hazards` | 0x0B5D98 / 0x092C9C | the 15 hazards, sprite 0x98 |
+| `madball_check_updrafts` / `madball_updraft_lift` / `madball_draw_updrafts` | 0x0B644A / 0x0B64D4 / 0x09291D | updrafts on stages 2 and 4 |
+| `madball_draw_torches` | 0x0927E4 | wall torches (decoration) |
 | `madball_draw_ball` / `madball_draw_burst` / `madball_draw_hud` | 0x0918B0 / 0x092DEE / 0x092E77 | drawing |
 | [0x1605] / [0x1606] / [0x1609] | RAM | SCORE / stage / points won in this stage |
-| [0x1607] | RAM | ball state (0 ground, 1 falling, 2 rising, 9 bursting) |
+| [0x1607] | RAM | ball state (0 ground, 1 falling, 2 rising, 3 carried up, 5/6 pushed, 9 bursting) |
 | [0x186D] / [0x17FB] | RAM | coins taken / coins needed |
 
 ## Open questions
 
-- What the 15 hazard records look like on screen. (A fall below the map and the hazards burst the
-  ball *(code)*.)
+- (Answered: the 15 hazards are sprite set 0x98 *(code)*; which picture that is was not looked at.)
 - Whether the yellow block is the exit (the exit is a map cell reached once all coins are taken
   *(code)*), and what ball state 7 is.

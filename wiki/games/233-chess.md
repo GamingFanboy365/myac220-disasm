@@ -59,7 +59,15 @@ starts a new game *(code, bank 2, `chess_status_message` 0x020BA3, `chess_result
 `chess_wait_restart` 0x020CF9)*. Two status values are now mapped from `chess_play_turn` (0x0207CE):
 **2** = the player's move left their own king attacked and was taken back, and **5** = the player
 has no legal move left (`chess_player_has_legal_move` 0x024B30), which ends the game *(code)*.
-Whether 5 is shown as mate or stalemate, and what 1, 3 and 4 are, was not mapped.
+*(Eighth pass, code.)* After every move `chess_detect_mate` (0x02203C) lists the pieces giving
+check and tests the king's escapes, capturing the checking piece and blocking it; with none left
+it sets status **4** when the player is mated (counters [0x1613] and [0x1615] + 1) or **3** when
+the computer is mated ([0x1612] and [0x1616] + 1). Status **5** is also set by
+`chess_detect_draw` (0x022925) for a **draw**: the same move repeated three times in the history
+(nodes n, n + 4, n + 8), two bare kings, a bare king against king and knight or king and bishop,
+and king and bishop against king and bishop with both bishops on squares of one colour (draw
+counters [0x1614] / [0x1617]). So 5 covers both "no legal move" and these draws. What 1 is was not
+mapped.
 
 ### Rules in the code
 
@@ -80,7 +88,13 @@ Whether 5 is shown as mate or stalemate, and what 1, 3 and 4 are, was not mapped
   (`chess_ai_list_captures` 0x023105) and tries: a **safe capture**, one that leaves its king safe
   and after which no player piece can take on the target square (`chess_ai_try_safe_capture`
   0x0234D2); a **defence** of its most valuable threatened piece through nine move finders
-  (`chess_ai_try_defend` 0x023937; "defence" *inferred* from the threat list it starts from); any
+  (`chess_ai_try_defend` 0x023937; "defence" *inferred* from the threat list it starts from:
+  with one attacker it first tries to capture it (0x0266FF); for one threatened piece it captures
+  with it where that is safe (0x026AC0), gives up if every attacker is worth at least the piece and
+  each square is guarded (0x026D1C), else flees to a safe empty square (0x026FC1) or makes any safe
+  capture (0x02721A); with several threats it lists the unguarded ones (0x027375) and tries the
+  same for each (0x0275F1, 0x02787B, 0x027B18); the flee step for several threats walks the wrong
+  list, see [unused content](../unused-content-games.md#chess-a-defence-step-that-walks-the-wrong-list-bank-2)); any
   **capture** that keeps its king safe, most valuable first (`chess_ai_try_capture` 0x023B6D); a
   **mate in one**, a move after which no player reply leaves the player's king safe
   (`chess_ai_try_mate` 0x024651, *inferred* as checkmate); and last a **fallback**, five more move
@@ -151,11 +165,13 @@ nothing else.
 | [0x1906] | RAM | side to move (1 player, 2 computer) |
 | [0x1608]/[0x1609] | RAM | glove x/y |
 | [0x160B]/[0x160C] | RAM | glove row/column |
-| [0x160F] | RAM | status 1–5 |
+| [0x160F] | RAM | status 1–5 (2 own king left attacked, 3 computer mated, 4 player mated, 5 no legal move or draw) |
+| `chess_detect_mate` / `chess_detect_draw` | 0x02203C / 0x022925 | mate test after every move / repetition and material draws |
+| [0x1612]–[0x1617] | RAM | result counters (computer mated, player mated, draws) |
 | [0x1629]–[0x162C] | RAM | king squares |
 
 ## Open questions
 
-- Meaning of Y and W; which status numbers (1, 3, 4, 5) are shown as check, mate or draw; whether
+- Meaning of Y and W; what status 1 is (3 and 4 are mate, 5 no legal move or a draw *(code)*); whether
   en passant is allowed. No difficulty selection was found in the state machine (states 3–10
   only) *(code)*. (Answered: castling and promotion are implemented.)

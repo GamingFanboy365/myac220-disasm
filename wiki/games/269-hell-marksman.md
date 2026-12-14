@@ -81,8 +81,20 @@ Code entry points *(code, bank 3)*:
   after a while (`hellmarksman_arrow_blink` 0x03DD00).
 - *(code, fourth pass)* The scrolling levels (level index 3–7, shown as LEVEL 4–8) move the view in
   16-pixel map steps when the archer nears an edge (`hellmarksman_scroll_left` … `_down`,
-  0x048390–0x0484E8). Only level 4 has the **moving platforms** (five records, sprite 0x1F;
-  `hellmarksman_shift_platforms_x` 0x048ABD runs only while [0x1605] = 3).
+  0x048390–0x0484E8). Only level 4 has the **movable platforms**: **six** records at 0x1989
+  (0x0B words each), drawn as grey skull blocks (sprite table 0x1F) (`hellmarksman_init_platforms`
+  0x040ACB; an earlier version said five records, which was wrong). `hellmarksman_shift_platforms_x`
+  (0x048ABD) only moves them with the view when it scrolls.
+- *(code, eighth pass)* The platforms do not move by themselves. The archer pushes one 2 px per
+  frame by walking into its side while on the ground (`hellmarksman_push_platform_left` 0x046328 /
+  `_right` 0x046680). An arrow that sticks in one knocks it 28 px (14 steps of 2) in the arrow's
+  direction, with its stuck arrows (`hellmarksman_slide_platform` 0x03F00F). A solid map cell stops
+  either (`hellmarksman_platform_slide_blocked` 0x0469E0). Platforms come in pairs (0/1, 2/3, 4/5)
+  and a pair that touches can move together (`hellmarksman_platform_link` 0x046D0F, *inferred*
+  from the fields it writes). *(Observed: with level 4 loaded by poking [0x1605] = 3 and the state
+  [0x1601] = 5 at frame 300, platform 0's x [0x198B] stayed 0xE0 from frame 302 to 1200 with no
+  input; with Right held from frame 600 the archer reached a skull block at frame 733 and pushed
+  it along, `hellmarksman_push_platform_right` adding 2 each step while the view scrolled back.)*
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move and A to shoot, and says the arrows both kill the devils and
 help the player reach places that cannot otherwise be reached. The stuck arrows seen in the
@@ -147,7 +159,12 @@ Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/
 | `hellmarksman_draw_enemy_type1`…`7` / `hellmarksman_draw_enemy_dying` | 0x03A628–0x03C2F2 / 0x03D68E | seven enemy types; dying animations |
 | `hellmarksman_enemy_walk_step` | 0x042BAF | 2 px every 7/10/12 ticks by type |
 | `hellmarksman_scroll_left` / `_right` / `_up` / `_down` / `hellmarksman_scroll_world` | 0x048390 / 0x048401 / 0x048477 / 0x0484E8 / 0x048557 | view scrolling, levels 4–8 |
-| `hellmarksman_shift_platforms_x` | 0x048ABD | moving platforms, level 4 only |
+| `hellmarksman_shift_platforms_x` | 0x048ABD | moves the platforms with the scrolling view, level 4 only |
+| `hellmarksman_init_platforms` | 0x040ACB | six platform records (tables 0xB527 / 0xB52D) |
+| `hellmarksman_push_platform_left` / `_right` | 0x046328 / 0x046680 | the archer pushes a platform 2 px |
+| `hellmarksman_slide_platform` / `hellmarksman_platform_slide_blocked` | 0x03F00F / 0x0469E0 | an arrow knocks a platform 28 px; a wall stops it |
+| `hellmarksman_platform_link` | 0x046D0F | pairs 0/1, 2/3, 4/5 linked when touching |
+| 0x1989 + 0x0B × i | RAM | platform records (6): +0 state, +1 direction, +2/+3 x/y, +5 linked, +9 slide timer |
 | `hellmarksman_state_level_clear` / `_all_clear` / `_game_over` | 0x0392EF / 0x03937A / 0x03926F | states 3, 4, −1 |
 | [0x1601] | RAM | state (5 load, 2 banner, 1 play, 3 clear, 4 all clear, −1 game over) |
 | [0x1602] / [0x1603] / [0x1605] | RAM | score / health in half hearts (0–6) / level 0–7 |

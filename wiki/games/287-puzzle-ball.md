@@ -45,6 +45,24 @@ Code entry points *(code, bank 3)*:
 - A white glove sits on the parts panel. A on the first part gave no visible effect; the glove
   did not move clearly to other parts with the D-pad in the scripts tried.
 
+### Rules *(code, bank 3, eighth pass)*
+
+- **Parts panel.** A on a panel slot takes that part (its count − 1; a part already in the glove
+  goes back). A again on the same part turns it through four facings 0–3; parts 2, 3 and 6 (the
+  ramp, the tile with a hole and the slope, by panel order) cannot be turned
+  (`puzzleball_panel_pick` 0x0B51CF).
+- **Placing.** A on the floor places the carried part on the cell under the glove when it fits
+  (`puzzleball_floor_click` 0x0B53CD, `puzzleball_check_fit` 0x023610, `puzzleball_apply_tool`
+  0x023C7A).
+- **ERASE.** A on the ERASE label puts the carried part back and takes the eraser (sfx 0x33); A
+  with the eraser on a placed part takes it off the board (sfx 0x34) and back to the panel (sfx
+  0x35).
+- **RESET** (at 0xF4, 0xD6) puts every placed part back and rebuilds the level
+  (`puzzleball_reset_board` 0x02417D). **START** (at 0xF4, 0xC1) sets the ball rolling along its
+  path from the entry hole (`puzzleball_press_start` 0x048B7F, `puzzleball_start_ball`
+  0x048B9D); reaching the floor hole solves the level (`puzzleball_ball_run` 0x0AEB4C, *inferred*
+  from `puzzleball_check_solved`). How the path is built was not decoded.
+
 ## Controls
 
 | Button | Action |
@@ -93,6 +111,12 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `puzzleball_pointer_input` | 0x0AE89D | D-pad pointer (speeds up to 10 px a frame), A picks or places |
 | `puzzleball_update_time` | 0x0AEACE | time − 1 per 30 game frames; 0 = time up |
 | `puzzleball_check_solved` | 0x0AEE38 | level clear, or all clear after level 20 |
+| `puzzleball_panel_pick` / `puzzleball_floor_click` | 0x0B51CF / 0x0B53CD | A on the panel (take, turn) / on the floor or ERASE |
+| `puzzleball_check_fit` / `puzzleball_apply_tool` | 0x023610 / 0x023C7A | does the part fit; place or erase |
+| `puzzleball_reset_board` / `puzzleball_press_start` / `puzzleball_start_ball` | 0x02417D / 0x048B7F / 0x048B9D | RESET; START; ball path from the entry hole |
+| `puzzleball_ball_run` | 0x0AEB4C | steps the ball (sfx 0x38); sets [0x1A68] at the hole |
+| `puzzleball_draw_start_button` / `puzzleball_draw_reset_button` | 0x0971FA / 0x09719E | START (0xF4, 0xC1) / RESET (0xF4, 0xD6) |
+| [0x161D] / [0x1626] / [0x1627] | RAM | tool in the glove (1–6 part, 7 eraser, −1 none) / selected part / its turn 0–3 |
 | `puzzleball_result_overlays` | 0x096E86 | time up → same level; clear → next; all clear → menu |
 | [0x1603] / [0x1604] | RAM | level (20 levels) / time left in seconds |
 | [0x1987] / [0x1988] | RAM | pointer x / y |
@@ -101,5 +125,6 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 
 ## Open questions
 
-- What ERASE and RESET do, and how START launches the ball. (Time-up restarts the level
-  *(code)*.)
+- How the ball's path through the parts is built (`puzzleball_start_ball` 0x048B9D). (Answered:
+  ERASE takes the eraser, RESET clears the board, START sets the ball rolling; time-up restarts
+  the level *(code)*.)

@@ -67,6 +67,27 @@ show 3 − [0x1605]). Three round wins by the player clear the stage; there are 
 it with GAME OVER. The state [0x1600] is 0 stage start, 1 play, 2 messages (sub-state [0x1601]),
 4 next round.
 
+### Bombs and items *(code, bank 2, eighth pass)*
+
+- Each side has one bomb out at a time; its blast reaches **one cell** up, down, left and right
+  (`bombman_bomb_explode` 0x04882C, `bombman_blast_hits_objects` 0x048656). The arena is 8 rows
+  × 12 columns of 24-px cells.
+- **Items.** An item appears on a random free cell and stays 240 frames
+  (`bombman_spawn_item` 0x048117). The kind is drawn from a random 0–99: up to 32 kind 0xB, up to
+  65 kind 0xC, else kind 0xE. A character within 9 px takes it (sfx 0x3B;
+  `bombman_item_pickup` 0x04835A):
+
+  | Kind | Effect |
+  |---|---|
+  | 0xB | stops the other side (the computer waits 90 frames); lasts 80 frames |
+  | 0xC | shield, 240 frames |
+  | 0xD | bigger blast, two cells each way, 240 frames: handled but never spawned (see Unused content) |
+  | 0xE | speed 4 instead of 2, 240 frames |
+
+  *(Observed: in a 6 000-frame run with Left held from frame 300, the item kind [0x162C] was
+  written with a kind six times, always at 0x0482E6 in `bombman_spawn_item`: 0xC, 0xC, 0xB, 0xE, 0xE, 0xC at
+  frames 340–5 897, about 1 080 frames apart; never 0xD.)*
+
 ## Graphics
 
 *(observed)* Sandy arena seen from above inside a stone wall; round bush sprites; explosion sprites; small helmeted characters.
@@ -79,6 +100,9 @@ it with GAME OVER. The state [0x1600] is 0 stage start, 1 play, 2 messages (sub-
 ## Unused content
 
 None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08).
+The eighth naming pass found a **bigger-blast item** (kind 0xD) that the pick-up and the bomb
+code handle but the item spawner never chooses; see
+[unused content](../unused-content-games.md#bombman-a-bigger-blast-item-that-never-appears-bank-2).
 
 ## Notes for ports
 
@@ -95,6 +119,9 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `bombman_main` | 0x04A568 | per-frame handler |
 | `bombman_round_reset` | 0x0491EB | clears round variables and arena objects, places characters |
 | `bombman_read_input` | 0x0496B3 | D-pad moves, A lays a bomb |
+| `bombman_spawn_item` / `bombman_item_pickup` | 0x048117 / 0x04835A | item on a free cell (kinds 0xB, 0xC, 0xE) / its effect |
+| `bombman_bomb_explode` / `bombman_blast_hits_objects` | 0x04882C / 0x048656 | blast one cell each way (two with item 0xD) |
+| [0x162C] / [0x162E] / [0x162F] | RAM | item kind / item life (240) / effect time |
 | `bombman_update_item_timer` | 0x048035 | counts the item effect down ([0x162F]; power-up time *(inferred)*) |
 | `bombman_round_end_countdown` | 0x04A539 | round result: [0x1628] 0 win, 1 lose |
 | `bombman_message_state` | 0x07162C | state 2: banners and results |
@@ -107,4 +134,4 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 
 ## Open questions
 
-- Item types. Rounds: three won rounds clear a stage, three stages win the game *(code; see above)*.
+- What the items look like (kinds 0xB, 0xC, 0xE are now known in code, see above). Rounds: three won rounds clear a stage, three stages win the game *(code; see above)*.

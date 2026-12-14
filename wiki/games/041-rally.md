@@ -161,6 +161,7 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `rally_reset_dividers` | 0x0A9350 | clears the frame dividers [0x1722]–[0x1727] |
 | `rally_roadside_refill` | 0x0C8FE4 | drops passed roadside objects, spawns new ones (ring of 8) |
 | `rally_draw_cars_from` / `rally_draw_roadside_from` | 0x09118A / 0x0911B9 | draw the sorted cars / the roadside ring 0x16C8 back to front |
+| `rally_draw_left_limit_marks` | 0x09120F | two sprites (set 0x88) on the bottom line while the car's lateral x [0x1601] is below 0, placed from the left clamp −0xFC; what they show is not known (perhaps the road edge, *inferred*) |
 | `rally_row_to_screen_y` | 0x0A902E | screen y = 0xF0 − row, at least 0x66 |
 | 0x1600 + 0x14 × car | RAM | car records (car 0 = player): +1 lateral x, +9 speed, +0x0D driver type, +0x12 distance |
 | 0x1896 + leg | RAM | best time of the leg (centiseconds) |

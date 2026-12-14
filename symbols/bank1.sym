@@ -3416,7 +3416,9 @@
 082334 happynight_play_show
 082334 ; main state 0: sprite_clear_range(0, 0xB4), load_palette_set(6), draws the scene and HUD, fade_in(2), banner state [0x1601] = 0 (code)
 08250B happynight_read_input
-08250B ; main state 1, first call: input_get_key(6) (sound_play_sfx(0x31, 3)), (7), Left/Right (2/3) step a selection by -1/+1 (code)
+08250B ; main state 1, first call: ignored after a crash ([0x160E] = 1) and for 5 frames after A/B; A (key 6) flaps
+08250B ; (happynight_flap, sfx 0x31), B (key 7) drops (happynight_drop); Left/Right (2/3) walk the chick along the roof of the
+08250B ; car it stands on (happynight_walk_on_roof +1/-1) (code; ninth pass: was "Left/Right step a selection by -1/+1")
 09EED5 minisoccer_init
 09EED5 ; called by minisoccer_main on screen entry: ppu_init, resource_init, sound_play_music(0x12, 1) (code)
 09EBAE minisoccer_clear_ram
@@ -3442,7 +3444,8 @@
 068DFF climbingexpert_init
 068DFF ; called by climbingexpert_main on screen entry: system_init, clear_ram_1600, sprite_set_global_blend; initial values in 4 RAM words (code)
 07FC26 seafight_init
-07FC26 ; called by seafight_main on screen entry: clear_ram_1600, system_init, a game set-up routine sub_0B4A6A, a game set-up routine sub_07FDFB (code)
+07FC26 ; called by seafight_main on screen entry: clear_ram_1600, system_init, metasprite_load, seafight_new_game (code; ninth pass: the
+07FC26 ; two calls were listed as sub_0B4A6A and sub_07FDFB)
 09A211 paopao_init
 09A211 ; called by paopao_main on screen entry: system_init, clear_ram_1600, rand, draw_sprite_pair, palette_fill_all, palette_upload, text_clear_map, sprite_buffer_clear, load_palette_set, ...; initial values in 37 RAM words (code)
 09D67D japanesesumo_init
@@ -3454,9 +3457,11 @@
 0BF46B shapeswitcher_init
 0BF46B ; called by shapeswitcher_main on screen entry: ppu_init, resource_init, sound_play_music(0x1A,0x01), a game set-up routine sub_0BF45F, load_palette_set, text_layer_init, text_draw_map_w, text_set_scroll_deferred; initial values in 2 RAM words (code)
 0C6E48 bumperballs_init
-0C6E48 ; called by bumperballs_main on screen entry: system_init, clear_ram_1600, a game set-up routine sub_0B4A6A; initial values in 5 RAM words (code)
+0C6E48 ; called by bumperballs_main on screen entry: system_init, clear_ram_1600, metasprite_load; initial values in 5 RAM words (code; ninth
+0C6E48 ; pass: the call was listed as sub_0B4A6A)
 0C87D4 diamondforest_init
-0C87D4 ; called by diamondforest_main on screen entry: system_init, clear_ram_1600, a game set-up routine sub_0B4A6A, a game set-up routine sub_077FCD; initial values in 5 RAM words (code)
+0C87D4 ; called by diamondforest_main on screen entry: system_init, clear_ram_1600, metasprite_load, diamondforest_stack_init; initial values in 5 RAM words (code;
+0C87D4 ; ninth pass: the two set-up calls were listed as sub_0B4A6A and sub_077FCD)
 0C9556 pairmatch_init
 0C9556 ; called by pairmatch_main on screen entry: system_init, clear_ram_1600, palette_fill_all, palette_upload, text_clear_map, sprite_buffer_clear, text_layer_init, text_draw_map_w, load_palette_set, ...; initial values in 11 RAM words (code)
 0CB5B7 highwayracing_init
@@ -3470,9 +3475,9 @@
 0CBAAA jumpingmary_init
 0CBAAA ; called by jumpingmary_main on screen entry: system_init (code)
 0CBE46 magnetboy_init
-0CBE46 ; called by magnetboy_main on screen entry: system_init, clear_ram_1600, a game set-up routine sub_0BEC1B (code)
+0CBE46 ; called by magnetboy_main on screen entry: system_init, clear_ram_1600, a game set-up routine magnetboy_new_game (code)
 0CBF0C paperplanes_init
-0CBF0C ; called by paperplanes_main on screen entry: system_init, clear_ram_1600, a game set-up routine sub_0CBB90 (code)
+0CBF0C ; called by paperplanes_main on screen entry: system_init, clear_ram_1600, a game set-up routine paperplanes_new_game (code)
 
 # --- westcowboy: screen state [0x1601] (jump table 0xB4C4), [0x1600] = frame count within the state ---
 0200CE westcowboy_setup_level
@@ -4126,13 +4131,13 @@
 03BF50 robotwar_read_dpad
 03BF50 ; 16 input_get_key calls (Up, Down, Left, Right) into the record words +0x30 and +0x38/+0x39 (code) (inferred: direction and facing)
 03820B robotwar_play_a
-03820B ; play frame used when [0x1623] != 1: sub_030215 (palette), sub_037C6C (enemies, rand), sub_033001 (drawing) (code; the only branch
+03820B ; play frame used when [0x1623] != 1: robotwar_play_a_init (palette), robotwar_enemies_update (enemies, rand), sub_033001 (drawing) (code; the only branch
 03820B ; seen in the emulator)
 03BB4E robotwar_play_b
-03BB4E ; play frame used when [0x1623] = 1: sub_03821B and sub_03BA4B (code) (not seen in the emulator)
+03BB4E ; play frame used when [0x1623] = 1: robotwar_play_b_init and robotwar_play_b_frame (code) (not seen in the emulator)
 03B9A3 robotwar_play_b_dispatch
 03B9A3 ; overrides the propagated name supermemory_layout_cards (bank 0 04C7CE tests record word +0xA; this copy, in robotwar's code, tests
-03B9A3 ; [0x1608] == 0x0A): calls sub_03B282 when [0x1608] = 10, else sub_03B033 (code; only caller sub_03BA4B, the robotwar_play_b branch)
+03B9A3 ; [0x1608] == 0x0A): calls robotwar_play_b_attack_10 when [0x1608] = 10, else sub_03B033 (code; only caller robotwar_play_b_frame, the robotwar_play_b branch)
 
 # --- seafight: state [0x1600] (table 0xB7A9): 0 set up level, 1 START, 2 player turn, 3 pirates, 4 game over, 5 level clear, 6 all clear ---
 07FE61 seafight_update_state
@@ -4246,9 +4251,9 @@
 07AF2E colorbeadloops_draw_number
 07AF2E ; draws a 32-bit value digit by digit (div_s32/mod_s32) with draw_sprite_pair (code; same code as gathereggs_draw_number; caller sub_07B0E5)
 089828 sodapop_draw_number
-089828 ; draws a 32-bit value digit by digit (div_s32/mod_s32) with draw_sprite_pair (code; same code as gathereggs_draw_number; caller sub_089C2F)
+089828 ; draws a 32-bit value digit by digit (div_s32/mod_s32) with draw_sprite_pair (code; same code as gathereggs_draw_number; caller sodapop_draw_score)
 0899DF sodapop_draw_number_b
-0899DF ; second copy of the same digit-drawing routine in sodapop (code; same code as gathereggs_draw_number; callers sub_089C2F, sub_089CF6)
+0899DF ; second copy of the same digit-drawing routine in sodapop (code; same code as gathereggs_draw_number; callers sodapop_draw_score, sodapop_draw_level_banner)
 0AF7C5 happynight_draw_number
 0AF7C5 ; draws a 32-bit value digit by digit (div_s32/mod_s32) with draw_sprite_pair (code; same code as gathereggs_draw_number; 2 callers)
 0AF626 happynight_draw_number_left
@@ -4317,7 +4322,7 @@
 0AFC0D ; banner state 0x0F: blinks frames 3/4 of set 0x6C (counter [0x1602], 60-frame cycle) and waits for input_get_key(6) (A) (code)
 0AFC0D ; (inferred: the "TRY AGAIN!" prompt; the wiki saw a new game start after it)
 0801BF happynight_game_end
-0801BF ; [0x1600] = 2, banner state 0x0E (results) (code; callers sub_08025F, sub_080BE3)
+0801BF ; [0x1600] = 2, banner state 0x0E (results) (code; callers happynight_anim_next, happynight_ground_timer)
 
 # --- minisoccer banner states [0x1601] (minisoccer_banner_update, table 0xC6E5); points: player [0x1621], COM [0x1623] ---
 0BC4C5 minisoccer_banner_point_won
@@ -7597,6 +7602,905 @@
 089F87 ; wrapper: clear_ram_1600 (code; same code as brickblaster_clear_ram)
 0BF45F shapeswitcher_clear_ram
 0BF45F ; wrapper: clear_ram_1600 (code; same code as brickblaster_clear_ram)
+
+# ==== ninth pass (bank 1) ====
+# --- shared library (ninth pass). 0x0C05F7-0x0C075A and the far_read_u32 copy at 0x0CA429 have no caller in bank 1
+#     (dead copies of SDK sound code); they are marked @code so the tracer lists them and propagate_syms.py can match them ---
+0C05F7 @code
+0C05F7 sfx_read_sample_header
+0C05F7 ; (inferred) sfx_read_sample_header(id, &a32, &b32): far_read of library entry `id`, then the 32-bit words at offsets 8
+0C05F7 ; and 10 of that sample's data; b32 is returned minus 0x28. Same code as bank 0 0x09E692 and bank 6 0x0324F1 except
+0C05F7 ; CALL targets (code; meaning of the fields inferred). No caller in bank 1 (code)
+0C06DF @code
+0C06DF sfx_get_duration_ms
+0C06DF ; (sfx id): sfx_read_sample_header, then length * 1000 / rate by lsl32/div_u32 as a 32-bit value. Same code as
+0C06DF ; bank 6 0x0325D9 except CALL targets (code; "milliseconds" inferred from the x1000). No caller in bank 1 (code)
+0CA429 far_read_u32
+0CA429 ; far_read_u32(addr32): far_read of two words from flash, returned as a 32-bit value (R1 low, R2 high); same code as
+0CA429 ; bank 0 0x0A569C and bank 6 0x03A858 except CALL targets. Called only from the dead sfx_read_sample_header (code)
+# --- return point of the far callback call (R4 = return PC; PUSH R4; PUSH SR; POP SR, PC FROM [R3]); the tracer does not
+#     follow it. Bank 1 has three more such calls (0x0832E2 and 0x08367B in the dead routine at 0x0830A5, 0x084997 in the dead
+#     copy of map_view_cb_step_x at 0x084844); they are left unmarked so dead code is not traced ---
+08444C @code
+08444C ; return point of the far callback call at 0x08444B in map_view_cb_step_y (code)
+# --- bumperballs (ninth pass): ball record word +0 active, +1 side (1 player, 2 computer), +3 table state (0 on the table,
+#     1 over the edge, 2 gone), +8 moving (0 still, 1 rolling, 2 falling). Balls left: computer [0x171D], player [0x1722];
+#     round wins: computer [0x1721], player [0x1726]; round [0x1604], stage [0x1603] (0-7); obstacles: [0x160B] records of
+#     6 words at 0x170B (+1 type 1 hole / 2 bumper, +2/+4 x/y) from stage 4 ---
+078478 bumperballs_place_balls
+078478 ; clears the 11 ball records and lines up the player's [0x1722] and the computer's [0x171D] balls, 0x20 apart and
+078478 ; centred, with their animations (code)
+078759 bumperballs_place_obstacles
+078759 ; spreads the [0x160B] (1-3) obstacles evenly over the table (a narrower span on stage 7) (code)
+079304 bumperballs_move_balls
+079304 ; each rolling ball: position += speed / 64; on the table its speed drops by 4 a frame (|v| by isqrt32) and it stops below
+079304 ; 64, the rolling animation slows with it; outside the table outline (point_in_polygon 0x1621) it goes over the edge,
+079304 ; and outside the outer outline 0x160E it starts falling (animation 0x18F7 / 0x1A23 by side); then
+079304 ; bumperballs_collisions (code)
+0797F6 bumperballs_collisions
+0797F6 ; every moving ball against every other ball within 22 px (bumperballs_ball_collide) and, from stage 4 ([0x1603] > 3),
+0797F6 ; against the obstacles within 24 px (bumperballs_hit_obstacle) (code)
+0798FD bumperballs_ball_collide
+0798FD ; (a, b): splits the speed along the line between the two centres (mul32/div_s32/isqrt32) so the struck ball starts
+0798FD ; rolling; sfx 0x52 or 0x50 at the volume [0x163C] (code; observed: one shot knocked two balls off in the wiki run)
+07A4AD bumperballs_hit_obstacle
+07A4AD ; (ball, obstacle): type 1 (hole): the ball drops into it and falls; type 2 (bumper): its speed is reversed and it is
+07A4AD ; pushed out of the bumper (code)
+07A8C2 bumperballs_cpu_pair_target
+07A8C2 ; looks for two of the player's balls within 44 px of each other and returns the point between them as the computer's
+07A8C2 ; target (code)
+07ABCB bumperballs_drop_all_balls
+07ABCB ; at the end of a round: every ball still on the table starts the falling animation (code)
+0B6913 bumperballs_round_intro
+0B6913 ; state 0: palettes, table map, HUD (stage, round, the CPU and HUMAN cards) and the balls, fade_in (code)
+0B6B7D bumperballs_round_end
+0B6B7D ; state 1: round banner and sfx; a side with two round wins takes the stage: the player's next stage (8 stages,
+0B6B7D ; all clear after the last), or game over and back to the menu (exit_to_catalog) (code)
+0B70C0 bumperballs_balls_update
+0B70C0 ; animates and draws the balls and their shadows; removes fallen balls from the counts; once everything is still: no
+0B70C0 ; computer ball left wins the round for the player (checked first), no player ball left for the computer, else the turn
+0B70C0 ; passes after 20 frames and the pointer is reset (code)
+# --- diamondforest (ninth pass): the gem field.  Field of 12 rows x 10 columns, cell = 0x1711 + row * 0x3C + column * 6 (code 0x075948):
+#     +0 sprite base, +1 animation tick, +2 animation length (low byte), +3 bits 8-11 colour (0 empty, 1-9; 7 the special gem, 8 and 9
+#     cannot be pulled), bits 4-7 motion (0 settled), +4/+5 screen x/y.  Gem position on screen: x = column * 0x14 + 0x45, y = row * 0x14 +
+#     [0x1609] + 0x14 ([0x1609] runs from -0x14 to 0 after a new row is pushed in).  [0x1600] frame count (wraps at 30000), [0x1601] low
+#     byte state (0 set up the level, 1 message, 2 play), [0x1602] level 0-9, [0x1603]/[0x1604] score (32-bit, max 99999), [0x1605] flags
+#     (bit 0 field full = game over, bit 1 level target reached, bit 2 clearing, bit 3 gems moving, bits 8-11 depth that brings the next
+#     row early), [0x1606] rows pushed, [0x1607]/[0x1608] row timer / interval, [0x1614]-[0x1618] thrown gems (count, colour, column,
+#     rows), [0x1619] y of the lowest gem in the player's column, [0x161C]/[0x161D] Left/Right hold counters, [0x161E] message (0 level
+#     banner, 2 level clear, 3 game over, 4 all clear; jump table 0xB4A0), [0x161F] message tick, 0x1620 colour map for the match search
+#     (12 x 10), 0x1698 search stack (3 words an entry, 35 entries; top [0x1701], base [0x1702], count [0x1703], size [0x1704]).  Player:
+#     [0x170F]/[0x1710] x/y (0xA8, 0xE4), [0x170C] bits 12-15 column, bits 8-11 action, [0x170A] low byte held colour, high byte gems
+#     held, [0x1709] animation table, [0x1705] = 0x1B67 sprite list.  Pop-ups: 4 slots of 6 words at 0x19E1 (+1 tick, +2 points, +3/+4
+#     x/y).  Glints: two records at 0x19F9 and 0x19FF (+0 active, +1 sprite set 0x66, +2 tick, +3 interval, +4 frame / last frame, +5 cell
+#     row | column << 8) ---
+075846 diamondforest_setup_level
+075846 ; state 0: state 1, early-row depth from table 0xB465[level] and row interval from 0xB483[level] into [0x1605]/[0x1608], clears the
+075846 ; field, the thrown-gem and message words, random glint intervals, the pop-ups, then diamondforest_player_init (code)
+075948 diamondforest_clear_field
+075948 ; clears colour and sprite words of all 12 x 10 cells (code)
+075A01 diamondforest_fill_new_rows
+075A01 ; (n): random colours 1-9 (rand mod 9 + 1) for the top n rows, looking at the cells above and below; colour 7 is drawn again
+075A01 ; up to level 5 (code)
+075ED9 diamondforest_shift_field_down
+075ED9 ; (n): moves every gem n rows down (fewer if a column would pass row 11; 0 when a column is already full), adjusts the held-gem row
+075ED9 ; markers and empties the top n rows; returns the rows moved (code)
+0762F9 diamondforest_collapse_columns
+0762F9 ; after a clear: moves the gems below an empty cell up to close the gap (the field hangs from the top), adjusts the row markers, ends
+0762F9 ; the moving flag, removes both glints and recomputes [0x1619] (code)
+0768D4 diamondforest_player_init
+0768D4 ; player at x 0xA8, y 0xE4, column (x - 0x3B) / 0x14, idle animation 0xB442, nothing held (code)
+076951 diamondforest_read_input
+076951 ; unless clearing, the level is over or the player is busy: Left / Right (new press, or held more than 10 frames: auto-repeat) step one
+076951 ; column within x 0x45-0xF8 (action 1/2, or 6/7 while holding gems); A pulls (diamondforest_pull_gems), B throws (diamondforest_throw_gems)
+076951 ; (code; Up and Down are not read)
+076A1E diamondforest_pull_gems
+076A1E ; takes the lowest settled gem of the player's column and the gems of the same colour above it, sound 0x42; a gem of colour 8 or 9 is
+076A1E ; refused silently, one of another colour than the gems held (or while a colour-7 gem is held) with sound 2; a colour-7 gem comes
+076A1E ; alone (code)
+076D15 diamondforest_throw_gems
+076D15 ; when holding gems and the field is still: puts the held gems back under the lowest gem of the column as a moving group ([0x1614]-
+076D15 ; [0x1618]), clears the held count, sound 0x43 (code)
+0772D2 diamondforest_player_end_action
+0772D2 ; at the end of an action animation (actions 3-8, jump table): back to idle, or to the holding pose when gems are held (code)
+07731E diamondforest_player_set_action
+07731E ; (action 0-8, jump table): animation table 0xB442 ... 0xB453 and step direction [0x1707]; frame count from 0xB439; for a column step
+07731E ; (1, 2, 6, 7) recomputes [0x1619] (code)
+077483 diamondforest_hits_player
+077483 ; (object): 1 when its +4/+5 x/y lies in the box around the player (x +-0x19, y - 0x3C to y) (code)
+0774CE diamondforest_column_depth_settled
+0774CE ; (column): number of rows down to the lowest settled gem (colour set, motion 0 or 6) (code)
+07754B diamondforest_column_depth
+07754B ; (column): number of rows down to the lowest gem (code)
+07758A diamondforest_max_depth
+07758A ; the largest diamondforest_column_depth of the ten columns (code)
+0775D2 diamondforest_max_depth_settled
+0775D2 ; the largest diamondforest_column_depth_settled of the ten columns (code)
+07761A diamondforest_row_timer
+07761A ; while play is idle: every [0x1608] frames, or at a 60-frame check when the field is shallower than the early-row depth, shifts the field
+07761A ; down one row and fills the new top row; counts [0x1606]; a column deeper than 9 rows sets the game-over flag (code)
+0776A4 diamondforest_spawn_popup
+0776A4 ; (points, x, y): takes a free slot of the four at 0x19E1 (code)
+077773 diamondforest_spawn_glint_a
+077773 ; picks a random cell; if it holds a settled ordinary gem, starts glint record 0x19F9 there (set 0x66), else retries after 10-24 frames
+077773 ; (code)
+07789E diamondforest_spawn_glint_b
+07789E ; the same for glint record 0x19FF (code)
+0779CA diamondforest_check_match
+0779CA ; (row, column) of a thrown gem that settled: diamondforest_count_connected on its colour; more than 2 gems: pop-up worth count * 10,
+0779CA ; sound 0xF on channel 3, the clearing flag, and every connected gem starts its burst (code)
+077C26 diamondforest_clear_special
+077C26 ; for a thrown colour-7 gem: pop-up worth 100, sound 0xF on channel 3, clearing flag; bursts the gems around it, counting down the
+077C26 ; colour-8/9 counters in [0x1615] (code)
+077F57 diamondforest_copy_colour_map
+077F57 ; copies the colour of every cell into the 12 x 10 map at 0x1620 (code)
+077FCD diamondforest_stack_init
+077FCD ; search stack at 0x1698, 35 entries (code)
+077FE2 diamondforest_stack_reset
+077FE2 ; empties the search stack (code)
+077FF0 diamondforest_stack_push
+077FF0 ; (entry): pushes 3 words; -1 when full (code)
+07802B diamondforest_stack_pop
+07802B ; (out): pops 3 words; 0 when empty (code)
+078057 diamondforest_stack_is_empty
+078057 ; 1 when the search stack is empty (code)
+07806B diamondforest_fill_test
+07806B ; (pos, colour): 1 when row/column are on the field, the map 0x1620 holds the colour there and the gem is settled (code)
+0780EC diamondforest_fill_mark
+0780EC ; (pos): negates the map entry, marking the cell as counted (code)
+078130 diamondforest_step_pos
+078130 ; (pos, dir 1-4, jump table): row - 1, column + 1, row + 1, column - 1 (code)
+078196 diamondforest_count_connected
+078196 ; (row, column, colour): depth-first search with the stack over the four neighbours; returns the number of connected gems of that
+078196 ; colour (code)
+084C78 diamondforest_level_screen_init
+084C78 ; palettes 0x24, 9 and [0xB459], TEXT 0 background map, level and score plaques, fade_in(2) (code)
+084CC6 diamondforest_draw_level_number
+084CC6 ; level + 1 as two digits of set 0x8E at (0x19, 0x38) and (0x20, 0x38) (code; (observed) LEVEL 01 on the left pillar)
+084D0F diamondforest_draw_score
+084D0F ; the 32-bit score as five digits of set 0x8E from x 0x12A leftwards, y 0x4A (code; (observed) SCORE 00000 on the right pillar)
+084D99 diamondforest_message_update
+084D99 ; state 1, by [0x161E] (jump table 0xB4A0): 0 "LEVEL nn" (set 0x83) blinking for 0x78 frames, then play; 2 level clear: sound 4,
+084D99 ; set 0xA3 frame 0, then the next level, after the tenth [0x161E] = 4; 3 game over: sound 5, frame 1, then exit to catalog + 100; 4 all
+084D99 ; clear: frame 2, then the same exit (code)
+084FDF diamondforest_player_update
+084FDF ; moves the player 10 pixels a frame toward the next column, steps its animation, draws it (set 0x1A) with the held gems
+084FDF ; (code)
+0851E2 diamondforest_update_field
+0851E2 ; per frame: scrolls a new row in ([0x1609] -> 0), sets the game-over or level-clear message, draws the held gems, every gem of the field
+0851E2 ; with its animation, moves thrown gems up to their place and calls diamondforest_check_match / diamondforest_clear_special, bursts
+0851E2 ; and diamondforest_collapse_columns (code)
+086D88 diamondforest_draw_column_guide
+086D88 ; dotted guide from the player up to the lowest gem of its column ([0x1619]), the dots moving every 6 frames (code)
+086E33 diamondforest_update_popups
+086E33 ; draws the four pop-ups (set 0x2C digits) and adds their points to the score; reaching the level target (table 0xB46F[level], 32-bit)
+086E33 ; sets the level-clear flag; the score stops at 99999 (code)
+0870A8 diamondforest_update_glints
+0870A8 ; counts both glint timers, spawns glints when due and animates them (set [0x19FA] on sprite 0xDE, the second on 0xDF-0xE2) (code)
+# --- happynight (ninth pass). Objects of 0x1D words: chick 0x1667 (+0 animation, +1 sprite set, +2/+3 x/y in 1/64 px,
+#     +4 fall acceleration, +8 dx, +9 dy), items 0x16BE (5; +6 type 0 bad / 1 good), cars 0x18AB (10; +2/+3 x/y, +7 active,
+#     +0x10 kind 0-12 even, +0x1C counted), signs 0x1A5E (3; +0x11 car, +0x16 cars passed, +0x17 points). [0x1628] car the
+#     chick stands on (-1 in the air), [0x160F] energy 0-70, [0x1610]:[0x1611] score, [0x1617]:[0x1618] cars passed in
+#     total, [0x1619] cars passed in this jump, [0x1624] vertical view offset (-40..0) ---
+080038 happynight_set_anim
+080038 ; (obj, anim): starts animation 0-6 of an object (frame range +0x11/+0x12, timer, sprite set 8 or 0x19 by the facing
+080038 ; [0x1682]) through switch table (code)
+080144 happynight_add_score
+080144 ; (n): adds n to the 32-bit score [0x1610]:[0x1611] and redraws it (code)
+08025F happynight_anim_next
+08025F ; (obj): animation finished: chooses the next one; after the crash animation 6 it ends the game (happynight_game_end)
+08025F ; (code)
+0804D4 happynight_scroll_view
+0804D4 ; scrolls the map view 0x1630 to [0x1623] and the vertical offset [0x1624] (code)
+080466 happynight_init_background
+080466 ; text layers and map view 0x1630 of the street scene (code)
+08052B happynight_chick_animate
+08052B ; steps the chick's animation frame by its timer (sfx 0x32 on frames 1 and 3); calls happynight_anim_next at the end
+08052B ; (code)
+080601 happynight_draw_chick
+080601 ; draws the chick at x/y minus the view offset (code)
+0806D3 happynight_landing_test
+0806D3 ; for a falling chick: returns the car whose roof (roof height table 0xB681, half-widths 0xB65D/0xB66F by kind) it
+0806D3 ; reaches, 0xFFFE when it hits a car from the side, else -1 (code)
+080872 happynight_chick_update
+080872 ; moves the chick (dy += accel, x += dx, y += dy), moves the view; in the air counts cars passed; on a roof landing:
+080872 ; sfx 0x13/0x32, and on a new car a sign with +200 if the last button was A (flap) or +100 after B (drop), energy back to
+080872 ; 70; hitting a car side: crash animation, sfx 8/0x46; reaching the street (y > 0x3AC0): state 3 and a 50-frame timer
+080872 ; (code; +100 landing observed in the wiki run)
+080BE3 happynight_ground_timer
+080BE3 ; state 3: counts [0x162E] down and then ends the game (happynight_game_end) (code)
+080DE9 happynight_car_start_move
+080DE9 ; (car): starts a short move of the car along the road: 20 px the other way after a move, else 15 px forward or
+080DE9 ; back (rand(100) > 50), at 20/64 px per frame (code)
+080ECD happynight_cars_update
+080ECD ; moves the 10 cars by their scroll speed and their own short moves; when a car's timer +0xF runs out it starts a
+080ECD ; move (happynight_car_start_move); cars that left the screen are respawned (happynight_spawn_car) (code)
+081144 happynight_draw_cars
+081144 ; draws the active cars (code)
+081247 happynight_new_sign
+081247 ; (car): takes a free sign record (or record 0) and puts it over the car's roof (code)
+08133B happynight_draw_signs
+08133B ; draws the roof signs with their numbers and points (sprite sets 0x33, 0x4D) (code)
+0816B8 happynight_show_combo_message
+0816B8 ; sets message slot 1 to sprite set 0x6C frame 0x64 (shown when the cars passed in one jump reach a multiple of 20)
+0816B8 ; (code)
+0816C7 happynight_show_item_message
+0816C7 ; sets message slot 2 to sprite set 0x6C frame 0x82 (shown when a good item is taken) (code)
+0816D6 happynight_draw_messages
+0816D6 ; draws the two message slots 0x161A-0x161D and 0x161E-0x161F while their timers run (code)
+0817C8 happynight_count_cars_passed
+0817C8 ; while the chick is in the air: each car it passes over (x within the roof) counts once: total and jump counters +1,
+0817C8 ; +10 points, a sign; every 20 cars in one jump a message and sfx 0x3C (code; +10 steps observed in the wiki run)
+0818E0 happynight_find_sign
+0818E0 ; (car): index of the sign record over that car, else 0 (code)
+08191D happynight_take_item
+08191D ; (item): bad item (type 0): energy -30, sfx 0x23, 120 frames without item tests; good item (type 1): energy +70
+08191D ; (max 70), message, sfx 0x13 (code)
+081979 happynight_items_collide
+081979 ; tests the chick against the 5 items (box 0x16 x 0x19, 0x19 x 0x22 for good items) and calls happynight_take_item (code)
+081B5E happynight_last_car
+081B5E ; returns the active car furthest to the left (the last one spawned), or -1 (code; inferred from its use)
+081BD2 happynight_spawn_car
+081BD2 ; (car): random kind (rand(7) * 2), placed 0x28 plus both half-widths left of the last car (or at the right edge),
+081BD2 ; y 0xE6, timer 100-299 (code)
+082014 happynight_spawn_item
+082014 ; takes a free item record, x -20, y 60-89; bad with 50% up to 99 cars passed, 60% up to 149, 70% up to 199, else 80%
+082014 ; (code)
+08212B happynight_item_timer
+08212B ; every 700 frames spawns an item (happynight_spawn_item) (code)
+08214F happynight_draw_items
+08214F ; draws the active items (code)
+082366 happynight_cars_set_dx
+082366 ; (dx): sets the scroll speed (+8) of every active car to dx (code; used to walk the chick along a roof and to stop)
+0823A7 happynight_drop
+0823A7 ; B: leaves the roof downward (dy 0x32, accel 0xF), cars stop, animation 4, flap bonus flag [0x1620] = 0 (code)
+0823CD happynight_flap
+0823CD ; A, while energy [0x160F] >= 0 and y <= 0x3340: upward speed from isqrt of the height, animation 2, flag [0x1620] = 1,
+0823CD ; energy -8; at 0 energy it drops instead (code)
+08245B happynight_walk_on_roof
+08245B ; (dir): on a roof, moves the cars by dir (the chick walks the other way) while the chick stays inside the roof's ends;
+08245B ; returns 0 at an end (code)
+0AF97C happynight_draw_energy
+0AF97C ; draws the energy bar from [0x160F] at the right edge (code)
+0AFA8B happynight_draw_score
+0AFA8B ; draws SCORE and the score [0x1610]:[0x1611] (code)
+# --- magnetboy (ninth pass): the platform play.  Tile map at 0x16AD: 6 words a row, three 32-bit words of 7 four-bit tile kinds (21
+#     columns), 16-pixel tiles (code 0x0CA729); kinds 0, 5-12 and 14 can be walked through (magnetboy_tile_is_open).  Player: [0x1695] state
+#     (0 standing, 1 walking left, 2 walking right, 3 hit -> lose a life, 4 at the exit), [0x1696]/[0x1697] sprite set (0x84 standing, 0x78
+#     left, 0x7E right) / frame, [0x1698]/[0x1699] row, [0x169A]/[0x169B] column, [0x169C]/[0x169D] x, [0x169E]/[0x169F] y (32-bit pixels),
+#     [0x16A0] visible, [0x16A1] animation tick, [0x16A2] lives (5), [0x16A3] score, [0x16A4] vertical motion (0 none, 1 rising, 2 falling),
+#     [0x16A5] vertical speed, [0x16A6] tick, [0x16A7]-[0x16A9] magnet flags.  [0x161A]/[0x161B] camera x/y, [0x16AA]/[0x16AB] first / last
+#     visible row, [0x16AC] level parameter (table 0xF86A: 3 words a level: start row, start column, parameter).  Keys 0x1631-0x1636: Up,
+#     Down, Left, Right, A, B as 0 up, 1 new press, 2 held.  Exit door [0x1A98]-[0x1A9B] (row, column, animation); crumbling blocks: 21
+#     records of 3 words at 0x18A5 (active, row, column); movers: 4 records of 8 words at 0x1A9C (set 0x32) ---
+0BEC1B magnetboy_new_game
+0BEC1B ; from magnetboy_init: state 0, level [0x1602] = 0, new-game flag [0x162D] = 1, sound_play_music(0x22, 1) (code)
+0BEC86 magnetboy_banner_reset
+0BEC86 ; clears the banner counters [0x162E]-[0x1630] (code)
+0CADF5 magnetboy_play_frame
+0CADF5 ; (Up, Down, Left, Right, A, B): magnetboy_player_update, magnetboy_draw_hud, magnetboy_update_exit, magnetboy_update_movers,
+0CADF5 ; magnetboy_update_level3_sign (code)
+054217 magnetboy_player_reset
+054217 ; start row and column from table 0xF86A[level], pixel position = tile * 16, standing (set 0x84); on a new game lives [0x16A2] = 5 and
+054217 ; score [0x16A3] = 0 (code)
+054296 magnetboy_draw_lives
+054296 ; (lives): set 0x6C frames 0x0B (the head) and 0x0A (the x) and the digit at the top left (code; (observed) the head x 5)
+0542E3 magnetboy_draw_score
+0542E3 ; the score as digits of set 0x87 (code; (observed) SCORE 0000)
+054452 magnetboy_draw_player
+054452 ; set [0x1696] frame [0x1697] at x/y minus the camera while [0x16A0] = 1 (code)
+05448D magnetboy_tile_is_open
+05448D ; (kind): 1 for tile kinds 0, 5-12 and 14, which the player passes through; 0 for solid ones (code)
+0CA729 magnetboy_tile_at
+0CA729 ; (row, column): the four-bit tile kind from the map at 0x16AD (column / 7 picks the 32-bit word, (6 - column mod 7) * 4 the shift)
+0CA729 ; (code)
+0CA7B4 magnetboy_scroll_view_y
+0CA7B4 ; (old y, new y): when the player nears the top or bottom of the screen scrolls both layers (map_view_scroll_y on 0x1618 and 0x1603)
+0CA7B4 ; and sets the visible rows [0x16AA]/[0x16AB] (code; (observed) the view scrolls vertically with the player)
+0545DE magnetboy_player_update
+0545DE ; Left / Right walk (state 1 / 2) unless a solid tile is in the way, standing otherwise; A (new press) on the ground starts a jump (sound
+0545DE ; 0x25, [0x16A4] = 1); then the magnet, the ground check, vertical motion, coins, hazards, the exit and the animation (code; (observed)
+0545DE ; -c 99: Right -> [0x1695] = 2 from 0x05482D, Left -> 1 from 0x054655)
+0544DE magnetboy_check_ground
+0544DE ; no solid tile under the player: start falling ([0x16A4] = 2, speed 4) (code)
+054B59 magnetboy_player_animate
+054B59 ; switch on [0x1695] (jump table): 0-2 the animations below, 3 magnetboy_lose_life, 4 nothing; then magnetboy_draw_player (code)
+054B88 magnetboy_anim_stand
+054B88 ; standing animation: frames 0-2 every 9 ticks (code)
+054BF4 magnetboy_anim_walk_left
+054BF4 ; frames 0-5 every 5 ticks (code)
+054C2D magnetboy_anim_walk_right
+054C2D ; frames 0-5 every 5 ticks (code; the same code as magnetboy_anim_walk_left)
+054C66 magnetboy_vertical_update
+054C66 ; [0x16A4] = 1: magnetboy_rise, 2: magnetboy_fall (code)
+054C82 magnetboy_rise
+054C82 ; moves the player up by the speed [0x16A5], which drops by one a frame; a solid tile above or speed 0 turns it into a fall (code)
+054E93 magnetboy_fall
+054E93 ; moves the player down with the speed growing by one a frame; landing on a solid tile ends the fall (state 0) and removes the
+054E93 ; crumbling blocks under the feet (magnetboy_remove_block) (code; (observed) [0x1695] = 0 set from 0x0550A2 after each jump)
+055108 magnetboy_remove_block
+055108 ; (row, column): clears the tile in the map and the matching record of the 21 crumbling blocks at 0x18A5 (code)
+055219 magnetboy_magnet_update
+055219 ; (Up, Left, Right, A): the magnet flags [0x16A7]-[0x16A9] from the keys and the pull moves (magnetboy_magnet_check, _up, _down)
+055219 ; (code; what the magnet does on screen was not seen)
+055517 magnetboy_magnet_check
+055517 ; tests the tiles above the player for the magnet (code; details inferred)
+055620 magnetboy_magnet_move_a
+055620 ; moves the player vertically by the speed [0x16A5], stopped by a solid tile, scrolling the view (code; details inferred)
+055770 magnetboy_magnet_move_b
+055770 ; the same code shape as magnetboy_magnet_move_a with other tile tests (code; details inferred)
+0558C0 magnetboy_collect_items
+0558C0 ; tests the tiles the player overlaps for coins: magnetboy_take_coin and the score display (code)
+056724 magnetboy_take_coin
+056724 ; (row, column): clears the coin tile from the map, sound 0x2C on channel 2 (code; magnetboy_collect_items adds the score)
+05681B magnetboy_lose_life
+05681B ; sound 0x18, lives - 1; lives left: back to state 0 (fade_out, set the level up again), else state 3 (game over); redraws the lives
+05681B ; (code)
+05684C magnetboy_state_idle
+05684C ; empty: player state 4 (code)
+056853 magnetboy_check_exit
+056853 ; when the exit door's row is on screen and the player's box overlaps it: [0x1695] = 4 (code)
+0569CD magnetboy_check_tile_hazards
+0569CD ; tile kind 5 at the player's corners: [0x1695] = 3 (code)
+0573D1 magnetboy_check_hit_objects
+0573D1 ; the object record at 0x1944 on screen and overlapping the player: [0x1695] = 3 (code)
+0576D9 magnetboy_check_hit_movers
+0576D9 ; any of the four movers at 0x1A9C overlapping the player: [0x1695] = 3; not in level 3 (code)
+0579DA magnetboy_check_hit_level3
+0579DA ; the two records at 0x1ABC (level 3) overlapping the player: [0x1695] = 3 (code)
+096EA5 magnetboy_draw_level
+096EA5 ; TEXT 0 background, TEXT 1 level map by [0x1602] (map_view_init on 0x1603 and 0x1618), palette sets (code)
+0971E5 magnetboy_draw_hud
+0971E5 ; HUD sprites of set 8 (code)
+09727B magnetboy_update_exit
+09727B ; draws the coins, the crumbling blocks and the exit door; once the player reached the door ([0x1695] = 4) it animates it and sets
+09727B ; state 4 (level clear) or, after level 2, state 5 (all clear) (code)
+097E31 magnetboy_update_movers
+097E31 ; the four movers of set 0x32: frame every 4 ticks, x + dx, wrapping between their limits; drawn on sprites 0x9C-0xA3; not in level 3
+097E31 ; (code)
+098023 magnetboy_update_level3_sign
+098023 ; level 3 only: sound 0x5C on channel 3 while idle, and set 0x49 sprites placed by magnetboy_level3_sign_pos (code)
+0CA841 magnetboy_level3_sign_pos
+0CA841 ; (step 1-5, &x1, &x2): x pairs (0x20, 0x11F) ... (0x3C, 0x103) by step (jump table) (code)
+0BEC96 magnetboy_setup_layers
+0BEC96 ; fills 14 layer records with magnetboy_set_layer_record (layer, x, y) (code)
+0CA6EA magnetboy_set_layer_record
+0CA6EA ; (i, a, b, c): three words at 0x1638 + i * 3 (code)
+0BEE26 magnetboy_load_map
+0BEE26 ; visible rows from the start row (-7, +8), [0x16AC] from table 0xF86C, then copies the level's tile map (tables 0xF90C, 0xFAC2, 0xFCBA,
+0BEE26 ; 0xFE52 by level) into 0x16AD (code)
+0BEFEA magnetboy_setup_objects
+0BEFEA ; places the exit door [0x1A98]-[0x1A9B], the object at 0x1944-0x1948 and the level's other records (rand for some) (code)
+0BF2D2 magnetboy_setup_movers
+0BF2D2 ; the four movers at 0x1A9C: set 0x32, random frame, start x 0x158, y and limits by level, dx -3 (code)
+0BF43E magnetboy_setup_level3_pair
+0BF43E ; the two records at 0x1ABC: (0, 0x28, 0x1E0, 0) and (0, 0x28, 0x310, 0) (code)
+# --- mazeofdoors (ninth pass): the maze.  Pointer layout (code 0x08C0FC): [0x17D5] = level record 0xD3D1 + level * 9 (boot-window
+#     words: +0 maze picture frame of set 0xCB, +1/+2 x/y of the maze, +3 width in cells, +5 start cell, +6 object count, +7 offset of
+#     the level's object list in 0xD461, 3 words per object: kind, offset of the object's definition in 0xD89A (kind 1) or 0xD662);
+#     [0x17D6] = wall bitmap of the level (switch on the level, table 0xDB10, 16 levels), one bit per cell (word cell >> 4, bit cell & 15,
+#     set = wall).  A definition is +0 type 1-8, +1 arm mask, +2 variant, +3 cell (switches, kind 1: +4 count and +5.. the cells they
+#     toggle).  Directions are nibble masks: 1 left (cell - 1), 0x10 right (+1), 0x100 up (- width), 0x1000 down (+ width).
+#     Object records at 0x17D7, 10 words each: +0 sprite entry (set per state), +1 definition, +2 definition again for kind 1, +3/+4 x/y,
+#     +5 state 0/1 (which pair of arms is out: low byte of the mask in state 0, high byte in state 1), +6 kind, +7 turning, +8/+9 turn
+#     tick / frame.  Player record 0x17C8 (13 words): +0 sprite set by facing, +2 frame, +3 cell, +4/+5 x/y, +6/+7 target x/y, +8 stepped,
+#     +9 undoing, +0x0A state (0 idle, 1 walking, 2 on the goal), +0x0C tick.  Keys 0x17C2: A, B, Left, Right, Up, Down.  Undo ring 0x1606:
+#     20 records of 0x16 words (+0 player cell, +1.. object states, +0x15 count), index [0x17BE].  Message block 0x17BF: [0x17C0] 0 none,
+#     1 level banner, 2 level clear, 3 all clear, [0x17BF]/[0x17C1] ticks.  [0x1600] screen state, [0x1601] state (0 enter, 1 set up,
+#     2 play), [0x1602] sprite count, [0x1603] level 0-15, [0x1604] moves (0-999), [0x1605] sound channel ---
+08BC6E mazeofdoors_level_record
+08BC6E ; (level): returns 0xD3D1 + level * 9, the level's 9-word record (code)
+08BC84 mazeofdoors_level_wall_bits
+08BC84 ; (level 0-15): switch through table 0xDB10, returns the address of the level's wall bitmap (0xDA13 ... 0xDA57) (code)
+08C18C mazeofdoors_cell_is_wall
+08C18C ; (cell): bit (cell & 15) of word (cell >> 4) of the bitmap [0x17D6] (lsl16 by 15 - bit, then >> 15); 1 = wall (code; a set bit
+08C18C ; makes mazeofdoors_can_move refuse the step)
+08BD3A mazeofdoors_cell_to_xy
+08BD3A ; (out, cell): x = (cell mod width) * 0x18 + maze x - 0x15, y = (cell / width) * 0x18 + maze y - 0x15, width and position from the
+08BD3A ; level record [0x17D5] (code; 24-pixel cells)
+08BAE4 mazeofdoors_object_sprite_entry
+08BAE4 ; (type, variant): switch on type 1-7 (default for 8) to one of the 6-word sprite tables 0xDA5B ... 0xDB03, returns table + variant * 6
+08BAE4 ; (code; +2 + state * 2 is the sprite set mazeofdoors_draw_objects uses)
+08BB34 mazeofdoors_object_anchor_offset
+08BB34 ; (out, type, variant): 0 or 0x18 pixel offsets added to the cell position: types 1 and 3 by variant 0-2, types 2, 4 and 8 by variant 0
+08BB34 ; or 2 (code)
+08BDB6 mazeofdoors_setup_objects
+08BDB6 ; (level record): fills one object record at 0x17D7 per entry of the level's object list (count +6): definition from 0xD89A (kind 1)
+08BDB6 ; or 0xD662, position from the definition's cell plus mazeofdoors_object_anchor_offset, sprite entry (code)
+08BFD0 mazeofdoors_player_facing_set
+08BFD0 ; (dir, undoing): sprite set of the player for a step: left 0x0B, right 0x0E, up 0x11, down 8, and the opposite one while undoing, so
+08BFD0 ; a taken-back step walks backwards (code)
+08C053 mazeofdoors_player_init
+08C053 ; (level record): clears the player record 0x17C8, faces down, cell = record +5, x/y = cell position + 0x0C, target = x/y (code)
+08C0CC mazeofdoors_set_message
+08C0CC ; (n): clears 0x17BF-0x17C1 and sets [0x17C0] = n: 0 none, 1 level banner, 2 level clear, 3 all clear (code)
+08C0E8 mazeofdoors_history_clear
+08C0E8 ; (ptr): zeroes the 0x1B9-word undo ring at ptr (0x1606) (code)
+08C0FC mazeofdoors_setup_level
+08C0FC ; (level): clears 0x17D5-, moves [0x1604] = 0, [0x17D5] = mazeofdoors_level_record, [0x17D6] = mazeofdoors_level_wall_bits, objects,
+08C0FC ; player, undo ring, then the level banner (message 1) (code; (observed) -c 92: [0x17D5] = 0xD3D1 at frame 1)
+08C1BE mazeofdoors_opposite_dir
+08C1BE ; (dir): 1 <-> 0x10, 0x100 <-> 0x1000 (code)
+08C1FB mazeofdoors_arms_out
+08C1FB ; (mask, state): the arms an object has out in its state: mask & 0x00FF (left/right) in state 0, mask & 0xFF00 (up/down) in state 1
+08C1FB ; (code)
+08C21C mazeofdoors_dirs_cross
+08C21C ; (a, b): 1 when one direction mask is left/right (<= 0xFF) and the other up/down (code)
+08C24F mazeofdoors_neighbour_cell
+08C24F ; (level record, cell, dir): cell - 1, + 1, - width or + width (code)
+08C2B1 mazeofdoors_toggle_object
+08C2B1 ; (object): flips the state +5, sound 0x88 (back to 0) or 0x81, starts the turn animation (+7 = 1); a kind-1 object (a switch) does
+08C2B1 ; not turn but toggles, recursively, every object on the cells its definition lists, except types 7 and 8 (code)
+08C411 mazeofdoors_can_move
+08C411 ; (player, dir): 0 if the next cell is a wall, if an object on the player's cell has an arm in the way out (types 1-8, switch), or
+08C411 ; if an object of type 3, 4 or 8 on the next cell blocks the way in; else 1 (code)
+08C5ED mazeofdoors_player_start_step
+08C5ED ; (player, dir): cell = next cell, sprite set by facing, target x or y +-0x18, sound 0x87 (code)
+08C697 mazeofdoors_push_objects
+08C697 ; (player, dir): for the objects on the cell being left and on the cell being entered, toggles (mazeofdoors_toggle_object) those
+08C697 ; whose arms the step pushes round (types 1-6, switch) (code)
+08C925 mazeofdoors_check_landing
+08C925 ; after a step: an object of type 7 on the player's cell returns 1 (the goal); type 5 returns 2 unless its variant is 0-2 and its
+08C925 ; state 0 (the step is then taken back); else 0 (code)
+08C9FB mazeofdoors_input_enabled
+08C9FB ; 1 while no message is up ([0x17C0] = 0) (code)
+08CA0E mazeofdoors_undo_move
+08CA0E ; (player, keys): mazeofdoors_history_pop; if there was a move, sets the undoing flag, clears the key block and fakes a new press
+08CA0E ; (3) of the D-pad key toward the previous cell, so the normal step code walks back (code)
+08CAB9 mazeofdoors_moves_inc
+08CAB9 ; [0x1604]++ up to 999 (code; (observed) -c 92 with Right at frame 300: 0 -> 1 at 301 from 0x08CAC1)
+08CAD0 mazeofdoors_moves_dec
+08CAD0 ; [0x1604]-- down to 0 (code; (observed) B at frame 450: 2 -> 1 from 0x08CAD8)
+08CAE5 mazeofdoors_player_control
+08CAE5 ; per frame while input is enabled and the player stands on a cell: after a step mazeofdoors_check_landing (1: state 2, sound 4;
+08CAE5 ; 2: fake B); B (state 3) undoes; Left/Right/Up/Down pick a direction, mazeofdoors_can_move; a new step pushes the history and
+08CAE5 ; counts a move, an undo step counts one back; then mazeofdoors_player_start_step (code)
+08CC5D mazeofdoors_player_slide
+08CC5D ; moves the player's x/y toward the target by at most 3 pixels a frame (code)
+08CD1F mazeofdoors_player_animate
+08CD1F ; frame +2: 0 standing, 0-2 walking, 0/1 every 8 ticks on the goal; on the goal after 0x2E ticks message 2 (level clear), or 3
+08CD1F ; (all clear) when the level [0x1603] is above 14 (code)
+08CDCC mazeofdoors_chain_toggle
+08CDCC ; (level record, cell, dir, arms): toggles the type-1 objects on the cell whose arms match, as a turned door knocks them round (code)
+08CE9F mazeofdoors_update_objects
+08CE9F ; turn animation of every object (+8 ticks to 4, then frame +9 to 4); when a type-3 object stops, mazeofdoors_chain_toggle on the
+08CE9F ; cell its arm now points at (code)
+08D02E mazeofdoors_object_has_state
+08D02E ; (type): 0 for types 7 (goal) and 8, else 1; only objects with a state go into the undo ring (code)
+08D049 mazeofdoors_history_push
+08D049 ; (cell): writes the player cell and the state of each object that has one into the undo ring record [0x17BE], index + 1 mod 20
+08D049 ; (code)
+08D171 mazeofdoors_history_pop
+08D171 ; steps the ring index back, restores each object state that differs (sounds 0x88 / 0x81, turn animation) and returns the saved
+08D171 ; cell, or 0 when the record is empty (code; 20 moves can be taken back)
+08D2E7 mazeofdoors_draw_objects
+08D2E7 ; one sprite per object: set from its sprite entry by state, frame +9, at +3/+4 (code)
+08D3FF mazeofdoors_draw_maze
+08D3FF ; (level record, slot): draw_sprite_pair(0xCB, record +0, record +1, record +2) (code)
+08D42D mazeofdoors_draw_player
+08D42D ; (player, slot): the shadow (set 0x57 frame 0) and the player (set +0, frame +2) at +4/+5 (code)
+08D4A6 mazeofdoors_draw_level_banner
+08D4A6 ; (level, set, slot): word frame 0x0A and the one or two digits of the level, centred at y 0x6C, widths from table 0xDB34 (code)
+08D5EA mazeofdoors_draw_message
+08D5EA ; message 1: mazeofdoors_draw_level_banner with sets 0x7A/0x85/0x90 in turn, 8 steps of 5 ticks, then message 0; 2: set 0x78 frame 0 at
+08D5EA ; (0xA0, 0x78) blinking every 12 ticks, after 0x3A ticks level [0x1603]++, [0x1600] = 2, [0x1601] = 1 (next level); 3: set 0x78 frame
+08D5EA ; 1 the same way, then [0x1600] = 3 (leave the game) (code)
+08D725 mazeofdoors_draw_level_plaque
+08D725 ; (level + 1, slot): word frame 0x0A of set 0x9B at (0x5E, 0x12) and two digits (code; (observed) LEVEL 01 on the top plaque)
+08D840 mazeofdoors_digit_width
+08D840 ; (digit): returns 0x0C for every digit (code)
+08D853 mazeofdoors_draw_moves
+08D853 ; (moves, slot): word frame 0x0A of set 0xA6 at (0x6B, 0xD8) and three digits (code; (observed) MOVES 000 on the bottom plaque)
+08DA07 mazeofdoors_draw_frame
+08DA07 ; on the first frame of a screen the background map; then maze, objects, player, level plaque, moves and message, and clears the
+08DA07 ; sprites left over from the last frame ([0x1602]) (code)
+# --- paperplanes (ninth pass). Obstacles: 20 records of 8 words at 0x1628 (+0 kind = sprite set 0x40/0x4C/0x50/0x52,
+#     +1 variant, +2 x of the right end, +3 y (bottom, scrolls up), +4 wall side -1 left / 0 free / 1 right, +5 width,
+#     +6 height, +7 flag). Plane 0x16C8: +0 state 0 fly / 1 crash / 2 respawn, +1 sprite set, +2 heading 0-12 (0 flat left,
+#     6 straight down, 12 flat right), +3 x, +4 y, +5..+10 three hit points, +11 saved heading, +12 timer, +13 dx,
+#     +14 sink speed, +15 spare planes, +16 sub-distance, +17 target, +18 distance. Keys 0x161B-0x1620 Up,Down,Left,Right,A,B ---
+09548C paperplanes_obstacles_init
+09548C ; zeroes the 20 obstacle records (8 words at 0x1628) and spawns each one with paperplanes_spawn_obstacle (code)
+095509 paperplanes_spawn_obstacle
+095509 ; (i): picks the kind by rand(100): <50 ledge 0x40, <80 kind 0x4C, <90 kind 0x50, else kind 0x52; while the level is
+095509 ; being set up ([0x1600] = 0) it draws rand(50), so the first screen holds only ledges (code)
+095557 paperplanes_obstacle_set_size
+095557 ; (i): copies width, height and flag (+5..+7) of record i from the table of its kind (0x40 0xB0C2, 0x4C 0xB0E6,
+095557 ; 0x50 0xB0F2, 0x52 0xB0F8; 3 words per variant) through switch table 0xB107 (code)
+0956F1 paperplanes_spawn_ledge
+0956F1 ; (i): kind 0x40 with a random variant, placed against a wall or free and a random gap below the previous record
+0956F1 ; (i-1, wrapping over the 20); the gap grows by 15-24 from level 5 ([0x1602] > 3) (code)
+095A1E paperplanes_spawn_kind_4c
+095A1E ; (i): kind 0x4C with a random variant, against the wall opposite the previous obstacle (or the one before, if that
+095A1E ; was free), a random gap below it (code)
+095B9D paperplanes_spawn_kind_50
+095B9D ; (i): kind 0x50 (variant rand(2)), placed like paperplanes_spawn_kind_4c; next to another 0x50/0x52 its y is
+095B9D ; aligned with that one instead of a random gap (code)
+095E31 paperplanes_spawn_kind_52
+095E31 ; (i): as paperplanes_spawn_kind_50 for kind 0x52 (code)
+0960C5 paperplanes_obstacles_update
+0960C5 ; moves every obstacle up by the sink speed [0x16D6] (not while the plane crashes), respawns those above the screen,
+0960C5 ; draws those with y 0-0x17C and tests the near ones against the flying plane; on a hit plays sfx 0x90, sets the
+0960C5 ; crash state and takes one spare plane [0x16D7] (code; crash seen at frame 860 with lives poked, observed)
+0961B8 paperplanes_obstacle_hit
+0961B8 ; (i): only while playing ([0x1600] = 2): updates the plane's hit points and calls the hit test of the obstacle's kind
+0961B8 ; through switch table 0xB126; returns 1 on a hit (code)
+096227 paperplanes_hit_ledge
+096227 ; (i): 1 if one of the plane's three hit points lies in the ledge's rectangle (width +5, height +6 left of and above
+096227 ; x/y) (code)
+0962E5 paperplanes_hit_kind_4c
+0962E5 ; (i): hit test of kind 0x4C, one case per variant 0-3, by point_in_rect (code)
+096664 paperplanes_hit_kind_50
+096664 ; (i): hit test of kind 0x50 by point_in_rect (code)
+096951 paperplanes_hit_kind_52
+096951 ; (i): hit test of kind 0x52 by point_in_rect (code)
+0C16C5 paperplanes_init_background
+0C16C5 ; clears the screen, sets up the text layer and the scrolling map view 0x1603 (code)
+0C16FD paperplanes_draw_level_label
+0C16FD ; draws the LEVEL label (sprite set 0x20 frame 10) at top left (code)
+0C194D paperplanes_draw_level_number
+0C194D ; (level): draws level + 1 next to the label; "10" as two digits (code)
+0C1998 paperplanes_draw_distance
+0C1998 ; (n): draws the 3-digit distance counter [0x16DA] at top right (code)
+0C1A82 paperplanes_draw_target
+0C1A82 ; (n): draws "/" and the 3-digit target [0x16D9] right of the counter (code)
+0C1B9E paperplanes_draw_spare_planes
+0C1B9E ; (n): draws up to 5 spare-plane icons in a column at x 0x122 (code)
+0C1CA6 paperplanes_scroll_update
+0C1CA6 ; unless the plane crashes: adds the sink speed to [0x16D8]; every 0x78 the distance [0x16DA] goes up by 1 (max 999),
+0C1CA6 ; is redrawn and checked; scrolls the map by one line while sinking; moves the two decoration sprites at 0x1622 up
+0C1CA6 ; and puts them 0x1E0 lower with a random frame once above the screen (code)
+0C47B3 paperplanes_plane_init
+0C47B3 ; plane flying, heading 12 at x 0x61 y 0x37; speeds from 0xB026 (levels 1-4) or 0xB040 (levels 5-8); target
+0C47B3 ; [0x16D9] = 40 + 10 * level (40..110); distance 0; 5 spare planes only on level 1 (code)
+0C4859 paperplanes_plane_hit_points
+0C4859 ; computes the plane's three hit points 0x16CD-0x16D2 from x/y and the offsets of its heading (table 0xB074) (code)
+0C48E4 paperplanes_draw_plane
+0C48E4 ; draws the plane (or splash) sprite; half-transparent while respawning, hidden after the last plane (code)
+0C4928 paperplanes_plane_update
+0C4928 ; (keys): fly, crash or respawn by the plane state [0x16C8], then draws the plane (code)
+0C49A6 paperplanes_plane_fly
+0C49A6 ; (keys): Left lowers, Right raises the heading 0-12 (on the press, then every 2nd frame while held); x += dx of the
+0C49A6 ; heading, kept inside per-heading limits (table 0xB05A); at a limit the heading turns one step back toward
+0C49A6 ; straight down; sink speed from the heading (code; Left/Right steering observed)
+0C4ABF paperplanes_plane_crash
+0C4ABF ; splash animation (sprite set 8, frames 0-11, one per 2 frames); then game over (state 3) if no spare plane is
+0C4ABF ; left, else respawn with the old heading (code)
+0C4B06 paperplanes_plane_respawn
+0C4B06 ; as paperplanes_plane_fly, for 30 frames without hit tests, then back to flying (code)
+0C4C30 paperplanes_check_target
+0C4C30 ; distance [0x16DA] >= target [0x16D9]: level clear (state 4), or all clear (state 5) after level 8 ([0x1602] > 6)
+0C4C30 ; (code)
+0CA9C6 paperplanes_play_frame
+0CA9C6 ; (keys): one frame of play: clears the key block if nothing is held, then scroll, obstacles and plane (code)
+0CBB90 paperplanes_new_game
+0CBB90 ; zeroes state, frame counter and level, starts music 0x24 (code)
+0CBC3E paperplanes_banner_reset
+0CBC3E ; zeroes the banner blink counters [0x1618]-[0x161A] (period 30 frames, 5 blinks) used by the message states (code)
+0CBC4E paperplanes_decor_init
+0CBC4E ; sets the two decoration sprites (frame, x 0x24, y 0 and 0xF0) moved by paperplanes_scroll_update (code)
+# --- robotwar (ninth pass). Enemy tanks: 3 records of 0x2D words at 0x1BB3 (record [0x218A] = 0x1600 + 0x5B3): +5/+6 sprite
+#     set/frame, +9 state (0 waiting, 1 active, 2 exploding, 3 gone, 4 parked), +0xF/+0x10 x/y, +0x11/+0x12 dx/dy, +0x13/+0x14
+#     box centre, +0x15/+0x16 box half-size (12), +0x1A hit points. [0x1624] tanks sent so far, [0x1604] tanks per stage
+#     (20 on stage 1, 25 on stages 2-4); when all are sent and gone, [0x1623] = 1 switches to robotwar_play_b (the stage's
+#     last fight; [0x1608] = 0 on stages 1/3, 10 on stages 2/4). Score: four decimal digits [0x160C]-[0x160F] ---
+030000 robotwar_enemy_spawn
+030000 ; (i): resets tank i (hit points 1, box 12 x 12) and loads type, x, y, dx, dy and move interval from the stage's spawn
+030000 ; table [0x164E] (6 words per tank); first shot after rand(150) + 70 frames (code)
+030215 robotwar_play_a_init
+030215 ; first frame of play ([0x161A] = 0): palette 0x5A, three tanks in state 3 (so they spawn), clears the 50 shell
+030215 ; records of 0x17 words at 0x1739 (code)
+030A4C robotwar_enemy_hold_timer
+030A4C ; (i): while the tank's hold flag (+0x1C) is set, counts +0x1D to 90 frames and then clears it (code)
+030DCF robotwar_enemy_pair_bump
+030DCF ; (a, b): two tanks whose boxes overlap: moves them apart and changes their directions (code; details inferred)
+032936 robotwar_enemy_shell_hits
+032936 ; (i): tests the player's 7 shells (0x17-word records at 0x164F) against tank i: the shell is removed, +5 points (BCD
+032936 ; digits [0x160F] up to [0x160C]), a hit point is taken; at 0 sfx 0x2B and state 2; the tank blinks for 30 frames (code;
+032936 ; +5 per tank observed)
+034ADA robotwar_enemy_fire_timer
+034ADA ; (i): every 85-234 frames (rand(150) + 75, + 10) runs the tank's gun animation; on its 3rd step sets the fire flag (+0x2B) (code)
+034D05 robotwar_enemy_explode
+034D05 ; (i): state 2: explosion frames 0-7 of sprite set 0x14C, then state 3 (code)
+035761 robotwar_enemy_pair_test
+035761 ; (a, b): calls robotwar_enemy_pair_bump when the boxes of tanks a and b come within 5 px (code)
+037C07 robotwar_enemy_random_dir
+037C07 ; (i): dx and dy each set to -1, 0 or 1 at random (code)
+037C41 robotwar_enemy_stop
+037C41 ; (i): dx = dy = 0 (code)
+037C6C robotwar_enemies_update
+037C6C ; robotwar_play_a: for each of the 3 tanks: waits, moves every 2nd frame, changes direction every 50 frames, walls,
+037C6C ; player, shells, drawing and firing; gone tanks respawn at a free gate (gate boxes table 0xB145 per stage) while
+037C6C ; [0x1624] < [0x1604]; when all are sent and gone, [0x1623] = 1 (code)
+03821B robotwar_play_b_init
+03821B ; first frame of robotwar_play_b: clears the shell records and sets up the record at 0x1D1C (state [0x1D24] = 1)
+03821B ; (code)
+03B282 robotwar_play_b_attack_10
+03B282 ; stages 2/4 ([0x1608] = 10): every 100 frames one of three attack routines at random, with sfx 0x2E (code)
+03BA4B robotwar_play_b_frame
+03BA4B ; robotwar_play_b: updates and draws the stage's last opponent (record 0x1D1C); when its state [0x1D24] reaches 3:
+03BA4B ; palette 0x45, sfx 4, [0x1601] starts the stage-clear banner (code)
+# --- sodapop (ninth pass): the bar.  Animated objects of 0x10 words (+0 action, +1 sprite set, +2/+3 x/y, +6 active, +7 x step, +9/+0x0A
+#     frame bits, +0x0C counter 0-3, +0x0D wait timer, +0x0E drink timer, +0x0F served): the bartender at 0x1635, score pop-ups 0x1685 (5),
+#     mugs 0x16D5 (5), customers 0x1735 (6).  [0x1609] level, [0x160D]/[0x160E] score and [0x160F]/[0x1610] goal (32-bit), [0x1614]
+#     customer timer, [0x1615]+n counter n taken, [0x1619]+n customer waiting at counter n, [0x161D]+n mug on counter n, [0x1624]/[0x1625]
+#     good / bad run, [0x1626]/[0x1627] reward / penalty step 0-4 (100 * (step + 1)), [0x1641] the bartender's counter.  Counter tables:
+#     bartender x/y 0xCAE2/0xCAE6, mug start x/y 0xCAD6/0xCADA, customer y 0xCAD2 ---
+08A3A3 sodapop_set_action
+08A3A3 ; (object, action 0-13): sets the action and its animation (jump table): sprite set from sodapop_bartender_set,
+08A3A3 ; sodapop_customer_set (with sodapop_customer_frames) or sodapop_mug_set, first frame and frame count (code)
+089FB4 sodapop_mug_set
+089FB4 ; (object): sprite set 0xCAA4[counter] (code)
+08A388 sodapop_bartender_set
+08A388 ; (object): sprite set 0xCAA0[counter] (code)
+08A355 sodapop_customer_set
+08A355 ; (object): sprite set from 0xCA98[look] walking right or 0xCA9C[look] walking left (code)
+089FCF sodapop_customer_frames
+089FCF ; (object): frame range of a customer action by its look (code)
+08A64A sodapop_next_action
+08A64A ; (object): at the end of an animation picks the follow-up action (jump table: back to 0, stay, or inactive) (code)
+08A6A0 sodapop_free_mug
+08A6A0 ; index of a free mug record, or -1 (code)
+08A6DC sodapop_pour_mug
+08A6DC ; a full mug on the bartender's counter at the bar end, x step -2, action 9, sound 0x60 (code; (observed) A pours and slides a mug)
+08A75A sodapop_bartender_update
+08A75A ; the bartender's animation; at the pouring frame sodapop_pour_mug (code)
+08A85A sodapop_draw_bartender
+08A85A ; the bartender sprite, slot by counter (code)
+08A8D9 sodapop_bartender_place
+08A8D9 ; x/y of the bartender from his counter (tables 0xCAE2/0xCAE6) (code; (observed) Up / Down move him between the four counters)
+08A90B sodapop_free_popup
+08A90B ; index of a free pop-up record, or -1 (code)
+08AD86 sodapop_update_runs
+08AD86 ; every second good result raises the reward step, every bad one the penalty step (both at most 4) (code)
+08ADBB sodapop_score_result
+08ADBB ; (bad): a pop-up (set 0x24) at the bartender; good: score + 100 * (reward step + 1), frame = step; bad: score - 100 * (penalty
+08ADBB ; step + 1), not below 0, frame = 5 + step; redraws the score (code; (observed) +100, -100 and -200 pop-ups)
+08A9DE sodapop_draw_popups
+08A9DE ; draws the pop-ups rising, then sodapop_check_goal (code)
+08B84F sodapop_check_goal
+08B84F ; score >= goal: level + 1, [0x1600] = 2, banner state 2 (level clear) (code)
+08AAE0 sodapop_customers_animate
+08AAE0 ; animation of every customer (code)
+08ABCC sodapop_customers_walk
+08ABCC ; moves the customers along their counters; one that reaches the bar end with no mug on the counter: action 7, sound 0x77, the counter
+08ABCC ; is freed (code; details inferred)
+08AD12 sodapop_return_mug
+08AD12 ; (customer): an empty mug from the customer's place sliding back toward the bar, x step +2, action 0x0A (code)
+08AF47 sodapop_customers_timers
+08AF47 ; per customer: wait timer runs out -> leaves (x step -3) and a bad result; drink timer runs out -> leaves, sodapop_return_mug and a good
+08AF47 ; result (code)
+08B085 sodapop_draw_customers
+08B085 ; the customer sprites, slot by counter (code)
+08B10E sodapop_mugs_animate
+08B10E ; animation of every mug (code)
+08B1FA sodapop_customer_catch_mug
+08B1FA ; (mug): the waiting customer of the mug's counter that the mug reaches takes it: action 8, sound 0x7F on channel 5 (code)
+08B303 sodapop_mugs_move
+08B303 ; moves the mugs; a full mug is caught (sodapop_customer_catch_mug) or lost at the end of the counter (bad result); an empty mug that
+08B303 ; reaches the bar is caught when the bartender is on its counter (his action 0x0D), else breaks with sound 0x80 and a bad result (code;
+08B303 ; details inferred)
+08B4B1 sodapop_draw_mugs
+08B4B1 ; the mug sprites, slot by counter (code)
+08B529 sodapop_draw_background
+08B529 ; text_layer_init(0, 0) and the TEXT 0 map (code)
+08B54B sodapop_bartender_init
+08B54B ; counter 0, action 0, position from the tables (code)
+08B64A sodapop_free_customer
+08B64A ; index of a free customer record, or -1 (code)
+08B686 sodapop_pick_free_counter
+08B686 ; a random counter whose [0x1615]+n flag is clear, or -1 (code)
+08B6EB sodapop_spawn_customer
+08B6EB ; (record, counter): enters at x -0x14 walking right (step 3), random look 0-3, y from 0xCAD2, action 6 (code)
+08B76B sodapop_customer_timer
+08B76B ; when [0x1614] runs out and a record and a counter are free: sodapop_spawn_customer, next one in rand(20) + 0xB4 - level * 8 frames
+08B76B ; (code)
+08B87E sodapop_customer_in_reach
+08B87E ; the active, unserved customer on the bartender's counter whose y matches the counter, or -1 (code; details inferred)
+08B92C sodapop_serve_check
+08B92C ; when a customer waits on the bartender's counter: bartender action 2 and that customer's wait timer + 0x3C (code; details inferred)
+089C2F sodapop_draw_score
+089C2F ; set 0x67 frame 0x0A and the score (sodapop_draw_number, digits of set 0x67) at y 0xD6, set 0xC9 frame 5 and the goal (set 0x72) at
+089C2F ; x 0x11B (code; (observed) the score at bottom left and GOAL 5000 at bottom right)
+089CF6 sodapop_draw_level_banner
+089CF6 ; the banner frame [0x162A] of set [0x1629] blinking every 0x28 ticks and the level number (set 0x87) for 0x78 ticks (code; (observed)
+089CF6 ; "LEVEL 1")
+# --- tablefootball (ninth pass): all variables live in the record at [0x218C] = 0x1600 (init-data value; (observed) -c 85).  Offsets from
+#     0x1600: +0 screen state (2 fade to the next state, 3 leave), +1 state (jump table: 0 enter, 1/2 country select, 3/4 formation select,
+#     5 match set up, 6 kick-off set up, 7 message start, 8 play), +2 sprite count, +3 last goal by 1P (1) or COM (0), +4/+5 camera x/y,
+#     +6 message record (10 words: +0 frame-time table, +1 sprite set, +3 kind 1 READY GO, 2 GOAL, 3 / 4 end of match won / lost, +4 tick,
+#     +5 frames, +6 frame, +7 loops, +8/+9 x/y), +0x10-0x15 keys A, B, Left, Right, Up, Down, +0x16-0x19 pitch box x0 0x0E, y0 0x3B,
+#     x1 0x1F2, y1 0xE3, +0x1A kick-off ball record (+0 big-ball set, +2 frame, +3 tick, +4 phase), +0x1F ball (+0 radius 4, +1/+2 x/y,
+#     +3/+4 velocity in 1/128 pixel, +5/+6 fractions), +0x26/+0x27 COM re-plan timer / rod step.  Teams at 0x1628 (1P) and 0x16D2 (COM),
+#     0xAA words: 11 players of 0x0F words (+0 sprite set 0x4B for 1P, 0x48 for COM, +2 frame, +3 side, +4 rod 0 goalkeeper .. 3 forwards,
+#     +5 sub-record: +5 radius 6, +6/+7 x/y, +8 speed, +0x0C action 0 still, 1/2 moving, 3 kick), then +0xA5 goals, +0xA6 country 0-11,
+#     +0xA7 formation 0-5, +0xA8 rod travel, +0xA9 rod offset.  Menus: +0x17C/+0x17D country column 0-3 / row 0-2, +0x17E/+0x17F
+#     formation column 0-2 / row 0-1, +0x180 key-repeat delay (0x10 first, then 8), +0x181 tick, +0x183 chosen ---
+06CCA2 tablefootball_mem_zero
+06CCA2 ; (ptr, n): while (n--) *ptr++ = 0 (code; game-local, not the same code as mem_zero)
+06BB5F tablefootball_play_active
+06BB5F ; 1 while the screen state [0x1600] is 1 (running) and [0x1609] is 0 (code; gates input, rods and ball)
+06BB7E tablefootball_read_keys
+06BB7E ; while tablefootball_play_active: input_get_key A, B, Left, Right, Up, Down into 0x1610-0x1615; else zeroes them (code)
+06BCF2 tablefootball_country_select_init
+06BCF2 ; state 1: tablefootball_mem_zero(0x1780, 4) (code)
+06BD06 tablefootball_formation_select_init
+06BD06 ; state 3: the same clear (code)
+06D25D tablefootball_country_select
+06D25D ; state 2: D-pad moves the cursor over 4 x 3 flags with key repeat (sound 0x6A); A chooses (sound 1) and goes to state 3; B leaves the
+06D25D ; game (sound 2, [0x1600] = 3) (code; (observed) twelve flags, GBR first)
+06D504 tablefootball_formation_select
+06D504 ; state 4: cursor over 3 x 2 formations; A chooses (sound 1) and goes to state 5; B goes back to the country screen (sound 2) (code;
+06D504 ; (observed) 4-4-2, 4-3-3, 4-2-4, 3-4-3, 3-5-2, 2-5-3)
+06DE13 tablefootball_draw_country_select
+06DE13 ; the country screen: background map on the first frame and the cursor / flag sprites (code)
+06DEC2 tablefootball_draw_formation_select
+06DEC2 ; the formation screen, the same way (code)
+06C331 tablefootball_pick_com_country
+06C331 ; (player's country): a random one of the other eleven countries (code; (observed) FRA against GBR)
+06C373 tablefootball_match_setup
+06C373 ; state 5: pitch box, clears both team records, 1P country = row * 4 + column, formation = row * 3 + column, rod travel; COM gets a
+06C373 ; random other country and the same formation (code)
+06BDBE tablefootball_formation_counts
+06BDBE ; (formation, &def, &mid, &fwd): 0 4-4-2, 1 4-3-3, 2 4-2-4, 3 3-4-3, 4 3-5-2, 5 2-5-3 (jump table) (code)
+06BE76 tablefootball_player_init
+06BE76 ; (player, x, y, side): sprite set 0x4B (1P) or 0x48 (COM), radius 6, position, speed (code)
+06BF00 tablefootball_team_place
+06BF00 ; (team, side): goalkeeper and the three rods from tablefootball_formation_counts, spaced evenly over the pitch height; the COM side
+06BF00 ; is mirrored (code)
+06C463 tablefootball_kickoff_setup
+06C463 ; state 6: ball to the centre (tablefootball_ball_reset), places both teams, clears the COM timer (code)
+06BD1A tablefootball_ball_reset
+06BD1A ; (pitch, toward COM): ball at the centre of the pitch, velocity (+-0x200, 0x200) turned by tablefootball_ball_deflect (code)
+06C4B0 tablefootball_sin_deg
+06C4B0 ; (angle32): angle mod 360, sine from the quarter table 0xC7FD (code)
+06C567 tablefootball_cos_deg
+06C567 ; (angle32): tablefootball_sin_deg(90 - angle) (code)
+06C74F tablefootball_ball_deflect
+06C74F ; (velocity, speed): direction from tablefootball_atan2_deg, a random new angle in one of four ranges, then velocity = speed * (cos,
+06C74F ; sin) >> 10 (code)
+06C94C tablefootball_com_predict_y
+06C94C ; (rod x, ball): y where the ball will cross the rod's x, from its velocity (code)
+06C9AA tablefootball_com_nearest_player
+06C9AA ; (team, ball): the player whose x is nearest the ball's (code; details inferred)
+06CB06 tablefootball_com_rod_player
+06CB06 ; (team, rod, y): the player of that rod nearest y (code; details inferred)
+06CBAE tablefootball_com_plan
+06CBAE ; (team, ball): returns the rod step (+-4) that brings the right COM player to the ball's predicted line (code)
+06CCC6 tablefootball_player_hit_ball
+06CCC6 ; (ball, player): circle test (distance squared against the radius sum squared); on a hit the ball is pushed out and kicked off
+06CCC6 ; with tablefootball_ball_deflect (code)
+06CE09 tablefootball_ball_inside
+06CE09 ; (ball, box): 1 while the ball's x/y lie inside the pitch box (code)
+06CE64 tablefootball_add_goal
+06CE64 ; (&goals, n): goals + n, kept in 0-99 (code)
+06CE9B tablefootball_ball_move
+06CE9B ; (ball, box): moves the ball by its velocity; leaving the box it bounces off the side, except through a goal mouth (y 0x7B-0xA0):
+06CE9B ; out on the right (ball x > left line x0) is a goal for 1P, out on the left one for COM; then tablefootball_check_match_over or the GOAL
+06CE9B ; message with sound 0x72 (1P) or 0x73 (COM) (code)
+06D200 tablefootball_check_match_over
+06D200 ; when either side has more than 4 goals: message 3 with sound 0x0A if 1P has at least as many, else message 4 with sound 0x0B;
+06D200 ; returns 1 (code; first to five goals)
+06D7B2 tablefootball_kickoff_ball
+06D7B2 ; the big ball that rolls in after READY GO: 10 frames (sounds 0x70 and 0x71), then the play ball, moved by tablefootball_ball_move
+06D7B2 ; every frame (code; (observed) a large ball rolls in from the front)
+06D891 tablefootball_camera_follow
+06D891 ; camera x = ball x - 0xA0, clamped to 0-0xC0 (code; (observed) the pitch scrolls with the ball)
+06D8EB tablefootball_player_animate
+06D8EB ; (team): steps the players' animation by their action (code)
+06DAD0 tablefootball_team_move
+06DAD0 ; (team, step, speed): moves all rods by step within the rod travel, sets the players' action, hits the ball (sound 0x28) (code)
+06DCF1 tablefootball_player_team_update
+06DCF1 ; 1P: Up held -> step -4, Down held -> +4, then tablefootball_team_move with speed 4 (code)
+06DD3B tablefootball_com_team_update
+06DD3B ; COM: every 15-29 frames a new step from tablefootball_com_plan, then tablefootball_team_move with speed 2 (code)
+06DDF6 tablefootball_scroll_layer
+06DDF6 ; text_set_scroll_deferred(0, -x, -y) (code)
+06DFE4 tablefootball_draw_goals
+06DFE4 ; (goals, x, y, slot): two digits of set 0x3A (code)
+06E0E8 tablefootball_draw_hud
+06E0E8 ; set 0x2D (1P / COM bar), the two flags (set 0x2E by country) and both scores (code; (observed) 1P, flag, score / score, flag, COM)
+06E1A8 tablefootball_draw_ball
+06E1A8 ; the ball record's set and frame at its x/y minus the camera (code)
+06E1F9 tablefootball_draw_player
+06E1F9 ; (player, slot): sprite at x/y minus the camera, sprite_set_palette_range 6 (code)
+06E259 tablefootball_draw_team
+06E259 ; (team, slot): tablefootball_draw_player for the 11 players (code)
+06E2C0 tablefootball_set_message
+06E2C0 ; (record, kind): 1 READY GO (set 0x17), 2 GOAL (set 8), 3 (set 0x21) and 4 (set 0x13) the end of the match; frame table, position
+06E2C0 ; (code)
+06E407 tablefootball_message_update
+06E407 ; steps the message animation; at its end: kind 1 starts the kick-off ball (sound 0x6F), kind 2 goes back to the kick-off set up
+06E407 ; (state 6), kinds 3 and 4 leave the game ([0x1600] = 3) (code)
+06E4EE tablefootball_draw_message
+06E4EE ; the message sprite (code)
+06E54B tablefootball_draw_play
+06E54B ; the scrolled pitch (TEXT 0, 0x200 x 0xF0), both teams, ball, HUD, message, then clears the sprites left over (code)
+06BBDC tablefootball_country_palette
+06BBDC ; (country 0-11, jump table): palette set 0x1D, 0x20, 0x23 ... for the flag colours (code)
+06BC49 tablefootball_load_palettes
+06BC49 ; palette sets 0x44, 0x41, 0x4B, 6, 0x15, 0x18, 0x12 and the two team colours from tablefootball_country_palette (code)
+# --- westcowboy (ninth pass). Fighters: records of 9 words at 0x161A + 9*k (k 0 player, 1-3 outlaws; outlaws at 0x1623,
+#     0x162C, 0x1635): +0 sprite set (outlaw kind), +1 frame, +2 action, +3 lane, +4/+5 x/y, +6 alive. Player actions:
+#     0 stand, 1/2 dodge left/right, 3-5 shoot (standing, from the left, from the right dodge), 6-8 hit, 9/10 step back.
+#     Outlaw actions: 0 idle, 1 shoot, 2 dodge, 3 hit. Bullets: 7-word slots, slot 0 the player's, 1-2 the outlaws'
+#     (active flag 0x160A + 7*k, lane 0x1607 + 7*k, distance along the path 0x1608 + 7*k) ---
+020BD6 westcowboy_outlaw_fire
+020BD6 ; (x, y, dir, outlaw): takes a free outlaw bullet slot (0x160C.. or 0x1613..) aimed at the lane the player stands in
+020BD6 ; now ([0x161D]), computes the slope of the path and plays sfx 0x48 (code)
+020D42 westcowboy_outlaws_init
+020D42 ; sets up the outlaws of level [0x1602]: levels 1-4 one outlaw at (0xD9, 0x59) of kind 0x36, 0x3F, 0x08, 0x2B (table
+020D42 ; 0xB4C0); levels 5-8 two or three outlaws, kinds paired by table 0xB4B4 (switch table on [0x1602] - 4) (code)
+020FEE westcowboy_player_bullet_move
+020FEE ; moves the player's bullet along its path by the speed [0x1648] and frees it once it leaves the screen (code)
+02104E westcowboy_draw_player_bullet
+02104E ; draws the player's bullet and its trail frames along the path (code)
+021783 westcowboy_outlaw_bullets_move
+021783 ; moves both outlaw bullets toward the player by [0x1648] and frees those that leave the screen (code)
+02181C westcowboy_draw_outlaw_bullet_1
+02181C ; draws outlaw bullet slot 1 (code)
+021889 westcowboy_draw_outlaw_bullet_2
+021889 ; draws outlaw bullet slot 2 (code)
+021967 westcowboy_player_stand
+021967 ; player action 0: draws the standing cowboy (code; switch table 0xB4F2 case 0)
+0219A5 westcowboy_player_dodge_left
+0219A5 ; player action 1: dodge animation to the left, lane 2 (code)
+021B89 westcowboy_player_dodge_right
+021B89 ; player action 2: dodge animation to the right, lane 8 (code)
+021D0F westcowboy_player_shoot
+021D0F ; player action 3: draw and fire from the middle; the bullet starts at frame 2 if none is in flight, with the muzzle
+021D0F ; flash (sprite set 0x9E) (code)
+021DF3 westcowboy_player_shoot_left
+021DF3 ; player action 4: as westcowboy_player_shoot from the left dodge (code)
+021ED7 westcowboy_player_shoot_right
+021ED7 ; player action 5: as westcowboy_player_shoot from the right dodge (code)
+021F96 westcowboy_player_hit_middle
+021F96 ; player action 6 (hit in the middle lane): fall animation frames 0xB-0x10 with sfx 0x49, then state 6 (lose) (code)
+0220B5 westcowboy_player_hit_left
+0220B5 ; player action 7: as westcowboy_player_hit_middle in the left lane (code)
+0221D4 westcowboy_player_hit_right
+0221D4 ; player action 8: as westcowboy_player_hit_middle in the right lane (code)
+0222F5 westcowboy_player_return_left
+0222F5 ; player action 9: steps back from the left dodge to standing (code)
+022532 westcowboy_player_return_right
+022532 ; player action 10: steps back from the right dodge to standing (code)
+0226B3 westcowboy_outlaw1_update
+0226B3 ; outlaw 1 (0x1623), if alive: switch on its action (idle, shoot, dodge, hit); kind 0x2B has its own four handlers
+0226B3 ; (code)
+022739 westcowboy_outlaw2_update
+022739 ; as westcowboy_outlaw1_update for outlaw 2 (0x162C) (code)
+0227BF westcowboy_outlaw3_update
+0227BF ; as westcowboy_outlaw1_update for outlaw 3 (0x1635) (code)
+022845 westcowboy_outlaw_idle
+022845 ; (sprite, outlaw) outlaw action 0: draws it standing (code)
+02290A westcowboy_outlaw_shoot
+02290A ; (sprite, outlaw) outlaw action 1: draw animation, fires with westcowboy_outlaw_fire (code)
+022AB8 westcowboy_outlaw_dodge
+022AB8 ; (sprite, outlaw) outlaw action 2: moves to another position (rand) and back to idle (code)
+022F10 westcowboy_outlaw_hit
+022F10 ; (sprite, outlaw) outlaw action 3: fall animation with sfx 0x4A; when it was the last outlaw (westcowboy_last_outlaw)
+022F10 ; the fight is won (state 5) (code)
+023254 westcowboy_outlaw_2b_idle
+023254 ; as westcowboy_outlaw_idle for kind 0x2B (the level-4 outlaw) (code)
+023319 westcowboy_outlaw_2b_shoot
+023319 ; as westcowboy_outlaw_shoot for kind 0x2B (code)
+0236AD westcowboy_outlaw_2b_dodge
+0236AD ; as westcowboy_outlaw_dodge for kind 0x2B (code)
+0238A6 westcowboy_outlaw_2b_hit
+0238A6 ; as westcowboy_outlaw_hit for kind 0x2B (code)
+023BEA westcowboy_outlaws_pick_shooter
+023BEA ; every 30, 60 or 90 frames (random) picks a random idle, live outlaw (up to 10 tries) and sets it to shoot (code)
+023D3C westcowboy_player_bullet_hit
+023D3C ; tests the player's bullet against each live outlaw and sets the one it reaches to action 3 (hit), with a hit
+023D3C ; mark (sprite set 0x96) (code)
+02417F westcowboy_check_player_hit
+02417F ; for each outlaw bullet in flight: when it reaches the player's row and its lane matches the player's lane
+02417F ; (2 left, 5 middle, 8 right) the player goes to action 7, 6 or 8 (hit) and the bullet is removed (code)
+0242FE westcowboy_outlaws_dodge
+0242FE ; each frame the player's bullet is 1-2 lanes short of an idle outlaw's lane, that outlaw dodges with a chance by kind: 0x36 30%,
+0242FE ; 0x3F 60%, 0x08 90%, 0x2B 100%, others 20% (code)
+0243BA westcowboy_last_outlaw
+0243BA ; returns 1 on levels 1-4, or when only one outlaw is still alive (code)
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
 # Names copied from other banks' hand-written names to routines with

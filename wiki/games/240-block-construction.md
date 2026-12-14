@@ -42,10 +42,38 @@ Code entry points *(code, bank 2)*:
 - Tetromino-like bricks (purple T, green bar, orange L, red square, blue pieces) enter the conveyor at the
   left and move right.
 - A white glove cursor moves with the D-pad. In the scripted runs no brick was picked up or placed.
-- Both the idle run and the scripted run started at level 10; why the game opens at level 10 was not
-  determined.
+- Both the idle run and the scripted run started at level 10. The code explains it:
+  `blockconstruction_main` (0x042BEE) calls `blockconstruction_reset` (0x0451E0) with level 1 (at
+  0x042C01) and then at once again with level 10 (at 0x042C0A) *(code; observed with `MYAC_WATCH`:
+  the level word [0x1673] was written 1 and then 0x0A in frame 0)*. Levels 1–9 are never played;
+  see Unused content.
 - The [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) says to drag bricks from the conveyor into the open spaces, that they can be rotated, that
   bricks not needed go into the bin for points, and that a wall built in one colour earns a bonus.
+  In this game the bin **costs** a point instead (see Rules).
+
+### Rules *(code, bank 2, eighth pass)*
+
+- **Levels.** After a finished wall (sfx 0xC) the next level follows, up to level 17 (0x11); after
+  level 17 the game returns to the menu (`blockconstruction_banners` 0x0440E0). Starting at level
+  10, a game therefore has 8 walls.
+- **Clock.** 4:00 per level, counted at 30 ticks a second (7 200 ticks); each of the last 10
+  seconds plays sfx 0x30, and at 0:00 the time is up (sfx 0x31), which ends the game
+  (`blockconstruction_score_and_clock` 0x044375, `blockconstruction_banners`).
+- **Bin.** Every brick that falls into the bin takes **1 point** off the score, never below 0:
+  both the bricks that run off the end of the conveyor (`blockconstruction_conveyor_bin` 0x044655)
+  and the ones the player drops there (`blockconstruction_held_brick_bin` 0x044803). *(Observed:
+  with the score poked to 5 at frame 300 and no input, it fell 4, 3, 2, 1, 0 at frames 1 223–1 889
+  as bricks ran off the conveyor, written at 0x0447A5, and then stayed 0.)* This differs from the
+  Denver text above.
+- **Brick.** B rotates the held brick through the four turns of its shape (sfx 0x55)
+  (`blockconstruction_press_b` 0x04391B, `blockconstruction_rotate_brick` 0x043A2B). The cursor
+  moves 3, then 4, then 5 px a step the longer a direction is held
+  (`blockconstruction_cursor_speed` 0x0451C0).
+- **Magnifier.** Five per level. In magnifier mode, A on a wall cell fills it with the correct
+  part of the level's pattern (sfx 0x54); B leaves the mode and gives the magnifier back
+  (`blockconstruction_magnifier_fill` 0x044977, `blockconstruction_press_b`).
+- **Colour bonus.** When the wall is complete, every connected region of one colour with more
+  than 4 cells adds cells ÷ 4 to the score (sfx 0x57) (`blockconstruction_colour_bonus` 0x044B19).
 
 ## Controls
 
@@ -53,7 +81,7 @@ Code entry points *(code, bank 2)*:
 |--------|--------|
 | D-pad | move the cursor *(observed)* |
 | A | take/place a brick, per the Denver list; not achieved here |
-| B | no effect seen *(observed)* |
+| B | rotate the held brick; in magnifier mode, cancel and get the magnifier back *(code, 0x04391B)*; no effect seen with nothing held *(observed)* |
 | Back (port C bit 11) | the shared "paused" box with resume / exit; Back at frame 800 opened it and A at 870 resumed play *(observed)* |
 
 ## Screens and modes
@@ -71,7 +99,7 @@ LEVEL 10 → GET READY → play *(observed)*. Finishing a wall and time-out were
 
 ## Unused content
 
-None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08). The start at "LEVEL 10" may be worth a look (a debug start level left in, or a level count that runs down?) *(not determined)*.
+None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08). Levels 1–9 are never played because the game resets to level 10 right after level 1; with that second call patched to level 1 the game showed "Lv 01" and a different wall *(observed)*. See [unused content](../unused-content-games.md#block-construction-nine-walls-before-the-starting-level-bank-2).
 
 ## Notes for ports
 
@@ -79,10 +107,23 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 
 ### Code map
 
-*(code, bank 2)* Only the handler `blockconstruction_main` (0x042BEE) is named so far; the symbol file has no routine
-or RAM notes for this game yet.
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `blockconstruction_main` | 0x042BEE | per-frame handler; resets to level 1, then level 10 |
+| `blockconstruction_reset` | 0x0451E0 | (level, arg, score): conveyor, cursor, crane, 5 magnifiers, clock 4:00, wall pattern |
+| `blockconstruction_banners` | 0x0440E0 | LEVEL banner; next level, or exit after level 17 or time up |
+| `blockconstruction_score_and_clock` | 0x044375 | score digits; clock, warning and time up |
+| `blockconstruction_conveyor_bin` / `blockconstruction_held_brick_bin` | 0x044655 / 0x044803 | brick into the bin, score − 1 |
+| `blockconstruction_press_b` / `blockconstruction_rotate_brick` | 0x04391B / 0x043A2B | B: rotate, or leave magnifier mode |
+| `blockconstruction_magnifier_fill` | 0x044977 | magnifier fills a wall cell |
+| `blockconstruction_colour_bonus` | 0x044B19 | colour regions > 4 cells: + cells ÷ 4 |
+| `blockconstruction_cursor_speed` | 0x0451C0 | cursor 3 / 4 / 5 px |
+| [0x1673] / [0x1674] / [0x1681] | RAM | level / score / magnifiers left |
+| 0x16C3 | RAM | wall grid, 12-px cells, 23 words a row |
 
 ## Open questions
 
-- Why the game starts at level 10.
-- What the magnifier (5) does; how bricks are rotated.
+- (Answered: the start at level 10 is a second reset call; the magnifier fills a cell correctly;
+  B rotates a brick *(code)*.)
