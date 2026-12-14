@@ -4650,6 +4650,122 @@
 06DEC8 ; (..., sprite slot): one row: place, lane name and the finish time digits (div by 10 / 100) (code)
 0904ED frame_anim_running
 0904ED ; (anim): returns the running flag [+1] (code; library, with the other frame_anim helpers)
+# --- Run (catalog 023), sixth pass: Run is built on the rally engine of bank 1 (matches by code shape, difflib ratio
+#     of normalised instructions in the scratch tools). Two object rings: roadside objects through [0x216A]
+#     (3-word records {+0 kind, +1 distance ahead, +2 position}, first [0x169C], count [0x169D]) and, in event 2
+#     only, hurdles through [0x216B] (four 2-word records {+0 state, +1 distance ahead} at 0x164B, first [0x169F],
+#     count [0x169E], next spawn countdown [0x1665], spacing 0xCC). [0x1666] is the distance moved this frame
+#     (code) ---
+08127B run_sort_runners
+08127B ; orders the runners for drawing by distance (code; 0.95 similar to rally_sort_cars)
+06979B run_draw_race_sprites
+06979B ; per race frame: run_sort_runners, hurdles, the runners of the draw list and the roadside objects (code; 0.63
+06979B ; similar to rally_draw_race_sprites, same call pattern)
+06A1D3 run_draw_start_sprites
+06A1D3 ; the runners on the start line (run_draw_list_entry) (code; 0.68 similar to rally_draw_start_sprites)
+069358 run_draw_list_entry
+069358 ; one draw-list entry: the player (run_draw_player) or a computer runner (run_draw_cpu_runner) (code; same
+069358 ; code shape as rally_draw_list_entry)
+0699CB run_draw_runners_from
+0699CB ; walks the sorted list from a runner, drawing each (code; same shape as rally_draw_cars_from)
+0699FA run_draw_roadside_from
+0699FA ; draws the roadside ring objects (run_draw_roadside_object) (code; same shape as rally_draw_roadside_from)
+0691B8 run_draw_player
+0691B8 ; [0x2169] = 0x1600, then run_draw_player_sprite (code; same shape as rally_draw_player_car)
+06909E run_draw_player_sprite
+06909E ; the player's runner sprite: scale index (run_scale_index), animation 0x173D, palette range (code)
+0691D4 run_draw_cpu_runner
+0691D4 ; (record, anim): a computer runner's sprite with its scale index and palette (code)
+0698F0 run_draw_roadside_object
+0698F0 ; (object): one roadside object; kind 8 is drawn by its own routine (0x069AE5) (code)
+08120C run_scale_index
+08120C ; (record): sprite scale step from the distance +1 by thresholds 0x10, 0x19, 0x24, 0x34, 0x4A, 0x6C, 0x94, 0xB9,
+08120C ; 0xFC, 0x15A, 0x28F (code)
+08146F run_object_scale
+08146F ; scale step from a distance (code; 0.71 similar to rally_object_scale)
+06A243 run_draw_hurdle
+06A243 ; (hurdle): sprite sets 0x365 / 0x345 / 0x355 by state +0 (0, 1, 2); sfx 0x83 on channel 1 (code; state
+06A243 ; meanings inferred: standing / knocked)
+069A50 run_draw_hurdles
+069A50 ; run_draw_hurdle for each record of the hurdle ring (code)
+06A212 run_draw_start_hurdles
+06A212 ; at the start: run_draw_hurdle over the ring in event 2 (reads [0x1725], [0x169E], [0x216B]) (code)
+06A325 run_draw_message
+06A325 ; draws a message sprite set for a time (code; same shape as racing_draw_message)
+081093 run_runner_project
+081093 ; (record): visible flag +6 and screen value +3 from the distance +1 (on screen between 0xFFD3 and 0x28F)
+081093 ; (code; 0.92 similar to rally_car_project)
+077E6E run_cpu_advance
+077E6E ; (computer runner): adds the speed to the distance +0x0D; at the end records the time (run_record_time),
+077E6E ; +8 = 1 (finished), speed 0 (code; 0.72 similar to rally_player_advance)
+077EEB run_count_runner_ahead
+077EEB ; +0x0B = 1 and [0x165D] counted when the runner is ahead of the player (code; 0.70 similar to
+077EEB ; gtracing_count_car_ahead; inferred)
+07859E run_cpu_hurdles
+07859E ; event 2 only: for a computer runner (animation 0x1747 or 0x1751) finds the next hurdle (run_find_hurdle) and
+07859E ; starts a jump when run_cpu_hurdle_in_window says so; jump state at record +0x10 (code)
+078549 run_cpu_hurdle_in_window
+078549 ; returns 1 when the hurdle distance is inside the jump window: 0x64-0x6E, or 0x73-0x7D when the record +1 > 9
+078549 ; (code)
+08FF44 run_find_hurdle
+08FF44 ; walks the hurdle ring (four records at 0x164B from [0x169F], [0x169E] of them) for the hurdle nearest to the
+08FF44 ; given distance (code; returned value inferred)
+08FEC1 run_update_hurdles
+08FEC1 ; event 2 ([0x1725] = 2) only: run_hurdles_move, run_hurdles_refill (code)
+08FED9 run_hurdles_init
+08FED9 ; event 2 only: three hurdles at 0xF8, 0x1C4 and 0x290 ahead in the ring at 0x164B, first 0, count 3, next spawn
+08FED9 ; countdown [0x1665] = 0xCC (code)
+08FDBC run_hurdles_move
+08FDBC ; moves every hurdle of the ring by the distance moved (run_hurdle_move) (code; 0.79 similar to rally_roadside_move)
+08FD99 run_hurdle_move
+08FD99 ; (hurdle): distance +1 -= [0x1666] (code)
+08FE04 run_hurdles_drop_passed
+08FE04 ; drops the first hurdle once passed: first [0x169F] + 1 (mod 4), count - 1 (code; 0.85 similar to
+08FE04 ; rally_roadside_drop_passed)
+08FE46 run_hurdles_spawn
+08FE46 ; every 0xCC of distance ([0x1665]) adds a hurdle 0x290 ahead, unless the player is within 100 of [0x1723] (code)
+08FEA7 run_hurdles_refill
+08FEA7 ; run_hurdles_drop_passed and run_hurdles_spawn (code; same shape as rally_roadside_refill)
+0916C9 run_hurdles_clear
+0916C9 ; screen set-up: [0x216B] to the ring, first 0, and clears the record (0x08FD6C) (code)
+0902F6 run_update_roadside
+0902F6 ; per race frame: run_roadside_move, run_roadside_refill, run_roadside_add_end_object (code; same pattern as
+0902F6 ; gtracing_update_roadside_objects)
+09008C run_roadside_move
+09008C ; moves every roadside object by the distance moved (run_roadside_move_one) (code; 0.76 similar to
+09008C ; rally_roadside_move)
+09002D run_roadside_move_one
+09002D ; (object): distance +1 -= [0x1666]; +2 set from the distance (code)
+0900DD run_roadside_drop_passed
+0900DD ; drops the first object once passed: first [0x169C] + 1, count [0x169D] - 1 (code; 0.88 similar to
+0900DD ; rally_roadside_drop_passed)
+090123 run_roadside_spawn
+090123 ; adds an object at distance 0x176, position 0x71 (code; 0.73 similar to rally_roadside_spawn)
+0902DC run_roadside_refill
+0902DC ; run_roadside_drop_passed and run_roadside_spawn (code; same shape as rally_roadside_refill)
+0901B0 run_roadside_place
+0901B0 ; (distance): adds an object at that distance (code)
+090306 run_roadside_init
+090306 ; race set-up: run_roadside_place at 0x176, 0xBE and 0x50 (code)
+090228 run_roadside_add_end_object
+090228 ; once ([0x168E] = 1), when the distance [0x160D] reaches [0x1723]: adds an object of kind 8 (code; the
+090228 ; finish-line object, inferred)
+09169D run_roadside_clear
+09169D ; screen set-up: [0x216A] to the ring, first 0, count 0, and clears the record (0x090000) (code)
+090B01 run_update_course
+090B01 ; per race frame: run_course_next_segment, run_course_ease_curve, two more steps, then [0x1689] = |[0x1685]| >> 4
+090B01 ; (code; 0.95 similar to rally_update_course)
+0908FB run_course_next_segment
+0908FB ; counts the segment down and reads the next course segment (code; same shape as gtracing_course_next_segment)
+090983 run_course_ease_curve
+090983 ; moves the current curve toward the segment's target (code; 0.97 similar to rally_course_ease_curve)
+080C51 run_load_tables
+080C51 ; loads the course tables from ROM with run_rom_read (code; 0.85 similar to rally_load_tables)
+069C6A run_draw_result_time
+069C6A ; draws a time of the results table (div_s32 / mod_s32 into digits) (code; called by run_result_rows and
+069C6A ; run_draw_result_board)
+06A02D run_draw_result_board
+06A02D ; the results board: palette, blend, then the rows (run_draw_result_time) (code)
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
