@@ -44,6 +44,22 @@ shadow and text, so this is not a missing sprite *(observed with `-H`)*.
 
 How the swing timing or direction is decided was not examined.
 
+### Scoring
+
+*(code, bank 0, fourth pass; `tennis_update_score` 0x05C1EB)*
+
+- **Points** run 0, 15, 30, 40 (names from the table at 0xB85E). With both sides on 3 points or
+  more and level the call is **deuce**; one ahead is **advantage** to that side; two ahead wins the
+  game.
+- **A set** is won by the first side to reach the CHOOSE GAMES value ([0x1781], 2/4/6) in games.
+  The check compares the games with that value only, so no two-game margin was seen *(code)*.
+- **The match** is won by the first side to win (sets + 1) / 2 sets, with the sets value
+  [0x1780] from CHOOSE SETS (1, 3 or 5): one set, best of three or best of five.
+- The scoreboard page after each point (`tennis_state_point_result` 0x059FED) also marks set point
+  and match point (`tennis_score_situation` 0x05C2D1).
+- Settings hand-over (`tennis_read_handoff` 0x05ADA0): words 2–6 go to [0x177C] court, [0x1780]
+  sets, [0x1781] games, [0x177D] and [0x177F]; without the markers the defaults are 0, 1, 2, 0, 2.
+
 ## Controls
 
 | Button | Action |
@@ -137,9 +153,15 @@ side has few named routines yet.
 | `tennis_settings_write_handoff` | 0x091B94 | writes 0x03E7, 0x0378 and the chosen values to RAM 0x0000.. |
 | `tennis_main` | 0x05AC5D | per-frame game handler (screen 10) |
 | `tennis_init` | 0x05AD54 | first-frame set-up |
+| `tennis_read_handoff` | 0x05ADA0 | settings words 2–6, or defaults |
+| `tennis_point_over` / `tennis_state_point_result` | 0x059F1B / 0x059FED | who won the point; score page |
+| `tennis_update_score` / `tennis_score_situation` | 0x05C1EB / 0x05C2D1 | deuce, advantage, game, set, match; set/match point |
+| [0x1796]/[0x1797], [0x1798]/[0x1799], [0x179A]/[0x179B] | RAM | points, games, sets of the two sides |
+| [0x1780] / [0x1781] | RAM | sets setting / games per set |
 
 ## Open questions
 
 - How are swing timing and shot direction decided? Does the D-pad aim shots?
 - Do the Bound / Speed ratings change ball behaviour?
-- What ends the match, and what screen follows?
+- What screen follows the end of the match. (Answered: the match ends when one side has won
+  (sets + 1) / 2 sets *(code)*.)

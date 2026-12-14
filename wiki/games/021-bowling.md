@@ -48,6 +48,12 @@ top right.
 | B | go back one step (direction fan → position arrows) *(observed)* |
 | Up / Down | no visible effect *(observed)* |
 
+For a second player the game reads other key codes: 0x10 Left, 0x11 Right, 0x12 A and 0x13 B in
+place of 2, 3, 4 and 5 (`bowling_key_a` 0x0232C2, `bowling_key_right` 0x0232EB, `bowling_key_left`
+0x023314, `bowling_key_b` 0x02333D; the player whose turn it is is game record + 0x215) *(code)*. How
+those codes are produced on the one-pad unit is not known (see [Darts](027-darts.md), which uses
+0x12 the same way).
+
 ## Settings screen
 
 Title "BOWLING SETTINGS", one item *(observed)*: **CHOOSE YOUR HEAD**, four character heads in a
@@ -60,6 +66,12 @@ default)*.
 
 Hand-over *(code)*: the settings code writes the 0x0378 marker to RAM 0x0001 at 0x099921; the game
 reads RAM 0x0001 at 0x02056C (same marker scheme as Tennis).
+
+*(code, bank 0, fourth pass)* `bowling_read_handoff` (0x020556) sets the player count to hand-off
+word 2 + 1 and, from words 3 and 4, a setting 0–3 for each player (by two switches;
+`bowling_set_player_option` 0x02177E); without the block it plays one player with option 0. The
+settings screen seen so far shows only CHOOSE YOUR HEAD, so the player count and the second
+setting were not seen on screen; that the per-player setting is the head is *(inferred)*.
 
 ## Screens and modes
 
@@ -106,6 +118,8 @@ side has few named routines yet.
 | `bowling_settings_write_handoff` | 0x09990D | writes 0x03E7, 0x0378 and the chosen values to RAM 0x0000.. |
 | `bowling_main` | 0x0276E9 | per-frame game handler (screen 21) |
 | `bowling_init_vars` | 0x020601 | first-frame set-up |
+| `bowling_read_handoff` | 0x020556 | player count and per-player setting from the hand-off |
+| `bowling_key_a` / `_right` / `_left` / `_b` | 0x0232C2 / 0x0232EB / 0x023314 / 0x02333D | keys of the player whose turn it is (player 2: 0x12, 0x11, 0x10, 0x13) |
 | [0x217D] = 0x1600 | RAM | pointer to the game record; +0x1E6 a 10-entry pointer table (0x21-word items from +0x9C), +0x24D.. six-channel sound queue, +0x26D/+0x26E pending fade |
 
 ## Open questions

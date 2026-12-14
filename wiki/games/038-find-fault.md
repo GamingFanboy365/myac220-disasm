@@ -32,7 +32,7 @@ which calls **`findfault_main` (0x0A134B)**, then the battery icon routine, then
   background; the first level shows a red-roofed house with an arched window and white chimneys
   against a blue sky.
 - HUD: **LEVEL 01** and **SCORE 00000** at top left, **LIVES 05** at top right; under the book a
-  magnifying glass with **05** (probably hints *(inferred)*) and a long pink bar (a timer: it was
+  magnifying glass with **05** (the hints, see B below) and a long pink bar (a timer: it was
   slowly turning purple from the right over the 3 000-frame idle run *(observed)*).
 - A pointer (a pink-tipped stylus) moves over the right-hand page. Pressing A where there is no
   difference costs a life: in the scripted run LIVES went 05 → 04 → 02 → 01 → 00 with A pressed on
@@ -40,6 +40,31 @@ which calls **`findfault_main` (0x0A134B)**, then the battery icon routine, then
 - No difference was found in the runs, so the score for a find and the number of differences per
   picture were not seen.
 - With no input, nothing was lost in 3 000 frames: the timer had not run out by then.
+- **B is a hint** *(observed)*: B at frame 500 on level 1 put the magnifier on the arched window,
+  the difference was then circled on both pages, and the magnifier count went 05 → 04 ([0x160B]
+  5 → 4 at frame 501, the difference mask [0x160C] 0x9B → 0x9A, found count [0x1606] 0 → 1). The
+  score stayed 00000. A at frame 700 on a wrong spot then took a life ([0x1609] 5 → 4 at frame
+  759, LIVES 04).
+
+### Rules
+
+*(code, bank 0, fourth pass, unless marked)*
+
+- **Differences:** each picture has a set of difference spots; at the start of a level some of them
+  are chosen at random (rand(1000)) and kept as a bit mask [0x160C] (`findfault_pick_differences`
+  0x0A0F04; how many are kept was not pinned). The observed mask 0x9B on level 1 has 5 bits set.
+- **A** on a difference still to find clears its bit, adds **100** to the score (capped at 99999),
+  plays sfx 0x0B and circles it (`findfault_mark_spot` 0x06F945); elsewhere it costs a life
+  *(observed)*.
+- **B** uses a hint when one is left: it marks the first difference not yet found, without score
+  (`findfault_use_hint` 0x06FCF1). At the end of a level the differences not found are shown the
+  same way (`findfault_reveal_rest` 0x0A1288).
+- **Timer:** the bar shrinks one step every [0x160A] ticks, 0x20, 0x24, 0x28, 0x2C or 0x30 by the
+  level number mod 10 (`findfault_set_timer_speed` 0x0A0FF7), with warning sounds near the end; when
+  it runs out the level ends with a message (`findfault_update_timer` 0x07D706).
+- **Time bonus:** a level won in time gives a bonus that is counted into the score 10 points at a
+  time (`findfault_count_time_bonus` 0x07E3CC; the bonus formula in `findfault_set_time_bonus`
+  0x0A1116 was not pinned).
 
 ## Controls
 
@@ -47,7 +72,7 @@ which calls **`findfault_main` (0x0A134B)**, then the battery icon routine, then
 |--------|--------|
 | D-pad | move the pointer *(observed)* |
 | A | mark the spot under the pointer *(observed: wrong spots cost a life)* |
-| B | probably use a magnifier hint *(inferred; the count stayed 05 in the runs)*. The code sends B (key code 7) to a routine at 0x06FCF1, which was not traced *(code, `findfault_input` 0x06FEB9)* |
+| B | hint: the magnifier shows one difference, the count drops by one *(observed; code, `findfault_use_hint` 0x06FCF1)* |
 | Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
 
 ## Screens and modes
@@ -63,8 +88,10 @@ reached in play. From the code *(bank 0)*:
   level takes its picture from table 0x98B5 through that order (`findfault_shuffle_pictures`
   0x0A0DB9, `findfault_level_init` 0x0A1030). So a game shows ten pictures in random order, from a
   set of at least ten *(inferred from the table index)*.
-- Both HUD counters start at 5: lives [0x160B] and the magnifier count [0x1609]
-  (`findfault_new_game` 0x0A0EE9).
+- Both HUD counters start at 5: lives [0x1609] and the magnifier (hint) count [0x160B]
+  (`findfault_new_game` 0x0A0EE9). *(Corrected: this note had the two words the other way round;
+  the B and A test under Gameplay shows [0x160B] falling with a hint and [0x1609] with a wrong
+  mark.)*
 
 ## Graphics
 
@@ -97,17 +124,24 @@ None found.
 | `findfault_new_game` / `findfault_shuffle_pictures` | 0x0A0EE9 / 0x0A0DB9 | counters, picture order |
 | `findfault_level_init` | 0x0A1030 | state 0: picture, pointer, level data |
 | `findfault_state_play` | 0x0A114F | state 1 |
-| `findfault_input` / `findfault_move_pointer` | 0x06FEB9 / 0x06F894 | A mark, B (0x06FCF1), D-pad |
+| `findfault_input` / `findfault_move_pointer` | 0x06FEB9 / 0x06F894 | A mark, B hint, D-pad |
+| `findfault_mark_spot` / `findfault_use_hint` | 0x06F945 / 0x06FCF1 | +100 per difference; hint |
+| `findfault_pick_differences` | 0x0A0F04 | random choice of the picture's spots → mask [0x160C] |
+| `findfault_set_timer_speed` / `findfault_update_timer` | 0x0A0FF7 / 0x07D706 | timer bar speed by level; time up |
+| `findfault_count_time_bonus` | 0x07E3CC | time bonus into the score, 10 at a time |
 | `findfault_state_message` | 0x0A11B9 | state 2 |
 | `findfault_next_level` | 0x0A117E | level + 1; final after 10 |
 | [0x1600] / [0x1603] | RAM | game state / sub-state |
 | [0x1601] | RAM | level, 0-based (10 levels) |
 | [0x1602] | RAM | picture number |
 | [0x1607]/[0x1608] | RAM | pointer x/y |
-| [0x1609] / [0x160B] | RAM | magnifier count / lives |
+| [0x1609] / [0x160B] | RAM | lives / magnifier (hint) count |
+| [0x160C] / [0x1606] | RAM | differences still to find (bit mask) / found count |
+| [0x1646]/[0x1647] | RAM | score (32-bit, at most 99999) |
 | 0x1623[0..19] | RAM | picture order |
 
 ## Open questions
 
-- Differences per picture, points per find, the timer length, and the magnifier's effect.
+- How many differences each level keeps (five bits were set on level 1 in one run), and the
+  time-bonus formula. (Answered: 100 points per find; B is a hint; the timer speed by level.)
 - How many pictures there are in all (a game uses ten).

@@ -35,6 +35,24 @@ reads in 400 frames *(observed)*). Settings slot 127 → 0x0A17ED → **0x09D098
   computer or a second human taking turns) was not seen.
 - Three spare darts lie at the bottom left.
 
+### Scoring
+
+*(code, bank 0, fourth pass)*
+
+- **Sectors:** the sector comes from the angle of the dart seen from the board centre (0xA0, 0x5D),
+  in the order 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5, 20, 1, 18, 4, 13
+  (`darts_score_dart` 0x073B6F). That is the same cyclic order as the standard dartboard (20, 1,
+  18, 4, 13, 6, 10, … clockwise from the top; [OEIS A003833](https://oeis.org/A003833)), started
+  at the 6 on the right.
+- **Rings** by the distance from the centre in pixels: under 2 the bull (**50**), under 5 the outer
+  bull (**25**), 21–24 **triple**, 36–39 **double**, 40 or more a **miss** (0); anything else is
+  the plain sector value.
+- **Counting down:** each dart's sector × multiplier is added to the turn total and to the
+  player's dart slot, with sfx 0x8A for a double or triple; when the total reaches the score left,
+  the score is set to 0 (`darts_apply_score` 0x073E51). No double-out rule and no "bust" was seen
+  in that routine, so reaching or passing zero by any dart seems to finish *(inferred: the finish
+  path was not read in full)*.
+
 ## Controls
 
 | Button | Action |
@@ -95,7 +113,9 @@ start; whether a second human can play was not checked.
 - Player 2 throws with key code 0x12 instead of A (key 4) *(code, `darts_throw_input`)*. No
   computer-player routine was found, so 2P is a second human *(inferred)*; key code 0x12 is not in
   the documented key table ([docs/memory-map.md](../../docs/memory-map.md)), so how it is pressed on
-  the one-pad unit is not known.
+  the one-pad unit is not known. Bowling uses the same scheme: its player-2 helpers read key codes
+  0x10 Left, 0x11 Right, 0x12 A and 0x13 B where player 1 uses 2, 3, 4 and 5 (bank 0,
+  `bowling_key_a` 0x0232C2 … `bowling_key_b` 0x02333D) *(code)*, so 0x12 is "player 2's A".
 
 ### Code map
 
@@ -109,6 +129,8 @@ start; whether a second human can play was not checked.
 | `darts_play` | 0x072802 | state 0: sub-states, drawing |
 | `darts_throw_input` | 0x0725A3 | throw phases |
 | `darts_power_gauge` | 0x072DD3 | gauge 1–15 |
+| `darts_score_dart` / `darts_apply_score` | 0x073B6F / 0x073E51 | sector and ring; count down, cut to 0 at the end |
+| [0x1620] / [0x161F] / [0x1621] | RAM | sector / multiplier / turn total |
 | `darts_results` | 0x0741F1 | state 1 |
 | [0x1601] / [0x1602] | RAM | game state / play sub-state |
 | [0x1605] | RAM | starting score (301/501) |
@@ -122,5 +144,6 @@ start; whether a second human can play was not checked.
 
 - What decides where the dart lands (the cross-hair position, the gauge level, or both)? The
   press/release sequence is described under Notes for ports *(code)*.
-- How player 2's key code 0x12 is produced on the unit.
-- Does the game enforce a finishing rule at zero?
+- How player 2's key code 0x12 (player 2's A) is produced on the unit.
+- Whether passing zero really finishes the game without a bust (the score is cut to 0 in code;
+  the rest of the finish path was not read).

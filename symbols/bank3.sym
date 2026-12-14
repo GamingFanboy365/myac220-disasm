@@ -3272,14 +3272,15 @@
 # --- Tower Defense (catalog 293), fourth pass. Object lists (head words, free list after each): towers
 #     [0x1646] / free [0x1647], enemies [0x1648] / [0x1649], shots [0x164A] / [0x164B], effects [0x164C] / [0x164D],
 #     draw order [0x1644] / [0x1645]. [0x161B] money, [0x161C] score (both 0-9999), 0x1612[7] build-bar flags,
-#     tower types: table 0xD16E, 7 records of 6 words (word 0 price: 20, 30, 50, 120, 140, 200, 300; word 5
-#     upgrade price: 15, 20, 40, 80, 110, 250, 250) (code; table read from the ROM) ---
+#     tower types: table 0xD16E, 8 records of 6 words (word 0 price: 20, 30, 50, 120, 140, 200, 300, 450; word 5
+#     upgrade price: 15, 20, 40, 80, 110, 250, 250, 0) (code; table read from the ROM; the build-bar loops at
+#     0x06ACD7 and 0x06B054 run while the type is <= 7, and the emulator shows 8 icons) ---
 06B1D9 towerdefense_add_score
 06B1D9 ; towerdefense_add_score(n): [0x161C] += n, at most 9999 (code; +10 per enemy destroyed)
 06B1F1 towerdefense_add_money
 06B1F1 ; towerdefense_add_money(d): [0x161B] += d kept within 0..9999, then towerdefense_update_build_bar (code)
 06ACB6 towerdefense_update_build_bar
-06ACB6 ; towerdefense_update_build_bar(money): 0x1612[i] = 1 when money >= the price of tower type i (i = 0..6) (code)
+06ACB6 ; towerdefense_update_build_bar(money): 0x1612[i] = 1 when money >= the price of tower type i (i = 0..7) (code)
 06A940 towerdefense_tower_type
 06A940 ; towerdefense_tower_type(t): returns the type record 0xD16E + 6 * t (code)
 06A956 towerdefense_set_cell_used

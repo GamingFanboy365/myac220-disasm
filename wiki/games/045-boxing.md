@@ -43,6 +43,26 @@ reads in 400 frames *(observed)*). Slot 145 → 0x0A18EE → **0x00F86A** (setti
 - In the scripted runs the player's health bar fell (it turned orange) while the opponent's stayed
   full, so none of the tested inputs landed a punch that registered.
 
+### Rules
+
+*(code, bank 0, fourth pass)*
+
+- **Round clock:** starts at 99 and loses one every 60 calls of the game loop
+  (`boxing_round_clock` 0x07A61B), so one unit is a second at 60 calls a second; the observed 69
+  frames per unit is close to that (the game probably skips calls on busy frames *(inferred)*). At
+  0 the round ends with a message and sfx 0xC6. The clock does not run while a fighter is down.
+- **Round result** (`boxing_round_result` 0x07AA27): the opponent's health at 0 wins the round for
+  the player, the player's at 0 loses it; when the clock runs out the fighter with **more health**
+  wins the round (sfx 0x3A).
+- **Health:** both fighters start each round with 0xF0 (240) health and the clock at 99
+  (`boxing_reset_round` 0x07AD9F). Round wins are drawn as marks at both sides
+  (`boxing_draw_round_marks` 0x097500, counters [0x1628]/[0x1629]); how many round wins end the
+  bout was not followed.
+- **Input:** the player's moves come from B, A, Left and Right read together
+  (`boxing_player_input` 0x07B986); a punch is one of two animations picked at random with sfx
+  0xC7 and 0x22 (`boxing_player_punch` 0x07B90E). Which combination gives which move was not
+  pinned.
+
 ## Controls
 
 Not determined. A, B, the D-pad and A+B / Up+A / Down+B combinations were pressed in two runs
@@ -113,9 +133,14 @@ side has few named routines yet.
 | `boxing_settings_write_handoff` | 0x00FF8A | writes 0x03E7, 0x0378 and the chosen values to RAM 0x0000.. |
 | `boxing_main` | 0x07BA40 | per-frame game handler (screen 45) |
 | `boxing_init` | 0x07A0D8 | first-frame set-up |
+| `boxing_read_handoff` / `boxing_write_handoff` | 0x07A04A / 0x07A084 | settings words 2–3 → [0x1641], [0x1622] |
+| `boxing_round_clock` / `boxing_round_result` | 0x07A61B / 0x07AA27 | clock 99 down; KO or more health wins |
+| `boxing_reset_round` | 0x07AD9F | health 0xF0 each, clock 99 |
+| `boxing_player_input` / `boxing_player_punch` | 0x07B986 / 0x07B90E | B, A, Left, Right; punches |
+| [0x1623] / [0x1624] / [0x162B] | RAM | player health / opponent health / round clock |
 
 ## Open questions
 
 - Which buttons punch, block and dodge?
-- How are rounds won, and how many rounds are there (three markers per side suggest three
-  *(inferred)*)?
+- How many rounds a bout has (three markers per side suggest three *(inferred)*). (Answered: a
+  round is won by a knock-out or, at time-up, by more health *(code)*.)

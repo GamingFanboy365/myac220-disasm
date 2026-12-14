@@ -36,7 +36,13 @@ and Table Tennis)*).
 
 Clock speed: the 35 on-screen seconds took about 4 300 emulated frames (START! at about frame
 300, TIME UP! at about frame 4 600), i.e. one displayed second per about 120 frames
-*(observed)*. See Open questions.
+*(observed)*. The code explains it: `basketball_game_clock` (0x08AB86, bank 0, fourth pass) takes
+one second off the clock every **60 calls** ([0x1691]), but the game logic runs only 30 times a
+second (wait argument 2), so one displayed second lasts two real seconds, 120 frames, as observed
+*(code; that the clock routine is called once per game tick is inferred from the match with the
+observed rate)*. The clock is mm:ss ([0x168E] minutes, [0x168F] seconds); in the last minute a beep
+(sfx 0xB8) sounds with fewer than 6 seconds left, and at 0:00 `basketball_time_up` (0x08AB76) ends
+the period.
 
 ## Controls
 
@@ -117,12 +123,15 @@ effects on top (0x13FD3B, 0x1407B5 after shots; 0x0DA0F5 and 0x0D6993 near the e
 | `basketball_read_handoff` | 0x09F016 | optional hand-off block → [0x166D] |
 | [0x166D] | RAM | hand-off word 2, or 0 |
 | [0x166B] | RAM | 4 or 0, set from [0x166D] |
+| `basketball_game_clock` / `basketball_draw_clock` | 0x08AB86 / 0x08AA5B | clock: 1 s per 60 calls; beep in the last 6 s |
+| `basketball_time_up` | 0x08AB76 | end of the period |
+| [0x168E] / [0x168F] | RAM | clock minutes / seconds |
 
 ## Open questions
 
-- **Clock speed.** One displayed second took about 120 emulated frames. If the hardware runs at
-  60 frames per second, the 35-second clock would last about 70 s. Is the clock slow on hardware
-  too, or is this an emulator timing issue (timers are not emulated yet; see
-  [PROGRESS.md](../../PROGRESS.md))? Ice Hockey shows the same effect.
+- **Clock speed** (answered from code): one displayed second is 60 game ticks, and the game runs
+  30 ticks a second, so the 35-second clock lasts about 70 s on hardware too, unless the hardware
+  runs the loop faster than the emulator; not checked on hardware. Ice Hockey shows the same
+  effect, not checked in its code.
 - What does the Left / Right input do, if anything? Does shot strength depend on how long A is held?
 - What happens after GOAL 800 is reached?

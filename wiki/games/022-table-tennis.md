@@ -33,6 +33,23 @@ the side that serves. "Net" appears on a net ball.
 - With A pressed every 40 frames, rallies happened and the score reached 1P 1, COM 3 after
   about 34 s.
 
+### Scoring
+
+*(code, bank 0, fourth pass)*
+
+- **A game** is won at **11 points with a 2-point lead** (`tabletennis_check_game_end` 0x08BD0D).
+  The serve changes every 2 points, and every point once both sides have 10.
+- **The match:** the "innings" setting is the match length. `tabletennis_read_handoff` (0x08B31F)
+  turns the value 3, 5 or 7 into **2, 3 or 4 games to win** ([0x16AD]; the 7 case is the fall-through
+  at 0x08B393, read here), so the choice is best of 3, 5 or 7 games. Without the settings block
+  (a direct `-c 22` start) the value is 5, best of five. Between games A goes on, the other side
+  serves first in the next game, and the match ends when either side has the games needed
+  (`tabletennis_next_game_input` 0x08C056).
+- **Score calls:** after each point the score is called by voice, one sound per number from the
+  table at 0xD8E5, the server's score first; ties from 10–10 on use sfx 0x9D
+  (`tabletennis_call_score` 0x08DB8F). That the sounds are spoken numbers is *(inferred)* from the
+  per-number table.
+
 ## Controls
 
 | Button | Action |
@@ -91,7 +108,7 @@ a string in the ROM. The Table Tennis settings draw routine 0x083264 (reached fr
 0x082E44, jump table 0x8F8E on state 0x1600) calls the metasprite routine 0x0895A5 at
 0x0834E3–0x0834F4 with group 0x3B, frame 0x0A (+1 when the row is highlighted), at x 0x11,
 y 0x9C. That frame is the INNINGS label Baseball also uses. The same label sheet holds SETS and
-GAMES (used by Tennis), which would have fit. The 3/5/7 choice reads like a best-of count of games.
+GAMES (used by Tennis), which would have fit. The 3/5/7 choice is a best-of count of games (see Scoring).
 
 ## Notes for ports
 
@@ -112,9 +129,16 @@ side has few named routines yet.
 | `tabletennis_settings_write_handoff` | 0x084143 | writes 0x03E7, 0x0378 and the chosen values to RAM 0x0000.. |
 | `tabletennis_main` | 0x08C120 | per-frame game handler (screen 22) |
 | `tabletennis_init` | 0x08B3C9 | first-frame set-up |
+| `tabletennis_read_handoff` | 0x08B31F | settings; innings 3/5/7 → 2/3/4 games to win |
+| `tabletennis_check_game_end` | 0x08BD0D | 11 points, 2 clear; serve every 2 points, every point from 10–10 |
+| `tabletennis_next_game_input` | 0x08C056 | next game or match end |
+| `tabletennis_call_score` | 0x08DB8F | score called by voice (table 0xD8E5) |
+| [0x169B]/[0x169C] / [0x16AB]/[0x16AC] | RAM | points / games won of the two sides |
+| [0x16AD] / [0x168D] | RAM | games to win / server |
 
 ## Open questions
 
-- **What the "innings" value controls in play.** The label itself is settled (see Unused content).
+- (Answered: the "innings" value 3/5/7 sets the match to best of 3/5/7 games *(code)*; the label
+  itself is settled, see Unused content.)
 - How do the D-pad and the timing of A shape a return?
-- What ends a game and the match?
+- (Answered: games to 11 with a 2-point lead; the match by the games to win *(code)*.)
