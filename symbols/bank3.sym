@@ -3019,6 +3019,531 @@
 08E38C ; (MYAC_PATCH=3:08CB2C=F048,E38C, [0x1601] = 8 for a few frames, then 7); wiki/unused-content-games.md
 08E4B4 ; glideobject_main case 7: empty function; case 8 (08E4BD) only clears the sprites; no code sets 7, 8 or 9 (code)
 
+# ==== fourth pass (banks 0/3) ====
+# --- Curling (catalog 030). curling_main switches on [0x163E] (table 0xCA82, -10..30): -10 set-up, -9 banner
+#     (curling_banner_states, sub-state [0x163F]), 0 thrower view set-up, 1 throw (aim, power, slide), 5/6 aiming in
+#     the house view, 7 follow-view set-up, 2 stone follow with sweeping, 30 wait, 3/4 house view after the throw.
+#     RAM: [0x1651] side to throw (0 1P, 1 COM or 2P), [0x1641] two-player mode, [0x1664]/[0x1665] stones thrown by
+#     each side (max 8), [0x16E4] throws so far, stone records 0x16E8 (1P) / 0x1810 (COM), 0x25 words each,
+#     [0x164F]/[0x1650] scores, [0x167C] aim (-19..19), [0x1656] power (code) ---
+0AB63E curling_setup_thrower_view
+0AB63E ; states -10 and 0: blank palette, TEXT maps 0 (backdrop) and 3/4 (sheet, via tilemap_copy), stone/camera
+0AB63E ; variables, the first HUD draw, [0x167C] = 15 - rand(30) (the aim starts at a random angle), fade_in, sfx 0x76 (code)
+0AC018 curling_next_throw_or_end
+0AC018 ; state 0: after the 16th throw ([0x16E4] > 15) the result banner (state -9, sub-state 2), else state 1 (code).
+0AC018 ; So a game is one end of 8 stones a side (code)
+0A51F5 curling_banner_states
+0A51F5 ; state -9: switch on [0x163F] (table 0xCAB5): 0 start banner set-up, 1 start banner, 2 result banner set-up,
+0A51F5 ; 3 result banner and exit (code)
+0A4CCF curling_banner_start_setup
+0A4CCF ; banner sprite 0x152 frame 0 at the centre, [0x161E] = [0x1651]; sets [0x163F] = 1 and state 1 (code)
+0A4D06 curling_banner_start_run
+0A4D06 ; runs curling_banner_slide; when it returns 2, state 1 (code)
+0A4D2C curling_banner_result_setup
+0A4D2C ; compares the scores [0x164F] (1P) and [0x1650]: banner frame 3-7 (win/lose/draw, one set for 1P vs COM and
+0A4D2C ; one for two players) with sfx 0x30, 0x31 or 0x77 on channel 2; [0x163F] = 3 (code; frame meanings inferred)
+0A4DCB curling_banner_result_exit
+0A4DCB ; curling_banner_slide, stops the sounds, fade_out, black palette, exit_to_catalog(catalog + 100) (code)
+0A4C0E curling_banner_slide
+0A4C0E ; banner animation on sprites 0x4B-0x4E: slides in by [0x193F] per tick for 15 ticks, holds, slides out from
+0A4C0E ; tick 0xC3 to 0xD7; sfx 0x76 at tick 0x41 (code)
+0A4274 curling_stop_channel
+0A4274 ; curling_stop_channel(ch): sound_stop_channel(ch) (code; 5 callers)
+0A4292 curling_ambient_sfx
+0A4292 ; every frame: sfx 0x32 on channel 0 whenever the channel is idle (code; a looping background sound, inferred)
+0A42AC curling_slide_sfx
+0A42AC ; while [0x16DD] is set (from the slide start until the stone stops): sfx 0x68 on channel 1 when idle (code; role inferred)
+0A42CF curling_sweep_loop_sfx
+0A42CF ; while [0x16DE] is set: sfx 0x6B on channel 3 when idle (code; [0x16DE] is set when the thrower lets go, inferred)
+0653EB curling_current_stone
+0653EB ; returns the record of the stone being thrown: 0x16C3 + 0x25 * [0x1664] for 1P, 0x17EB + 0x25 * [0x1664] for
+0653EB ; COM (the 1P count is used for both sides; that works because the sides alternate) (code)
+066927 curling_start_turn
+066927 ; clears the throw flags 0x16E0-0x16E3, counts the stone for the side to throw ([0x1664] or [0x1665], max 8)
+066927 ; and the throw ([0x16E4]), resets the camera (curling_reset_camera) and the new stone record (code)
+066DC6 curling_reset_camera
+066DC6 ; [0x1607]/[0x1608] = -0x500, [0x1609]/[0x160A] = 0, [0x160B] = 0x780 (32-bit camera values) (code; role inferred)
+0669D2 curling_set_thrower_anim
+0669D2 ; curling_set_thrower_anim(n): thrower animation n (0 stand, 1 slide, 2 release): first frame [0x1601], last
+0669D2 ; frame [0x1602], frame time [0x1604] (code; meanings inferred from the callers)
+066A1F curling_update_thrower
+066A1F ; state 1: steps the thrower animation ([0x1603] ticks, [0x1601] frame); at frame 0x10 starts the slide
+066A1F ; ([0x16DD] = 1, stone speed 0x258); at frame 0x14 releases the stone (curling_release_stone, [0x16DE] = 1) (code)
+0667EC curling_release_stone
+0667EC ; sets the stone's speed and direction from the power [0x1656] and the aim [0x167C] (div, mul32, isqrt32) (code; inferred)
+0ABEDB curling_turn_input
+0ABEDB ; state 1: COM's turn ([0x1641] == 0 and [0x1651] == 1) -> curling_com_aim, else curling_player_aim_input (code)
+0ABE9A curling_com_aim
+0ABE9A ; COM: at tick 40 ([0x16D1]) picks a target (0x065619, many rand calls) and the power it needs (0x06674B) into
+0ABE9A ; [0x16D7]; later starts the throw (curling_start_throw) when the gauge [0x1656] reaches it, after a rand(100)
+0ABE9A ; test against 30 (code; the branch sense of the rand test not checked)
+0ABD8E curling_player_aim_input
+0ABD8E ; human thrower: the throw button state (curling_read_throw_button) starts the power gauge and the throw;
+0ABD8E ; Left/Right (keys 2/3, 0x10/0x11 for the second player) turn the aim ([0x167D] = -1/+1) (code)
+0ABCAF curling_cancel_power
+0ABCAF ; thrower animation 1, hides the power gauge and the aim arrow, stops channel 2 (code)
+0ABCDF curling_start_throw
+0ABCDF ; thrower animation 0 then 2 (release), gauge cleared, [0x16E7] = 1, [0x165B] = 60 (code)
+06713B curling_read_throw_button
+06713B ; [0x1655] = 0 none, 3 just pressed, 2 held, 1 released after holding, 4 released (A = key 6, key 0x14 for player 2) (code)
+066EA2 curling_count_button_taps
+066EA2 ; counts presses of keys 0x0A/0x18 into [0x1619]-[0x161B] (switch table 0xCA4C) and resets them after 45 idle ticks (code)
+066E8F curling_clear_button_taps
+066E8F ; [0x1619]-[0x161C] = 0 (code)
+0A4857 curling_power_gauge
+0A4857 ; while [0x1657] is set: the power value [0x1656] moves by [0x1658] (+2/-2) between its ends, drawn as the
+0A4857 ; vertical bar sprite 0x238 (frames by [0x1656] / 6) (code; the bar is observed in the wiki article)
+0A4EEC curling_aim_open_house_view
+0A4EEC ; state 1: when an aim key was pressed ([0x167B] != 0): sfx 0x69, the aim moves by [0x167D] every 3 ticks, and
+0A4EEC ; state 5 (house view for aiming) (code)
+0A4F20 curling_draw_aim_arrow
+0A4F20 ; moves the aim [0x167C] by [0x167D] (clamped to -19..19) and draws the arrow (sprite 0xF8 or the mirrored 0x10F by
+0A4F20 ; sign, frame |aim|) at (0xA0, 0x67), sfx 0x69 on every step (code; arrow observed in the wiki article)
+0ABB6F curling_setup_aim_view
+0ABB6F ; state 5: house view (TEXT map 2), stones, minimap, HUD and the aim arrow, fade_in, state 6 (code)
+0ABEF7 curling_aim_view_input
+0ABEF7 ; state 6: Left/Right held turn the aim; A (key 6, or 0x14 for player 2) closes the view: fade_out, state 0 (code)
+0ABA28 curling_leave_thrower_view
+0ABA28 ; state 1: when [0x166C] == 1 (set by curling_move_stones): [0x16DD] = 0, channel 1 (slide sound) off, state 7 (code)
+0AB97E curling_setup_follow_view
+0AB97E ; state 7: TEXT map 1 (the sheet seen from above), sweepers, minimap, HUD, [0x1677] = 1 (code)
+0AB9FD curling_start_follow
+0AB9FD ; state 7: camera for the follow view (0x066D79(1), 0x069D1C), speed from the stone record, state 2 (code)
+0ABD3F curling_sweep_input
+0ABD3F ; state 2: the sweep rate [0x1678] from curling_read_sweep_rate (1P or human 2P), then the sweeper mode (code)
+066AA3 curling_read_sweep_rate
+066AA3 ; returns 3, 2, 1 when the sweep key (A, key 6, or keys 0x0A/0x18) is pressed within 8, 16 or 24 ticks of the
+066AA3 ; last press ([0x1679] tick counter), else 0 (code)
+066C0F curling_set_sweep_mode
+066C0F ; curling_set_sweep_mode(m): sweeper animation range [0x1672]/[0x1673]/[0x1675] by m (switch); mode 1 also picks
+066C0F ; the sweep sounds; stops channel 2 for mode 0 (code)
+066C6E curling_update_sweepers
+066C6E ; steps the sweeper animation ([0x1674] ticks, [0x1672] frame); COM sweeps at random (rand(100)) (code)
+066D10 curling_draw_sweepers
+066D10 ; draws the two brooms (sprite 0xC2, frame [0x1672]) in front of the stone, sprites 0x43-0x48 (code; brooms observed)
+066B40 curling_com_sweep_rate
+066B40 ; COM: [0x1678] = 1-3 at random (rand(100)) (code)
+066B79 curling_sweep_voice_sfx
+066B79 ; sfx 0x6F, 0x70 or 0x71 on channel 4 by [0x1678] (code; voice inferred)
+066BB1 curling_sweep_brush_sfx
+066BB1 ; sfx 0x6C, 0x6D or 0x6E on channel 2 by [0x1678] (code)
+066BE9 curling_set_sweep_strength
+066BE9 ; [0x1675] = 1, 3 or 4 by [0x1678] (code)
+068ED8 curling_move_stones
+068ED8 ; state 2: adds each moving stone's 32-bit velocity (record +0x0D/+0x0F/+0x11) to its position (+7/+9/+0x0B),
+068ED8 ; slows it, checks the stop; when all stones rest: curling_rank_stones and state 30 (code; braking details not read)
+068C47 curling_collide_stones
+068C47 ; state 2: calls curling_collide_pair for every pair of moving stones (1P-1P, COM-COM, 1P-COM) (code)
+067FA4 curling_collide_pair
+067FA4 ; curling_collide_pair(a, b): distance test (isqrt32) and the velocity exchange; sfx 0x72-0x74 on channel 5 for
+067FA4 ; the knock (code; physics not read in detail)
+065CC2 curling_rank_stones
+065CC2 ; clears the rank tables 0x16A0[8] (1P) / 0x16A8[8] (COM) to -1, then measures each stone's squared distance to
+065CC2 ; the house centre (0xA0, 0x6E) (mul32) and fills the tables (code; the exact scoring rule not read)
+06614F curling_count_score
+06614F ; [0x164F] / [0x1650] = number of 1P / COM entries with a rank 0-7 in 0x16A0 / 0x16A8 (code)
+06625F curling_draw_house_result
+06625F ; state 4: blinks the scoring stones (sprite 0xF3 frames 3/4) every 14 ticks, curling_count_score, the HUD and
+06625F ; the crowd reaction once (curling_reaction_sfx) (code)
+0661C4 curling_reaction_sfx
+0661C4 ; after a throw: compares the thrown stone with the opponent's (0x065B01) and plays one of sfx 0x5A-0x61 / 0x77
+0661C4 ; on channel 5 (rand(100) picks), sometimes 0x75 on channel 6 (code; reaction inferred)
+0697AB curling_wait_then_house
+0697AB ; state 30: counts [0x167F] down, then stops the sounds, fade_out and state 3 (code)
+0ABB13 curling_setup_house_view
+0ABB13 ; state 3: house view (TEXT map 2), stones, minimap and HUD, fade_in, state 4 (code)
+0ABBD3 curling_house_view_input
+0ABBD3 ; state 4: A (key 6 for 1P, 0x14 for player 2) -> sfx 0x6A, fade_out, removes stones out of play, the other side
+0ABBD3 ; throws ([0x1651] toggled), curling_start_turn, state 0 (code)
+067996 curling_draw_house_stones
+067996 ; draws every stone in play in the top-down house view (sprite 0xBD, frame 0 1P / 1 COM), positions scaled with div_s32 (code)
+0A49BF curling_draw_hud
+0A49BF ; HUD on sprites 0x63-0x79: 1P / COM labels (sprite 0xEC), scores [0x164F] / [0x1650] (digits sprite 0x13D at
+0A49BF ; 0x30,0x0F / 0x30,0x1C) and the stones-left markers (code; HUD observed in the wiki article)
+0A4FC2 curling_draw_minimap
+0A4FC2 ; sprite 0xF3 frame 0 at (0x102, 0x22) and the stones (frames 1/2, positions scaled with div_s32) on sprites
+0A4FC2 ; 0x4F-0x62 (code; a small house map, inferred)
+0671F8 curling_project
+0671F8 ; curling_project(cx, cy, &sx, &sy): converts a world position to screen coordinates for the camera [0x1649]/
+0671F8 ; [0x164A] and [0x1668] (asr32, mul32, div_s32) (code; perspective inferred; 8 callers that then draw sprites)
+066E1B curling_draw_thrower
+066E1B ; thrower sprite 0x126 (frame [0x1601]) at the projected position of [0x1649]/[0x164A] on sprites 0x43-0x48, its
+066E1B ; shadow sprite 8 on 0x2F-0x32 (code)
+0AB504 curling_set_anim_rates
+0AB504 ; sets the animation periods [0x1662]/[0x165E] from the current stone's speed (record +0x0B: 0, <0x63, <0xC7,
+0AB504 ; <0x18F, <0x257, <0x383) (code)
+0AB4AE curling_read_handoff
+0AB4AE ; with the settings markers present: [0x1641], [0x1642], [0x1653], [0x1654] from the settings block words 2-5,
+0AB4AE ; else 0, 0, 1, 0 (code; called from curling_clear_work_ram)
+# --- Hell Marksman (catalog 269), fourth pass: enemy drawing per type, enemy walking, player animations and the
+#     view-scroll helpers. Enemy records 0x1646 + 0x15*i: +0 hit points (an arrow takes 1 or 2; 0 = dying, -1 =
+#     gone), +2 type 1-7, +9 mode, +0x0E/+0x0F x/y, +0x11 tick counter (code) ---
+03A628 hellmarksman_draw_enemy_type1
+03A628 ; type 1 (case 1 of hellmarksman_update_enemies, table 0xB54E), mode 1: walking frames 0-2 of sprite 0x31 or
+03A628 ; 0xD6 (one per facing) (code; the facing split inferred)
+03CAFE hellmarksman_draw_enemy_type2
+03CAFE ; type 2 (case 2), alive: sprites 0x65, 0x60 and 0x58 frames by the tick counter, x offset [0x1621] + 0xA0 (code)
+03AD96 hellmarksman_draw_enemy_type3
+03AD96 ; type 3 (case 3), mode 1: frames 0-2 of sprite 0xE7 or 0x42 (code)
+039EBE hellmarksman_draw_enemy_type4
+039EBE ; type 4 (case 4), mode 1: frames 0-2 of sprite 0xCE or 0x29 (code)
+03BA80 hellmarksman_draw_enemy_type5
+03BA80 ; type 5 (case 5), mode 1: frames 0-4 of sprite 0x6D or 0xFD (code)
+03B284 hellmarksman_draw_enemy_type6
+03B284 ; type 6 (case 6), mode 1: frames 0-3 of sprite 0xDE or 0x39 (code)
+03C2F2 hellmarksman_draw_enemy_type7
+03C2F2 ; type 7 (case 7), mode 1: frames 0-3 of sprite 0x49 or 0xEE (code)
+03D68E hellmarksman_draw_enemy_dying
+03D68E ; enemy with 0 hit points: switch on the type (table 0xB740) to its dying animation; the record is freed
+03D68E ; (-1) when the tick counter runs out (code)
+03A849 hellmarksman_enemy_type1_dying
+03A849 ; dying animation of type 1: sprite 0x34 / 0xD9 frames 0-4, moved up then down with sprite_move_range (code)
+03D49A hellmarksman_enemy_type2_dying
+03D49A ; dying animation of type 2: sprite 0x69 / 0x5C frames 0-3 at the given position (code)
+03AFBB hellmarksman_enemy_type3_dying
+03AFBB ; dying animation of type 3: sprite 0xEA / 0x45 frames 0-3 (code)
+03A0DD hellmarksman_enemy_type4_dying
+03A0DD ; dying animation of type 4: sprite 0x2C / 0xD1 frames 0-4, moved with sprite_move_range (code)
+03BD9B hellmarksman_enemy_type5_dying
+03BD9B ; dying animation of type 5: sprite 0x72 / 0x102 frames 0-4, moved with sprite_move_range (code)
+03B533 hellmarksman_enemy_type6_dying
+03B533 ; dying animation of type 6: sprite 0xE2 / 0x3D frames 0-4, moved with sprite_move_range (code)
+03C5A7 hellmarksman_enemy_type7_dying
+03C5A7 ; dying animation of type 7: sprite 0x53 / 0xF8 frames 0-4, moved with sprite_move_range (code)
+042BAF hellmarksman_enemy_walk_step
+042BAF ; every 0xB4DF[type - 1] ticks (7, -, 10, 7, 12, 7, 12) moves a walking enemy 2 pixels left
+042BAF ; (hellmarksman_enemy_try_left) or right (hellmarksman_enemy_try_right) by its direction (code)
+042C5B hellmarksman_enemy_try_left
+042C5B ; tests the map cells (0x16F5 rows of 0x1E; values 3, 6, 9 block) beside and under the enemy's left edge;
+042C5B ; returns 0 when blocked, may turn the enemy at random (0x048262) (code)
+042F8F hellmarksman_enemy_try_right
+042F8F ; mirror of hellmarksman_enemy_try_left for the right edge (code)
+048262 hellmarksman_enemy_random_turn
+048262 ; rand(1000) % 100 against a threshold; sets record +0x13 = 1 (turn) (code; threshold use inferred)
+039834 hellmarksman_draw_player_standing
+039834 ; the archer standing: sprite 0x107 or 0xA9 by the facing [0x19EC], frame 0/1 by the counter [0x19E5] (code)
+0399DE hellmarksman_anim_player_walk
+0399DE ; walk animation: sprite 0x109 / 0xAD, frame [0x19E0] = counter / 4, moves x by 2 (code; caller hellmarksman_animate_player)
+039B17 hellmarksman_anim_player_jump
+039B17 ; jump: sprite 0x121 / 0xAB, y += [0x19F1] (rising speed falls by 2 a frame) until the fall starts (code)
+039E25 hellmarksman_anim_player_shoot
+039E25 ; shooting pose: sprite 0x113 / 0xB1, frame = [0x19E7] / 3 (code)
+039E03 hellmarksman_player_start_fall
+039E03 ; [0x19E3] = 2, [0x19F0] = 1, [0x19E6] = 0x0E, [0x19F1] = 0, then hellmarksman_player_fall (code)
+0477D0 hellmarksman_check_out_of_health
+0477D0 ; health [0x1603] == 0: player state [0x19E2]/[0x19E3] = 7 and its extra sprite 0xA6 cleared (code)
+048390 hellmarksman_scroll_left
+048390 ; when the archer's x [0x19EA] is near the left edge and the view can move: column [0x16F2] - 1 and
+048390 ; hellmarksman_scroll_world(0x10, 0), or a 2-pixel step through [0x1625] (code)
+048401 hellmarksman_scroll_right
+048401 ; mirror of hellmarksman_scroll_left: column [0x16F2] + 1, hellmarksman_scroll_world(-0x10, 0) or 2-pixel steps (code)
+048477 hellmarksman_scroll_up
+048477 ; by the archer's y [0x19EB]: row [0x16F1] - 1, hellmarksman_scroll_world(0, 0x10) or 4-pixel steps (code)
+0484E8 hellmarksman_scroll_down
+0484E8 ; row [0x16F1] + 1, hellmarksman_scroll_world(0, -0x10) or 4-pixel steps (code)
+048701 hellmarksman_shift_sprites_x
+048701 ; sprite_move_x_range(0, [0x1645], dx): moves the level's fixed sprites (code)
+048749 hellmarksman_shift_sprites_y
+048749 ; sprite_move_y_range(0, [0x1645], dy) (code)
+048791 hellmarksman_shift_items_x
+048791 ; adds dx to the x of every item record (0x1ADA, 0xD words) and redraws it (code)
+048804 hellmarksman_shift_items_y
+048804 ; adds dy to the y of every item record and redraws it (code)
+048877 hellmarksman_shift_arrows_x
+048877 ; adds dx to the x of every arrow record (0x19F6, 0x14 words) and redraws it (code)
+0488E9 hellmarksman_shift_arrows_y
+0488E9 ; adds dy to the y of every arrow record and redraws it (code)
+04895B hellmarksman_shift_player_x
+04895B ; [0x19EA] += dx and redraws the archer (code)
+04897D hellmarksman_shift_player_y
+04897D ; [0x19EB] += dy and redraws the archer (code)
+04899F hellmarksman_scroll_map_x
+04899F ; map_view_scroll_x(0x19CB, -dx) and the scroll commit flag [0x1FED] (code)
+0489B5 hellmarksman_scroll_map_y
+0489B5 ; map_view_scroll_y(0x19CB, -dy) and [0x1FED] (code)
+0489CB hellmarksman_shift_enemies_x
+0489CB ; adds dx to the x (+0x0E) of every enemy record still in use (> -1) and redraws it (code)
+048A44 hellmarksman_shift_enemies_y
+048A44 ; adds dy to the y (+0x0F) of every enemy record and redraws it (code)
+048ABD hellmarksman_shift_platforms_x
+048ABD ; adds dx to the x of the 5 platform records (0x198B, 0xB words) and redraws them (sprite 0x1F); level 4 only ([0x1605] == 3) (code)
+048B12 hellmarksman_shift_platforms_y
+048B12 ; adds dy to the platforms' y and redraws them (code)
+# --- Tower Defense (catalog 293), fourth pass. Object lists (head words, free list after each): towers
+#     [0x1646] / free [0x1647], enemies [0x1648] / [0x1649], shots [0x164A] / [0x164B], effects [0x164C] / [0x164D],
+#     draw order [0x1644] / [0x1645]. [0x161B] money, [0x161C] score (both 0-9999), 0x1612[7] build-bar flags,
+#     tower types: table 0xD16E, 7 records of 6 words (word 0 price: 20, 30, 50, 120, 140, 200, 300; word 5
+#     upgrade price: 15, 20, 40, 80, 110, 250, 250) (code; table read from the ROM) ---
+06B1D9 towerdefense_add_score
+06B1D9 ; towerdefense_add_score(n): [0x161C] += n, at most 9999 (code; +10 per enemy destroyed)
+06B1F1 towerdefense_add_money
+06B1F1 ; towerdefense_add_money(d): [0x161B] += d kept within 0..9999, then towerdefense_update_build_bar (code)
+06ACB6 towerdefense_update_build_bar
+06ACB6 ; towerdefense_update_build_bar(money): 0x1612[i] = 1 when money >= the price of tower type i (i = 0..6) (code)
+06A940 towerdefense_tower_type
+06A940 ; towerdefense_tower_type(t): returns the type record 0xD16E + 6 * t (code)
+06A956 towerdefense_set_cell_used
+06A956 ; towerdefense_set_cell_used(cell, on): sets or clears bit (cell & 15) of the occupancy word [0x163F] + (cell >> 4) (code)
+06A9C6 towerdefense_cell_used
+06A9C6 ; towerdefense_cell_used(cell): the occupancy bit of a map cell (code)
+06AF49 towerdefense_cell_centre
+06AF49 ; towerdefense_cell_centre(&xy, cell): pixel centre of a map cell from the map record [0x1634] (columns
+06AF49 ; record +0x0C, cell size, origin) (code)
+06AFB0 towerdefense_cell_at
+06AFB0 ; towerdefense_cell_at(x, y): the map cell under a point, by the map record [0x1634] (code; used for the pointer)
+06A7D9 towerdefense_point_in_rect
+06A7D9 ; towerdefense_point_in_rect(x, y, rect): 1 when the point is inside rect (code)
+06B017 towerdefense_build_bar_slot
+06B017 ; towerdefense_build_bar_slot(x, y): the build-bar button under a point (code)
+06B0C1 towerdefense_build_bar_click
+06B0C1 ; A on the build bar: picks the tower type under the pointer into pointer +0x0C if it is affordable (0x1612),
+06B0C1 ; else none; A on the START button (x 9, y 0xCC, 26 x 26) starts the waves (0x06B861, [0x163D] = 1) (code)
+06C0C1 towerdefense_place_tower
+06C0C1 ; A on a free map cell with a tower type chosen: marks the cell, takes a record from the free list 0x1647,
+06C0C1 ; sets type and position, pays the price (towerdefense_add_money(-price)) and links it into the tower list (code)
+06DD83 towerdefense_tower_panel_click
+06DD83 ; A on a placed tower selects it (towerdefense_find_tower_at); with one selected, the panel's two buttons
+06DD83 ; upgrade (towerdefense_upgrade_tower) or sell (towerdefense_sell_tower) it (code)
+06B1A7 towerdefense_find_tower_at
+06B1A7 ; towerdefense_find_tower_at(cell): the tower in list [0x1646] standing on cell, else 0 (code)
+06DD07 towerdefense_sell_tower
+06DD07 ; frees the cell, refunds half the price (towerdefense_add_money(price >> 1)), moves the tower to the free list (code)
+06DD3C towerdefense_upgrade_tower
+06DD3C ; while the tower's level (+0x0C) is below 6 and the money covers the type's upgrade price (record +5): pays
+06DD3C ; it and starts the upgrade (+0x0A = 3) (code)
+06BF6F towerdefense_alloc_tower
+06BF6F ; takes the first record of the free tower list 0x1647 and clears it (code)
+06B696 towerdefense_alloc_enemy
+06B696 ; takes the first record of the free enemy list 0x1649 and clears it (code)
+06C1B7 towerdefense_alloc_shot
+06C1B7 ; takes the first record of the free shot list 0x164B and clears it (code)
+06C68D towerdefense_alloc_effect
+06C68D ; takes the first record of the free effect list 0x164D and clears it (code)
+06D610 towerdefense_alloc_draw_node
+06D610 ; takes the first node of the free draw-order list 0x1645 and clears it (code)
+06CCDE towerdefense_destroy_enemy
+06CCDE ; an enemy at 0 health: effect by kind (0x06C70C), score + 10, money + the enemy kind's reward (record +3),
+06CCDE ; moves the enemy from list 0x1648 to the free list 0x1649 (code)
+06C6B6 towerdefense_spawn_effect
+06C6B6 ; takes an effect record, sfx 0x4E, links it into the effect list 0x164C (code; the effect drawn is not checked)
+06D72F towerdefense_sort_draw_list
+06D72F ; rebuilds the draw-order list [0x1644]: one node per enemy and per tower, inserted by y (0x069EDC) (code)
+069EDC towerdefense_insert_sorted
+069EDC ; towerdefense_insert_sorted(&list, key, node): inserts node into a doubly linked list in key order (code)
+06D9F4 towerdefense_draw_objects
+06D9F4 ; walks the draw-order list: enemies with towerdefense_draw_enemy, towers with 0x06D9A4 (code)
+06D813 towerdefense_draw_enemy
+06D813 ; the enemy sprite with its palette, and a health bar above it (sprite 0x23 frames 9 and 8, length
+06D813 ; health% * 16 / 100) (code)
+06E463 towerdefense_draw_shots
+06E463 ; draws every record of the shot list [0x164A] (code)
+06E4BE towerdefense_draw_effects
+06E4BE ; draws every record of the effect list [0x164C] (code)
+06D23E towerdefense_draw_map
+06D23E ; TEXT layer 0 = the play map of the chosen map [0x1604] (code)
+06D27F towerdefense_draw_number2
+06D27F ; towerdefense_draw_number2(n, x, y, slot): two digits (sprite 0xA9) (code)
+06D489 towerdefense_draw_hud
+06D489 ; HUD panel (sprite 0xED) with level [0x1603] + 1, LIFE [0x161D] (two digits), score [0x161C] and money
+06D489 ; [0x161B] (four digits), the build-bar marks and the START button state [0x163D] (code)
+06DAFC towerdefense_draw_number3
+06DAFC ; three digits (sprite 0xDF) of a value (code)
+06E0F7 towerdefense_draw_tower_panel
+06E0F7 ; the selected tower's panel (sprite 0xDF frames 0x0B/0x0D): the upgrade price and the sell price (price >> 1) (code)
+06A89B towerdefense_load_palettes
+06A89B ; palette sets by the state [0x1600] and the map [0x1604] (0x0F, 0x16, 0x1D, 0x4E, 6) (code)
+# --- Mini Fighter (catalog 256), fourth pass: banners, round rules, palettes, input and HUD. Banner record 0x1607
+#     (+0 kind, +1/+2/+3 frame range of sprite 0x344, +4 ticks); [0x161D] round number, [0x161B]/[0x161C] round
+#     wins of the player / opponent, [0x1617] matches won, [0x161E] stage (code) ---
+054EC0 minifighter_show_banner
+054EC0 ; minifighter_show_banner(kind): fills the banner record 0x1607 (frame range and timing by kind, tables 0xE6ED
+054EC0 ; and 0xE6F3) and plays its voice (minifighter_banner_voice) (code)
+056056 minifighter_banner_voice
+056056 ; returns the sfx for a banner kind (table 0xE76B): 0x31, 0x39, 0x33, 0x30, 0x32, and for the round banner
+056056 ; 0x35-0x38 by the round [0x161D] (code; "ROUND n" voice inferred)
+05589B minifighter_update_banner
+05589B ; animates the banner (sprite 0x344) and, when it ends, acts by kind (table 0xE711): match lost -> leave
+05589B ; ([0x1601] = 4); match won -> [0x1617] + 1, next opponent (state 3, stage [0x161E] + 1, at most 5) or, past 4
+05589B ; wins, leave; round over -> the fighter with more health ([0x1656] vs [0x16DF]) gets a round win ([0x161B] /
+05589B ; [0x161C]); the second round win shows the match banner, else round [0x161D] + 1 and state 4. So a match
+05589B ; is best of three rounds (code)
+054EA7 minifighter_fight_active
+054EA7 ; returns 1 when no banner is up ([0x1607] == 0) and the screen is running ([0x1601] == 1) (code)
+05465F minifighter_time_left
+05465F ; returns 0 when the round timer [0x163B] seconds and [0x163C] frames are both 0, else 1 (code; inferred from the compares)
+050361 minifighter_read_player_keys
+050361 ; while minifighter_fight_active: reads keys 6 (A), 7 (B), 2, 3, 0, 1 (Left, Right, Up, Down) into the player's
+050361 ; key record (code)
+0527FE minifighter_player_control
+0527FE ; the player's fighter: minifighter_read_player_keys into record +0x83, then 0x050479 turns the keys into moves (code)
+0522A5 minifighter_cpu_control
+0522A5 ; the opponent's moves: rand(100) choices, minifighter_time_left; sets the move through
+0522A5 ; 0x052117 (code; AI details not read)
+05348F minifighter_resolve_contacts
+05348F ; per frame for the fighters 0x1656 and 0x16DF: the hit test (0x052C72), the push-apart (0x0530FC) and a check
+05348F ; for each fighter (0x0533E8) (code; roles of the parts inferred)
+05486A minifighter_load_stage_palettes
+05486A ; minifighter_load_stage_palettes(stage, flash): palette sets of stage 0-5 (switch); flash 1 loads the bright
+05486A ; variant (code; flash use inferred from minifighter_start_flash)
+054BF2 minifighter_start_flash
+054BF2 ; minifighter_start_flash(n): [0x1603] = n frames of the stage palette's flash variant (code; called with 0x18 by 0x050E33)
+054C1E minifighter_update_flash
+054C1E ; counts [0x1603] down and restores the normal stage palette at 0 (code)
+05494D minifighter_load_palettes
+05494D ; fixed palette sets, the stage's (minifighter_load_stage_palettes) and the two fighters' by character and
+05494D ; colour (0x0547DC) (code)
+0547DC minifighter_fighter_palette
+0547DC ; returns the palette set of a fighter by character (switch) and colour (code)
+054CD6 minifighter_draw_stage
+054CD6 ; TEXT layer 0 = the stage map of [0x161E] (switch), 0x200 x 0x100, as a map_view 0x161F (code)
+055024 minifighter_draw_fighter
+055024 ; one fighter: draw_sprite_pair_flipped by its facing, then its palette range (code)
+05537E minifighter_draw_hud
+05537E ; health bars of both fighters (from 0x7C - [0x1656] and 0x64 - [0x1657] etc., sprite 0x322 via 0x0550C6), names
+05537E ; and round-win marks [0x161B] / [0x161C] (sprite 0x332) (code)
+0560A7 minifighter_play_sfx
+0560A7 ; minifighter_play_sfx(id, ch): sound_play_sfx unless id or the channel is invalid (code)
+055F38 minifighter_move_sfx
+055F38 ; returns the sound of a move by character (switch on 7 cases) (code; inferred from its callers, which pass the
+055F38 ; result to minifighter_play_sfx)
+# --- Piggy Golf (catalog 275), fourth pass. [0x1600] main state (0 enter, 1 set up the hole, 2 play); [0x1601] fade
+#     state (0 fade in, 1 running, 2 next hole, 3 leave); [0x1603] hole index 0-9; [0x164E] phase
+#     (0 play, 1 after banner, 2 holed, 3 hole banner, 4 scorecard, 5 final scorecard); ball record
+#     0x160A, pig record 0x1627 (+9 state, +0x0C power, +0x0E aim angle); key copies at 0x163E (code) ---
+059B4C piggygolf_setup_hole
+059B4C ; loads hole [0x1603] (0x059B03, 0x05998E, 0x0596C9 ball start, 0x059938 pig), keeps the start point in
+059B4C ; [0x1638]/[0x1639], sets phase 3 (hole banner) and picks backdrop [0x1604] by hole parity (code)
+059B03 piggygolf_load_hole_map
+059B03 ; reads the hole's far data pointer into [0x1608]/[0x1609] and unpacks it with 0x05909C([0x1603]) (code)
+05998E piggygolf_load_hole_objects
+05998E ; switch on hole 0-9 (table 0xA6B9) picks an object table and count (1-6) and builds the list at 0x163C
+05998E ; with 0x056459(0x163C, n, 0x15) (code; what the objects are is inferred: moving course pieces)
+0596C9 piggygolf_set_ball_start
+0596C9 ; switch on hole 0-9 (table 0xA6A5) writes the ball's start x/y into the ball record 0x160A (code)
+059938 piggygolf_set_pig_start
+059938 ; switch on hole 0-9 (table 0xA6AF) picks the pig's facing, sets pig state 3 and aim angle 7 or 0x14 (code)
+059B9B piggygolf_play_active
+059B9B ; returns 1 when [0x1601] == 1 (running) and [0x164E] == 0 (play phase), else 0 (code)
+059C0B piggygolf_next_sfx_channel
+059C0B ; returns [0x1607] and steps it 0,1,0,...; every sound_play_sfx call of the game passes it as channel (code)
+0598FD piggygolf_set_phase
+0598FD ; [0x164E] = arg if it changed; plays sfx 0x17 when entering phase 4 or 5 (scorecards) (code)
+059BB4 piggygolf_read_keys
+059BB4 ; zeroes 0x163E (6 words), then while play is active stores input_get_key 6 (A), 7, 2 (Left),
+059BB4 ; 3 (Right), 0, 1 there (code)
+05A34D piggygolf_pig_input
+05A34D ; pig 0x1627 in state 0: holding A (key state > 1) cycles the power counter +0x0C 0..26; on release
+05A34D ; (state 1) sets pig state 1 (swing); Left/Right step the aim angle +0x0E with a 16-tick repeat,
+05A34D ; turning the pig round at 13/14 (0x059E2E) (code)
+059E2E piggygolf_set_pig_facing
+059E2E ; if pig facing +0x0B differs from arg, sets it and moves the pig x to the other side (+/-0x18) (code)
+059D95 piggygolf_update_pig
+059D95 ; animates the swing (0x058EAC on the anim set 0x163A); at the hit frame calls piggygolf_hit_ball,
+059D95 ; then pig state 2 and 3 (waiting while the ball moves, 0x059F13) (code)
+059CE8 piggygolf_hit_ball
+059CE8 ; ball 0x160A velocity = aim vector (0x059C99, angle +0x0E) scaled by the power; sfx 0x15;
+059CE8 ; adds one hit with piggygolf_add_hits(1) (code)
+059C99 piggygolf_aim_vector
+059C99 ; returns 0xA6C3 + 4*arg: the 4-word direction record of an aim angle (code)
+059C48 piggygolf_set_object_state
+059C48 ; (record, state, facing): record+9 = state, +0x0B = facing, +0x0A (frame) = 0 (code)
+059F00 piggygolf_pig_waiting
+059F00 ; returns 1 when the pig state [0x1630] (0x1627+9) is 3 (between shots), else 0 (code)
+059F13 piggygolf_set_pig_waiting
+059F13 ; [0x1630] = 3: pig state "waiting" (code)
+0598C1 piggygolf_add_hits
+0598C1 ; hits of the current hole [0x1644 + [0x1603]] += arg, clamped to 0..99 (code)
+0598B0 piggygolf_hole_hits
+0598B0 ; returns [0x1644 + [0x1603]] (code)
+05989F piggygolf_hole_par
+05989F ; returns [0x2170 + [0x1603]], the second number of the HUD "Hits" box (code; "par" is inferred)
+059894 piggygolf_par_table
+059894 ; returns 0x2170, the per-hole table drawn in the first scorecard row (code; "par" is inferred)
+059CAA piggygolf_move_ball
+059CAA ; while play is active: saves ball +8.. into +0x19 (previous position), runs the course physics
+059CAA ; 0x058A50; sfx 0x18 when it reports a bounce (code)
+058A50 piggygolf_ball_physics
+058A50 ; calls 0x056D7A and 0x057B8B with (ball, ball+6, ball+0x18) (code; the split between the two is not pinned)
+05A20F piggygolf_update_ball
+05A20F ; ball 0x160A: when it has stopped for 9 checks and is on screen (0x05A1BD) checks the hole
+05A20F ; (0x05A037) and places the pig by the ball (0x059E7F); off-screen (0x059F1D) resets it (0x059F6B) (code)
+05A1BD piggygolf_on_screen
+05A1BD ; returns 1 when (x, y) lies in 0..0x140 / 0..0xF0 (code)
+059F1D piggygolf_ball_lost
+059F1D ; returns 1 when the ball is left of -0x20, right of 0x15F or below 0x10F (code)
+059F6B piggygolf_reset_ball
+059F6B ; zeroes the ball words +0x0C and +8 (0x0564E5) and rewrites its position (code; the restore point is inferred)
+059E7F piggygolf_place_pig
+059E7F ; pig x = ball x + 0x18 or - 0x18 by facing, y = ball y + 5; pig state 0 (ready) (code)
+05A037 piggygolf_check_holed
+05A037 ; tests the ball against the hole (0x059FAB on ball+9); on success sets phase 2 (holed); other
+05A037 ; branches rewrite the ball speed [0x1612..0x1615] with sfx 0x16 (code; those branches are not pinned)
+05A507 piggygolf_scorecard_input
+05A507 ; phase 4: A (newly pressed) -> next hole ([0x1603]+1, [0x1601] = 2, [0x1600] = 1), sfx 0; phase 5:
+05A507 ; A -> [0x1601] = 3 (leave) (code)
+05B9C3 piggygolf_draw
+05B9C3 ; per-frame draw: background, frame, course, objects, pig, ball, HUD, phase overlay; then clears the
+05B9C3 ; unused sprites from the count kept in [0x1602] (code)
+05AE8D piggygolf_draw_background
+05AE8D ; text layer 0: whole-screen map chosen by [0x1604] (code)
+05B93E piggygolf_draw_frame
+05B93E ; draws the two frame sprites 0x9C; while play is active toggles [0x1606] every 7 ticks ([0x1605])
+05B93E ; and loads palette sets 0x39/0x3F or 0x36/0x3C: colour-cycled sky (code)
+058CB2 piggygolf_draw_course
+058CB2 ; walks the course piece list (3 words each) and draws the visible ones with 0x058C47 (code)
+058C47 piggygolf_draw_course_piece
+058C47 ; draw_sprite_pair from a 4-word piece record (code)
+05B8CB piggygolf_draw_objects
+05B8CB ; draws the [0x163C] objects of the hole list (code)
+05AED6 piggygolf_draw_pig
+05AED6 ; draws the pig 0x1627 and, when it is ready, the aim arrow (sprite 0x25/0x17 by angle +0x0E) and
+05AED6 ; the power gauge (sprite 0x7B, frame +0x0C) (code)
+05AFD4 piggygolf_draw_ball
+05AFD4 ; sprite 8 at the ball 0x160A position (code)
+05B128 piggygolf_draw_hud
+05B128 ; HUD box: Level ([0x1603]+1) and Hits (piggygolf_hole_hits / piggygolf_hole_par) (code)
+05B00D piggygolf_draw_number2
+05B00D ; two-digit number with sprite 0x5F (div/mod 10) (code)
+05B80C piggygolf_draw_phase
+05B80C ; switch on phase (table 0xA743): 3 blinks the hole number for 0x3B ticks then phase 1; 1 restores
+05B80C ; palette 0x30 and starts play; 2 (holed) -> phase 4, or 5 after hole index 9; 4/5 draw the scorecard (code)
+05B648 piggygolf_draw_hole_banner
+05B648 ; "hole N" banner: sprite 0x54 digits of [0x1603]+1 (code)
+05B4F8 piggygolf_draw_scorecard
+05B4F8 ; scorecard: 10 entries of 0x2170 and 10 of 0x1644 (hits per hole) via 0x05B3D2 (code)
+05B3D2 piggygolf_draw_card_number
+05B3D2 ; two-digit number with a given sprite (div/mod 10) (code)
+05BA39 piggygolf_load_palettes
+05BA39 ; loads palette sets 0x19, 0x33, 0x2D, 0x06, 0x0F, 0x36, 0x3C, 0x42, 0x2A (code)
+05BA8F piggygolf_fade_states
+05BA8F ; switch on [0x1601] (table 0xA748): 0 loads palettes and fades in -> 1; 2 fades out for the next
+05BA8F ; hole; 3 fades out, stops music and exits to catalog number + 100 (code)
+# --- fourth pass: game-internal copies of library routines (same fingerprint in tools/propagate_syms.py as
+#     the routine named in the evidence line; only the prefixed game calls them) ---
+0564E5 piggygolf_mem_zero
+0564E5 ; same code as crazypush_mem_zero (bank 1): zeroes n words at a pointer (code)
+059615 piggygolf_mem_zero_b
+059615 ; second copy of the same mem_zero code; piggygolf_read_keys clears the key words with it (code)
+0562A8 piggygolf_list_push
+0562A8 ; same code as towerdefense_list_push (bank 3) (code)
+061158 icehockey_queue_sfx
+061158 ; same code as supermemory_queue_sfx (bank 0) (code)
+0671B7 curling_labs32
+0671B7 ; same code as the bank 1 labs32 copies: 32-bit absolute value (code)
+07CD9F blocksquad_list_push
+07CD9F ; same code as towerdefense_list_push (bank 3) (code)
+07CDE1 blocksquad_list_unlink
+07CDE1 ; same code as towerdefense_list_unlink (bank 3) (code)
+07CFDC blocksquad_mem_zero
+07CFDC ; same code as crazypush_mem_zero (bank 1) (code)
+07DAFE blocksquad_read_keys
+07DAFE ; same code as mazeofdoors_read_keys (bank 1): stores the input_get_key states of the play keys (code)
+0A21F9 cafeteria_load_palette
+0A21F9 ; wrapper: load_palette_set(arg) (code; called by cafeteria_init)
+0A2274 cafeteria_clear_unused_sprites
+0A2274 ; same code as archery_clear_unused_sprites (bank 1): clears sprite slots [0x1602]..[0x1603]-1 when fewer
+0A2274 ; were drawn this frame, then [0x1603] = [0x1602], [0x1602] = 0 (code)
+
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----

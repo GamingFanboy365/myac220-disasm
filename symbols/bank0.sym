@@ -1524,6 +1524,520 @@
 095495 palette_copy_rgb
 095495 ; (guess) per-entry RGB555 processing of a palette range (name shared with bank 1)
 
+# ==== fourth pass (banks 0/3) ====
+# --- Shudu (catalog 13), fourth pass. [0x1600] screen (0 difficulty, 1 play, 2 after a finished grid,
+#     3 hints question; table 0xBD3E); [0x1602] difficulty 0-3, [0x1604] hints on; grid 0x1664 (9x9 digits),
+#     0x16B5 cell kind (0x0A given, 1 player digit, 0 empty), 0x1613 cell colour; cursor row [0x1709],
+#     column [0x170A], digit column [0x170B] (0-8) open while [0x1804] = 1; conflict list of [0x1800]
+#     (digit, row, column) triples at 0x170D; [0x1802] 0 START banner, 1 playing, 2 grid complete (code) ---
+07911B shudu_state_difficulty
+07911B ; screen 0: shudu_difficulty_input, then shudu_draw_difficulty (code)
+079129 shudu_state_hints_question
+079129 ; screen 3: shudu_hints_input, then shudu_draw_hints_question (code)
+079137 shudu_state_finished
+079137 ; screen 2: shudu_finished_input, then shudu_draw_finished (code)
+079145 shudu_state_play
+079145 ; screen 1: new game on the first frame (shudu_new_game), input while [0x1802] is 1 (shudu_play_input),
+079145 ; then shudu_draw_play (code)
+078C82 shudu_difficulty_input
+078C82 ; Up/Down step [0x1602] through 0-3 with sfx 0; A (sfx 1) goes to the hints question (screen 3);
+078C82 ; B stops the music and exits to catalog number + 100 (code)
+09025F shudu_draw_difficulty
+09025F ; first frame of screen 0: clears layers and draws the difficulty page; marks choice [0x1602] (code)
+078D0B shudu_hints_input
+078D0B ; Left/Right toggle [0x1604] (hints) with sfx 0; A (sfx 1) starts play (screen 1); B (sfx 2) back to screen 0 (code)
+090384 shudu_draw_hints_question
+090384 ; first frame of screen 3: draws the "open hints?" page with choice [0x1604] (code)
+078D91 shudu_finished_input
+078D91 ; Left/Right toggle [0x1605]; A: [0x1605] = 1 -> screen 1 (a new grid), else screen 0 (code; which
+078D91 ; label is which button is inferred)
+090480 shudu_draw_finished
+090480 ; banner sprite 0x37 frame 2 and two choice buttons (sprite 0x2B), highlight from [0x1605] (code)
+079180 shudu_new_game
+079180 ; clears the play variables (cursor, [0x1804], conflict count), shudu_set_sprite_slots, shudu_load_puzzle,
+079180 ; shudu_mark_givens (code)
+079161 shudu_set_sprite_slots
+079161 ; sets the sprite slot words [0x1606]-[0x160C] (0x0A, 0x16, 0x1E, 0x6F, 0x71, 0x73) (code)
+0791F8 shudu_load_puzzle
+0791F8 ; picks puzzle rand(100) ([0x1603]) from the table of difficulty [0x1602] (0x6EBA/0x76EE/0x7F22/0x8756,
+0791F8 ; 21 words each) and unpacks its 81 nibbles into the grid 0x1664 (code)
+079FD2 shudu_mark_givens
+079FD2 ; marks every non-zero grid cell as given (0x16B5 = 0x0A, row by row with 0x079F3B) and sets cell colours (code)
+079F3B shudu_mark_givens_row
+079F3B ; for one row: 0x16B5 = 0x0A where the grid digit is non-zero, else 0 (code)
+0790AF shudu_play_input
+0790AF ; key-repeat counters [0x1818]-[0x181B] for the D-pad; board cursor (shudu_board_input) or, while
+0790AF ; [0x1804] is set, the digit column (shudu_digit_input) (code)
+078E06 shudu_board_input
+078E06 ; Up/Down/Left/Right move [0x1709]/[0x170A] with wrap (sfx 0x3E; hints redraw flag [0x1708] when hints are on);
+078E06 ; A on a non-given cell opens the digit column ([0x1804] = 1, sfx 0x41); B on a player digit (sfx 0x40) erases it (code)
+078FB4 shudu_digit_input
+078FB4 ; Up/Down step the digit [0x170B] 0-8 with wrap (sfx 0x3E); A (sfx 0x3F) writes digit [0x170B]+1 into the
+078FB4 ; cell, updates the conflict list and checks for a finished grid; B (sfx 0x41) closes the column (code)
+078825 shudu_find_conflicts
+078825 ; after a write: scans the row, column and 3x3 box of the cursor cell for the same digit and adds both
+078825 ; cells of each clash to the conflict list ([0x1800]+1) (code)
+0787E2 shudu_conflict_listed
+0787E2 ; returns whether (row, column) is already in the conflict list (code)
+078C1B shudu_drop_conflict
+078C1B ; removes the cell (row, column) from the conflict list (code)
+078559 shudu_recheck_conflicts
+078559 ; walks the conflict list and drops entries whose digit no longer clashes in row, column or box (code)
+0783DE shudu_clear_cell_conflicts
+0783DE ; drops list entries of the cell being changed and restores their colours (0x11 given / 8 player) (code)
+078BC0 shudu_check_complete
+078BC0 ; with no conflicts: if no cell of 0x16B5 is empty, [0x1802] = 2 (grid complete) (code)
+0791B4 shudu_clock_tick
+0791B4 ; every [0x160D] ticks: seconds [0x1610] +1, minutes [0x1611], hours [0x1612] up to 99 (code)
+090538 shudu_draw_clock
+090538 ; TIME hh:mm:ss from [0x1612]/[0x1611]/[0x1610] with sprite 0x56 digits (code)
+090B5D shudu_draw_play
+090B5D ; first frame: background map 1, palette 0x0D, panel, digit column, cells, clock; then by [0x1802]:
+090B5D ; START banner, play frame or the complete banner (code)
+090BD5 shudu_draw_start_banner
+090BD5 ; "START" banner (sprite 0x23) blinking on [0x1803]; then [0x1802] = 1 (code)
+090C80 shudu_draw_play_frame
+090C80 ; per play frame: digit column, hints box, conflict blink, cells, clock tick, clock, cursor (code)
+090CC8 shudu_draw_complete_banner
+090CC8 ; grid-complete banner (sprite 0x23) for a while, then screen 2 ([0x1600] = 2) (code)
+0900D9 shudu_blink_conflicts
+0900D9 ; alternates the colour of every listed conflict cell (0x6A/0x61 vs 0x11/8) using [0x1801] (code)
+09069F shudu_draw_cells
+09069F ; draws the 81 cells (digit sprites with colours 0x1613) (code)
+090757 shudu_draw_digit_column
+090757 ; digit column highlight sprite 0x4C frame [0x170B] at x 0x128 (code)
+090794 shudu_draw_hints_box
+090794 ; with hints on, works out the digits not yet used in the cursor cell's row, column and box and draws
+090794 ; them in the 3x3 HINTS box (sprite 0x1A) (code)
+090000 shudu_draw_panel
+090000 ; left panel sprites (0x3E pair, 0x40) (code)
+0A6B4B shudu_init_vars
+0A6B4B ; first frame: zeroes [0x1600]-[0x1603], hints on ([0x1604] = 1), reads two 9-word tables into
+0A6B4B ; 0x1806/0x180F, starts music 3 (code)
+# --- Mine (catalog 40), fourth pass. Board 0x1602 + row*0x19 + column; cell codes: 6 mine, 0x0F empty,
+#     +0x64 when opened (0x63.. covered range), 0x77.. flagged, 0x8B.. second mark; board size per difficulty
+#     [0x17BB] from tables 0x9A15/0x9A16, mine count from 0x9A1B; cursor [0x17B2]/[0x17B3] (code) ---
+08CEB0 mine_cell_buttons
+08CEB0 ; A held with B held: chord (mine_chord); A released alone: mine_open_cell; B pressed: mine_cycle_mark;
+08CEB0 ; [0x17AE] remembers that A was used for a chord (code)
+08CA0D mine_open_cell
+08CA0D ; covered cursor cell: empty (0x0F) -> flood open (0x09B875); mine -> lost ([0x1601] = 6, mine_show_mines);
+08CA0D ; otherwise opens the single cell (0x08F741 mode 1) with sfx 0 (code)
+08CE2B mine_cycle_mark
+08CE2B ; B on a covered cell: covered -> flag (squares [0x17AC]-1, counter [0x17B5]-1, sfx 0x14) -> second mark
+08CE2B ; (counter +1) -> covered; redraws the counter (code)
+08C582 mine_count_flagged_mine
+08C582 ; when the marked cell hides a mine: [0x17AB] -1 (arg 0, flag set) or +1 (arg 1, flag removed) (code)
+08CBAA mine_chord
+08CBAA ; on an opened number: if the flagged neighbours (mine_count_marks) equal the number, opens the
+08CBAA ; neighbours (mine_open_neighbours) (code)
+08C5B6 mine_count_marks
+08C5B6 ; counts flagged cells (0x77..0x8A) among the 8 neighbours of (row, column) (code)
+08C694 mine_open_neighbours
+08C694 ; opens each covered neighbour of the cursor: empty ones flood-open (0x09B875), others 0x08F741 mode 1 (code)
+08C8CC mine_show_mines
+08C8CC ; game lost: sfx 0xC1; every flag on a non-mine becomes code 5 (wrong flag), every mine code 6, and all
+08C8CC ; are redrawn (code)
+08F67B mine_open_one
+08F67B ; opens one covered cell (+0x64), squares [0x17AC]-1 and safe squares [0x17AD]-1; an opened mine ends
+08F67B ; the game ([0x1601] = 6, mine_show_mines) (code)
+08F1FC mine_place_mines
+08F1FC ; fills the board with 0x0F, then puts [0x9A1B + difficulty] mines (code 6) on random free cells (code)
+08F2FD mine_count_neighbours
+08F2FD ; for every non-mine cell, counts the mines among its 8 neighbours into the cell code (code)
+08C3C7 mine_flag_all_mines
+08C3C7 ; game won: every mine cell becomes a flag and is redrawn (code)
+08C487 mine_save_best_time
+08C487 ; game won: stores the clock in the best time of the difficulty ([0x17BC]/[0x17BD]/[0x17BE]) when it is
+08C487 ; unset or better (code)
+0A2F10 mine_init_hud
+0A2F10 ; new board: clears the clock [0x17B7] and face [0x17B4]; mine counter [0x17B5] = 10 / 40 / 99 for
+0A2F10 ; difficulty 0 / 1 / 2; draws face sprite 0x12 and clock digits (sprite 0x130) (code)
+0A2DFE mine_draw_mine_counter
+0A2DFE ; draws [0x17B5] as three digits (hundreds/tens/units, sign by abs16) (code)
+0A2C9D mine_frame_counter
+0A2C9D ; [0x17B8] += 1 each frame, wrapping at 30000 (code)
+05F992 mine_menu_draw_title
+05F992 ; menu page for [0x17BA] (title cursor): clears layers, loads palettes and draws it (code)
+05FA5C mine_menu_draw_difficulty
+05FA5C ; menu page for [0x17BB] (difficulty) (code)
+05FB5B mine_menu_draw_best_times
+05FB5B ; menu page showing the three best times [0x17BC]-[0x17BE] (code)
+08F021 mine_draw_new_board
+08F021 ; clears the sprites, opens the board tile map and draws every covered cell over the board size of the
+08F021 ; difficulty (table 0x9A09, 4 words per difficulty); sets the cursor start [0x17B2]/[0x17B3] (code)
+08F4CC mine_draw_cell
+08F4CC ; (row, column, kind, ..): copies the cell's tiles (0x08EFB7, two cells per 16-px tile pair) and its sprite (code)
+# --- Up Stairs (catalog 37), fourth pass. Boy x [0x160B], y [0x160C], walk direction [0x160D] (2 right,
+#     3 left), jump speed [0x160F], charge [0x1610]; life points [0x1613] (0-10, two per heart); floor
+#     [0x161A]; ledge under the boy [0x1625] (record +2 = ledge kind), kind [0x1605]; balloon x/y
+#     [0x161C]/[0x161D], riding [0x161F] (code) ---
+0A30B0 upstairs_update_boy
+0A30B0 ; the boy walks by himself: x +2 / -2 per frame by direction, changed to +1/-3 or +3/-1 on conveyor
+0A30B0 ; ledges (kind 6 / 7), turning at x 0x11E and 0x20; only A (key 6) is read: upstairs_jump_input (code)
+0A339B upstairs_jump_input
+0A339B ; while A is held the charge [0x1610] swings 0..0x11 (bar); on release the jump speed [0x160F] is
+0A339B ; taken from the charge (+4 on a kind-8 ledge, else +2), sfx 5 and 0xBA (code)
+0A322B upstairs_vertical_motion
+0A322B ; while jumping: upstairs_rise, then upstairs_fall (code)
+0A325D upstairs_rise
+0A325D ; moves the boy up by [0x160F]; above y 0x4F the world scrolls instead (ledges, balloon, background)
+0A325D ; and the climb is counted (upstairs_add_climb); speed drops every second tick (code)
+0A32BC upstairs_fall
+0A32BC ; falling: below y 0x122 (off the bottom) upstairs_lose_life(10) = all life; speed grows to 7; checks
+0A32BC ; the balloon (upstairs_catch_balloon) and ledges (upstairs_land); landing on kind 9 costs 2 points (code)
+0A347D upstairs_land
+0A347D ; finds a ledge under the boy (x within the ledge width, y within -4..6) and stands him on it
+0A347D ; ([0x162B], [0x1605]), sfx 3 or 4 (code)
+0A3745 upstairs_check_ledge_edge
+0A3745 ; when the boy walks past the end of his ledge (width by kind 6-0x0B) he starts to fall ([0x1615] = 5) (code)
+0A3442 upstairs_add_climb
+0A3442 ; [0x1619] += pixels; every 100 the floor [0x161A] goes up by one and a life point may be returned
+0A3442 ; (upstairs_add_life(1) while [0x1613] is below 10) (code; the life rule direction inferred)
+0A335B upstairs_add_life
+0A335B ; [0x1613] += n, at most 10; redraws the hearts (code)
+0A3376 upstairs_lose_life
+0A3376 ; [0x1613] -= n (not below 0), sfx 7, redraws the hearts (code)
+0A3693 upstairs_catch_balloon
+0A3693 ; when the boy meets the balloon he rides it ([0x161F] = 1), held at its side, sfx 0x10 (code)
+0A7090 upstairs_ride_balloon
+0A7090 ; balloon timer [0x1621]: while ridden and the boy is at y 0x4F the world scrolls 2 px a frame
+0A7090 ; (floors counted); at 400 ticks the balloon pops ([0x1620] = 1, sfx 0xC1) (code)
+0A706A upstairs_spawn_balloon
+0A706A ; new balloon at x 0x28 + rand(0xE6), y 0x118; clears its state words (code)
+095D60 upstairs_draw_balloon
+095D60 ; draws the balloon (sprite 8) and its pop animation; flashes palette 9/6 near the top with sfx 0x47 (code)
+0A06CD upstairs_random_ledge_kind
+0A06CD ; picks a ledge kind (6, 7, 8, 9 or 0x0A) with rand(6), rand(7), rand(8) or rand(9) as the floor passes
+0A06CD ; 14, 29 and 79: more kinds higher up (code)
+095F6C upstairs_draw_life
+095F6C ; LIFE hearts (sprite 0x0E frames 0-2) from [0x1613] (code)
+095F50 upstairs_draw_floor
+095F50 ; FLOOR number [0x161A] with upstairs_draw_number3 (code)
+09623A upstairs_draw_number3
+09623A ; three-digit number (div/mod 100 and 10) with a given sprite (code)
+095F32 upstairs_draw_charge_bar
+095F32 ; charge bar sprite 0x41 frame [0x1610] above the boy (code)
+095E57 upstairs_draw_boy
+095E57 ; the boy (sprite 0x25) at [0x160B]/[0x160C] (code)
+095B13 upstairs_draw_ledges
+095B13 ; draws the ledges (sprite 0x16) and animates the conveyors (code)
+095AE3 upstairs_draw_labels
+095AE3 ; HUD labels: sprite 0x22 frames 0 (LIFE, top left) and 2 (FLOOR, top right) (code)
+0959FF upstairs_draw_background
+0959FF ; text layer 0 background, scrolled by [0x1603] += [0x1604] (code)
+096033 upstairs_draw_end_screen
+096033 ; end screen: clears everything and draws the result page (palette 0x0C) (code)
+# --- Color Stone (catalog 26), fourth pass. [0x1604] screen (0 stage banner, 1 play, 2 RESTART box,
+#     3 stage cleared, 4 stage icon, 5 all stages done; table 0xE817); [0x1606] stage 1-20, [0x1607] moves,
+#     clock [0x183C]:[0x183B]:[0x183A]; blocks are 0x183D records (+3 x, +4 y), one cell = 12 px (code) ---
+04B15B colorstone_setup_stage
+04B15B ; first frame of a stage: clears the screen state, banner timer [0x1602] = 0xEF, moves, block count,
+04B15B ; key-repeat counters; loads the stage (0x048A63) and places the blocks (0x0490E5) (code)
+04B1A9 colorstone_direction_input
+04B1A9 ; per held direction (Up/Down/Left/Right) counts hold time in [0x1834]-[0x1837] for the key repeat (code)
+04A928 colorstone_step_blocks
+04A928 ; switch on the move direction [0x160A] 1-4: moves every free block 12 px (one cell) that way (code)
+04C1D2 colorstone_end_move
+04C1D2 ; after a move: moves [0x1607] + 1, rebuilds the block layout (0x0490E5) and tests for a cleared stage (code; test inferred)
+04BD27 colorstone_clock_tick
+04BD27 ; every [0x1838] ticks: seconds [0x183A] +1, minutes [0x183B], hours [0x183C] up to 99 (code)
+04B651 colorstone_draw_clock
+04B651 ; TIME hh:mm:ss digits (sprite 0x28) (code)
+04B990 colorstone_draw_counters
+04B990 ; STAGE [0x1606] and MOVE [0x1607] digits (code)
+04B3E4 colorstone_draw_labels
+04B3E4 ; HUD labels sprite 0x15 frames 0-2 on the left (code)
+04B426 colorstone_draw_blocks
+04B426 ; draws every block record of the stage (code)
+04B2E2 colorstone_draw
+04B2E2 ; first frame: background (layer 0) and board (layer 1); then switch on screen [0x1604] (table 0xE817) (code)
+04C0B2 colorstone_restart_input
+04C0B2 ; RESTART box: Left/Right toggle [0x1609] (sfx 0), A (sfx 1) restarts the stage or closes the box (code)
+04C127 colorstone_draw_restart_box
+04C127 ; RESTART? box (sprite 0x40) with YES/NO choice sprite 0x73 frame [0x1609] (code)
+04BBF6 colorstone_draw_stage_banner
+04BBF6 ; first frame: fade_in, music 7; "STAGE nn" banner (sprite 0x43, digits 0x4F) blinking while [0x1602] counts down (code)
+04BCC4 colorstone_draw_stage_cleared
+04BCC4 ; music stop, sfx 0x12, STAGE CLEARED banner (sprite 0x49); then screen 4 (code)
+04BD68 colorstone_mark_stage_icon
+04BD68 ; animates the stage icon of the 20-icon panel (sprite 0x1C, frames 0x6D) with sfx 0x0E; after stage 20
+04BD68 ; screen 5, else stage [0x1606] + 1 and a new stage (code)
+04BE8D colorstone_draw_all_cleared
+04BE8D ; final banner sprite 0x4C while [0x1602] counts down, then stage 1, fade out and exit (code)
+# --- Benthal Jewel (catalog 17), fourth pass. Falling column = three jewel records [0x1BB2]-[0x1BB4]
+#     (+6 row, +7 column), next column [0x1BAF]-[0x1BB1]; well cells 0x1B4D; [0x1604] mode (0 play) (code) ---
+04874E benthaljewel_queue_sfx
+04874E ; (sfx, channel, delay, ..): puts a sound into the channel queue (0x1D80 flag, 0x1D92 sfx, 0x1D8C delay)
+04874E ; that benthaljewel_play_queued_sfx starts later (code)
+047965 benthaljewel_play_input
+047965 ; Left/Right move the column (benthaljewel_move_column, repeat every 7 ticks after 8); Down held shortens
+047965 ; the fall timer [0x1602]; B uses a capsule (benthaljewel_use_capsule); A rotates the jewels (code)
+045C1D benthaljewel_move_column
+045C1D ; moves the falling column one well column left/right (-1/+1) when the cells there are free; sfx 0x14 (code)
+0470F8 benthaljewel_rotate_column
+0470F8 ; cycles the three jewels of the falling column (bottom to top) and swaps their positions; sfx 9 (code)
+045DC4 benthaljewel_drop_column
+045DC4 ; moves the falling column down 5 px; on reaching a filled cell or the floor writes the jewels into the
+045DC4 ; well 0x1B4D and lands it (benthaljewel_land_column) (code)
+046F43 benthaljewel_land_column
+046F43 ; landing: sfx 8, checks the lines through each landed jewel (0x046513), sfx 0x0A (code; when 0x0A plays is not pinned)
+047037 benthaljewel_next_column
+047037 ; the next column becomes the falling one (records swapped through [0x1BAF]-[0x1BB4]) at the top of the
+047037 ; well; [0x1D56] = 1 (code)
+0460CB benthaljewel_make_next_column
+0460CB ; random jewel colours (rand(6)) for the next column, plus the rare extras chosen by rand(100) (code)
+04721D benthaljewel_use_capsule
+04721D ; B: when capsules [0x1D4E] (at most 8) are left, uses one: [0x1D4E] - 1, effect kind [0x1D79] = rand(100) > 49,
+04721D ; sfx 0x0C/0x0D (code; that [0x1D4E] is the HUD "x n" count is inferred)
+047954 benthaljewel_fall_interval
+047954 ; returns a word of a table indexed by the level [0x1D50]: the fall interval compared with [0x1602] (code)
+047A22 benthaljewel_set_redraw
+047A22 ; [0x1D4C] |= flags (code)
+047A30 benthaljewel_draw_hud
+047A30 ; draws the falling and next columns, LEVEL/SCORE (sprite 0x27 labels) and clears [0x1D4C] (code)
+044B01 benthaljewel_set_mode
+044B01 ; [0x1604] = arg (code)
+044E88 benthaljewel_start_banner
+044E88 ; [0x1604] = 3, banner kind [0x1D7A] = arg, timer [0x1D7B] = 0; kind 3 sets [0x1D98] and queues sfx 0x13;
+044E88 ; kind 2 stops the music and queues sfx 0x12 (code)
+# --- Move Box (catalog 14), fourth pass. [0x17BF]: bits 0-1 play sub-state, bits 2-9 level index, high
+#     bits screen (0 level select, 1 level start, 2 play input); facing [0x17C8] low byte (0 up, 1 right, 2 down, 3 left);
+#     step history ring at [0x17BB] of [0x17C4] entries, write index [0x17C6], count [0x17C5] (code) ---
+061B89 movebox_level_select_input
+061B89 ; Left/Right step the level (wrapping over [0x17C7] - 3 levels) with sfx 0; A starts it; B (sfx 2) stops the
+061B89 ; music and exits to catalog number + 100; A (sfx 1) fades out and starts the level (screen 1, sub-state 1) with the
+061B89 ; LEVEL banner timer [0x17D7] = 0x3B (code)
+061407 movebox_play_input
+061407 ; B (sfx 0x44) restarts the level (sub-state 2); A (sfx 2) takes back one step (movebox_undo_step);
+061407 ; Up/Right/Down/Left set the facing and try a step (0x061C55), recording it with movebox_push_history (code)
+0618BD movebox_undo_step
+0618BD ; when the history count [0x17C5] is not 0: steps the ring index back, count - 1, and moves the boy (and a
+0618BD ; pushed crate) back by the stored direction (code)
+0613C8 movebox_push_history
+0613C8 ; stores a step at [0x17BB] + [0x17C6], advances the index modulo [0x17C4] and counts it in [0x17C5]
+0613C8 ; (at most [0x17C4] - 1) (code)
+0604BA movebox_draw_hud
+0604BA ; LEVEL (index + 1, two digits) and STEP = the history count [0x17C5] (three digits), sprite 0x57 (code)
+0603B0 movebox_setup_level
+0603B0 ; play sub-state 1: clears the history, loads the level map (0x0622A7) and places the boy and crates (code)
+060C83 movebox_draw_play
+060C83 ; per play frame: background, HUD, boy, crates and goal marks (code)
+0600DB movebox_draw_level_banner
+0600DB ; "LEVEL nn" banner (sprite 0x67) while [0x17D7] counts down (code)
+061A5C movebox_draw_level_select
+061A5C ; SELECT LEVEL page (sprite 0x62) with the level number (code)
+060440 movebox_draw_background
+060440 ; text layer 0 background tile map (code)
+0603F9 movebox_load_palettes
+0603F9 ; palette sets 0x22, 0x1A, 0x06, 0x0B, 0x0E and one picked by [0x17D5] (code)
+# --- Find Fault (catalog 38), fourth pass. [0x160C] bit mask of the differences still to find, [0x160B]
+#     hints, score [0x1646]/[0x1647] (32-bit, at most 99999), [0x1601] level (code) ---
+06F945 findfault_mark_spot
+06F945 ; A: when the pointer is on a difference whose bit is set in [0x160C], clears the bit, score + 100 (capped at
+06F945 ; 99999), sfx 0x0B and draws the circle mark (sprite 0x20); the other branch plays sfx 0xD2 (code; which RAM word
+06F945 ; the life loss uses is not pinned here)
+06FCF1 findfault_use_hint
+06FCF1 ; B: when hints [0x160B] are left (or at level end, state 3) takes the first unfound difference of [0x160C],
+06FCF1 ; clears its bit, found count [0x1606] + 1, hints - 1, sfx 0x0C, and moves the magnifier mark onto it (code)
+0A1288 findfault_reveal_rest
+0A1288 ; level end, sub-state 0: shows the remaining differences with findfault_use_hint (code)
+0A0F04 findfault_pick_differences
+0A0F04 ; chooses at random (rand(1000)) which of the picture's [0x1602] difference spots are used and builds the
+0A0F04 ; mask [0x160C] (code; how many are kept is not pinned)
+0A0FF7 findfault_set_timer_speed
+0A0FF7 ; [0x160A] = 0x20, 0x24, 0x28, 0x2C or 0x30 by level mod 10 (switch): the tick divider of the time bar (code)
+07D706 findfault_update_timer
+07D706 ; time bar: counts [0x161E] modulo [0x160A], shrinks the bar (480 / [0x160A] steps), warning sfx 0x47/0x4A;
+07D706 ; when it runs out sets state 2 (message) (code)
+0A1116 findfault_set_time_bonus
+0A1116 ; [0x164A] = time bonus when the level was won ([0x1610] = 1) within the level limit, else 0 (code; the formula
+0A1116 ; is not pinned)
+07E3CC findfault_count_time_bonus
+07E3CC ; message state: moves the time bonus [0x164A] into the score 10 at a time (score capped at 99999), sfx 0x0B (code)
+07DCA7 findfault_draw_hud
+07DCA7 ; HUD labels (sprite 0x4B frames 0/1) and LEVEL [0x1601] + 1 (code)
+07D42D findfault_draw_score
+07D42D ; SCORE five digits of [0x1646]/[0x1647] (sprite 0xB7, div/mod 32-bit) (code)
+07DD68 findfault_draw_differences
+07DD68 ; draws the difference sprites of the picture (table 0x95AE) with srand/rand on a per-level seed (code)
+07D2AC findfault_draw_level
+07D2AC ; level start: clears the screen, loads palettes and draws both picture pages (code)
+# --- Tennis (catalog 10), fourth pass. Points [0x1796]/[0x1797], games [0x1798]/[0x1799], sets
+#     [0x179A]/[0x179B]; games per set [0x1781] and the sets setting [0x1780] from the hand-off; game state
+#     [0x1777] (code) ---
+059F1B tennis_point_over
+059F1B ; (reason): gives the point to one side by the reason (0, 1, 2 or 4) and who served/hit ([0x1793]/[0x1792]),
+059F1B ; stores the reason in [0x1795] and switches to state 0x0D (code)
+05C1EB tennis_update_score
+05C1EB ; [0x17A6]: both points >= 3 and equal -> 1 (deuce), one ahead -> 2/3 (advantage), two ahead -> game (4/5,
+05C1EB ; games + 1); games reaching [0x1781] -> set (6/7, set scores kept at 0x179C/0x17A1); sets reaching
+05C1EB ; ([0x1780] + 1) / 2 -> match (8/9) (code)
+05C2D1 tennis_score_situation
+05C2D1 ; [0x17A7] 0-4 from points, games and sets: plain, advantage server/receiver, set point (games + 1 = [0x1781]),
+05C2D1 ; match point (code; the meaning of 1/2 is inferred)
+059FED tennis_state_point_result
+059FED ; after a point: scoreboard page (tennis_update_score, tennis_score_situation, 0x05C392) with sfx; next
+059FED ; state 0xC9 (code)
+05C392 tennis_draw_scoreboard
+05C392 ; draws the score page: point names from the table at 0xB85E and game/set digits (sprite 0x2D) (code)
+05AF7E tennis_new_game
+05AF7E ; points [0x1796]/[0x1797] = 0, [0x17A6]/[0x17A7] = 0, state 0x67 (code)
+05AF6D tennis_new_set
+05AF6D ; games [0x1798]/[0x1799] = 0, state 0x66 (code)
+05AC3A tennis_a_pressed
+05AC3A ; returns 1 when input_get_key(4) is 3 (A newly pressed), else 0 (code)
+05AE2C tennis_init_vars
+05AE2C ; clear_ram_1600, then far pointers [0x17A8]/[0x17AA] and the counters from 0x1782 (code)
+05AE7E tennis_load_metasprites
+05AE7E ; loads the court and player metasprites; the players' set comes from table 0xB810 by [0x177C] (code)
+05B952 tennis_scroll_court
+05B952 ; scrolls the court layers with the camera [0x1788]/[0x1789] (text_set_scroll, 0x06F1B2) (code)
+# --- Table Tennis (catalog 22), fourth pass. Points [0x169B]/[0x169C], games won [0x16AB]/[0x16AC], game
+#     number [0x165D], server [0x168D], games needed [0x16AD]; state [0x1657] (code) ---
+08BD0D tabletennis_check_game_end
+08BD0D ; a game is won at 11 points with a 2-point lead: stores the game score (0x169D/0x16A4), games + 1, game
+08BD0D ; number + 1, state 0x65; otherwise the serve changes every 2 points, every point once both have 10 (code)
+08DB8F tabletennis_call_score
+08DB8F ; after a point calls the score by voice: one sound per number from the table at 0xD8E5 (server's score
+08DB8F ; first), sfx 0x9D at 10-10 and later ties (code)
+08C056 tabletennis_next_game_input
+08C056 ; between games: A (sfx 0x3F) fades out; the next game starts with the other server; when either side has
+08C056 ; [0x16AD] games the match ends (state 0x1A) (code)
+08BDF6 tabletennis_show_point_result
+08BDF6 ; point-result banner picked by the reason [0x16C5] (palettes 0x2E/0x52, sfx 0x3D and 0x9E) (code; the reason
+08BDF6 ; values are not pinned)
+08BFFC tabletennis_reset_points
+08BFFC ; points [0x169B]/[0x169C] = 0 and the rally words (code)
+08C012 tabletennis_reset_match
+08C012 ; points, games [0x16AB]/[0x16AC] and the game number [0x165D] = 0 (code)
+08D2D0 tabletennis_draw_score
+08D2D0 ; score box (sprite 0x71) with the server marker ([0x168D]) and the numbers via tabletennis_draw_number (code)
+08D0C3 tabletennis_draw_number
+08D0C3 ; draws a number with a given sprite, digit by digit (div/mod 32-bit) (code)
+08B3BB tabletennis_clear_vars
+08B3BB ; clear_ram_1600 (code; called by tabletennis_init)
+# --- Boxing (catalog 45), fourth pass. Player health [0x1623], opponent health [0x1624] (0xF0 at the
+#     start of a round), round clock [0x162B] (99 down), player animation [0x1601] (record [0x1610]),
+#     opponent animation [0x16C1] (record [0x16D7]) (code) ---
+07B986 boxing_player_input
+07B986 ; reads B (5), A (4), Left (2) and Right (3) together and starts player moves: boxing_set_player_anim(0x0F),
+07B986 ; (3), ... or boxing_player_punch (code; which move each combination gives is not pinned)
+07B90E boxing_player_punch
+07B90E ; starts a punch animation (one of two picked with rand(100)), sfx 0xC7 and 0x22 (code; inferred: punch)
+07AE40 boxing_set_player_anim
+07AE40 ; (n): [0x1601] = n, animation record [0x1610] = 0x93B7 + entry n; copies sprite, frame count, timing (code)
+07B32E boxing_set_cpu_anim
+07B32E ; (n): [0x16C1] = n, animation record [0x16D7] = 0x9078 + entry n, same layout as the player's (code)
+07A560 boxing_reset_player_anim_ptr
+07A560 ; [0x1610] = 0x93B7, [0x160F] = 0x939B (code)
+07A551 boxing_reset_cpu_anim_ptr
+07A551 ; [0x16D7] = 0x9078, [0x16D6] = 0x903F (code)
+07A61B boxing_round_clock
+07A61B ; while nobody is down: every 60 calls ([0x162A]) the clock [0x162B] - 1 and is redrawn; at 0 the round ends
+07A61B ; ([0x1600] = 1), message 0x0977CD and sfx 0xC6 (code)
+07A5A6 boxing_draw_clock
+07A5A6 ; two digits of [0x162B] (sprite 0x33E) (code)
+07AA27 boxing_round_result
+07AA27 ; [0x1634] = 1 when the round is decided: opponent health 0 -> [0x1635] = 1 (player wins), player health 0 ->
+07AA27 ; 2, clock 0 -> by who has more health; sfx 0x3A (code)
+07AD9F boxing_reset_round
+07AD9F ; health [0x1623]/[0x1624] = 0xF0, clock [0x162B] = 99 and the round words cleared (code)
+07A676 boxing_draw_health
+07A676 ; HUD frame and bars (sprite 0xBD); clamps [0x1623]/[0x1624] at 0 (code; that the bars show health is inferred)
+097500 boxing_draw_round_marks
+097500 ; round-win marks (sprite 0xBD frame 7) for [0x1628] and [0x1629] at both sides (code)
+07B2F4 boxing_draw_player
+07B2F4 ; player sprite [0x1608] frame [0x1609] at x [0x1604] (code)
+07B85D boxing_draw_cpu
+07B85D ; opponent sprite [0x16C9] frame [0x16CA] at [0x16C5]/[0x16C6] (code)
+# --- Bowling (catalog 21), fourth pass: key helpers for the player whose turn it is (game record [0x217D]
+#     + 0x215: 0 player 1, else player 2) ---
+0232C2 bowling_key_a
+0232C2 ; input_get_key(4) for player 1, input_get_key(0x12) for player 2 (code)
+0232EB bowling_key_right
+0232EB ; input_get_key(3) for player 1, input_get_key(0x11) for player 2 (code)
+023314 bowling_key_left
+023314 ; input_get_key(2) for player 1, input_get_key(0x10) for player 2 (code)
+02333D bowling_key_b
+02333D ; input_get_key(5) for player 1, input_get_key(0x13) for player 2 (code)
+# --- Basketball (catalog 28), fourth pass: game clock minutes [0x168E], seconds [0x168F] ---
+08AB86 basketball_game_clock
+08AB86 ; every 60 calls ([0x1691]) the seconds [0x168F] - 1 and the clock is redrawn; in the last minute a beep
+08AB86 ; (sfx 0xB8) below 6 seconds; seconds wrap to 59 and the minutes [0x168E] - 1; at 0:00 basketball_time_up (code)
+08AA5B basketball_draw_clock
+08AA5B ; clock digits of [0x168E] and [0x168F] (sprite 0x7F, colon frame 0x0A) (code)
+08AB76 basketball_time_up
+08AB76 ; [0x1666] = 1, [0x166B] = 6, [0x1690] = 1: end of the period (code; the meaning of the values is inferred)
+# --- Gobang (catalog 35), fourth pass ---
+058FBD gobang_computer_move
+058FBD ; computer's move: for the first moves a switch on the move count [0x160A] (cases 0-7), otherwise the rating
+058FBD ; tables 0x1676/0x1838 that gobang_evaluate_board fills (rated with 0x0583C5); gobang_update seeds [0x1609]
+058FBD ; from [0x2044] before calling it (code; that it picks the computer's point is inferred)
+057B32 gobang_check_five
+057B32 ; (colour 1 or 2): walks the lines through the last stone in the four directions (switch) and records the
+057B32 ; stones of a run in 0x1618; gobang_update tests its result after each move (code; "five in a row" is inferred)
+05985B gobang_draw_clock
+05985B ; clock digits of [0x1613] (minutes) and [0x1612] (seconds) that gobang_clock_tick counts (code)
+# --- Darts (catalog 27), fourth pass ---
+073B6F darts_score_dart
+073B6F ; sector [0x1620] from the angle of the dart (0x027C0B from the board centre 0xA0,0x5D) in board order
+073B6F ; 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5, 20, 1, 18, 4, 13; multiplier [0x161F] from the
+073B6F ; distance (isqrt32): < 2 bull 50, < 5 outer bull 25, 21-24 triple, 36-39 double, >= 40 miss (0) (code)
+073E51 darts_apply_score
+073E51 ; adds sector x multiplier to the turn total [0x1621] and the dart slot of the player record [0x160C];
+073E51 ; sfx 0x8A for a double or triple; when the total reaches the score left, the score is cut to 0 (code; finish
+073E51 ; reading inferred)
+# --- fourth pass: hand-off readers of the sports games and game-internal copies of library routines.
+#     The copies are byte-for-byte the same code (same fingerprint in tools/propagate_syms.py) as the
+#     routine named in the evidence line; they get the game prefix because only that game calls them ---
+05ADA0 tennis_read_handoff
+05ADA0 ; if RAM 0x0000/0x0001 hold 0x03E7/0x0378: [0x177C], [0x1780], [0x1781], [0x177D], [0x177F] = hand-off words
+05ADA0 ; 2-6; else defaults 0, 1, 2, 0, 2 (code; called by tennis_init)
+062C55 baseball_read_handoff
+062C55 ; with the hand-off markers: [0x1831], [0x184F], [0x1858] = words 2-4, then a switch on one of them (code; called by baseball_init)
+08B31F tabletennis_read_handoff
+08B31F ; with the hand-off markers: [0x1658], [0x165A], [0x16AD], [0x165F]/[0x1660] from words 2-6; else defaults; the
+08B31F ; games setting 3 / 5 becomes 2 / 3 games to win in [0x16AD] (code;
+08B31F ; called by tabletennis_init)
+0A4E03 golf_read_handoff
+0A4E03 ; with the hand-off markers: [0x1712] = word 2, [0x168F] = word 3; else 0 and 6 (code; called by golf_init)
+07A04A boxing_read_handoff
+07A04A ; with the hand-off markers: [0x1641] = word 2, [0x1622] = word 3; else 1 and 0; [0x1642] = 0 (code)
+07A0AA boxing_reset_vars
+07A0AA ; clear_ram_1600, then boxing_read_handoff (code; called by boxing_init)
+07A084 boxing_write_handoff
+07A084 ; writes 0x03E7, 0x0378, [0x1641], [0x1622] to RAM 0x0000.. (code; called from the game side 0x09784A)
+020556 bowling_read_handoff
+020556 ; with the hand-off markers: player count = word 2 + 1 (bowling_set_player_count) and, by two switches on
+020556 ; words 3/4, a setting 0-3 per player (bowling_set_player_option); else one player, option 0 (code)
+02176E bowling_set_player_count
+02176E ; game record [0x217D] + 0x214 = arg (code)
+02177E bowling_set_player_option
+02177E ; (player, value): game record + 5 + player*0x4D = value (code; what the option selects is not pinned)
+0A1E68 basketball_settings_write_handoff
+0A1E68 ; writes 0x03E7, 0x0378, [0x1602] to RAM 0x0000.. (code; called by basketball_settings_main)
+0A1E87 basketball_settings_read_handoff
+0A1E87 ; [0x1602] = hand-off word 2 when the markers 0x03E7/0x0378 are present, else 0 (code; called by basketball_settings_init)
+0A3BAB controller_grip_note_read_handoff
+0A3BAB ; [0x1602], [0x1605] = hand-off words 2/3 when the markers are present, else 0 (code; called by controller_grip_note_init)
+021637 bowling_queue_sfx
+021637 ; same code as supermemory_queue_sfx (bank 0): queues a sound for bowling_play_queued_sfx (code)
+02179E bowling_labs32
+02179E ; same code as the labs32 copies of bank 1 (e.g. brickblaster_labs32): 32-bit absolute value (code)
+030000 baseball_labs32
+030000 ; same code as the bank 1 labs32 copies: 32-bit absolute value (code)
+050000 tabletennis_labs32
+050000 ; same code as the bank 1 labs32 copies: 32-bit absolute value (code)
+08554A basketball_labs32
+08554A ; same code as the bank 1 labs32 copies: 32-bit absolute value (code)
+074A18 baseball_draw_number
+074A18 ; same code as the bank 1 draw_number copies (e.g. cupschanging_draw_number) (code)
+08A792 basketball_draw_number
+08A792 ; same code as the bank 1 draw_number copies (e.g. cupschanging_draw_number) (code)
+0398E3 subwarfare_abs16
+0398E3 ; same code as abs16_c (banks 1, 2, 4): 16-bit absolute value (code)
+
 # --- switch jump tables (compiler-generated; entries are PCs in the caller's segment) ---
 00F2BB @data 0x44
 00F2BB ; switch table of 04FEAF (index 1..0x44)
