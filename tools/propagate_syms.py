@@ -60,7 +60,10 @@ How it works
    c) Anchored matches: for every accepted pair, the k-th callees of A and B
       are paired as well if their loose fingerprints are equal, whatever
       their length (they are reached from the same call site of identical
-      code), and neither already has a different partner.  This is repeated
+      code), and neither already has a different partner.  A callee shorter
+      than --min-loose is paired only if its own callees have equal loose
+      fingerprints position by position (or are already paired): a one-line
+      wrapper's text says nothing about which routine it wraps.  This is repeated
       until nothing changes, then check (b) runs again.  The routines behind
       the same reset/interrupt vector slot (vector words 0xFFF5-0xFFFF, read
       from the ROM) are paired the same way, as extra anchors.
@@ -365,9 +368,27 @@ def match_pair(S, T, mins):
                     changed = True
 
     prune()
+
+    def callees_agree(x, y):
+        # A short routine (under --min-loose instructions) is mostly its
+        # calls: "CALL @ / RETF" fits every one-line wrapper.  Pair it only
+        # if each of its callees has the same loose fingerprint as the
+        # callee at the same position on the other side, or is already
+        # paired with it.
+        if S.n[x] >= mins["loose"]:
+            return True
+        for cx, cy in zip(S.calls[x], T.calls[y]):
+            if cx in fwd and fwd[cx][0] == cy:
+                continue
+            if (cx is None or cy is None or cx not in S.r or cy not in T.r
+                    or S.fp["loose"][cx] != T.fp["loose"][cy]):
+                return False
+        return True
+
     for x, y in zip(S.vectors, T.vectors):       # same vector slot
         if (x in S.r and y in T.r and x not in fwd and y not in rev
-                and S.fp["loose"][x] == T.fp["loose"][y]):
+                and S.fp["loose"][x] == T.fp["loose"][y]
+                and callees_agree(x, y)):
             fwd[x] = (y, "vector")
             rev[y] = x
     queue = list(fwd)
@@ -379,7 +400,7 @@ def match_pair(S, T, mins):
                 continue
             if x in fwd or y in rev:
                 continue
-            if S.fp["loose"][x] == T.fp["loose"][y]:
+            if S.fp["loose"][x] == T.fp["loose"][y] and callees_agree(x, y):
                 fwd[x] = (y, "anchored")
                 rev[y] = x
                 queue.append(x)
