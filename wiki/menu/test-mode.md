@@ -10,7 +10,7 @@ with addresses; *(inferred)* = a conclusion not checked directly.
 | Catalog number | 2 |
 | Program ID | 0x01 |
 | Flash bank | 0 (the menu bank) |
-| How to reach it | hold Up + Left, A + B, A + Back, or both volume keys while the unit starts *(code 0x0A14F9–0x0A1563; Up + Left and A + B confirmed in the emulator)* |
+| How to reach it | hold Up + Left, A + B, A + Back, or both volume keys while the unit starts *(code 0x0A14F9–0x0A1563; all four observed in the emulator)*. Up + Left and A + B open the item list; A + Back opens the Button Test and both volume keys the Memory Test directly (see [Screens and modes](#screens-and-modes)) |
 | Start it | `myac220emu ROM -c 2` |
 | Version line | "Date:2018-03-20 Version:1905" |
 
@@ -37,9 +37,18 @@ frames per bank. At the end eight lines appear, one per bank: a four-digit hex s
 PASS. For this dump the sums are 97C4, E97A, 826D, 7F46, 6C4D, F978, B023 and CB41.
 
 - "A check all" runs the checksum again; "B exit" returns to the test menu *(observed)*.
-- The checksum code runs from RAM 0x0400, copied there from 0x00EDC1 by 0x00EE4F, and the results
-  are read back from 0x0604/0x0605 *(code; see [docs/memory-map.md](../../docs/memory-map.md))*.
-  The PASS/FAIL comparison was not traced.
+- `test_mode_memory_test` (0x076CE2) calls `test_mode_run_checksum` (0x00ED92) for each bank. It
+  turns IRQ and FIQ off, copies the summing code at 0x00ECE1 to RAM 0x0400 and jumps there. That
+  code selects the bank, adds up every word of the segments (toggling port B bit 6 once per
+  segment), stores the sum in 0x0604 and the word at the last segment's 0xFFFE in 0x0605, selects
+  the menu program again and returns to 0x00EDB5. The four hex digits are drawn by
+  `test_mode_draw_hex` (0x076AD7) *(code; see [docs/memory-map.md](../../docs/memory-map.md))*.
+  With `MYAC_BREAK_PC=ED92` and A on the Memory Test item, the run stops in this routine, called
+  from 0x076DFA, at frame 143, and the screen at frame 450 is the checksum page above. A break on
+  0x00EE4F does not stop in that run *(observed)*. Earlier versions of this article said the
+  Memory Test used the code at 0x00EDC1, copied by 0x00EE4F: that pair belongs to the Button
+  Test (below). The PASS/FAIL comparison was not traced. That the word at 0xFFFE is the expected
+  sum is *(inferred)* from where it is stored.
 - While another bank is selected the screen shows garbled tiles. The font and backgrounds come
   from bank-0 flash, and the bank-select lines change the flash address for every bus master *(the
   garbling is observed; that real hardware does the same is inferred)*.
@@ -66,6 +75,15 @@ A button's icon turns yellow while the button is held:
 | port C bits 2, 3, 4, 12, 13, 14, 15 | nothing |
 
 The first small icon was never lit by any port C bit tried.
+
+The heading's check is a single read. `test_mode_button_test_update` (0x077A6A) calls
+`test_mode_run_read_bank_word` (0x00EE4F) from 0x077B1C. That routine sets up the same way as the
+Memory Test but copies the code at 0x00EDC1 to RAM: it selects the bank, puts the word at
+segment [0x0607]:0xFFF9 in 0x0604 and the bank number in 0x0605, selects the menu program again
+and returns to 0x00EE72 *(code)*. With `MYAC_BREAK_PC=EE4F` and Down, A from the item list, the
+run stops there at frame 122; the screen is the "ROM Test: PASS" page *(observed)*. The keys and
+their icons come from the 7-word entries of the table at 0x00F1DA, counted by
+`test_mode_count_buttons` (0x076FEE) *(code)*.
 
 A short press of B does not exit, even though the screen says "Press the B button to exit". B held
 for 90 frames was still on the screen; held for 150 frames it had returned to the test menu. This
@@ -121,6 +139,26 @@ line (D407) is meaningless: the stub has overwritten the cell it is read from.
 
 ## Screens and modes
 
+The test mode's state [0x1601] is 0 at entry, 1 for the item list, 2 to leave and 10–14
+(0x0A–0x0E) for the five items *(code)*. The entry state, `test_mode_state_entry` (0x076811), picks
+the first screen from the keys still held:
+
+| Held at the entry state | Next state | Seen in the emulator (keys held from power-on, [0x1601] at frame 50) |
+|---|---|---|
+| Back (with A, the start-up pair) | 0x0B, Button Test | A + Back: 0x0B, the Button Test page |
+| a volume key (both, the start-up pair) | 0x0A, Memory Test | both volume keys: 0x0A, the checksum page |
+| anything else | 1, item list | Up + Left: 1; A + B: 1 |
+
+*(code, observed)* One volume key alone does not start the test mode.
+
+The entry state also holds a key code that is never needed *(code)*. Sub-step [0x1602] 0 clears
+the screen and sets the counter [0x161C] to 4; sub-step 1 waits while Up + Left or A + B stay
+held for 60 frames, then plays sfx 1; sub-step 2 counts a code of Up, Down, Left, Right in
+[0x161C], going to the main menu if the code is not started by frame 120 or finished by frame
+360. The test that the code is complete is "[0x161C] > 3", and since the counter starts at 4 it
+passes at once. With `MYAC_WATCH=161C` the counter is written once, 4 at frame 50, and the state
+changes in the same frame *(observed)*. See [Unused content](#unused-content).
+
 The screens' text is stored in bank 0 from 0x00EE7E *(code)*. Each line is a record:
 
 - the word 0x0309;
@@ -159,6 +197,13 @@ skipped, and the Free Mode behaviour (hold B to leave) was kept under a "ROM Tes
 *(inferred)*. The "ROM Test: PASS" heading on a button screen may be a mistake in the test
 program. No code path to the three screens was found, but none was looked for in depth.
 
+**Dormant key code.** As described under [Screens and modes](#screens-and-modes), the entry
+state has a key sequence (hold the start-up keys, then Up, Down, Left, Right between frames 120
+and 360) that would have had to be entered before the test mode opened. Because its counter
+[0x161C] starts at 4, the completion check passes on the first frame and the sequence is never
+asked for *(code 0x076811; observed with `MYAC_WATCH=161C`)*. Whether a real unit's test mode was
+once locked behind the code is *(inferred)*.
+
 ## Notes for ports
 
 - The checksums give a quick way to check a dump: all eight banks should show PASS. The sums above
@@ -171,6 +216,8 @@ program. No code path to the three screens was found, but none was looked for in
 
 - Which input lights the first of the four small icons? Perhaps port C bit 12, which the menu
   polls only when 0x215D bit 0 is set, or a line on another port.
-- What exactly does "ROM Test: PASS" on the Button Test screen check?
+- "ROM Test: PASS" on the Button Test screen reads one word, at segment [0x0607]:0xFFF9 of a bank
+  (above). Which bank and segment, and what the word is compared with, were not traced.
 - Is there any way to reach the Free Mode / Order Mode screens?
-- Where are the expected checksums stored, and what does a failing bank show?
+- Where are the expected checksums stored (perhaps the word at 0xFFFE of each bank's last segment, which the
+  checksum code saves in 0x0605; *inferred*), and what does a failing bank show?

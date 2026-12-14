@@ -28,7 +28,9 @@ argument 1 (runs every frame, 384 catalog reads in 400 frames *(observed)*). Slo
 *(observed)*
 
 1. A fly-over of the hole with "Hole 1", "Par 4" and "Yardage 400Y" for the first hole. It lasted
-   about 8 s in the runs made and ended shortly after an A press, so A may skip it (not confirmed).
+   about 8 s in the runs made and ended shortly after an A press. A does skip it: the fly-over
+   ends when A is pressed or the scroll passes the end of the hole, with sfx 0x4B
+   (`golf_flyover_check_end` 0x0400FF) *(code)*.
 2. The shot view: the golfer from behind, a HUD with "Hole 1 Par 4", "PIN 400y", the character's
    face with a stroke count, a wind arrow with "6 mph", the club and its range at bottom left
    (for example "3W 242y"), an aim marker with the club range above the fairway, and a curved
@@ -40,11 +42,27 @@ argument 1 (runs every frame, 384 catalog reads in 400 frames *(observed)*). Slo
 
 The exact number of A presses per swing (power and accuracy steps) was not worked out.
 
+### Holes and states
+
+*(code, bank 0, sixth pass)*
+
+- **Six holes.** `golf_setup_hole` (0x0A4F3C) switches on the hole [0x1690] through the table at
+  0xB7C8 with cases 0–5: each sets the hole's map pointers, view limits and pin position
+  ([0x1678]/[0x167A]). So the data holds exactly the six holes that the 3/6 setting can reach.
+- **Holing out.** On the green the ball is holed when it is within 5 units of the pin on both axes
+  (`golf_ball_at_hole` 0x07BAC3); the putt state then goes to state 0x12 (holed) and on to the
+  scorecard (state 0x13, `golf_draw_scorecard` 0x05EC53).
+- **Game states** [0x1689]: 0 hole set-up, 0x0A fly-over, 0x0B overhead aim view, 0x14/0x0D shot
+  view, 0x0E swing, 0x0F flight, 0x0C landing view, 0x15/0x10 putt view, 0x11 putt, 0x12 holed,
+  0x13 scorecard (switch table 0xB6CC). The swing state ends when the swing animation passes frame
+  0x0D; the flight ends when [0x1664] reaches [0x1652] or [0x173E] is 1; on the green the putt view replaces
+  the shot view.
+
 ## Controls
 
 | Button | Action |
 |--------|--------|
-| A | leave the aim view; start / set the swing *(observed)*; possibly skip the fly-over *(inferred)* |
+| A | leave the aim view; start / set the swing *(observed)*; skip the fly-over *(code, 0x0400FF)* |
 | Left / Right | aim; shows the overhead view while aiming *(observed)* |
 | Up / Down | change club (1W → 3W seen with Up) *(observed)* |
 | B | no visible effect in the shot view *(observed, one test)* |
@@ -68,7 +86,8 @@ at 0x0A4E18 shortly after start.
 ## Screens and modes
 
 Settings → fly-over → shot view ↔ overhead aim view → ball-flight view → landing view
-*(observed)*. Scorecard, later holes and the end of the round: not reached yet.
+*(observed)* → on the green the putt view → holed → scorecard *(code)*. Later holes and the end
+of the round were not reached in the emulator.
 
 ## Graphics
 
@@ -88,10 +107,17 @@ in the 0x1789E8–0x1968AA wave range start together from frame 14 and repeat). 
 starts the level drops to near silence with short effects (for example waves 0x0E244D at the
 start of the shot view, 0x0EB359 repeating while aiming, 0x0F6C83 around the swing).
 
+*(code)* The hit sound depends on the lie and the club: sfx 0x5A from lie [0x1623] = 2, else
+0x53–0x55 for clubs 0–2, 0x56–0x58 for clubs 3–9 and 0x59 for the rest, each of the three picked
+by the value [0x171E] (up to 0x17, up to 0x2F, above); the putter plays 0x5B/0x5C at frame 0x18 of
+the putt (`golf_play_hit_sfx` 0x05E476, `golf_play_sfx_by_power` 0x05E43C). That [0x171E] is the
+swing power is *(inferred)*.
+
 ## Unused content
 
-None found yet. Checked: all four characters and both hole counts are selectable. Not checked:
-whether more than six holes exist in the data, and whether the characters differ in play.
+None found yet. Checked: all four characters and both hole counts are selectable. The hole
+set-up has exactly six cases, so no hole is left out *(code)*. Not checked: whether the
+characters differ in play.
 
 ## Notes for ports
 
@@ -102,8 +128,7 @@ whether more than six holes exist in the data, and whether the characters differ
 ### Code map
 
 *(code, bank 0)* The settings screen is one copy of the common settings template (state [0x1600]:
-0 enter page, 1 page shown, 0xA back to the menu, 0xB start the game; values from 0x1602); the game
-side has few named routines yet.
+0 enter page, 1 page shown, 0xA back to the menu, 0xB start the game; values from 0x1602).
 
 | Routine or RAM | Address | Role |
 |---|---|---|
@@ -111,9 +136,21 @@ side has few named routines yet.
 | `golf_settings_write_handoff` | 0x09FE78 | writes 0x03E7, 0x0378 and the chosen values to RAM 0x0000.. |
 | `golf_main` | 0x05CC41 | per-frame game handler (screen 12) |
 | `golf_init` | 0x0A4E37 | first-frame set-up |
+| `golf_set_state` | 0x05E5BF | state [0x1689], previous [0x168A] |
+| `golf_setup_hole` | 0x0A4F3C | state 0: hole 0–5 (table 0xB7C8), pin position |
+| `golf_state_flyover` / `golf_flyover_check_end` | 0x040000 / 0x0400FF | state 0x0A; A or the end of the scroll stops it |
+| `golf_state_overhead_view` | 0x0401DA | state 0x0B: aim view |
+| `golf_load_shot_view` / `golf_load_putt_view` | 0x09C850 / 0x09373B | states 0x14 / 0x15 |
+| `golf_swing_anim_done` / `golf_putt_anim_done` / `golf_flight_done` | 0x09CBA1 / 0x093991 / 0x09CC97 | state changes in the shot |
+| `golf_ball_stopped` / `golf_ball_at_hole` | 0x093DEA / 0x07BAC3 | ball at rest; within 5 of the pin |
+| `golf_play_hit_sfx` / `golf_play_sfx_by_power` | 0x05E476 / 0x05E43C | hit sound by lie, club and power |
+| `golf_draw_scorecard` | 0x05EC53 | state 0x13 |
+| [0x1690] / [0x168F] | RAM | hole / holes to play |
+| [0x171D] | RAM | club (0x0D putter) |
 
 ## Open questions
 
 - How many presses make a swing, and what do power and accuracy depend on?
 - Does wind change between holes, and does the character's Power / Skill change the shot?
-- How many distinct holes are stored? Settings offer only 3 or 6.
+- What follows the scorecard after the last hole? Not traced.
+- (Answered: six holes are stored, cases 0–5 of `golf_setup_hole`; A skips the fly-over *(code)*.)

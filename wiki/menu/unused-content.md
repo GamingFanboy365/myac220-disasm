@@ -98,6 +98,14 @@ catalog slot 2 in the table. How the menu checks the keys, and the exact pairs, 
 emulator; not tried on a real unit. A quick web search found no earlier write-up of it.
 Each item is described in [test-mode.md](test-mode.md).
 
+The test mode's entry state (0x076811) also holds a **key code that is never asked for**: after
+the start-up keys it would wait for Up, Down, Left, Right between frames 120 and 360 and go back
+to the main menu otherwise. Its counter [0x161C] is set to 4 before the check "[0x161C] > 3", so
+the check passes on the first frame *(code; observed: `MYAC_WATCH=161C` shows one write, 4, and
+the test mode opens in the same frame)*. The same state sends A + Back straight to the Button
+Test and both volume keys straight to the Memory Test *(code, observed)*. Details:
+[test-mode.md](test-mode.md#screens-and-modes).
+
 ## White and green battery icons
 
 The menu has three battery-shell sprites: white (sprite char 2), green (char 3) and red

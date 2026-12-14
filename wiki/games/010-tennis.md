@@ -42,7 +42,38 @@ shadow and text, so this is not a missing sprite *(observed with `-H`)*.
 - Rallies happen: in one run, A at frame 600 served, the opponent returned, the view swung back
   and further A presses returned the ball.
 
-How the swing timing or direction is decided was not examined.
+### Shots and the opponent
+
+*(code, bank 0, sixth pass)*
+
+- **Swing timing.** A counts only while the ball is falling ([0x174C] < 0) and near enough
+  ([0x1752] ≤ 0x111C0); repeated presses are counted in [0x180A]/[0x180B]
+  (`tennis_player_try_swing` 0x03FB78). The shot is then launched by `tennis_player_hit`
+  (0x03F9FB), with a swing sound 0x26–0x2B by shot type.
+- **Direction.** `tennis_choose_aim` (0x03FD58) sets the aim [0x180C] to 1 while Left is held and
+  2 while Right is held. With neither, it picks 1 or 2 at 10 % each and 0 (straight) otherwise,
+  so 80 % of unaimed shots go straight. That aim 1 sends the ball to the left is *(inferred)*.
+- **Serving.** On the player's serve, A (pressed or held) starts the serve, the ball is tossed,
+  and A while the ball is up hits it with the same aim rule (`tennis_player_serve` 0x0A2871). The
+  computer waits 150 frames before its serve, playing the bounce sound 0x1E every 30 frames, and
+  tosses at frame 8 of its serve animation (`tennis_opp_serve` 0x0A28D3).
+- **Serve side.** After every point `tennis_toggle_serve_side` (0x059FB3) flips the court-side
+  words [0x17FD] and [0x1828]; that this makes the serve alternate sides is *(inferred)*. After
+  each game the server [0x1792] changes (`tennis_state_game_screen` 0x05AFE1).
+- **Faults.** The point message (`tennis_point_message` 0x05A9CA) for reason 3, a first-serve
+  fault, goes back to the point set-up instead of the scoreboard, so the server serves again
+  (second serve). The net (`tennis_ball_net_check` 0x08139D, sfx 0x36) and the bounce code
+  (`tennis_ball_bounce` 0x081247) call the point-over routine with the other reasons.
+- **Opponent.** After the player's shot the opponent predicts the ball, runs toward it and swings
+  after a set number of frames (`tennis_opp_plan_return` 0x03EF43). At the end of an animation in
+  a rally it may move to a random spot soon: with rand(100) below **40, 60 or 80** for EASY,
+  MEDIUM and HARD (`tennis_opp_roll_reposition` 0x03ECBC). Its shot type [0x1835]–[0x1837] is
+  chosen from rand(100) by game state and difficulty (`tennis_opp_choose_shot` 0x03FD9C; what the
+  values mean is *(inferred)*).
+- **Courts.** Two routines scale a 32-bit ball speed by a percentage chosen by the court
+  [0x177C] (`tennis_court_factor_a` 0x0814E7, switch table 0xB7FB, and `tennis_court_factor_b`
+  0x081617, table 0xB7FF); the bounce code calls them. So the court does change the ball's
+  behaviour. Which of the two applies the "Bound" and which the "Speed" rating was not checked.
 
 ### Scoring
 
@@ -64,8 +95,9 @@ How the swing timing or direction is decided was not examined.
 
 | Button | Action |
 |--------|--------|
-| A | serve (while the ball is bouncing before a serve); swing at an incoming ball *(observed)* |
-| Left / Right / Up / Down | no visible effect during a serve wait; effect during rallies not determined *(observed)* |
+| A | serve (while the ball is bouncing before a serve); swing at an incoming ball *(observed)*. A swing counts only while the ball is falling and near *(code)* |
+| Left / Right | held as A hits the ball: aim the shot to one side; otherwise the shot is random, mostly straight *(code, `tennis_choose_aim` 0x03FD58)*. No visible effect during a serve wait *(observed)* |
+| Up / Down | no visible effect during a serve wait *(observed)*; not read by the swing code *(code)* |
 | B | no visible effect in play *(observed)* |
 
 On the settings screen: D-pad selects and changes options, A = OK, B = BACK (printed at the
@@ -98,7 +130,14 @@ defaults *(inferred from the same code)*.
 
 - Settings page 1 → settings page 2 → match *(observed)*.
 - In-match messages listed under Gameplay.
-- End of a match, results and return to the menu: not reached yet.
+- After each point a scoreboard page; after a game the game screen (A goes on, sfx 1) *(code)*.
+- End of a match: `tennis_state_exit` (0x05B05C) calls `exit_to_catalog` with catalog + 100, so
+  the match returns to the Tennis settings screen (catalog 110), not to the menu *(code; not
+  reached in the emulator)*.
+
+The game state [0x1777] is 0x64 metasprites, 0x65 new set, 0x66 new game, 0x67 new point, 4
+point set-up, 5 serve, 0x0A/0x0B/0x0D rally, scoreboard and point message, 0xC9–0xCC point,
+game, set and match end *(code, sixth pass)*.
 
 ## Graphics
 
@@ -125,13 +164,16 @@ The run starts the game directly, so it covers only the screens reached with tha
   and another sample (0x0CCAB5) once the serve is under way; which event it belongs to was not
   pinned down.
 - No background music during play: the recorded level drops to silence between effects.
+- *(code)* Bounce sounds 0x1F–0x21, net 0x36, swing sounds 0x26–0x2B, point messages 0x34/0x35
+  and crowd 0x3B/0x3C (at frame 50 of the message). Each opponent also has its own sound when it
+  hits, from the table at 0xB840 by opponent [0x177D] (`tennis_opp_hit` 0x03FAC2).
 
 ## Unused content
 
 None found yet. Checked: all four courts, all set and game counts and all four opponents can be
 selected on the settings screen, and the court choice visibly changes the match. Not checked:
-whether all court graphics in flash are reachable, and whether the Bound / Speed ratings change
-the ball physics.
+whether all court graphics in flash are reachable. The court does change the ball physics
+through two per-court speed percentages *(code; see Shots and the opponent)*.
 
 ## Notes for ports
 
@@ -144,8 +186,8 @@ the ball physics.
 ### Code map
 
 *(code, bank 0)* The settings screen is one copy of the common settings template (state [0x1600]:
-0 enter page, 1 page shown, 0xA back to the menu, 0xB start the game; values from 0x1602); the game
-side has few named routines yet.
+0 enter page, 1 page shown, 0xA back to the menu, 0xB start the game; values from 0x1602). The
+ball (0x1748–0x1759) and the opponent (0x1813–0x1824) are 32-bit velocity and position triples.
 
 | Routine or RAM | Address | Role |
 |---|---|---|
@@ -156,12 +198,33 @@ side has few named routines yet.
 | `tennis_read_handoff` | 0x05ADA0 | settings words 2–6, or defaults |
 | `tennis_point_over` / `tennis_state_point_result` | 0x059F1B / 0x059FED | who won the point; score page |
 | `tennis_update_score` / `tennis_score_situation` | 0x05C1EB / 0x05C2D1 | deuce, advantage, game, set, match; set/match point |
+| `tennis_state_new_point` / `tennis_state_setup_point` | 0x05AF95 / 0x05B06E | states 0x67 and 4: point set-up, court load (`tennis_load_court` 0x05B124) |
+| `tennis_state_serve` / `tennis_player_serve` / `tennis_opp_serve` | 0x0A285B / 0x0A2871 / 0x0A28D3 | state 5: the serve, by server [0x1792] |
+| `tennis_toss_ball` / `tennis_begin_serve` / `tennis_place_server` | 0x0A2C36 / 0x0A2BD7 / 0x0A2B53 | serve sub-states [0x1791] |
+| `tennis_serve_announcements` | 0x05A272 | "Final Set", set/match point, advantage, 1st/2nd serve messages |
+| `tennis_player_try_swing` / `tennis_choose_aim` / `tennis_player_hit` | 0x03FB78 / 0x03FD58 / 0x03F9FB | the player's swing, aim and shot |
+| `tennis_ball_bounce` / `tennis_ball_net_check` | 0x081247 / 0x08139D | bounces, out, net |
+| `tennis_court_factor_a` / `_b` | 0x0814E7 / 0x081617 | per-court speed percentages |
+| `tennis_point_message` | 0x05A9CA | message by point reason [0x1795]; reason 3 re-serves |
+| `tennis_toggle_serve_side` / `tennis_reset_serve_side` | 0x059FB3 / 0x059FE0 | court side after each point / each game |
+| `tennis_state_point_done` / `_game_screen` / `_set_done` / `_exit` | 0x05AFA2 / 0x05AFE1 / 0x05B03D / 0x05B05C | states 0xC9–0xCC |
+| `tennis_opp_plan_return` / `tennis_opp_move_to` | 0x03EF43 / 0x03F04D | the opponent's run to the ball |
+| `tennis_opp_choose_shot` / `tennis_opp_hit` | 0x03FD9C / 0x03FAC2 | its shot and per-opponent sound |
+| `tennis_opp_roll_reposition` / `tennis_opp_reposition` | 0x03ECBC / 0x059C17 | 40/60/80 % chance to move to a random spot |
+| `tennis_opp_set_anim` / `tennis_opp_animate` / `tennis_opp_anim_done` | 0x03EAB1 / 0x03EB55 / 0x03EAEA | opponent animation [0x1832] |
+| `tennis_draw_ball` / `tennis_opp_update` / `tennis_sort_sprites` | 0x05BD84 / 0x05C014 / 0x05BA06 | projection with the camera and draw order |
+| [0x1777] | RAM | game state |
+| [0x1791] / [0x1792] / [0x1793] | RAM | serve sub-state / server / last hitter |
+| [0x177C] / [0x177D] / [0x177F] | RAM | court / opponent / difficulty |
+| [0x180C] | RAM | aim of the player's shot (0 straight, 1, 2) |
 | [0x1796]/[0x1797], [0x1798]/[0x1799], [0x179A]/[0x179B] | RAM | points, games, sets of the two sides |
 | [0x1780] / [0x1781] | RAM | sets setting / games per set |
 
 ## Open questions
 
-- How are swing timing and shot direction decided? Does the D-pad aim shots?
-- Do the Bound / Speed ratings change ball behaviour?
-- What screen follows the end of the match. (Answered: the match ends when one side has won
-  (sets + 1) / 2 sets *(code)*.)
+- Which court percentage is the "Bound" rating and which the "Speed" rating, and does the aim
+  value 1 send the ball left? Not checked in the emulator.
+- (Answered: A counts only while the ball is falling and near; Left/Right held at the hit aim the
+  shot, otherwise it is mostly straight; the court changes the ball speed by percentages; the
+  match ends when one side has won (sets + 1) / 2 sets and returns to the settings screen,
+  catalog 110 *(code)*.)
