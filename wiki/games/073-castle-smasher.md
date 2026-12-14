@@ -43,8 +43,7 @@ Code entry points *(code, bank 4)*:
   stones** with sfx 0x56 when one of the castle's objects is hit; SCORE [0x1603] went 0 → 1 → 3 → 6
   (hundreds) at frames 699–721. The later throws (frames 852–1 452) each cost a stone and earned
   none back *(observed with `MYAC_WATCH`)*. The fifth naming pass had found no stone regain; it
-  exists, but which object gives it was not decoded (the routine tests the words at 0x1629 + 6n
-  and 0x162E + 6n).
+  exists, and the eighth pass found its source: a stone pile on a tower (see Rules).
 - A full gauge (A held 100 frames) threw the stone past the castle.
 - The [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives Left/Right to set the angle, A to confirm and releasing A to shoot.
 
@@ -67,15 +66,27 @@ Code entry points *(code, bank 4)*:
   velocity from the aim angle (cosine/sine) times the power / 1000, and STONES [0x1623] goes down
   by 1 (`castlesmasher_launch_stone` 0x050AB7). Gravity adds 0x1E to the vertical velocity each
   frame while the stone is in the air (`castlesmasher_apply_gravity` 0x050CC3).
-- **Score.** By what the stone hit, SCORE + 100, 200 or 300 with a "+100/+200/+300" pop-up
-  (`castlesmasher_add_hit_score` 0x052F84). SCORE [0x1603] counts hundreds and is drawn with two
+- **Castle.** The stages have **7, 11, 13, 14 and 16** castle pieces: walls, towers, a gatehouse,
+  roofs and, on stage 5, a low wall (`castlesmasher_build_level1` … `_level5` 0x050D50–0x050E6C;
+  observed: on stage 1 the standing flag of piece 6 was set and that of piece 7 cleared by the
+  level-1 builder). Roofs drop onto the piece below when it goes (`castlesmasher_drop_stacked`
+  0x052630).
+- **Score.** Each piece a stone hits scores 100, 200 or 300 for the stone's first, second or third
+  hit (sfx 0x5B, 0x28, 0x5A), with a "+100/+200/+300" pop-up; after its third hit the stone stops
+  (`castlesmasher_stone_hit` 0x0526B2, `castlesmasher_add_hit_score` 0x052F84).
+- **Hit pieces** crack, sink (sfx 0x55) and then count as down (`castlesmasher_sink_pieces`
+  0x051BC7, `castlesmasher_piece_sunk` 0x051D33). Flags on a cracked piece vanish and its soldiers
+  fall to the ground (`castlesmasher_drop_flag` 0x052366, `castlesmasher_drop_soldier` 0x052DA1). SCORE [0x1603] counts hundreds and is drawn with two
   fixed zeros (`castlesmasher_draw_score` 0x05068F).
-- **Stones back.** See Gameplay: +3 stones from 0x052958 *(observed)*.
-- **Stage end.** The stage is clear when all 16 targets (records at 0x162C) are down
-  (`castlesmasher_all_targets_down` 0x052F57), checked once the castle pieces have stopped moving
-  (`castlesmasher_pieces_settled` 0x05225A); otherwise it ends in game over
-  (`castlesmasher_check_level_end` 0x052F1D; that this happens when the stones run out is
-  *inferred*).
+- **Stones back.** Stone piles sit on towers, 2 / 3 / 3 / 4 / 2 per stage. Cracking the piece
+  under a pile gives +3 stones with sfx 0x56 (`castlesmasher_bonus_stones` 0x052958,
+  `castlesmasher_free_piles` 0x0529EC) *(code; the +3 itself observed, see Gameplay)*.
+- **Stage end.** The stage is clear when every castle piece of the stage is down
+  (`castlesmasher_all_targets_down` 0x052F57 tests all 16 records, but the builders clear the
+  standing flag of the ones a stage does not use) and every effect (dust, sparks, pop-ups) has
+  finished (`castlesmasher_effects_finished` 0x05225A). It is game over when STONES is 0 and no
+  stone is flying (`castlesmasher_check_level_end` 0x052F1D). An earlier reading of "all 16
+  targets" and "once the castle pieces have stopped moving" was wrong.
 
 STAGE 1 → pan to the castle → play *(observed)*. Stage clear and running out of stones were not
 reached in play. In code each stage ends in a level-clear banner (next stage) or a game-over
@@ -118,13 +129,21 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `castlesmasher_handle_input` | 0x0503F9 | aim, power, throw |
 | `castlesmasher_launch_stone` / `castlesmasher_update_stone` | 0x050AB7 / 0x050B3E | the stone's flight and hits |
 | `castlesmasher_add_hit_score` | 0x052F84 | +100/+200/+300 |
-| `castlesmasher_all_targets_down` / `castlesmasher_pieces_settled` | 0x052F57 / 0x05225A | the two stage-end checks |
-| 0x052958 (unnamed) | 0x052958 | +3 stones, sfx 0x56 |
+| `castlesmasher_all_targets_down` / `castlesmasher_effects_finished` | 0x052F57 / 0x05225A | the two stage-clear checks: no piece standing / no effect running |
+| `castlesmasher_build_level1` … `_level5` | 0x050D50 … 0x050E6C | copy 7 / 11 / 13 / 14 / 16 piece records |
+| `castlesmasher_stone_vs_pieces` / `castlesmasher_stone_rebound` | 0x05127F / 0x051ACC | stone against piece outlines; bounce |
+| `castlesmasher_stone_hit` | 0x0526B2 | sfx, hit count, flags / piles / soldiers, score |
+| `castlesmasher_sink_pieces` / `castlesmasher_piece_sunk` | 0x051BC7 / 0x051D33 | hit pieces sink, then are down |
+| `castlesmasher_bonus_stones` / `castlesmasher_free_piles` | 0x052958 / 0x0529EC | +3 stones, sfx 0x56 / per-stage piles |
+| `castlesmasher_drop_flags` / `castlesmasher_drop_soldiers` | 0x05251E / 0x052E2B | flags vanish, soldiers fall |
+| `castlesmasher_draw_power_gauge` | 0x050CE5 | the vertical gauge at the left |
 | [0x1603] / [0x1623] | RAM | SCORE ÷ 100 / STONES |
 | [0x1626] / [0x1627] | RAM | aim angle / power |
-| 0x162C | RAM | 16 target records (6 words; +0 = 1 standing) |
+| 0x1629 + 6 × piece | RAM | 16 castle-piece records: +0 kind (sprite set), +1/+2 x/y, +3 = 1 standing (so 0x162C + 6 × piece), +4 cracked, +5 sinking countdown |
+| 0x16CD / 0x16D9 / 0x16F1 | RAM | flags / stone piles / soldiers (3-word records, −1 = none) |
+| [0x160C] | RAM | pieces the current stone has hit |
 
 ## Open questions
 
-- Which hit earns the 3 stones back (0x052958), and what the 16 targets are on screen. (Answered:
-  a stage is clear when all 16 targets are down; hits give 100–300 points by kind.)
+- (Answered: the 3 stones come from cracking the piece under a stone pile; the targets are the
+  castle pieces, 7 to 16 per stage; the points depend on the stone's 1st/2nd/3rd hit *(code)*.)

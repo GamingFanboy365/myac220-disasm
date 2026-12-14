@@ -3275,6 +3275,605 @@
 061761 ; (inferred) from movebox_main: banner sprite 0x55 (frames 0 and 1) for a timed spell, then the next level, or
 061761 ; after the last level ([0x17C7]) fade_out and exit to the catalog (code)
 
+# ==== eighth pass (bank 0) ====
+# --- Golf (catalog 12), eighth pass: the shot-view renderer. The view is built once per shot (golf_view_build,
+#     from golf_load_shot_view and golf_show_scorecard): a sky/horizon TEXT layer, a ground TEXT layer drawn from a
+#     21 x 11 grid of view cells at 0x17D6 (4 words per cell: +0/+1 screen position, +2 depth, +3 object kind) and
+#     sprites for scenery, objects, the green and the pin. Observed by patching each routine to RETF from a
+#     savestate taken just before the first shot view (frame 350 of `-c 12` with A at frame 300) and comparing
+#     frame 409 with an unpatched run. The hole's map data: [0x178D] row table (one 4-word record per 16 map
+#     units of depth: fairway left/right edge, course left/right edge), [0x178B] tree list, [0x178E] bunker list
+#     (golf_setup_hole) (code) ---
+055B40 golf_view_build
+055B40 ; on the first frame of a shot view ([0x168B] = 0): golf_view_setup_camera, golf_view_grid_clear, the near
+055B40 ; ground layer (golf_view_draw_near_ground, only for pin distance class <= 2), the sky layer, the ground layer,
+055B40 ; scenery, the green, objects; every frame the pin flag, the pin marker and the club/distance label (code)
+05691E golf_view_setup_camera
+05691E ; [0x1CDD] = 0x60, [0x1CDE] = 0, then golf_view_aim_offsets and golf_view_set_pin_class (code; observed: patched
+05691E ; out, the whole shot view is drawn wrong)
+055DC2 golf_view_aim_offsets
+055DC2 ; from the aim [0x17D5] within its 90-degree quadrant: horizontal offsets [0x1CDF] = a * 0x120 / 90 and [0x1CE0] =
+055DC2 ; a * 0x200 / 90, rounded down to 16 pixels; [0x1CDF] shifts the near ground layer (code)
+0565B4 golf_view_set_pin_class
+0565B4 ; pin distance class [0x1CE3] from the distance to the pin [0x1759]: 4 on the green (lie 3), 3 up to 0x77, 2 up to
+0565B4 ; 0xEF, 1 up to 0x167, 0 up to 0x347, else -1 (pin out of sight); per class (switch table 0xB796) the pin's
+0565B4 ; screen x [0x1CE4] = 0xA0 + [0x1721] * 0x100 / 60 and y [0x1CE5], and the flag sprite [0x1CE9] (code; observed:
+0565B4 ; patched out, the pin flag and marker are not drawn)
+041C8C golf_view_grid_clear
+041C8C ; fills the 21 x 11 view grid at 0x17D6 (0x2C words per row, 4 per cell) with -1, -1, 0x168 (code; observed:
+041C8C ; patched out, stale cells leave stripes and a stray tree in the view)
+053870 golf_view_draw_ground
+053870 ; the ground layer: for pin class 3 a fixed close-up map (golf_view_ground_close_up), otherwise
+053870 ; golf_view_project_rows, golf_view_fill_grid and golf_view_build_ground_map; then scrolls TEXT2 by [0x1CDE] (code)
+04105A golf_view_project_rows
+04105A ; (aim, x, z): turns the hole's row table [0x178D] (fairway and course edges per 16 units of depth) into view
+04105A ; space by the aim angle (cos_deg/sin_deg, / 1000) around the ball and collects the edge points as two outlines,
+04105A ; 0x1B72 (count [0x1BF6]) and 0x1BF7 (count [0x1C7B]) (code; observed: patched out, the shot view shows rough only,
+04105A ; no fairway)
+041D1C golf_view_fill_grid
+041D1C ; classifies the view grid cells 0x17D6 against the two outlines of golf_view_project_rows (point_in_polygon32)
+041D1C ; (code; observed: patched out, rough only, as for golf_view_project_rows)
+05389E golf_view_build_ground_map
+05389E ; writes the ground TEXT layer from the view grid (cell kinds at 0x17D8), copying rows of the ground tilemap
+05389E ; (code; observed: patched out, the ground shows the plain striped fairway everywhere)
+0553CA golf_view_ground_close_up
+0553CA ; pin class 3 (pin within 0x77): copies a fixed ground tilemap into TEXT2 instead of the projected ground (code)
+053672 golf_view_load_sky
+053672 ; sky and horizon TEXT layer of the shot view (tilemap_open_resource/tilemap_copy) (code; observed: patched out,
+053672 ; the sky area above the tree line is black)
+055CC8 golf_view_draw_near_ground
+055CC8 ; (x offset): the near ground (tee box and fairway band in front of the golfer) as a second TEXT layer, shifted by
+055CC8 ; the aim offset [0x1CDF], tilemaps from table 0xB79B/0xB79F (code; observed: patched out, those areas are black)
+0559D3 golf_view_draw_scenery
+0559D3 ; horizon scenery sprites (tree line, mountains, clouds) with draw_sprite_pair_wrap, shifted with the view
+0559D3 ; (code; observed: patched out, the tree line, mountains and clouds are missing)
+05E2C1 golf_scenery_sprite_param
+05E2C1 ; (sprite record): for scenery sprites 0x24A-0x252 (switch table 0xB74B) returns 9, 0x12, 0x0C, 0x17, 0x26, 0x0A
+05E2C1 ; (code; used as an offset by golf_view_draw_scenery; what the value measures was not checked)
+042B30 golf_view_place_objects
+042B30 ; (aim, x, z): projects the hole's objects (trees, tee markers; per-hole tables 0x9D47, 0x9D85) into the view
+042B30 ; grid's object field 0x17D9 (code; observed: patched out, the tee marker beside the ball is missing)
+055485 golf_view_draw_objects
+055485 ; draws the objects of the view grid (object kind 0x0B and others) with draw_sprite_pair, skipping cells inside
+055485 ; the pin window [0x1CE3]-[0x1CE5] and the ball window [0x1CE6]-[0x1CE8] (point_in_rect) (code; observed: patched
+055485 ; out, the tee marker beside the ball is missing)
+056386 golf_view_draw_green
+056386 ; pin class 3: the close-up green layer (golf_view_green_layer); classes 0-2 and 4: the green sprite
+056386 ; (golf_view_draw_green_sprite) (code)
+055E4A golf_view_draw_green_sprite
+055E4A ; sprite 0x243 with frame = pin class [0x1CE3] at x [0x1CE4], y 0x60, slot 0x19: the far green, larger when
+055E4A ; nearer (code)
+0563A2 golf_view_draw_pin_flag
+0563A2 ; while the pin is in sight ([0x1CE3] != -1): flag sprite [0x1CE9] at ([0x1CE4], [0x1CE5]), animated (frame
+0563A2 ; [0x1CEA] 0-2) (code)
+0563DB golf_view_draw_pin_marker
+0563DB ; sprite 0xC6 at the top of the screen above the pin (x [0x1CE4] clamped to 0x14-0x12C), blinking with the
+0563DB ; frame counter mod 0x24 (code; observed: patched out, the flag marker at the top of the view is missing)
+056445 golf_view_draw_club_label
+056445 ; the "1W 283y" label (club name and range from the club table 0x9A3D, digits by golf_number_digits) with
+056445 ; the arrow below it (code; observed: patched out, the label and arrow at the top centre are missing)
+055BA6 golf_view_scroll_ground
+055BA6 ; (dy): [0x1CDE] += dy and, when the 16-pixel row changes, copies the new ground rows and moves the
+055BA6 ; golfer sprites with the layer (text_scroll_y_by_deferred, sprite_move_y_range) (code)
+055FB2 golf_view_green_layer
+055FB2 ; pin class 3: TEXT layer with the close-up green, drawn through map_view_cb_init with golf_view_green_layer_row
+055FB2 ; and scrolled to the pin x [0x1CE4] (map_view_cb_scroll_to) (code)
+055E6E golf_view_green_layer_row
+055E6E ; row callback of golf_view_green_layer: tilemap_seek and dma_copy of one tilemap row into the layer (code)
+093588 golf_putt_load_layers
+093588 ; putt view: background layer (tilemap copy, scrolled by 0x60) and the green layer golf_putt_green_layer (code)
+056261 golf_putt_green_layer
+056261 ; putt view green TEXT layer through map_view_cb_init with golf_putt_green_layer_row; picks one of two tilemaps
+056261 ; by golf_in_hole_shape(ball 0x1755/0x1756, 0) (code)
+056099 golf_putt_green_layer_row
+056099 ; row callback of golf_putt_green_layer (tilemap_seek, dma_copy) (code)
+# --- Golf, eighth pass: lie tests, overhead map and HUD ---
+044160 golf_in_fairway
+044160 ; (x, z): 1 when x lies between the fairway edges (record +0/+1) of the row table [0x178D] at row z/16,
+044160 ; interpolated between rows; golf_lie_at returns lie 0 for it (code)
+04403C golf_in_course
+04403C ; (x, z): the same test with the course edges (record +2/+3); outside them golf_lie_at returns lie 4, a penalty
+04403C ; lie (code)
+043F0B golf_in_bunker
+043F0B ; (x, z): point_in_polygon against the hole's bunker shapes (per-hole tables from 0x9D4B, list [0x178E]); 1
+043F0B ; gives lie 2, which has its own hit sound 0x5A (code; "bunker" inferred from the shapes being the bunker list
+043F0B ; drawn by golf_map_draw_bunkers and from the sand-coloured overhead sprites)
+044275 golf_hole_shape
+044275 ; (kind): the shape record of hole [0x1690] for kind 1 (tables 0x9BD1.., switch 0x9D4F) or kind 0 (0x9B5D..,
+044275 ; switch 0x9D55) (code)
+0442E9 golf_in_hole_shape
+0442E9 ; (x, z, kind): bounding-box test of golf_hole_shape(kind), then point_in_polygon or a distance test (isqrt32);
+0442E9 ; kind 1 is the green test of golf_lie_at (lie 3) (code)
+040378 golf_map_load
+040378 ; overhead map of hole [0x1690] (tilemap 0x9D5B + hole) into TEXT2 through map_view_init (code; observed:
+040378 ; patched out, the fly-over shows no hole picture)
+044425 golf_map_center_on
+044425 ; (rec): for a point (rec +2/+3) computes the map scroll that centres it (x - 0xA0, y - 0x78, clamped to the map
+044425 ; size rec +0/+1 less one screen) into *rec+4/*rec+6 and the point's screen position into *rec+5/*rec+7 (code)
+040139 golf_map_aim_scroll_target
+040139 ; scroll target [0x1782]/[0x1783] that centres the aim target 0x1757/0x1758 (the ball 0x1755/0x1756 on the
+040139 ; green) and the scroll steps [0x1785]/[0x1786] toward it, clamped to -8..8 (code)
+04048F golf_map_scroll_step
+04048F ; scrolls the overhead map toward [0x1782]/[0x1783] by at most [0x1785]/[0x1786] (golf_map_scroll) (code)
+0404EE golf_map_draw_tee_markers
+0404EE ; four sprites 0x23A at the corners of the tee rectangle of hole [0x1690] (table 0x9D85, 4 words a hole) while
+0404EE ; it is in view (code; observed: patched out, the four white markers at the tee are missing in the fly-over)
+040605 golf_map_draw_pin
+040605 ; sprite 0x239 at the green rectangle of hole [0x1690] (table 0x9D6D) while in view, and on the green (lie 3)
+040605 ; a second sprite at the ball 0x1753/0x1754 (code; the sprite being the pin flag is inferred)
+0406D5 golf_map_draw_bunkers
+0406D5 ; sprites 0x211 for the bunker list [0x178E] that lie in view (code; observed: patched out, the bunker is
+0406D5 ; missing from the fly-over)
+04082C golf_map_draw_trees
+04082C ; tree sprites from the tree list [0x178B] in view (sprite_put_clipped), starting at the first tree found by
+04082C ; golf_map_first_tree (code; observed: patched out, trees are missing from the fly-over)
+040789 golf_map_first_tree
+040789 ; moves the tree-list cursor [0x178C] (3-word records of [0x178B], 0xD8F1 ends the list) to the first tree
+040789 ; at or below the view's top [0x175E] (code)
+040938 golf_draw_hole_banner
+040938 ; fly-over: the "Hole N", "Par N" and "Yardage NNNY" sprites (layout_row, tables 0x9CC5.., 0x9D3B) (code;
+040938 ; observed: patched out, the three texts are missing)
+040DB4 golf_map_draw_aim_line
+040DB4 ; overhead aim view: seven dots from the ball along the aim [0x17D5] (cos_deg/sin_deg, / 1000), on the green the
+040DB4 ; putt line, and the club range label (code)
+05D2B6 golf_draw_hud
+05D2B6 ; shot and putt views: the "Hole N / Par N" and "PIN NNNy" texts and the right-hand box with the character
+05D2B6 ; face, strokes and wind (speed [0x16AF], arrow [0x16B0]) (code; observed: patched out, all of these are missing)
+05DBAF golf_hud_wind_anim
+05DBAF ; steps and draws the animated wind icon in the wind box (frame_anim_update; 0x1747/0x1748) (code; observed:
+05DBAF ; patched out, the icon at (285, 65) is missing)
+05DBD9 golf_hud_draw_club
+05DBD9 ; the club name and range at the bottom left ("1W 283y") for club [0x171D] (golf_club_class) (code; observed:
+05DBD9 ; patched out, that label is missing)
+05DC92 golf_set_golfer_sprites
+05DC92 ; golfer sprite numbers [0x1716]-[0x1718] for the character [0x1712] (code; observed: patched out, the golfer is
+05DC92 ; not drawn)
+05DDD4 golf_number_digits
+05DDD4 ; (out, req): picks the digit table for the font in req+3 (0x78, 0xC7, 0xD5, 0xED/0xFA: 0x9CDB, 0x9CC5, 0x9CEF,
+05DDD4 ; 0x9D07) and splits the value req+2 into decimal digits for layout_row (code)
+05E4FA golf_ambient_sfx
+05E4FA ; keeps sfx 0x61 looping on channel 3 and, while [0x16AD] = 0, starts a random ambient sfx on channel 2 when it
+05E4FA ; is idle (rand(100) picks one of three tables from 0x9C39, rand(5) the entry) (code)
+05F30C golf_show_scorecard
+05F30C ; end of a hole (from golf_landing_give_up and golf_cup_update): rebuilds the shot view for the lie (sprite slots,
+05F30C ; palettes, golf_view_build), dims palette 0xB0, draws the scorecard (golf_draw_scorecard) and plays sfx 0x3A (code)
+09C7CC golf_shot_load_palettes
+09C7CC ; palette sets of the shot view for state [0x1689] and character [0x1712] (load_palette_set/2) (code; observed:
+09C7CC ; patched out, the shot view is black)
+0937F6 golf_putt_load_palettes
+0937F6 ; the same for the putt view (sets by character [0x1712], then 0x73, 0x7E, 0x57) (code)
+09C824 golf_shot_init_ball
+09C824 ; shot view: clears the projected ball position 0x1600-0x1609 (code; observed: patched out, a stray ball sprite
+09C824 ; appears below the golfer)
+093878 golf_putt_init_ball
+093878 ; putt view: ball at screen (0xC8, 0xDA) turned back into depth by the inverse of golf_project_y (eye 0x1696/0x1698,
+093878 ; centre 0x169B) into 0x1604, copied to [0x161E] (code)
+0939A6 golf_putt_pin_depth
+0939A6 ; the pin's depth 0x1672 and side offset 0x1670 from its screen position [0x1686]/[0x1687], the same inverse
+0939A6 ; projection (code)
+093F13 golf_putt_unproject_y
+093F13 ; (y): depth 0x1684 for screen line y, the same inverse projection (code)
+093E1D golf_putt_scale
+093E1D ; [0x1726] = distance to the pin [0x1759] / the on-screen distance from the ball to the pin (isqrt32): map units
+093E1D ; per view unit for the putt (code)
+093EAD golf_putt_distance
+093EAD ; (out): (ball depth 0x1604 - [0x161E]) / ([0x1726] * 0x0D) (at least 1): how far the putt has rolled in map units
+093EAD ; (code; inferred meaning of the divisor)
+093631 golf_putt_draw_pin
+093631 ; putt view: the pin sprite 0x10B at x [0x1686] = [0x1CE4] and y [0x1687] chosen by the distance (code)
+093847 golf_putt_place_golfer
+093847 ; putt view: golfer position [0x1713] = ball x [0x1625] + an offset by character [0x1712], [0x1714] = 0xE7 or
+093847 ; 0xD5 (code)
+093600 golf_putt_pin_frame
+093600 ; (&v): v <= 0x0B -> 0x10; v <= 0x2F -> 0x30 - v capped at 0x10; else 0 (code; used for the pin sprite when the
+093600 ; putt view is set up; meaning inferred)
+092109 golf_ball_move_fine
+092109 ; fine ball position 0x1618/0x161A/0x161C (32-bit) += velocity 0x1627/0x162B/0x1629 (code)
+09D02D golf_flight_project_ball
+09D02D ; flight view: [0x1625]/[0x1626] = golf_project_x/_y of the ball 0x1600/0x1602 at depth 0x1604, then the ball
+09D02D ; sprite (code)
+09CBE7 golf_flight_shadow_pos
+09CBE7 ; (&x, &y): projection of the ball's ground point (x 0x1600, height 0, depth 0x1604): the shadow (code)
+09CC73 golf_flight_draw_shadow
+09CC73 ; draws sprite 0x13 frame [0x1656] at golf_flight_shadow_pos (code)
+07BB20 golf_cup_draw_hole
+07BB20 ; cup close-up: sprite 0x111 (slot [0x16A9]) and two sprites 0x112 at (0xA0, 0x78) (code; that they form the cup
+07BB20 ; is inferred from the state)
+07CE7D golf_cup_draw_result
+07CE7D ; holed: score against par (golf_score_vs_par) as a word sprite and the stroke count (golf_number_digits,
+07CE7D ; layout_row) at (0xA0, 0x78), with a sfx (code)
+07BD0A golf_putt_start_roll
+07BD0A ; golf_start_putt: shot vector for [0x1724], golf_start_roll, then copies the shot vector to 0x164F/0x1650 and the
+07BD0A ; velocity 0x1627-0x162C to the close-up velocity 0x1643-0x1648 (code)
+
+# --- Baseball (catalog 11), eighth pass. Game state [0x1830] (switch table 0xC75A, cases -7..0x16): 0 enter the
+#     batting view, -1 choose the batting type, 1 wind-up, 2 pitch and swing, 3 batted ball, 4 enter the field view,
+#     5 ball in play, 6 play over; when the CPU bats: 7 enter the pitching view, -7 choose the pitch, 8 the pitch,
+#     9 the batted ball, then 4, 5, 6 and 7 again;
+#     0x14/0x15 game over, 0x16 change of sides. Camera view [0x1832]: 0 behind the batter, 1 behind the pitcher,
+#     2 the whole field. Two teams of nine 0x3D-word player records at 0x1B2A and 0x1905 (record +0x33 action,
+#     player 8 of 0x1B2A is the pitcher). Ball: velocity 0x1804/0x1805/0x1806, position 0x1807/0x1809/0x180B
+#     (32-bit), acceleration 0x1822-0x1824, whole position 0x181C/0x181E/0x1820. Camera [0x183F]/[0x1840]. Batting
+#     type [0x187E], pitch type [0x187F]. Runs [0x184C]/[0x184D], inning [0x184E] of [0x184F], half [0x1873]
+#     (code; states seen with MYAC_WATCH=1830 in a `-c 11` run with A every 30 frames: 0, -1, 1, 2, 3, 4, 5, 6, 0
+#     after a hit and a play at first, -1 again after a strike; after three outs 0x16, 7, -7, 8, 9, 4, 5, 6 in a
+#     9000-frame run; drawing roles observed by patching each routine to RETF) ---
+0638B3 baseball_enter_batting
+0638B3 ; state 0: clears the screen, view 0 (baseball_load_field), places the batter and the pitcher, draws the
+0638B3 ; players and the batting HUD, fades in, sfx 0x87, state -1 (code)
+0639D2 baseball_enter_pitching
+0639D2 ; state 7: the same for view 1 with the pitching HUD; state -7 (code)
+064900 baseball_enter_field_view
+064900 ; state 4: view 2 (the whole field), fielder set-up (0x0640C4), field HUD, players, camera; sfx 0x8B (code)
+06322B baseball_load_field
+06322B ; (view): camera start values 0x1833-0x183E for the view, palettes for the ballpark [0x1831] (tables 0xC72F,
+06322B ; 0xC71D, 0xC726), the field TEXT layer through map_view_cb_init and its rows (code; observed: patched out, the
+06322B ; screen stays black)
+062E3F baseball_field_rows_view0
+062E3F ; copies the field tilemap rows of view 0 (tilemap_seek, dma_copy); called in a loop by baseball_load_field
+062E3F ; (code; observed: patched out, the field layer behind the batter is missing)
+062F97 baseball_field_rows_view1
+062F97 ; the same for view 1 (code)
+0630EF baseball_field_rows_view2
+0630EF ; the same for view 2 (code)
+062D7C baseball_load_team_palettes
+062D7C ; player palettes for the teams (load_palette_set, load_palette_set3; [0x1856], [0x188D]) (code; observed:
+062D7C ; patched out, the players have the wrong colours)
+063766 baseball_place_batting_players
+063766 ; batting view: puts the batter and the pitcher at their places and sets their actions (code; observed: patched
+063766 ; out, neither is drawn)
+06390A baseball_place_pitching_players
+06390A ; pitching view: the same for the batter and the pitcher (player 8 of 0x1B2A) (code)
+075C76 baseball_select_batting_type
+075C76 ; state -1: Up/Down move the batting type [0x187E] (0-2, or 0-3 when [0x1880] is set; wraps) with sfx 0x3E,
+075C76 ; redraws the type column, A confirms and goes to state 1 (code; observed: the column and its label change)
+075EDC baseball_select_pitch_type
+075EDC ; state -7: the same for the pitch type [0x187F] (code)
+074FC4 baseball_reset_batting_type
+074FC4 ; [0x187E] = 0 (both branches) (code)
+074FD7 baseball_reset_pitch_type
+074FD7 ; [0x187F] = 0 (both branches) (code)
+075FAD baseball_draw_hud_batting
+075FAD ; batting view HUD: count panel, innings box, score box and the batting types (code; observed: patched out, the
+075FAD ; HUD is missing)
+075FE4 baseball_draw_hud_pitching
+075FE4 ; the same with the pitch types (code)
+07601B baseball_draw_hud_field
+07601B ; field view HUD: count panel and score box (code)
+0757BD baseball_draw_count_panel
+0757BD ; the panel at the top left: base diamond and the S/B/O lamps (code; observed: patched out, the panel is missing)
+075937 baseball_draw_innings
+075937 ; the "INNINGS n/m" box (code; observed)
+075A3D baseball_draw_score_box
+075A3D ; the two-team score box with the team faces (baseball_draw_number) (code; observed)
+075B54 baseball_draw_batting_types
+075B54 ; the column of four batting icons and the label of the highlighted type (code; observed)
+075D79 baseball_draw_pitch_types
+075D79 ; the pitch-type column of the pitching view ([0x187F]) (code; the same layout as baseball_draw_batting_types)
+074F6E baseball_crowd_sfx
+074F6E ; counter [0x187D] up to 0x28: sfx 0x72 at 5 and 0x3A at 0x1E; later restarts sfx 0x87 on channel 3 when it is
+074F6E ; idle; called by baseball_main in states up to 0x13 (code; "crowd" inferred)
+074FB5 baseball_stop_channel3
+074FB5 ; sound_stop_channel(3), the channel of baseball_crowd_sfx (code)
+064949 baseball_windup_wait
+064949 ; state 1: after 0x3C ticks state 2 and the pitcher (player 8 of 0x1B2A) gets action 1 (code)
+036839 baseball_hit_wait
+036839 ; state 3: after 5 ticks state 4 (code)
+06579B baseball_read_swing_key
+06579B ; A pressed: [0x1881] = 1 (rand(100) < 40) or 2, with a timing value by [0x1858] (0x37, 0x1E, ..); else 0 (code)
+038D0B baseball_ball_update
+038D0B ; velocity 0x1804-0x1806 += acceleration 0x1822-0x1824, position 0x1807/0x1809/0x180B += velocity; for a
+038D0B ; breaking pitch ([0x1888] = 2 or [0x1887] = 1) a sideways drift by cos/sin of the turning angle [0x1886];
+038D0B ; whole position 0x181C/0x181E/0x1820 (code; observed: patched out, the ball and the camera stop)
+038A09 baseball_ball_stop
+038A09 ; zeroes the ball velocity 0x1804-0x1806 and acceleration 0x1822-0x1824 (code)
+038A22 baseball_ball_past_catcher
+038A22 ; when the ball's depth 0x1820 is below -0x12C: baseball_ball_stop and [0x1803] = 0 (code)
+036851 baseball_update_players
+036851 ; runs baseball_update_player for every active record of both teams (0x1B2A and 0x1905, nine each) (code;
+036851 ; observed: patched out, the batter and runners do not move)
+03641F baseball_update_player
+03641F ; (team, index): one player's per-frame logic by its action (code)
+03119B baseball_player_set_action_raw
+03119B ; (team, index, action): record +0x33 = action 0-7 and the animation tables for it (switch table 0xC114) (code)
+031D15 baseball_player_set_action
+031D15 ; (team, index, action): the same with checks of the current action, then baseball_player_set_action_raw (code)
+037AED baseball_draw_players
+037AED ; field view: draws all player sprites from the records, with palettes (code; observed: patched out, every
+037AED ; player is missing)
+064CF8 baseball_apply_camera
+064CF8 ; scrolls the field layer to the camera [0x183F]/[0x1840] (map_view_cb_scroll_to, text_set_scroll) (code;
+064CF8 ; observed: patched out, the view does not follow)
+075081 baseball_camera_follow
+075081 ; moves the camera [0x183F]/[0x1840] by steps toward its target, within limits (code)
+07550A baseball_enter_game_won
+07550A ; state 0x14: field view 2, palette 0x26, the result sprites (baseball_draw_result), fade in (code; "won" inferred:
+07550A ; chosen when [0x184C] > [0x184D] after the last inning, [0x184C] taken to be the runs of the player's side)
+075535 baseball_enter_game_lost
+075535 ; state 0x15: the same; chosen when [0x184C] < [0x184D] after the last inning, or already after the top half of
+075535 ; the last inning (code; "lost" inferred as above)
+0374F9 baseball_draw_result
+0374F9 ; game-over screen sprites (0x065F ..) (code)
+07632E baseball_game_won
+07632E ; state 0x14: blinks sprite 0x84B frame 2, then exit_to_catalog (code; see baseball_enter_game_won)
+07639C baseball_game_lost
+07639C ; state 0x15: the same with frame 3 (code)
+0753CF baseball_enter_change_sides
+0753CF ; state 0x16: clears the screen (baseball_clear_screen_view2), palette 0x2B, the inning scoreboard
+0753CF ; (baseball_draw_inning_board), stops channel 3, fades in (code)
+076309 baseball_clear_screen_view2
+076309 ; palettes off, sprites and both TEXT maps cleared, view 2 loaded (code)
+07603F baseball_draw_inning_board
+07603F ; the scoreboard of the change of sides (sprites 0x836, 0x5BE/0x5C0, digits by baseball_draw_number) (code)
+076400 baseball_change_sides
+076400 ; state 0x16: on A (sfx 0x3F, fade out) swaps the batting side [0x1859], counts the half inning [0x1873]
+076400 ; (state 0: the player bats, 7: the player pitches), re-inits the teams (baseball_init_teams); after the top of
+076400 ; the last inning ends the game if [0x184C] < [0x184D]; after a full last inning a tie plays on (extra innings),
+076400 ; otherwise the game ends (code)
+096D6B baseball_init_teams
+096D6B ; sets up the nine records of both teams by the batting side [0x1859] (0x0964E5, 0x096501, 0x09651D) (code;
+096D6B ; observed: patched out, the pitcher has another look)
+
+# --- Basketball (catalog 28): message banners, shot input, hoop, ball and HUD (eighth pass).
+#     Game state [0x1666]: 0 set-up, 1 message banner, 2 play. Message state [0x166B] (basketball_message_update):
+#     even states start a banner (sprite id in [0x16D8]), odd states animate it and move on. [0x166D] = two-player
+#     mode, [0x169C] = whose turn (0/1), [0x16AA] = level 0-9, [0x1699] score, [0x169B] goal
+#     (banners seen with MYAC_POKE=166B=N@460;1666=1@460 from a play-state savestate) ---
+08B2C0 basketball_message_update
+08B2C0 ; switch on the message state [0x166B] 0..17 (table 0xE7E0), one handler per state (code; called by basketball_main in game state 1)
+08AC58 basketball_banner_anim
+08AC58 ; steps the banner in [0x16D8].. one letter frame every other frame, holds it 0x3C frames, clears it and returns 2 when done (code)
+08ACEA basketball_banner_anim_short
+08ACEA ; the same as basketball_banner_anim with a 0x14-frame hold; used only for "START!" (code)
+08AD7C basketball_msg_level_begin
+08AD7C ; message 0: banner 0x8A "LEVEL" with the level number [0x16AA] + 1 (two digits above 8), state 1 (code; observed "LEVEL 1")
+08ADB8 basketball_msg_level_anim
+08ADB8 ; message 1: animates the LEVEL banner and its digits, then message 2 (code)
+08AEAD basketball_msg_start_begin
+08AEAD ; message 2: banner 0xEA, sfx 0xB3, state 3 (code; observed "START!")
+08AEE5 basketball_msg_start_anim
+08AEE5 ; message 3: basketball_banner_anim_short; when done game state 2 (play) (code)
+08AEFF basketball_msg_player_begin
+08AEFF ; message 4: banner 0xAB for the player [0x169C] (two-player mode), state 5 (code; observed "1P PLAY")
+08AF33 basketball_msg_player_anim
+08AF33 ; message 5: animates the player banner, then message 2 ("START!") (code)
+08AFE8 basketball_msg_time_up_begin
+08AFE8 ; message 6: banner 0xC9, music stopped, state 7 (code; observed "TIME UP!" at 00:00)
+08B031 basketball_msg_time_up_anim
+08B031 ; message 7: one player ([0x166D] = 0) -> message 8 (GAME OVER); two players: after player 1 -> [0x169C] = 1, message 4
+08B031 ; and game state 0 (set-up for player 2); after player 2 -> message 0x0E (DRAW) when [0x1699] == [0x169A], else 0x0A (code)
+08B073 basketball_msg_game_over_begin
+08B073 ; message 8: banner 0xB4, music stopped, state 9 (code; observed "GAME OVER!")
+08B0AD basketball_msg_game_over_exit
+08B0AD ; message 9: after the banner fades out and exits to the catalog (code)
+08B0DA basketball_msg_winner_begin
+08B0DA ; message 0x0A: banner 0xDA or 0xE2 by comparing the two players' scores [0x1699]/[0x169A], state 0x0B (code; observed "2P WIN!")
+08B121 basketball_msg_winner_exit
+08B121 ; message 0x0B: after the banner fades out and exits to the catalog (code)
+08B149 basketball_msg_completed_begin
+08B149 ; message 0x0C: banner 0xCF, music stopped, state 0x0D (code; observed "COMPLETED!"; set by basketball_update_score when the goal is reached)
+08B192 basketball_msg_completed_anim
+08B192 ; message 0x0D: level [0x16AA] + 1; above 9 -> message 0x10, else message 0 and game state 0 (next level) (code)
+08B1C1 basketball_msg_draw_begin
+08B1C1 ; message 0x0E: banner 0xF1, music stopped, state 0x0F (code; observed "DRAW!")
+08B1F3 basketball_msg_draw_exit
+08B1F3 ; message 0x0F: after the banner fades out and exits to the catalog (code)
+08B229 basketball_msg_congrats_begin
+08B229 ; message 0x10: banner 0xF8, state 0x11 (code; observed "CONGRATULATION!", shown after level 10)
+08B25B basketball_msg_congrats_exit
+08B25B ; message 0x11: animates the banner, then fades out and exits to the catalog (code)
+085458 basketball_clear_key0a_counts
+085458 ; clears the key-0x0A state counters 0x1642-0x1645 (code; same job as darts_clear_key0a_counts)
+08546B basketball_count_key0a_states
+08546B ; input_get_key(0x0A) for player 1 or 0x18 for player 2 ([0x1647]); switch on the state (table 0xE7AA) counts 1/2/3
+08546B ; in [0x1642]/[0x1643]/[0x1644]; idle frames in [0x1645] clear all after 0x0A (code; same job as darts_count_key0a_states)
+0854C4 basketball_shot_strength
+0854C4 ; returns the constant 9; the key-0x0A counts are never used (code)
+0854CE basketball_read_shot_input
+0854CE ; A (key 4, key 0x12 for player 2): pressed -> clear counts, [0x16AB] = 3; held -> count frames in [0x1646], [0x16AB] = 2;
+0854CE ; released after more than 5 frames -> [0x16AB] = 1 and strength [0x16B0] = basketball_shot_strength(), else [0x16AB] = 4 (code)
+0857A2 basketball_move_hoop
+0857A2 ; moves the hoop x [0x1677] by the speed [0x167A] and reverses at 0x4100 / 0xBF00 (code; observed: patched, the hoop stays still)
+085818 basketball_draw_hoop
+085818 ; draws the backboard and hoop sprites (observed: patched, the hoop is missing)
+085944 basketball_draw_ball
+085944 ; draws the ball and its shadow, scaled by depth (observed: patched, the ball is missing)
+08614E basketball_ball_update
+08614E ; moves the ball in flight: gravity, rim and backboard bounces, basket check, sfx (code; observed: patched, the ball never leaves the hands)
+09F15B basketball_shot_control
+09F15B ; play-state input: basketball_read_shot_input, and on a release basketball_launch_ball (code; observed: patched, no shot is thrown)
+09F0F4 basketball_launch_ball
+09F0F4 ; starts a throw: [0x162D] = 1, ball speeds [0x1637] = -0x264, [0x1639] = 0x32, clears the flight state (code)
+09F469 basketball_throw_anim
+09F469 ; steps the throw frame [0x162D]/[0x162B]; at frame 4 calls 0x09F25D (the release) (code)
+09F58D basketball_draw_hands
+09F58D ; draws the player's hands at the bottom of the screen (observed: patched, the hands are missing)
+09F069 basketball_apply_camera
+09F069 ; map_view_scroll_to by the camera offsets [0x168A]-[0x168D] (code; observed: patched, the court does not scroll up after the ball)
+09F040 basketball_clear_ram
+09F040 ; clear_ram_1600 (code; first frame of basketball_main)
+09F083 basketball_load_court
+09F083 ; game state 0: palettes, map_view_init, music, basketball_draw_hoop, clock and fade_in (code)
+085B15 basketball_goal_reached
+085B15 ; returns 1 when the score [0x1699] >= the goal of level [0x16AA] (word table 0xE7B8) (code)
+085BAF basketball_update_score
+085BAF ; counts the shown score up; in one-player mode when basketball_goal_reached: game state 1, message 0x0C ("COMPLETED!") (code)
+085C31 basketball_draw_points_popup
+085C31 ; draws the points sprite (0x43, frame [0x169E]) rising 2 pixels a frame for [0x16A1] frames (code)
+085C6D basketball_points_for_streak
+085C6D ; returns 100/200/400/800 points and sets the popup frame [0x169E] 0-3 from the count [0x1692] (<=2, <=4, <=6, more) (code)
+085CBB basketball_hoop_speed
+085CBB ; hoop speed from the score [0x1699] against the goal [0x169B] and the level [0x16AA] (code; inferred from basketball_set_hoop_speed)
+085EB7 basketball_speed_palette
+085EB7 ; loads a palette set for the hoop speed 0x32/0x64/0x96/0xC8 (sets 0x4A/0x2F/0x32/0x35, else 0x38) (code)
+085F01 basketball_set_hoop_speed
+085F01 ; [0x167A] = basketball_hoop_speed keeping its sign; when it changes during play sfx 0xB2 and basketball_speed_palette (code)
+08A3F2 basketball_draw_clock_digits
+08A3F2 ; draws the clock digits (from basketball_draw_clock) (observed: patched, a clock digit is missing)
+08A9DD basketball_draw_scores
+08A9DD ; one player: score [0x1699] at x 0x23 and goal [0x169B] at x 0x11B with basketball_draw_number (code)
+
+# --- basketball_settings (screen handler that no main case calls), eighth pass. States [0x1600]: 0 load, 1 input,
+#     0x0A cancel, 0x0B start; [0x1603] page, [0x1604] row of [0x1607] rows, [0x1605] choice, [0x1602] players ---
+0A1A0F basketball_settings_clear_vars
+0A1A0F ; zeroes [0x1600]-[0x1606] (code; called by basketball_settings_init)
+0A1A2C basketball_settings_load_screen
+0A1A2C ; state 0: text maps, scroll, row/choice from basketball_settings_set_row/_set_players, basketball_settings_draw,
+0A1A2C ; palettes, fade_in, state 1 (code)
+0A1AA9 basketball_settings_draw
+0A1AA9 ; state 1: draws the title, rows and the cursor sprites; blinks the cursor with [0x160A] (code)
+0A1C35 basketball_settings_input
+0A1C35 ; state 1: A (key 4) next page, B (key 5) previous page; Up/Down (keys 0/1) move the row when there is more than one;
+0A1C35 ; Left/Right (keys 2/3) change the choice; each with sfx (code)
+0A1D1B basketball_settings_get_page
+0A1D1B ; returns [0x1603] (code)
+0A1D27 basketball_settings_get_row
+0A1D27 ; returns [0x1604] (code)
+0A1D33 basketball_settings_get_players
+0A1D33 ; returns [0x1602] on page 0, else 0 (code)
+0A1D51 basketball_settings_set_page
+0A1D51 ; (page): below 0 -> state 0x0A (cancel); above 0 -> state 0x0B (start); else page = it, row and choice 0, fade_out (code)
+0A1D97 basketball_settings_set_row
+0A1D97 ; (page, row): wraps the row into 0..[0x1607]-1 in [0x1604]; [0x1608] = 2 on row 0, else 1 (code)
+0A1DE2 basketball_settings_set_players
+0A1DE2 ; (page, row, choice): on page 0 row 0 clamps the choice to 0..1 into [0x1605] and [0x1602] (1 / 2 players) (code)
+0A1E2B basketball_settings_cancel
+0A1E2B ; state 0x0A: fade_out, [0x2150] = 0, exit_to_catalog (back to the menu) (code)
+0A1E46 basketball_settings_start
+0A1E46 ; state 0x0B: music stop, fade_out, basketball_settings_write_handoff, [0x2150] = catalog number - 100, exit_to_catalog (code)
+
+# --- Bowling (catalog 21), eighth pass: state handlers of 0x025ACF (game record via [0x217D]; state at record +0x221,
+#     table 0xE79E) and the HUD. Patch tests: RETF on the first word, -c 21 with A at 250 and A held 300-360 ---
+022BC5 bowling_draw_hud
+022BC5 ; calls bowling_draw_score_sheet, bowling_draw_player_head and bowling_draw_pin_diagram (code; observed: patched, the HUD is missing)
+022176 bowling_draw_score_sheet
+022176 ; draws the score sheet at top right (frame numbers and scores, numbers by 0x021343) (observed: patched, the sheet is missing)
+022955 bowling_draw_player_head
+022955 ; draws the chosen character head beside the score sheet (observed: patched, the head is missing)
+022A1F bowling_draw_pin_diagram
+022A1F ; draws the pin diagram at top left (observed: patched, the diagram is missing)
+022C3C bowling_draw_lane_view
+022C3C ; far lane view: projects the pins (0x0206F8) and calls bowling_draw_hud (code; observed: patched, the pins and HUD are missing)
+022BA9 bowling_set_flags
+022BA9 ; bowling_set_flags(&bits): record +0x249 |= bits (code; patched, the HUD is never enabled)
+021B01 bowling_request_fade
+021B01 ; bowling_request_fade(&n): record +0x26D = 1, +0x26E = n; handled by bowling_pending_fade (code)
+02131E bowling_mem_clear
+02131E ; (ptr, count): zeroes count words from ptr (code)
+023AAE bowling_aim_step
+023AAE ; state 3: switch on the step at record +0x222: 0 bowling_step_position, 0x0A bowling_step_direction, 0x14 bowling_step_swing (code)
+023366 bowling_step_position
+023366 ; position step: Left/Right move the ball along the foul line, A goes on to the direction step (code; observed: patched, the arrows stay)
+02353F bowling_step_direction
+02353F ; direction step: the needle swings in the green fan; A goes on to the swing, B back to the position (code; observed: patched, the fan stays)
+023641 bowling_step_swing
+023641 ; swing step: hand swing and power gauge (bowling_swing_gauge); with A held through the swing the ball is thrown (code; observed: patched, nothing is thrown)
+0203E6 bowling_swing_gauge
+0203E6 ; draws and steps the vertical power gauge shown during the swing (observed: patched, the gauge is missing)
+023B47 bowling_state_roll
+023B47 ; state 4: the ball rolls down the far lane view (observed: patched, the game cuts at once to the close pin view)
+
+# --- Boxing (catalog 45), eighth pass: game state [0x1614] (table 0x957E: 0 set-up, 1 play, 2 message, 3 after "FIGHT!")
+#     and the message state [0x1615] (table 0x958C). Banners seen with MYAC_POKE=1615=N@610;1614=0@610 from a play savestate.
+#     Round wins are counted in [0x1628]/[0x1629], the round number in [0x1633] ---
+0979EF boxing_message_update
+0979EF ; switch on the message state [0x1615] 0..13 (table 0x958C), one handler per state (code; called by boxing_main in game state 2)
+09758A boxing_banner_anim
+09758A ; steps the banner set up in [0x16D9]-[0x16E4] letter by letter, holds it and returns 2 when done (code)
+097627 boxing_round_banner_anim
+097627 ; the same for the ROUND banner, with the round digit from [0x1633] (code)
+0976E0 boxing_msg_round_begin
+0976E0 ; message 0: ROUND banner (0x348), sfx 0xC3/0xC4/0xC5 for round 1/2/3 ([0x1633]), state 1 (code; observed "ROUND 1")
+097741 boxing_msg_round_anim
+097741 ; message 1: boxing_round_banner_anim, sfx 0xC6 at frame 0x5A, then message 2 (code)
+097767 boxing_msg_fight_begin
+097767 ; message 2: FIGHT banner, state 3 (code; observed "FIGHT!")
+09779F boxing_msg_fight_anim
+09779F ; message 3: animates it, then [0x1614] = 3, clears the CPU attack state and boxing_set_cpu_anim(0x16) (code)
+0977CD boxing_msg_round_over_begin
+0977CD ; message 4 (also from boxing_round_clock at time up): banner 0x35C, state 5; scores the round: [0x1628] + 1 when
+0977CD ; [0x1624] <= [0x1623], else [0x1629] + 1; boxing_draw_round_marks (code; observed: one round mark turns red)
+097823 boxing_msg_round_over_anim
+097823 ; message 5 and every play frame: animates the round-over banner while [0x162C] is set, then clears it (code)
+097882 boxing_msg_win_begin
+097882 ; message 6: banner, sfx 0xCD, state 7 (code; observed "YOU WIN!")
+0978C3 boxing_msg_win_end
+0978C3 ; message 7: animates it, fade_out, boxing_next_round_or_exit (code)
+0978E4 boxing_msg_lose_begin
+0978E4 ; message 8: banner, sfx 0xCE, state 9 (code; observed "YOU LOSE!")
+097925 boxing_msg_lose_end
+097925 ; message 9: animates it, fade_out, boxing_next_round_or_exit (code)
+097946 boxing_msg_draw_begin
+097946 ; message 0x0A: banner, state 0x0B (code; observed "DRAW!")
+09797E boxing_msg_draw_end
+09797E ; message 0x0B: animates it, fade_out, boxing_next_round_or_exit (code)
+09799F boxing_msg_ko_begin
+09799F ; message 0x0C: banner 0xD1, state 0x0D (code; observed "K.O.")
+0979D8 boxing_msg_ko_anim
+0979D8 ; message 0x0D: animates it, then message 6 ("YOU WIN!") (code)
+09784A boxing_next_round_or_exit
+09784A ; round [0x1633] + 1; when either side has won two rounds ([0x1628] or [0x1629] > 1): stops channels 1/2, boxing_write_handoff,
+09784A ; next catalog = current + 100 (the settings screen), exit_to_catalog (code)
+07B687 boxing_cpu_update
+07B687 ; CPU boxer: attack choice (rand), hits on the player (boxing_set_player_anim, boxing_draw_health, sfx) (code; observed: patched, the CPU boxer stops moving)
+
+# --- 100 Floor (catalog 15), eighth pass: play-screen drawing. Patch tests: RETF on the first word, -c 15, Right/Left held ---
+0934E7 floor100_play_update
+0934E7 ; first frame ([0x1601] = 0): clears sprites, maps and palettes; every frame floor100_draw_play; then by the sub-state
+0934E7 ; [0x1602]: 0 -> 0x093414, 1 -> floor100_scroll_tower, 2 -> floor100_end_fade (code; called by floor100_state_play)
+0934C8 floor100_end_fade
+0934C8 ; after 0x3B frames: fade_out, state [0x1600] = 1 (floor100_state_game_over) (code)
+07F916 floor100_draw_play
+07F916 ; draws the play screen: background (floor100_load_background when [0x1620] = 1), walls, ceiling, life, platforms,
+07F916 ; player, floor number and record (code; observed: patched, the whole screen is wrong)
+07EA9C floor100_load_background
+07EA9C ; opens the background tilemap resource and sets up the scrolling text layers (map_view_cb_init) (code)
+07EBD6 floor100_scroll_tower
+07EBD6 ; sub-state 1: scrolls the tower background (map_view_cb_scroll_y) and its side sprites (code; observed: patched, the background and side sprites drift away from the unpatched run)
+07EE20 floor100_draw_ceiling
+07EE20 ; draws the line of sprites across the top of the shaft (observed: patched, the row at y 14-18 is missing)
+07F214 floor100_draw_life
+07F214 ; draws the LIFE hearts (observed: patched, the hearts area at 24-103, 34-47 differs)
+07F39C floor100_draw_platforms
+07F39C ; draws the platforms (0x07EEA5, 0x07F0CC) (observed: patched, all platforms are missing)
+07F639 floor100_draw_player
+07F639 ; draws the boy (observed: patched, he is missing)
+07F78F floor100_draw_floor_number
+07F78F ; draws the FLOOR counter digits (observed: patched, the digits are missing)
+07F857 floor100_draw_record
+07F857 ; draws the RECORD digits (observed: patched, the digits are missing)
+
+# --- Sub Warfare (catalog 19), eighth pass. States [0x1600] by table 0xE97B (subwarfare_main). Patch tests: RETF on the
+#     first word, -c 19 with Right, A, B and Left ---
+03997B subwarfare_load_screen
+03997B ; state 0: palettes, sprites, background maps (text_draw_map_w), fade_in (code; observed: patched, the screen stays wrong)
+03E29B subwarfare_draw_level_banner
+03E29B ; state 1: draws the "LEVEL nn" banner (observed: patched, the banner is missing)
+03E0A0 subwarfare_draw_hud
+03E0A0 ; draws AMMO, SCORE and the ships-left counter (observed: patched, the HUD is missing)
+03AB46 subwarfare_ship_update
+03AB46 ; reads Left/Right (input_get_key), moves and draws the player's ship (code; observed: patched, the ship is missing)
+03AFE8 subwarfare_drop_charge
+03AFE8 ; A/B (input_get_key) drop a depth charge with sfx (code; observed: patched, no charges fall)
+03E703 subwarfare_wave_scroll
+03E703 ; writes per-line horizontal offsets (line_offset_ram) for the water rows, phase [0x1627] (code; observed: patched, the water rows 63-204 differ)
+
+# --- shared exits: the epilogue of a routine whose first branch jumps over the rest of its body, listed by the
+#     disassembler as a routine of its own because the skipped words are not traced ---
+05F86C golf_clamp_power_exit
+05F86C ; epilogue (SP += 5; POP BP; RETF) of golf_clamp_power, reached by its jump at 0x05F590 over 730 untraced words (code)
+08DF47 tabletennis_effects_update_exit
+08DF47 ; epilogue (SP += 2; POP BP; RETF) of tabletennis_effects_update, reached by its first jump at 0x08DE8E (code)
+
+# --- library helpers found in the eighth pass ---
+06D86E text_set_flip
+06D86E ; text_set_flip(rec): layer rec+0, attribute register = (attribute & ~4) | rec+1 << 2, i.e. the FLIP field (bits
+06D86E ; 3:2, docs/ppu.md 1.2; only bit 2 is cleared first) (code)
+09E77A sfx_get_duration_ms
+09E77A ; (&id): from the sample header (sfx_read_sample_header) the sample length scaled by shifts (lsl32) and divided
+09E77A ; by a rate (div_u32) (code; the same code as bank 6 0x0325D9 sfx_get_duration_ms, compared instruction by
+09E77A ; instruction; the unit is inferred: golf_landing_result waits for the result as a frame count, bank 6 calls it ms)
+
 # --- switch jump tables (compiler-generated; entries are PCs in the caller's segment) ---
 00F2BB @data 0x44
 00F2BB ; switch table of 04FEAF (index 1..0x44)
@@ -5312,3 +5911,12 @@
 0A1982 @code
 0A197A @code
 0A197E @code
+# --- return points of the three far-callback calls (R4 = return PC; PUSH R4; PUSH SR; POP SR, PC FROM [R3]). The
+#     tracer does not follow them, so the rest of each routine was untraced and its later blocks 0x06DF82, 0x06F0F7
+#     and 0x06F663 were listed as routines of their own (eighth pass) ---
+06DEFF @code
+06DEFF ; return point of the far callback call at 0x06DEFE in text_draw_map (code)
+06F068 @code
+06F068 ; return point of the far callback call at 0x06F067 in map_view_cb_step_y (code)
+06F5B4 @code
+06F5B4 ; return point of the far callback call at 0x06F5B3 in map_view_cb_step_x (code)
