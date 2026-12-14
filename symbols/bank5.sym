@@ -2376,6 +2376,504 @@
 09470C icecream_update
 09470C ; icecream_main each frame after the input: game logic step routines (inferred from the position in
 09470C ; the frame; code)
+# ==== third pass (banks 4/5) ====
+# --- Balloon Archer (catalog 422). balloonarcher_main switches on the mode [0x1600]: 0 Select Level, 1 play,
+#     2 exit; balloonarcher_play switches on the play state [0x1601] (table 0x9E94): 0 level set-up, 1 Level
+#     banner, 2 play, 3 level clear, 4 level failed, 5 all clear; [0x1602] frame counter. RAM: [0x1603] level
+#     1-18 (code) ---
+09595D balloonarcher_init
+09595D ; balloonarcher_main on screen entry: make_u32 resource pointers, system_init, clear_ram_1600 (code)
+09474E balloonarcher_level_select
+09474E ; mode 0: on its first frame the screen (TEXT map, palette) and fade_in, then
+09474E ; balloonarcher_level_select_input; the cursor on the level buttons (code)
+094883 balloonarcher_change_level
+094883 ; (delta): level [0x1603] += delta, kept within 1-18 (code)
+0947FA balloonarcher_draw_level_cursor
+0947FA ; the cursor (sprite 8) on the 6 x 3 grid of level buttons (positions from 0x9EB2/0x9EB8) (code)
+094796 balloonarcher_level_select_input
+094796 ; Left/Right -1/+1, Up/Down -6/+6, A plays (mode 1), B exits (mode 2) (code)
+08EC43 balloonarcher_set_mode
+08EC43 ; (mode): unless already there, [0x1600] = mode with fade_out; mode 1 also sets the play state 0; frame
+08EC43 ; counter [0x1602] = -1 (code)
+08EC8F balloonarcher_set_play_state
+08EC8F ; (state): unless already there, fade_out (and two RAM words cleared) for some states (table 0x9E83),
+08EC8F ; [0x1601] = state, frame counter [0x1602] = -1 (code)
+08F27C balloonarcher_exit
+08F27C ; mode 2: music stop, fade_out, black palette, exit_to_catalog (catalog + 100) (code)
+048AFE balloonarcher_play
+048AFE ; mode 1: switch on the play state [0x1601] (table 0x9E94, see the header) (code)
+08ECD8 balloonarcher_level_setup
+08ECD8 ; play state 0: TEXT maps, palettes, the level's balloons and arrows, then play state 1 with fade_in (code)
+08ED22 balloonarcher_level_banner
+08ED22 ; play state 1: blinks "Level" and the number (sprite 0x29) for 90 frames, then play state 2 (code)
+048C84 balloonarcher_play_input
+048C84 ; play state 2: A pressed/held/released drive balloonarcher_bow_action; the D-pad turns the aim; B back to
+048C84 ; Select Level (mode 0) (code)
+0495EA balloonarcher_bow_action
+0495EA ; (A state): draws and shoots the arrow of the chosen kind, one less of that kind (code; inferred from the
+0495EA ; caller and the wiki)
+048B3B balloonarcher_update
+048B3B ; play state 2: the arrows in flight, balloons, popping and the special arrows (code; inferred from the
+048B3B ; calls)
+048B75 balloonarcher_draw
+048B75 ; the three drawing routines of the play screen (code)
+08F1B3 balloonarcher_check_level_end
+08F1B3 ; when no arrow of any kind is left and none is in flight: balloons popped >= needed -> level + 1 and play
+08F1B3 ; state 3 (5 after level 18), else play state 4 (code)
+08EDD0 balloonarcher_level_clear
+08EDD0 ; play state 3: sfx 0x14, blinks message sprite 0x36 for 90 frames, then play state 0 (the next level) (code)
+08EEAB balloonarcher_level_failed
+08EEAB ; play state 4: sfx 0x16, blinks message sprite 0x34 for 90 frames, then play state 0 (the same level)
+08EEAB ; (code)
+08EE41 balloonarcher_all_clear
+08EE41 ; play state 5: blinks message sprite 0x35 for 90 frames, then exit (mode 2) (code)
+
+# --- Button Jumper (catalog 424). buttonjumper_main runs buttonjumper_draw, buttonjumper_read_input and
+#     buttonjumper_update every frame. RAM: pad grid 0x160C (7 rows of 9), [0x1607] pads, [0x173A] the girl's
+#     state (high byte) and step, [0x1743]/[0x1744] her position, [0x1745]/[0x1746] the hop target,
+#     [0x174D]/[0x174E] the stage digits (code) ---
+07E206 buttonjumper_screen_setup
+07E206 ; called by buttonjumper_init: both TEXT maps cleared, sprite buffer clear, palette set, TEXT layer and
+07E206 ; map (code)
+07E245 buttonjumper_load_stage
+07E245 ; (flag): with 0 clears the pad grid 0x160C and builds it from the table at 0x9F1D, counting the pads in
+07E245 ; [0x1607]; called on entry, by the drawing routines and by buttonjumper_update (code)
+07E8B2 buttonjumper_update
+07E8B2 ; switch on the girl's state ([0x173A] >> 4, 0-5): hops towards the target pad ([0x1743]/[0x1744] step
+07E8B2 ; to [0x1745]/[0x1746]), sinking pads, restart, sfx 0x1E/0x1F; the exit path stops the music and calls
+07E8B2 ; exit_to_catalog (catalog + 100) (code)
+07E78B buttonjumper_set_hop_step
+07E78B ; (dx, dy): the per-frame step [0x173D]/[0x173E] = +-2 towards the target, 0 when already there (code)
+053A72 buttonjumper_draw_hud
+053A72 ; STAGE (sprite 0x22 frame 0) with the digits [0x174D]/[0x174E] (sprite 0x27) and TIME (frame 1 at 0x104,
+053A72 ; 0x1E) as minutes:seconds from the frame counter 0x1600/0x1601 (code)
+
+# --- Colorful Box (catalog 425). colorfulbox_main switches on [0x1602] (table 0xCCC9): 0 new game, 1 START!
+#     banner, 2 play, 3 banner (message frame 3), 4 game over keys, 5 nothing, 6 game over fill; [0x1603] frame
+#     counter of the state. The well record is at [0x183E]: 12 rows of 11 cells from +6, [+0xA2]/[+0xA3]
+#     gauge, [+0xAA] single cubes falling, [+0xAB] their timer (code) ---
+0957CE colorfulbox_init
+0957CE ; colorfulbox_main on screen entry: make_u32 resource pointers, system_init, clear_ram_1600 (code)
+094AAD colorfulbox_start_music
+094AAD ; [0x1600] from sub_094AA3, then music 3 (stopping any music first) (code)
+094AD4 colorfulbox_set_state
+094AD4 ; (state): unless already there, fade_out for states 2-3/5-6 (none for 0, 1 and 4), [0x1602] = state, the
+094AD4 ; frame counter [0x1603] = -1, fade_in on entering state 0 (code; table 0xCCD0)
+07C170 colorfulbox_screen_setup
+07C170 ; state 0: TEXT maps, sprite buffer clear, black palette, palette sets, TEXT layer and map, sprite 0x49 (code)
+094B2D colorfulbox_new_game
+094B2D ; state 0: clears the well record (0x1E0 words), sets its start values, draws level, score and gauge,
+094B2D ; first pieces (code)
+07C1CA colorfulbox_start_banner
+07C1CA ; state 1: a band (sprite 0x30) widens, START! (sprite 0x2B frames 0 and 1) slides across; state 2 at frame
+07C1CA ; 70 (code)
+05ECDE colorfulbox_read_keys
+05ECDE ; (buf): states of A, B, Left, Right, Up, Down into buf[0..5]; counts frames of Left/Right held in [0x1607]
+05ECDE ; and of A/Up in [0x1608] (code)
+05EB04 colorfulbox_update
+05EB04 ; state 2: new piece, falling and locking, the gauge (+1 a frame up to [+0xA3]; full: colorfulbox_push_up_row
+05EB04 ; and sfx 0x24), every 660 frames colorfulbox_start_cube_drop; when no new piece fits, state 6 (code)
+05F996 colorfulbox_push_up_row
+05F996 ; moves the 12 well rows up one and puts a new bottom row from the table at 0xCBB1 (code)
+07D1ED colorfulbox_draw_gauge
+07D1ED ; the thin vertical gauge: sprite 0x20 frame 4 at a height of gauge / [+0xA4], frame 3 below (code)
+05FB7C colorfulbox_start_cube_drop
+05FB7C ; starts three single cubes ([+0xAA] = 3) falling from the top at columns from the table at 0xCC8D (code)
+05FC1F colorfulbox_update_cube_drop
+05FC1F ; moves the single cubes of colorfulbox_start_cube_drop down and lays them in the well (code; inferred
+05FC1F ; from the [+0xAA] test)
+05FE1E colorfulbox_draw_cube_drop
+05FE1E ; draws the falling single cubes (sprite 8 frame 0) (code)
+05FA6F colorfulbox_fill_well
+05FA6F ; state 6: every 9 frames one more row of the well turns grey (cell value 7); then state 4 (code)
+07CFF6 colorfulbox_draw_game_over
+07CFF6 ; state 6: sfx 0x26, the band and the message (sprite 0x2B frame 4) with the score digits (sprite 0x33) (code)
+05FB3B colorfulbox_game_over_keys
+05FB3B ; state 4: A pressed starts a new game (state 0), B pressed colorfulbox_exit (code)
+094BC8 colorfulbox_exit
+094BC8 ; music stop, fade_out, sprite buffer clear, black palette, exit_to_catalog (catalog + 100) (code)
+05FF46 colorfulbox_play_move_sfx
+05FF46 ; (moved, turned): sfx 0x20 / 0x21 for a move or a turn, at most every third frame (code; meaning of the
+05FF46 ; two arguments inferred)
+
+# --- Color Stone Loops (catalog 442). colorstoneloops_main switches on [0x1601]: 0 set-up, 1 level banner,
+#     2 play, 3 level clear, 4 level failed; [0x1600] frame counter of the state. RAM: [0x1603] level 1-16,
+#     [0x1602] score, [0x1977] the score at the start of the level, [0x192C] 1 = the chain reached the hole
+#     (code) ---
+07B2EB colorstoneloops_level_setup
+07B2EB ; state 0: colorstoneloops_screen_setup, colorstoneloops_reset_vars, colorstoneloops_draw_start; then
+07B2EB ; state 1 (code)
+07BF45 colorstoneloops_screen_setup
+07BF45 ; black palette, TEXT maps, sprite buffer clear, then palette set, TEXT layer and map by level (16 cases)
+07BF45 ; (code)
+07B301 colorstoneloops_reset_vars
+07B301 ; zeroes and presets the play variables 0x1925-0x1975 (code)
+07B141 colorstoneloops_draw_start
+07B141 ; palette sets, the HUD and shooter sprites and the LEVEL digits (sprite 0x190), fade_in (code)
+07B51C colorstoneloops_level_banner
+07B51C ; state 1: LEVEL and the two digits (sprite 0x1A1) fade in and rise; from frame 0x34 the chain rolls in;
+07B51C ; with 15 marbles in, state 2 (code)
+07B48A colorstoneloops_play
+07B48A ; state 2: chain, shooter, shot and burst routines and the HUD; once the chain reaches the hole
+07B48A ; ([0x192C] == 1) sfx 0x56 and colorstoneloops_chain_swallowed (code)
+07B75A colorstoneloops_shooter_input
+07B75A ; Left/Right (keys 2/3) slide the shooter along the bottom, A (key 6) fires the marble (sfx 0x57) (code)
+081EAF colorstoneloops_update_shot
+081EAF ; moves the fired marble up and puts it into the chain where it hits (sfx 0x58) (code; inferred from the
+081EAF ; calls and the shot variables)
+0808C8 colorstoneloops_chain_swallowed
+0808C8 ; the chain runs into the hole; then state 4 (code)
+07B8E9 colorstoneloops_level_clear
+07B8E9 ; state 3: sfx 0xC, message sprite 0x1AC fading; next level with the score kept in [0x1977]; after level
+07B8E9 ; 16 sprite 0x1AD frames 1 and 2, then exit_to_catalog (catalog + 100) (code)
+07BD40 colorstoneloops_level_failed
+07BD40 ; state 4: message sprite 0x1A0 fading, music stop, then the same level again with the score put back
+07BD40 ; to [0x1977], its value at the start of the level; there are no lives (code)
+
+# --- Cylinders (catalog 429). cylinders_main switches on the mode [0x1603]: 0 SELECT LEVEL, 1 play, 2 exit.
+#     RAM: [0x1602] level 1-25, [0x1604] play phase (0 LEVEL banner, 1 placing, 2 water running, 3 clear,
+#     4 fail), [0x1622]/[0x1623] arrow x/y, [0x18D3] valve turning, [0x161E] a cylinder is held (code) ---
+0931CE cylinders_screen_setup
+0931CE ; called by cylinders_init: both TEXT maps cleared, sprite buffer clear, palette set, TEXT layer and map
+0931CE ; (code)
+091248 cylinders_level_select
+091248 ; mode 0: sprite_buffer_clear, cylinders_level_select_input, cylinders_draw_level_select (code)
+0911D9 cylinders_level_select_input
+0911D9 ; switch on the key code [0x161C] when pressed (table 0xBC30): Left level - 1 (at least 1), Right level + 1
+0911D9 ; (at most 25 = 0x19), A play (mode 1, phase 1, frame counter 1), B mode 2 (exit) (code)
+090F4A cylinders_draw_level_select
+090F4A ; the SELECT LEVEL box (sprite 0x4B), arrows (0x3E frame 0x0C) and the level number sliding sideways by
+090F4A ; [0x1608] after Left/Right (code)
+090E6A cylinders_draw_select_number
+090E6A ; (x, y, n): one- or two-digit number with sprite 0x3E digits (code)
+090F20 cylinders_select_draw_valve
+090F20 ; the valve wheel (sprite 8 frame 0 at 0x10E, 0x37) while it is not turning (code)
+0262FA cylinders_play
+0262FA ; mode 1: cylinders_level_setup, cylinders_play_input, cylinders_play_keys, cylinders_check_result,
+0262FA ; cylinders_draw; fade_out when the mode has changed (code)
+020000 cylinders_level_setup
+020000 ; runs when the 32-bit frame counter is 2: clears 0x1609-0x1956, the arrow to (0x6E, 0x78), then builds the
+020000 ; level [0x1602] from per-level code (switch on the level) (code)
+026012 cylinders_play_input
+026012 ; A/B (keys 6/7) into the key code/state [0x161C]/[0x161D]; the D-pad moves the arrow [0x1622]/[0x1623]
+026012 ; with a speed [0x1626]/[0x1627] that grows while held (code)
+025FCA cylinders_play_keys
+025FCA ; on the key code: A released -> cylinders_click; B -> back to SELECT LEVEL (mode 0); then sub_024C60 (code)
+025F51 cylinders_click
+025F51 ; A in phase 1: on the valve (x 0xFB-0x121, y 0x24-0x4A) with no cylinder held the valve starts turning
+025F51 ; ([0x18D3] = 1, sfx 0x32); else cylinders_pick_up, or cylinders_drop while one is held ([0x161E] == 1)
+025F51 ; (code)
+0240C1 cylinders_pick_up
+0240C1 ; takes the cylinder under the arrow ([0x161E]-[0x1621] = held piece), sfx 0x32 (code; inferred from the
+0240C1 ; caller's test that nothing is held)
+0246AF cylinders_drop
+0246AF ; lays the held cylinder on the grid or back in the tray, sfx 0x32 (code; inferred from the caller)
+044B0B cylinders_draw_valve
+044B0B ; the valve wheel; while turning ([0x18D3]) it animates for 56 frames, and at frame 32 the water starts
+044B0B ; (phase 2) by cylinders_start_flow (code)
+022366 cylinders_start_flow
+022366 ; called once when the valve has turned (phase 2): works through the outlets 0x18D8 and the grid (code;
+022366 ; what it computes is inferred)
+026253 cylinders_check_result
+026253 ; in phase 2, when the flow has finished: phase 3 (clear) or 4 (fail) by comparing two counts; then the
+026253 ; message timer [0x18EF] = 0 (code)
+048AE0 cylinders_draw
+048AE0 ; the ten drawing routines of the play screen (code)
+048652 cylinders_draw_arrow
+048652 ; the arrow cursor (sprite 0x2B) at [0x1622]/[0x1623] (code)
+0487CD cylinders_draw_level_banner
+0487CD ; phase 0: LEVEL and the level number (sprite 0x2C, digits from table 0xB5C5) sliding in and out by
+0487CD ; [0x18F2] (code)
+0486C4 cylinders_draw_result
+0486C4 ; phases 3 and 4 after 60 frames: fail (4): sfx 0x16, message frame 0, the level restarts after 140 frames;
+0486C4 ; clear (3): sfx 8, message frame 3 and the next level, or after level 25 frames 1 and 2 and back to SELECT
+0486C4 ; LEVEL (code)
+
+# --- Dudu Rush (catalog 426). dudurush_main switches on [0x1602]: 0 run, 1 score scroll. RAM: [0x1601]
+#     sprite count, [0x1604] fade request (0x5A/0x5B), [0x1605] the boy is shown, [0x160B] his action,
+#     [0x1615] DIST, [0x1617] stars, [0x161B]/[0x161C] BEST DIST and its stars (code) ---
+08BEE8 dudurush_set_state
+08BEE8 ; (state): [0x1602] = state, [0x1603] = 0 (code)
+08D6B8 dudurush_new_run
+08D6B8 ; state 0 set-up: music 4, the map views, the ground and objects (rand), the boy and the run variables
+08D6B8 ; (code)
+08CF94 dudurush_init_map_views
+08CF94 ; two TEXT layers with map views and maps, one of them chosen by rand (code)
+08D5CE dudurush_reset_boy
+08D5CE ; the boy's start values 0x1605-0x1612 and his first action (dudurush_set_boy_action) (code)
+086455 dudurush_set_boy_action
+086455 ; (action): sets the action [0x160B] and its sprite/frame/timer [0x1606], [0x1607], [0x160A] (code)
+08504B dudurush_update
+08504B ; state 0 each frame: jump input, the scrolling ground, stars, the pterodactyl, the boy and the
+08504B ; generation of new ledges (code; inferred from the calls)
+085CF9 dudurush_jump_input
+085CF9 ; A pressed: jump (sfx 0x27, vertical speed [0x160E] = -2500) when the boy can; in action 0x0B A starts
+085CF9 ; the run (action 2) (code)
+08648C dudurush_update_boy
+08648C ; moves the boy, landing and falling (sfx 0x28); when he is lost, state change by dudurush_set_state
+08648C ; (code)
+08E624 dudurush_scroll
+08E624 ; scrolls the two map views sideways (map_view_scroll_x) (code)
+08E7A4 dudurush_draw
+08E7A4 ; (first sprite): draws the HUD, ground objects, stars, birds and the boy; returns the sprites used (code)
+08E595 dudurush_draw_hud
+08E595 ; DIST (sprite 0x1A frames 1 and 2) and the star count (sprite 0x12) with their numbers (code)
+08E81A dudurush_draw_boy
+08E81A ; the boy by action (extra sprites 0x64 / 0x45 in actions 0x0B-0x0D); once he is gone ([0x1605] == 0)
+08E81A ; 20 frames, then the score scroll (state 1) (code)
+093E0C dudurush_score_scroll
+093E0C ; state 1: the scroll with SCORES (this run's DIST and stars) and BEST, the OK button; then
+093E0C ; dudurush_score_input (code)
+093D61 dudurush_score_input
+093D61 ; B pressed exits (sfx 0x21); A pressed then released: sfx 0x21, BEST = this run when its DIST is larger,
+093D61 ; a new run (state 0) with a fade (code)
+093D49 dudurush_exit
+093D49 ; music stop, [0x2150] = catalog + 100, exit_to_catalog (code)
+
+# --- Earth Shaker (catalog 428). [0x1600] 1 play, 2 game over board; 32-bit frame counter 0x1606/0x1607.
+#     RAM: ninja record 0x1612 ([0x1612] action, [0x1619]/[0x161A] x/y, [0x161E] lives 3), score
+#     [0x1608]/[0x1609], best score [0x160A]/[0x160B] (code) ---
+068856 earthshaker_screen_setup
+068856 ; called by earthshaker_init: TEXT maps, sprite buffer clear, palette set, TEXT layer and map, sprite 0x145
+068856 ; frames 0-3 (code)
+06972A earthshaker_reset_ninja
+06972A ; clears the ninja record 0x1612 (0x19 words): lives [0x161E] = 3, x/y [0x1619]/[0x161A] = 0xA0/0x78
+06972A ; (code)
+06974F earthshaker_control
+06974F ; on the game over board ([0x1600] == 2) B released exits (exit_to_catalog, catalog + 100) and an A press
+06974F ; then release restarts ([0x1605] = 2); in play the key code [0x160C] (0x41 = A) and its state drive the
+06974F ; ninja's charge and jump (code)
+069C79 earthshaker_update
+069C79 ; the play logic: beetles, the shock wave (sfx 0x30, 0x2F); when the lives run out [0x1600] = 2 with
+069C79 ; fade_out (code)
+053A46 earthshaker_draw
+053A46 ; switch on [0x1600]: 1 earthshaker_draw_play, 2 earthshaker_draw_game_over (code)
+053A03 earthshaker_draw_play
+053A03 ; lives, ninja, palettes, score, beetles and effects; fade_out on the switch to the board (code)
+053994 earthshaker_draw_lives
+053994 ; one ninja-head icon (sprite 0xC6) per life [0x161E] (code; wiki: three heads at top left)
+0507D7 earthshaker_draw_points
+0507D7 ; (record {x, y, value}): a two- or three-digit number with sprite 0xFD digits (the "10" over a beaten
+0507D7 ; beetle) (code; use inferred from the wiki)
+0506B8 earthshaker_draw_score
+0506B8 ; the 32-bit score [0x1608]/[0x1609] in sprite 0x107 digits (code)
+050000 earthshaker_draw_game_over
+050000 ; the game over board: sprite 0x111 frame 0, frame 1 while [0x1604] == 1, frame 2 when the score beats the
+050000 ; best [0x160A]/[0x160B] (else frame 3), and the score digits (code)
+
+# --- Fish Killer (catalog 430). [0x1600] state: 0 set-up, 1 level banner, 2 play, 3 timed play (levels 5 and
+#     11), 4 level clear, 5 game over, 6/7 end of a timed level. RAM: [0x1601] level 0-11, [0x1604] lives,
+#     [0x1606] the timed levels' clock (3600 frames), [0x17E2]/[0x17E3] camera (code) ---
+087E1D fishkiller_screen_setup
+087E1D ; called by fishkiller_init: TEXT maps, sprite buffer clear, palette sets, map view 0x17E6 and its map
+087E1D ; (code)
+087E8D fishkiller_level_setup
+087E8D ; called by fishkiller_init: three fish set-up routines with counts by level band (levels 1-4, 5-8,
+087E8D ; 9-12), then fishkiller_reset_player (code)
+060000 fishkiller_reset_player
+060000 ; the player fish at the camera + (0xF0, 0x64), [0x1614] = 1 (the starting bubble, inferred), speed
+060000 ; [0x1610] = 8, the rest of the record cleared (code)
+06D6C0 fishkiller_play_sfx
+06D6C0 ; (id): plays the sound on the first idle channel 0-5 (sound_channel_idle), else on channel 0 (code)
+087FD7 fishkiller_release_key
+087FD7 ; (code): clears the slot 0x160B/0x160C or 0x160D/0x160E that holds this key code (code)
+06BD33 fishkiller_update_camera
+06BD33 ; scrolls the map view 0x17E6 after the player; camera position [0x17E2]/[0x17E3] (code)
+075348 fishkiller_draw
+075348 ; clears the sprites, draws the scene, then by state: the level banner (0, 1), or the fish, the player and
+075348 ; the messages of states 4-7 (code)
+074B5F fishkiller_draw_level_banner
+074B5F ; state 1: the level number (sprite 0xCA digits) slides in; then state 2, or state 3 with the clock
+074B5F ; [0x1606] = 3600 on levels 5 and 11 ([0x1601] 4 and 10) (code)
+07507D fishkiller_draw_hud
+07507D ; the HUD bars (sprite 0xD5 frames 0 and 1 at y 0xEE) and digits (sprite 0x38), with the clock as
+07507D ; minutes:seconds ([0x1606] / 30) in state 2/3 on the timed levels (code)
+074AF7 fishkiller_update_fish
+074AF7 ; in play: the update routines of the fish kinds (code; inferred from the calls)
+061801 fishkiller_update_player
+061801 ; the player fish's actions, hits (sfx 0x33-0x35 via fishkiller_play_sfx), one life less on a hit and
+061801 ; state 5 (game over) at 0 lives; respawn with fishkiller_reset_player (code)
+074C98 fishkiller_level_end
+074C98 ; states 4 and 5: sfx 0x37 (clear) / 0x38 (game over); blinks message sprite 0xC1 (frame 4 with the
+074C98 ; level number, frame 5 after the twelfth level, frame 3 game over); after 120 frames the next level (an
+074C98 ; extra life every third level) or exit (catalog + 100) after the twelfth level or game over (code)
+074E19 fishkiller_timed_level_end
+074E19 ; states 6 and 7 (the clock of a timed level ran out): sfx 0x38, sprites 0x188 appear one by one; after
+074E19 ; 120 frames state 0 with [0x1604] = 3 and [0x1609]/[0x160A] cleared (code)
+
+# --- Fly Through Flowers (catalog 431). flythroughflowers_main switches on the mode [0x1616]: 4 round
+#     select, 0 round start, 1 play, 3 ending. RAM: [0x1601] round 1-20 (round 10 has a clock [0x162D]),
+#     [0x1602] score, [0x1607] lives (5), [0x1625] the A counter, [0x1604] the bar, [0x160F]/[0x1610] the
+#     creature's position, [0x1635] game over count (code) ---
+04CE25 flythroughflowers_round_select
+04CE25 ; mode 4: title sprites and the round number (sprite 0x65 digits); with full lives ([0x1607] == 5) Up/Down
+04CE25 ; change the round 1-20 (wrapping); A starts (mode 1) (code)
+04D08D flythroughflowers_new_game
+04D08D ; resets the game variables: round, score, lives, the A counter, the clock and the per-round flower flags
+04D08D ; 0x1646.. (code)
+04CDD3 flythroughflowers_round_start
+04CDD3 ; mode 0 on its first frame: flythroughflowers_new_game if [0x1617] is 0, ten palette sets, then mode 1
+04CDD3 ; (code)
+04FB02 flythroughflowers_play
+04FB02 ; mode 1: round load on the first frame, HUD, objects; once the bar is up the creature and A (fires a shot
+04FB02 ; from the creature, one less in [0x1625]); round 10 shows and counts down the clock; the hit, shot and
+04FB02 ; bonus routines; round clear when the bar is full ([0x1604] > 29) and the creature is near the pad; game
+04FB02 ; over after [0x1635] runs out (message sprite 0xD4, sfx 0x3C, exit_to_catalog with catalog + 100) (code)
+04E32C flythroughflowers_load_round
+04E32C ; reads the round [0x1601] from the round tables (far_read), sets the play variables and the TEXT map (code)
+04D13C flythroughflowers_draw_hud
+04D13C ; the bottom-left panel: score (sprite 0x5B/0x65 digits), the bar, lives [0x1607], the A counter [0x1625]
+04D13C ; (code)
+04E25F flythroughflowers_draw_objects
+04E25F ; flowers and the other round objects (eight drawing routines) (code)
+04E7CF flythroughflowers_update_creature
+04E7CF ; moves the creature (flythroughflowers_creature_input) and draws it (code)
+04E60D flythroughflowers_creature_input
+04E60D ; the D-pad (keys 0-3) moves the creature [0x160F]/[0x1610] (code)
+04F6F1 flythroughflowers_update_shot
+04F6F1 ; the shot fired with A ([0x178C]/[0x178D] position, [0x178E] active) and what it hits (code)
+04EAF7 flythroughflowers_collisions
+04EAF7 ; the creature against the flowers and objects: points (sfx 0x39, 0x3A), the bar and the score (code)
+04F851 flythroughflowers_creature_hit
+04F851 ; the hit explosion (sprite 0x84 frames 0-5, sfx 0x3B); then one life less: the round again (mode 0), or
+04F851 ; at 0 lives the game over count [0x1635] = 90 (code)
+04F967 flythroughflowers_round_clear
+04F967 ; the clear animation (sfx 8), then the next round; after round 20 the ending (mode 3) (code)
+04FD4F flythroughflowers_ending
+04FD4F ; mode 3: animated picture (sprites 0x3C, 0x44, 0x34 cycling); A exits (exit_to_catalog, catalog + 100)
+04FD4F ; (code)
+
+# --- Full Moon Night (catalog 432). fullmoonnight_main runs the level while [0x1609] == 0; [0x160C] 1 starts
+#     the level [0x160B] (the next one, or the same after a loss), 2 exits. RAM: [0x160A] level 0-13, [0x160D]
+#     level set-up done, [0x168E] fade request, [0x1617]/[0x1618] the werewolf's x/y speed, [0x168A] 1/2 lost
+#     (code) ---
+0754B1 fullmoonnight_start_level
+0754B1 ; (level): [0x160A] = [0x160B] = level, [0x160C] = [0x160D] = 0 (code)
+07016A fullmoonnight_level_setup
+07016A ; once per level ([0x160D] == 0): music 9, fade-in request, TEXT layer and map, the level map and the
+07016A ; level objects (code)
+070000 fullmoonnight_draw_level_map
+070000 ; the TEXT layer and map of the level [0x160A] (13 cases) (code)
+0701A6 fullmoonnight_load_level
+0701A6 ; sets the werewolf, key, door, potion, zombie and platform records of the level from tables (code; object
+0701A6 ; names from the wiki, inferred)
+077B2B fullmoonnight_update
+077B2B ; the per-frame logic routines: input, movement, objects, the werewolf, level end (code; inferred from the
+077B2B ; calls)
+077AAE fullmoonnight_read_input
+077AAE ; unless the level is ending: Left/Right change the x speed [0x1617] by 400; A pressed on the ground jumps
+077AAE ; (sfx 0x30, y speed -2400); B pressed sets [0x168D] (code)
+077EA6 fullmoonnight_level_clear
+077EA6 ; once the werewolf is through the door ([0x1624]): door animation, the clear message (sprite 0x57 frame 1,
+077EA6 ; frame 0 on the last level), then [0x160C] = 1 with the next level, or 2 (exit) after level 14 (code)
+08AFEE fullmoonnight_draw
+08AFEE ; the drawing routines (HUD, objects, werewolf); returns the sprites used (code)
+08B09A fullmoonnight_draw_hud
+08B09A ; "Level" (sprite 0x59) and the level number (code)
+08B0E4 fullmoonnight_draw_werewolf
+08B0E4 ; the werewolf; when lost ([0x168A] 1 or 2) it blinks for 30 or 45 frames, then [0x160C] = 1 (the level
+08B0E4 ; again) (code)
+
+# --- Pass Maze Road (catalog 437). [0x1603] phase: 1 level banner, 2 play, 3 the ball reaches the swirl,
+#     5 level clear, 6 fell into a hole (Try Again!). RAM: [0x1602] level 0-15, board 0x1609 (rows of 8),
+#     [0x1663]/[0x1664] ball row/column, [0x1667] key code of the frame (VK style: 0x25-0x28, 0x41 A),
+#     [0x1661] a move in progress, [0x1665] its frame (code) ---
+08DEDC passmazeroad_screen_setup
+08DEDC ; called by passmazeroad_init: TEXT maps, sprite buffer clear, palette set, TEXT layer and map, scroll,
+08DEDC ; sprite 0x28 frames 0 and 1 (code)
+08DF57 passmazeroad_load_level
+08DF57 ; called by passmazeroad_init: fills the board tables 0x1609, 0x1621 and 0x1639 for the level [0x1602]
+08DF57 ; (code; table roles inferred)
+08E405 passmazeroad_read_input
+08E405 ; unless a move is running: A pressed -> [0x1667] = 0x41; in phase 2 also Down/Up/Left/Right pressed ->
+08E405 ; 0x28/0x26/0x25/0x27 (code)
+08E462 passmazeroad_update
+08E462 ; starts a move from the key code; A in phases 5/6 skips the message ([0x1660] = 0x77); steps the ball
+08E462 ; row/column; Up from the top row at column 7 reaches the goal (phase 3); landing on a hole cell gives
+08E462 ; phase 6 (code)
+0837ED passmazeroad_draw
+0837ED ; clears the sprites, then the drawing routines; fade_in on the first frame, fade_out when the frame
+0837ED ; counter is -1 (code)
+083691 passmazeroad_draw_board
+083691 ; while no move runs: the board pieces and the ball (code)
+0836A5 passmazeroad_draw_move
+0836A5 ; while a move runs: sfx 0x47 on its first frame, the board pieces in motion and the ball (code)
+083748 passmazeroad_draw_goal
+083748 ; phase 3: sfx 0x13, the ball goes into the swirl (sprite 0x2A frames 0-2), then phase 5 (code)
+082BCA passmazeroad_draw_level_banner
+082BCA ; phase 1: "Level" and the level number [0x1602] + 1 (sprite 0x13 digits) slide in and out; then phase 2
+082BCA ; (code)
+082CE4 passmazeroad_draw_result
+082CE4 ; phase 5: blinks the clear message (sprite 0x1E frame 0; frames 1 and 2 after the sixteenth level, then
+082CE4 ; exit with catalog + 100); phase 6: sfx 0x48 and Try Again! (frame 3); after 120 frames the level (next
+082CE4 ; or same) starts again (code)
+
+# --- Return Capsule (catalog 440). returncapsule_main: [0x1603] 1 level select, else play; [0x1600] frame
+#     counter of the screen (-1 restarts it). RAM: [0x1601] level 1-18, objects 0x1629.. (records of 5 words
+#     by kind), [0x160A] 1 = level clear, [0x1609] end-of-level frame count, [0x1612]/[0x1613] clock (code) ---
+088A1F returncapsule_level_select
+088A1F ; LEVEL and the two digits (sprite 0x50); Up/Down change the level 1-18 (wrapping) once per press, A
+088A1F ; starts play ([0x1603] = 0) (code)
+089070 returncapsule_play
+089070 ; play frame: level load on frame 0, board, LEVEL, the start banner for 90 frames then the clock and
+089070 ; the capsule control; B restarts the level; clear: message sprite 0x4C (0x4D after the last level), sfx
+089070 ; 0x14 at frame 30, next level at frame 60, exit (catalog + 100) after level 18; else a lost capsule
+089070 ; restarts the level (code)
+088B0A returncapsule_load_level
+088B0A ; reads the level [0x1601] from the level tables (far_read) into the object records and play variables
+088B0A ; (code)
+088DBF returncapsule_draw_board
+088DBF ; draws the blocks, pads and the capsule by object kind (sprites 8, 0x0D, 0x14, 0x1C, 0x20, 0x27, 0x2B,
+088DBF ; 0x41) (code)
+08930D returncapsule_draw_level
+08930D ; LEVEL (sprite 0x40) and the level digits (sprite 0x36) at the top left (code)
+089174 returncapsule_draw_start_banner
+089174 ; while [0x160F] <= 0x59: LEVEL nn (sprite 0x50) and GAME START! (sprite 0x4E); counts [0x160F] (code)
+08927C returncapsule_draw_clock
+08927C ; the clock [0x1612]:[0x1613] as mm:ss (sprite 0x41 digits) (code)
+071596 returncapsule_control
+071596 ; the D-pad (keys 0-3) starts the capsule sliding (sfx 0x52) and moves it until it stops (code)
+072622 returncapsule_check_clear
+072622 ; [0x160A] = 1 when the capsule stands on the goal pad, or when no kind-4 object is left (code; object
+072622 ; roles inferred)
+
+# --- Telescope Pole (catalog 441). telescopepole_main: [0x1603] 1 level select, else play; B restarts the
+#     screen ([0x1600] = -1). RAM: [0x1601] level 1-15, pole records from 0x1621 (5 words, count per level
+#     at 0x1606 + level), [0x1616] MOVES, [0x161F]/[0x1620] arrow position, [0x161B]/[0x161C] ball (code) ---
+06EF1C telescopepole_level_select
+06EF1C ; LEVEL and the digits (sprites 0x60, 0x48) and the panels; Up/Down change the level 1-15 (wrapping) once
+06EF1C ; per press, A starts play ([0x1603] = 0) (code)
+06FF82 telescopepole_play
+06FF82 ; play frame: level load on frame 0, board and poles, every fifth frame telescopepole_update; when the
+06FF82 ; ball is in the hole telescopepole_level_clear; HUD and the arrow (code)
+06F046 telescopepole_load_level
+06F046 ; sets up the poles, the ball and the play variables for the level [0x1601] (code)
+06FB86 telescopepole_draw_board
+06FB86 ; draws the poles by section kind, the ball and the hole, and calls telescopepole_pole_input (code)
+0625A6 telescopepole_pole_input
+0625A6 ; for each pole: with the arrow on it (telescopepole_arrow_on_pole) and A, telescopepole_count_move, sfx
+0625A6 ; 0x55 and telescopepole_extend_pole; A released clears the latch [0x1604] (code)
+06264C telescopepole_arrow_on_pole
+06264C ; (pole): nonzero when the arrow lies on the pole's sections (code; inferred from the use)
+0629B4 telescopepole_count_move
+0629B4 ; A held, latch [0x1604] clear and MOVES below 99: sets the latch and MOVES [0x1616] + 1 unless the ball
+0629B4 ; is moving ([0x1617]/[0x1618]) (code)
+0629F6 telescopepole_extend_pole
+0629F6 ; (pole): pushes the pole out a section and starts the ball moving ([0x1617]-[0x161A]) (code; inferred
+0629F6 ; from the writes)
+0631E3 telescopepole_update
+0631E3 ; every fifth frame: moves the ball along [0x1617]/[0x1618] and stops it at poles and the frame (code;
+0631E3 ; inferred from the reads/writes)
+0646E2 telescopepole_ball_in_hole
+0646E2 ; returns nonzero when the ball [0x161B]/[0x161C] is on the hole of the level (code)
+06472B telescopepole_level_clear
+06472B ; the ball sinks (sfx 8 every 10 frames), then the message sprite 0x61 (0x5F after level 15) for 30
+06472B ; frames; then the next level, or exit (catalog + 100) after level 15 (code)
+06FEDE telescopepole_draw_hud
+06FEDE ; LEVEL (sprite 0x60) and MOVES (0x62) panels with digits (sprites 0x48, 0x55) (code)
+06481B telescopepole_move_arrow
+06481B ; the D-pad moves the arrow [0x161F]/[0x1620] (code)
+
 # --- end of game-internal routines ---
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----

@@ -2,7 +2,7 @@ CC      ?= cc
 CFLAGS  ?= -std=c99 -O2 -Wall -Wextra
 BUILD   := build
 
-CORE    := src/unsp.c src/cpu.c src/soc.c src/ppu.c src/spu.c src/png.c
+CORE    := src/unsp.c src/cpu.c src/soc.c src/ppu.c src/spu.c src/eeprom.c src/png.c
 
 all: $(BUILD)/myac220emu $(BUILD)/myac220dasm
 

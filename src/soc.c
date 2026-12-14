@@ -168,6 +168,7 @@ static uint16_t io_read(soc_t *s, uint32_t a)
 		int p = (a - R_IOA_DATA) >> 3;
 		uint16_t dir = IO(a + 2);
 		v = (s->port_out[p] & dir) | (s->port_in[p] & ~dir);
+		if (p == 1) v = sbus_read_port(s, v);
 		break;
 	}
 	default: v = IO(a); break;
@@ -176,7 +177,7 @@ static uint16_t io_read(soc_t *s, uint32_t a)
 	return v;
 }
 
-static void io_write(soc_t *s, uint32_t a, uint16_t v)
+static void io_write_reg(soc_t *s, uint32_t a, uint16_t v)
 {
 	note_io(s, a, 1, v);
 	if (a >= 0x7400 && a < 0x7800) {
@@ -220,6 +221,17 @@ static void io_write(soc_t *s, uint32_t a, uint16_t v)
 	}
 	}
 	IO(a) = v;
+}
+
+static void io_write(soc_t *s, uint32_t a, uint16_t v)
+{
+	io_write_reg(s, a, v);
+	/* port B data, buffer and direction drive the serial device
+	   (eeprom.c); ASSUMPTION: data and buffer writes set the same latch */
+	if (s->sbus.attached && a >= R_IOB_DATA && a <= R_IOB_DATA + 2) {
+		if (a != R_IOB_DATA + 2) s->sbus.latch = v;
+		sbus_pins_changed(s);
+	}
 }
 
 uint16_t soc_read(void *ctx, uint32_t a)
@@ -323,6 +335,7 @@ void soc_reset(soc_t *s)
 	   bank's reset vector, and the game then reads its ID from RAM 0x0602. */
 	IO(0x7841) = 0x01FF;
 	spu_reset(s);
+	sbus_reset(s);
 	s->line = 0;
 	cpu_reset(&s->cpu);
 }
@@ -341,4 +354,326 @@ void soc_run_frame(soc_t *s)
 		if (s->cpu.halted) break;
 	}
 	s->frame++;
+}
+
+/* ------------------------------------------------------------------ */
+/* Savestates.
+ *
+ * File format (all integers little-endian):
+ *   "MYACSTAT"            8-byte magic
+ *   u32 version           STATE_VERSION
+ *   u32 rom_words, u32 rom_hash   the flash image the state belongs to
+ *   chunks: 4-char tag, u32 length in bytes, payload
+ *     CPU   registers, flags, shadow bank, interrupt nesting, cycles
+ *     MEM   RAM 0x0000-0x6FFF
+ *     IO    register file 0x7000-0x7FFF and the two sprite-RAM halves
+ *     SOC   bank, line, frame, port latches and inputs, sprite-DMA
+ *           sources, frame buffer
+ *     SPU   SPU timing, beat counter, output resampler, compressor,
+ *           all 32 channels' hidden state
+ *     SBUS  serial device (only when one is attached)
+ *     END   (length 0)
+ * A loader skips chunks it does not know, so new chunks can be added
+ * without a version change; a changed chunk layout bumps the version.
+ * The ROM itself is not stored.
+ */
+#define STATE_VERSION 1
+
+typedef struct { uint8_t *p; size_t n, cap; int err; } sbuf_t;
+
+static void sb_put(sbuf_t *b, const void *d, size_t n)
+{
+	if (b->n + n > b->cap) {
+		size_t c = b->cap ? b->cap * 2 : 65536;
+		uint8_t *q;
+		while (c < b->n + n) c *= 2;
+		q = realloc(b->p, c);
+		if (!q) { b->err = 1; return; }
+		b->p = q; b->cap = c;
+	}
+	memcpy(b->p + b->n, d, n);
+	b->n += n;
+}
+static void put8(sbuf_t *b, uint8_t v) { sb_put(b, &v, 1); }
+static void put16(sbuf_t *b, uint16_t v) { put8(b, (uint8_t)v); put8(b, (uint8_t)(v >> 8)); }
+static void put32(sbuf_t *b, uint32_t v) { put16(b, (uint16_t)v); put16(b, (uint16_t)(v >> 16)); }
+static void put64(sbuf_t *b, uint64_t v) { put32(b, (uint32_t)v); put32(b, (uint32_t)(v >> 32)); }
+static void put16s(sbuf_t *b, const uint16_t *v, size_t n) { for (size_t i = 0; i < n; i++) put16(b, v[i]); }
+
+/* chunk: tag, then a length patched in by chunk_end */
+static size_t chunk_begin(sbuf_t *b, const char *tag)
+{
+	sb_put(b, tag, 4);
+	put32(b, 0);
+	return b->n;
+}
+static void chunk_end(sbuf_t *b, size_t start)
+{
+	uint32_t len = (uint32_t)(b->n - start);
+	if (b->err) return;
+	for (int i = 0; i < 4; i++) b->p[start - 4 + i] = (uint8_t)(len >> (8 * i));
+}
+
+typedef struct { const uint8_t *p; size_t n, pos; int err; } rbuf_t;
+
+static uint8_t get8(rbuf_t *r) { if (r->pos >= r->n) { r->err = 1; return 0; } return r->p[r->pos++]; }
+static uint16_t get16(rbuf_t *r) { uint16_t v = get8(r); return (uint16_t)(v | get8(r) << 8); }
+static uint32_t get32(rbuf_t *r) { uint32_t v = get16(r); return v | (uint32_t)get16(r) << 16; }
+static uint64_t get64(rbuf_t *r) { uint64_t v = get32(r); return v | (uint64_t)get32(r) << 32; }
+static void get16s(rbuf_t *r, uint16_t *v, size_t n) { for (size_t i = 0; i < n; i++) v[i] = get16(r); }
+
+/* identifies the flash image without storing it: length plus a hash of
+   every 4096th word */
+static uint32_t rom_hash(const soc_t *s)
+{
+	uint32_t h = 2166136261u;
+	for (uint32_t i = 0; i < s->rom_words; i += 4096) { h ^= s->rom[i]; h *= 16777619u; }
+	return h;
+}
+
+static uint32_t f2u(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
+static float u2f(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
+
+int soc_save_state(soc_t *s, const char *path)
+{
+	sbuf_t b = { 0 };
+	size_t c;
+	cpu_t *k = &s->cpu;
+	spu_t *p = &s->spu;
+	FILE *f;
+	int ok;
+
+	sb_put(&b, "MYACSTAT", 8);
+	put32(&b, STATE_VERSION);
+	put32(&b, s->rom_words);
+	put32(&b, rom_hash(s));
+
+	c = chunk_begin(&b, "CPU ");
+	put16s(&b, k->r, 16);
+	put16(&b, k->fr);
+	put16s(&b, k->shadow, 5);
+	put32(&b, (uint32_t)k->depth);
+	put16s(&b, k->frame_info, 32);
+	put32(&b, (uint32_t)k->in_fiq);
+	put64(&b, k->cycles);
+	put32(&b, (uint32_t)k->halted);
+	put16(&b, k->irq_lines);
+	put32(&b, (uint32_t)k->fiq_line);
+	put32(&b, k->last_pc);
+	put32(&b, k->unknown_ops);
+	chunk_end(&b, c);
+
+	c = chunk_begin(&b, "MEM ");
+	put16s(&b, s->ram, 0x7000);
+	chunk_end(&b, c);
+
+	c = chunk_begin(&b, "IO  ");
+	put16s(&b, s->io, 0x1000);
+	put16s(&b, s->spram[0], 0x400);
+	put16s(&b, s->spram[1], 0x400);
+	chunk_end(&b, c);
+
+	c = chunk_begin(&b, "SOC ");
+	put32(&b, (uint32_t)s->bank);
+	put32(&b, (uint32_t)s->line);
+	put64(&b, s->frame);
+	put16s(&b, s->port_in, 4);
+	put16s(&b, s->port_out, 4);
+	put16s(&b, s->spdma_src, 2);
+	for (int i = 0; i < SCREEN_W * SCREEN_H; i++) put32(&b, s->fb[i]);
+	chunk_end(&b, c);
+
+	c = chunk_begin(&b, "SPU ");
+	put32(&b, p->stop);
+	put32(&b, p->frac);
+	put64(&b, p->count);
+	put32(&b, p->beat_base);
+	put32(&b, p->beat_div);
+	put32(&b, (uint32_t)p->irq_changed);
+	put32(&b, p->ofrac);
+	put64(&b, (uint64_t)p->accl);
+	put64(&b, (uint64_t)p->accr);
+	put32(&b, (uint32_t)p->nacc);
+	put32(&b, f2u(p->comp_env));
+	for (int i = 0; i < 32; i++) {
+		spu_ch_t *h = &p->ch[i];
+		put32(&b, (uint32_t)h->playing);
+		put32(&b, h->pos);
+		put32(&b, (uint32_t)h->sub);
+		put32(&b, h->acc);
+		put32(&b, (uint32_t)h->pred);
+		put32(&b, (uint32_t)h->idx);
+		put32(&b, (uint32_t)h->env_off);
+		put32(&b, (uint32_t)h->rep);
+		put32(&b, h->pb_phase);
+	}
+	chunk_end(&b, c);
+
+	if (s->sbus.attached) {
+		sbus_dev_t *d = &s->sbus;
+		c = chunk_begin(&b, "SBUS");
+		sb_put(&b, d->mem, SBUS_MEM);
+		put32(&b, (uint32_t)d->written);
+		put16(&b, d->latch);
+		put8(&b, d->scl); put8(&b, d->sda); put8(&b, d->state); put8(&b, d->nbit);
+		put8(&b, d->shift); put8(&b, d->rw); put8(&b, d->mack); put8(&b, d->sda_out);
+		put16(&b, d->ptr);
+		chunk_end(&b, c);
+	}
+
+	c = chunk_begin(&b, "END ");
+	chunk_end(&b, c);
+
+	if (b.err) { free(b.p); if (s->log) fprintf(s->log, "savestate: out of memory\n"); return -1; }
+	f = fopen(path, "wb");
+	ok = f && fwrite(b.p, 1, b.n, f) == b.n;
+	if (f && fclose(f)) ok = 0;
+	free(b.p);
+	if (!ok) { if (s->log) fprintf(s->log, "savestate: cannot write %s\n", path); return -1; }
+	return 0;
+}
+
+static int load_chunk(soc_t *s, const char *tag, rbuf_t *r)
+{
+	cpu_t *k = &s->cpu;
+	spu_t *p = &s->spu;
+	if (!memcmp(tag, "CPU ", 4)) {
+		get16s(r, k->r, 16);
+		k->fr = get16(r);
+		get16s(r, k->shadow, 5);
+		k->depth = (int)get32(r);
+		get16s(r, k->frame_info, 32);
+		k->in_fiq = (int)get32(r);
+		k->cycles = get64(r);
+		k->halted = (int)get32(r);
+		k->irq_lines = get16(r);
+		k->fiq_line = (int)get32(r);
+		k->last_pc = get32(r);
+		k->unknown_ops = get32(r);
+	} else if (!memcmp(tag, "MEM ", 4)) {
+		get16s(r, s->ram, 0x7000);
+	} else if (!memcmp(tag, "IO  ", 4)) {
+		get16s(r, s->io, 0x1000);
+		get16s(r, s->spram[0], 0x400);
+		get16s(r, s->spram[1], 0x400);
+	} else if (!memcmp(tag, "SOC ", 4)) {
+		s->bank = (int)get32(r);
+		s->line = (int)get32(r);
+		s->frame = get64(r);
+		get16s(r, s->port_in, 4);
+		get16s(r, s->port_out, 4);
+		get16s(r, s->spdma_src, 2);
+		for (int i = 0; i < SCREEN_W * SCREEN_H; i++) s->fb[i] = get32(r);
+	} else if (!memcmp(tag, "SPU ", 4)) {
+		p->stop = get32(r);
+		p->frac = get32(r);
+		p->count = get64(r);
+		p->beat_base = get32(r);
+		p->beat_div = get32(r);
+		p->irq_changed = (int)get32(r);
+		p->ofrac = get32(r);
+		p->accl = (int64_t)get64(r);
+		p->accr = (int64_t)get64(r);
+		p->nacc = (int)get32(r);
+		p->comp_env = u2f(get32(r));
+		for (int i = 0; i < 32; i++) {
+			spu_ch_t *h = &p->ch[i];
+			h->playing = (int)get32(r);
+			h->pos = get32(r);
+			h->sub = (int)get32(r);
+			h->acc = get32(r);
+			h->pred = (int)get32(r);
+			h->idx = (int)get32(r);
+			h->env_off = (int)get32(r);
+			h->rep = (int)get32(r);
+			h->pb_phase = get32(r);
+		}
+	} else if (!memcmp(tag, "SBUS", 4)) {
+		sbus_dev_t *d = &s->sbus;
+		for (int i = 0; i < SBUS_MEM; i++) d->mem[i] = get8(r);
+		d->written = (int)get32(r);
+		d->latch = get16(r);
+		d->scl = get8(r); d->sda = get8(r); d->state = get8(r); d->nbit = get8(r);
+		d->shift = get8(r); d->rw = get8(r); d->mack = get8(r); d->sda_out = get8(r);
+		d->ptr = get16(r);
+		d->attached = 1;
+	} else {
+		return 0;               /* unknown: skipped */
+	}
+	return 1;
+}
+
+int soc_load_state(soc_t *s, const char *path)
+{
+	FILE *f = fopen(path, "rb");
+	long len;
+	uint8_t *buf;
+	rbuf_t r;
+	uint32_t ver, words, hash;
+	int seen_end = 0, had_sbus = 0;
+
+	if (!f) { if (s->log) fprintf(s->log, "loadstate: cannot open %s\n", path); return -1; }
+	fseek(f, 0, SEEK_END);
+	len = ftell(f);
+	fseek(f, 0, SEEK_SET);
+	buf = len > 0 ? malloc((size_t)len) : NULL;
+	if (!buf || fread(buf, 1, (size_t)len, f) != (size_t)len) {
+		fclose(f); free(buf);
+		if (s->log) fprintf(s->log, "loadstate: cannot read %s\n", path);
+		return -1;
+	}
+	fclose(f);
+	r = (rbuf_t){ buf, (size_t)len, 0, 0 };
+	if (len < 20 || memcmp(buf, "MYACSTAT", 8)) {
+		free(buf);
+		if (s->log) fprintf(s->log, "loadstate: %s is not a savestate\n", path);
+		return -1;
+	}
+	r.pos = 8;
+	ver = get32(&r);
+	words = get32(&r);
+	hash = get32(&r);
+	if (ver != STATE_VERSION) {
+		free(buf);
+		if (s->log) fprintf(s->log, "loadstate: %s has version %u, this build reads %u\n", path, ver, STATE_VERSION);
+		return -1;
+	}
+	if (words != s->rom_words || hash != rom_hash(s)) {
+		free(buf);
+		if (s->log) fprintf(s->log, "loadstate: %s was saved with a different ROM\n", path);
+		return -1;
+	}
+	while (!r.err && r.pos + 8 <= r.n) {
+		char tag[4];
+		uint32_t clen;
+		rbuf_t c;
+		memcpy(tag, r.p + r.pos, 4);
+		r.pos += 4;
+		clen = get32(&r);
+		if (clen > r.n - r.pos) { r.err = 1; break; }
+		c = (rbuf_t){ r.p + r.pos, clen, 0, 0 };
+		r.pos += clen;
+		if (!memcmp(tag, "END ", 4)) { seen_end = 1; break; }
+		if (!memcmp(tag, "SBUS", 4)) had_sbus = 1;
+		if (load_chunk(s, tag, &c) && (c.err || c.pos != c.n)) {
+			if (s->log) fprintf(s->log, "loadstate: chunk %.4s has the wrong size\n", tag);
+			r.err = 1;
+		}
+	}
+	free(buf);
+	if (r.err || !seen_end) {
+		if (s->log) fprintf(s->log, "loadstate: %s is damaged (machine state is now undefined)\n", path);
+		return -1;
+	}
+	/* a state saved without the device: keep a device the user attached
+	   now, but with its bus idle */
+	if (!had_sbus && s->sbus.attached) {
+		uint8_t mem[SBUS_MEM];
+		memcpy(mem, s->sbus.mem, SBUS_MEM);
+		sbus_reset(s);
+		memcpy(s->sbus.mem, mem, SBUS_MEM);
+		s->sbus.latch = s->io[0x868];
+	}
+	s->cpu.halted = 0;
+	return 0;
 }

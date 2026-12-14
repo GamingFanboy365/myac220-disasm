@@ -18,13 +18,34 @@
  *                   catalog table and sets bank, program ID and the
  *                   hand-off block at 0x0400; with -g, that program is
  *                   used instead of the table's
- *     -L            simulate a low battery (port B bit 5 high)
+ *     -B            simulate a low battery (port B bit 5 high); was -L
  *     -a FILE       write the SPU output to FILE as a 48 kHz stereo WAV
  *                   (extracted from your own ROM: keep it out of the repo)
  *     -H DIR        harvest assets: write every unique sprite character and
  *                   TEXT layer the game draws as PNG under DIR (sprites/,
  *                   layers/, metasprites/, index.csv).  Use a directory outside the repo:
  *                   these are extracted from your own ROM dump.
+ *     -S FILE[@N]   savestate: write the whole machine state to FILE at the
+ *                   end of the run, or once N frames have run in total
+ *                   (frame numbers count from power-on, across -L)
+ *     -L FILE       load a savestate before running; -f then counts the
+ *                   frames run after it, and -o, -e, -i and MYAC_POKE use
+ *                   the machine's frame number, so PNG names match a run
+ *                   that did not stop.  -b, -g and -c are ignored with -L.
+ *                   The state holds CPU, RAM, I/O registers, sprite RAM,
+ *                   PPU and SPU state (all channels, resampler, compressor),
+ *                   IRQ lines, bank, frame counter, port latches and the
+ *                   serial device if one is attached; never the ROM.  It
+ *                   only loads with the ROM it was saved with.  Format:
+ *                   "MYACSTAT", u32 version, then tagged little-endian
+ *                   chunks (see soc_save_state in src/soc.c).
+ *     -E FILE       attach the serial configuration device on port B
+ *                   (src/eeprom.c, docs/hardware.md "Serial bus on port B")
+ *                   with the 1 KiB image in FILE; a missing FILE is a
+ *                   blank (0xFF) device.  The image is written back to
+ *                   FILE at exit.  Without -E no device is modelled and
+ *                   the pins behave as before (the menu then reads zeros
+ *                   and keeps its default settings).
  *
  *   Debug environment variables (hex values):
  *     MYAC_WATCH=ADDR        log every write to RAM word ADDR
@@ -36,6 +57,7 @@
  *     MYAC_RAMDUMP=FILE      on a stop, write RAM 0000-6FFF (host-order words)
  *     MYAC_IODUMP=FILE       on a stop, write registers 7000-7FFF the same way
  *     MYAC_SPU_TRACE=1|2     log SPU channel starts/stops (2: every SPU write)
+ *     MYAC_SBUS_TRACE=1      log every byte on the port B serial bus (needs -E)
  *     MYAC_POKE=ADDR=VAL@F0[-F1][;...]
  *                            write VAL to RAM word ADDR before each frame F0..F1
  *                            (decimal frames; one frame if -F1 is left out)
@@ -155,12 +177,22 @@ static void dump_state(soc_t *s)
 	}
 }
 
+static int save_state(soc_t *s, const char *path)
+{
+	if (soc_save_state(s, path)) return -1;
+	fprintf(stderr, "saved %s at frame %llu\n", path, (unsigned long long)s->frame);
+	return 0;
+}
+
 int main(int argc, char **argv)
 {
 	static soc_t s;
 	const char *rom = NULL, *outdir = NULL;
 	long frames = 600, every = 60;
 	int bank = 0, low_battery = 0;
+	const char *save_path = NULL, *load_path = NULL, *sbus_path = NULL;
+	long save_at = -1;
+	static char save_buf[1024];
 	long game = -1;
 	const char *wavpath = NULL;
 	long catalog = -1;
@@ -177,7 +209,16 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "-p") && i + 1 < argc) s.pix_order = strtol(argv[++i], 0, 0);
 		else if (!strcmp(a, "-t")) s.trace_io = 1;
 		else if (!strcmp(a, "-T")) s.trace_io = 2;
-		else if (!strcmp(a, "-L")) low_battery = 1;
+		else if (!strcmp(a, "-B")) low_battery = 1;
+		else if (!strcmp(a, "-L") && i + 1 < argc) load_path = argv[++i];
+		else if (!strcmp(a, "-E") && i + 1 < argc) sbus_path = argv[++i];
+		else if (!strcmp(a, "-S") && i + 1 < argc) {
+			char *at;
+			snprintf(save_buf, sizeof save_buf, "%s", argv[++i]);
+			at = strrchr(save_buf, '@');
+			if (at && at[1] >= '0' && at[1] <= '9') { *at = 0; save_at = strtol(at + 1, 0, 10); }
+			save_path = save_buf;
+		}
 		else if (!strcmp(a, "-H") && i + 1 < argc) s.harvest_dir = argv[++i];
 		else if (!strcmp(a, "-a") && i + 1 < argc) wavpath = argv[++i];
 		else if (!strcmp(a, "-g") && i + 1 < argc) game = strtol(argv[++i], 0, 16);
@@ -195,7 +236,7 @@ int main(int argc, char **argv)
 		else { fprintf(stderr, "unknown option %s\n", a); return 1; }
 	}
 	if (!rom) {
-		fprintf(stderr, "usage: myac220emu ROM [-f frames] [-o dir] [-e every] [-b bank] [-t] [-p order] [-i P:MASK:F0:F1] [-x trace] [-g id] [-c catalog] [-L] [-H dir] [-a out.wav]\n");
+		fprintf(stderr, "usage: myac220emu ROM [-f frames] [-o dir] [-e every] [-b bank] [-t] [-p order] [-i P:MASK:F0:F1] [-x trace] [-g id] [-c catalog] [-B] [-H dir] [-a out.wav] [-S state[@N]] [-L state] [-E eeprom]\n");
 		return 1;
 	}
 	if (soc_load_rom(&s, rom)) { fprintf(stderr, "cannot read %s\n", rom); return 1; }
@@ -214,7 +255,15 @@ int main(int argc, char **argv)
 	if (getenv("MYAC_SPU_TRACE")) s.trace_spu = atoi(getenv("MYAC_SPU_TRACE"));
 	if (wavpath && spu_open_wav(&s, wavpath)) { fprintf(stderr, "cannot write %s\n", wavpath); return 1; }
 	soc_reset(&s);
-	if (catalog >= 0) {
+	if (sbus_path && sbus_attach(&s, sbus_path)) { fprintf(stderr, "cannot read %s\n", sbus_path); return 1; }
+	if (getenv("MYAC_SBUS_TRACE")) s.sbus.trace = 1;
+	if (load_path) {
+		if (soc_load_state(&s, load_path)) return 1;
+		if (catalog >= 0 || game >= 0 || bank) fprintf(stderr, "-b/-g/-c ignored: the state sets the bank\n");
+		catalog = game = -1;
+		fprintf(stderr, "loaded %s: frame %llu, bank %d, pc=%06X\n", load_path,
+			(unsigned long long)s.frame, s.bank, cpu_pc22(&s.cpu));
+	} else if (catalog >= 0) {
 		/* -g given as well: force that program (for catalog numbers the
 		   table leaves empty) */
 		int prog = game >= 0 ? (int)game : soc_catalog_program(&s, (int)catalog);
@@ -223,7 +272,7 @@ int main(int argc, char **argv)
 		bank = prog >> 4;
 		game = prog;
 	}
-	soc_preset_bank(&s, bank);
+	if (!load_path) soc_preset_bank(&s, bank);
 	if (game >= 0) soc_preset_game(&s, (uint16_t)game);
 	if (catalog >= 0) soc_preset_handoff(&s, (uint16_t)catalog);
 	if (getenv("MYAC_WATCH")) s.watch = strtoul(getenv("MYAC_WATCH"), 0, 16);
@@ -238,7 +287,9 @@ int main(int argc, char **argv)
 	}
 	s.dma_break = getenv("MYAC_DMA_BREAK") ? strtoul(getenv("MYAC_DMA_BREAK"), 0, 16) : 0xffffffff;
 
-	for (long f = 0; f < frames; f++) {
+	long start = (long)s.frame, end = start + frames;
+	if (save_path && save_at >= 0 && save_at == start && save_state(&s, save_path)) return 1;
+	for (long f = start; f < end; f++) {
 		for (int p = 0; p < 4; p++) s.port_in[p] = 0xffff;
 		/* port B bit 6 is a power/standby sense line: high = shut down
 		   (see the check at 0x0A5F97 in bank 0) */
@@ -253,7 +304,8 @@ int main(int argc, char **argv)
 			if (f >= pokes[k].f0 && f <= pokes[k].f1 && pokes[k].addr < 0x7000)
 				s.ram[pokes[k].addr] = pokes[k].val;
 		soc_run_frame(&s);
-		if (outdir && (f % every == 0 || f == frames - 1)) {
+		if (save_path && save_at >= 0 && (long)s.frame == save_at && save_state(&s, save_path)) return 1;
+		if (outdir && (f % every == 0 || f == end - 1)) {
 			char path[512];
 			snprintf(path, sizeof path, "%s/frame%05ld.png", outdir, f);
 			png_write_rgb(path, s.fb, SCREEN_W, SCREEN_H);
@@ -263,6 +315,7 @@ int main(int argc, char **argv)
 				s.cpu.halted == 1 ? "invalid opcode" : "hook", s.cpu.last_pc);
 			dump_state(&s);
 			spu_close_wav(&s);
+			if (sbus_path) sbus_save(&s, sbus_path);
 			return 2;
 		}
 	}
@@ -282,5 +335,8 @@ int main(int argc, char **argv)
 		(unsigned long long)s.cpu.cycles, cpu_pc22(&s.cpu));
 	if (xtrace) fclose(xtrace);
 	spu_close_wav(&s);
+	if (save_path && save_at < 0 && save_state(&s, save_path)) return 1;
+	if (save_path && save_at > (long)s.frame) fprintf(stderr, "frame %ld not reached: %s not written\n", save_at, save_path);
+	if (sbus_path && sbus_save(&s, sbus_path)) { fprintf(stderr, "cannot write %s\n", sbus_path); return 1; }
 	return 0;
 }

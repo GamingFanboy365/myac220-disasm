@@ -57,6 +57,21 @@ typedef struct spu {
 	uint32_t wav_frames;
 } spu_t;
 
+/* serial device on port B bits 5 (SCL) and 6 (SDA): see src/eeprom.c
+   and docs/hardware.md "Serial bus" */
+#define SBUS_MEM 1024
+typedef struct sbus_dev {
+	int attached;           /* 0 = not modelled (pins as before)    */
+	uint8_t mem[SBUS_MEM];
+	int written;            /* a write transfer stored bytes        */
+	int trace;              /* log every byte (MYAC_SBUS_TRACE)     */
+	uint16_t latch;         /* port B output latch (data/buffer)    */
+	uint8_t scl, sda;       /* last bus levels                      */
+	uint8_t state, nbit, shift, rw, mack;
+	uint8_t sda_out;        /* device side: 1 = released, 0 = low  */
+	uint16_t ptr;           /* byte pointer, 0 after each START     */
+} sbus_dev_t;
+
 typedef struct soc {
 	cpu_t cpu;
 
@@ -88,6 +103,7 @@ typedef struct soc {
 	uint16_t spdma_src[2];     /* last two sprite-DMA source addresses */
 
 	spu_t spu;
+	sbus_dev_t sbus;
 
 	/* debugging */
 	int trace_io;
@@ -132,5 +148,16 @@ void spu_close_wav(soc_t *s);
 /* asset harvest: a DMA copied len words from src to dst (RAM) */
 void harvest_note_dma(soc_t *s, uint32_t src, uint32_t dst, uint32_t len);
 void ppu_debug_sprite(soc_t *s, int i, FILE *o);
+
+/* serial device on port B (eeprom.c) */
+int  sbus_attach(soc_t *s, const char *path);   /* load image (blank if missing) */
+int  sbus_save(soc_t *s, const char *path);
+void sbus_reset(soc_t *s);
+void sbus_pins_changed(soc_t *s);              /* after a port B register write */
+uint16_t sbus_read_port(soc_t *s, uint16_t v); /* adjust a port B data read */
+
+/* savestates (soc.c); return 0 on success, -1 with a message on s->log */
+int  soc_save_state(soc_t *s, const char *path);
+int  soc_load_state(soc_t *s, const char *path);
 
 #endif

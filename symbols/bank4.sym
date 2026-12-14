@@ -3094,6 +3094,144 @@
 036930 crazyfighter_boss_touch
 036930 ; the boss touching the player costs 10 health (code)
 
+# ==== third pass (banks 4/5) ====
+# --- Crazy Fighter (catalog 071), the play loop (third pass). Player state [0x1646]: 0 entering, 1 flying in,
+#     3 playing, 4 down; [0x1653] protection timer, [0x1654]/[0x1655] not-hurt flags, [0x164D] hit flash,
+#     [0x1656] bomb stock, [0x164A] shot level 0-4, [0x1B88] bomb running, [0x1B86] frame counter (code) ---
+079FCB crazyfighter_update_player
+079FCB ; crazyfighter_play: entry, fly-in, controls, timers, pick-ups, health check, crazyfighter_player_down,
+079FCB ; crazyfighter_draw_health and crazyfighter_extra_life (code)
+0796A0 crazyfighter_player_enter
+0796A0 ; state 0: after 4 frames state 1 with the protection timer [0x1653] = 60 (code)
+0796C7 crazyfighter_player_fly_in
+0796C7 ; state 1: the jet moves up 2 a frame until y <= 0x9F, then state 3 (code)
+079D11 crazyfighter_player_controls
+079D11 ; in state 3 (and before the stage end): crazyfighter_move_player, crazyfighter_fire, sub_079C87 (A
+079D11 ; with a second weapon) and crazyfighter_bomb (code)
+079B5F crazyfighter_move_player
+079B5F ; Left/Right move the jet by 4 and tilt it ([0x1651], -8..8), Up/Down move it (keys 0-3) (code)
+079C38 crazyfighter_fire
+079C38 ; A held (key 4) with the shot delay [0x1650] run out: fires by the shot level [0x164A] (0-4) and the
+079C38 ; weapon [0x1649] (sub_0796ED / sub_0797F9); not while a bomb runs (code)
+079CBC crazyfighter_bomb
+079CBC ; B pressed (key 5) with bombs left: sfx 0x4A queued, the bomb [0x1B88] starts at the jet, the protection
+079CBC ; timer [0x1653] = 0x60 and the not-hurt flags [0x1654]/[0x1655] = 1, one bomb less (code)
+079D33 crazyfighter_player_timers
+079D33 ; every other frame: counts down the hit flash [0x164D], the protection [0x1653] and [0x1658]; while one
+079D33 ; runs the not-hurt flags [0x1654]/[0x1655] are 1 (always 1 when [0x1638] is set) (code)
+079DAD crazyfighter_player_pickup
+079DAD ; the jet touching an item (distance 15 x 19): item kinds raise the shot level [0x164A] (at most 2 here)
+079DAD ; or change the weapon, score (code; item roles inferred)
+079AE2 crazyfighter_check_health
+079AE2 ; state 3 with health [0x1648] at 0: state 4 (down), an explosion (code)
+08CAB8 crazyfighter_draw_player
+08CAB8 ; the jet (sub_08C9DC) and its flame or shadow (sprite 0x11) (code)
+08CC72 crazyfighter_draw_stocks
+08CC72 ; the bomb stock (sprite 0xDB, [0x1656]) and lives (sprite 0xDB, [0x1637]) counters (code)
+08CBFF crazyfighter_draw_bombs
+08CBFF ; the bomb counter (sprite 0xDB) from [0x1656]; [0x1657] keeps the value drawn (code)
+08CC37 crazyfighter_draw_lives
+08CC37 ; the lives counter (sprite 0xDB) from [0x1637]; [0x1B98] keeps the value drawn (code)
+08CC80 crazyfighter_draw_score
+08CC80 ; the 32-bit score [0x1639]:[0x163A] as five digits; above 99999 it sets [0x1645] = 1 (code)
+038C07 crazyfighter_update_enemies
+038C07 ; the stage script (crazyfighter_stage_script), enemy kinds and their shots (code; inferred from the
+038C07 ; calls)
+07DFDC crazyfighter_stage_script
+07DFDC ; reads the stage's 8-word wave records (far_read) and starts the waves whose time ([0x1B7F]) has come;
+07DFDC ; at the end the boss phase ([0x1B90] = 1) (code)
+0368A0 crazyfighter_enemy_touch
+0368A0 ; an enemy or shot touching the jet: unless [0x1654] (not hurt) is set, health - damage, hit flash 32,
+0368A0 ; then the not-hurt flags (code)
+
+# --- Racing (catalog 025), the race loop (third pass). RAM: [0x174D] the player's finishing place (0 while
+#     racing), [0x1902] lap - 1, [0x1767] laps, [0x1905] coins taken (at most 99), [0x1768] coins on the
+#     course (30, emulator), [0x18B8].. queued sound per channel, [0x18CE] race message (code) ---
+08F882 racing_race_state_start
+08F882 ; race sub-state 0: [0x1A43] = 5 (set-up) (code)
+0897A4 racing_state_load
+0897A4 ; racing_main while [0x1A42] == 0: loads the race data (sub_08952B), then [0x1A42] = 5 (like
+0897A4 ; crazymoto_state_load) (code)
+088F21 racing_sfx_queue_clear
+088F21 ; racing_main each frame: clears the queued sounds 0x18B8.. (like crazymoto_sfx_queue_clear) (code)
+084E05 racing_play_queued_sfx
+084E05 ; plays each queued sound 0x18B8[channel] on its channel (like crazymoto_play_queued_sfx) (code)
+084857 racing_tick_counters
+084857 ; steps the cyclic counters [0x1642]-[0x1646] (periods 2, 3, 4, 6, 10) and the frame counter [0x1641]
+084857 ; (wraps after 0x7CFF) (code)
+0647FB racing_draw_hud_static
+0647FB ; race set-up: the fixed HUD parts: Lap 1/[0x1767] (sprites 0x1BB, 0x224, 0x301), the race number
+0647FB ; [0x19FA] (sprite 0x1D2), the coin counter "00/" [0x1768], clock and speedometer frames (code)
+0649CC racing_draw_hud
+0649CC ; the changing HUD parts: lap, clock, speedometer and coins (code)
+06495E racing_draw_lap
+06495E ; the current lap [0x1902] + 1 (sprite 0x1BB at 0x35, 0x10) while it is below [0x1767] (code)
+06498B racing_draw_coins
+06498B ; the coins taken [0x1905] as two digits (sprite 0x1BB) (code)
+063658 racing_draw_place
+063658 ; while racing: the place (sprite 0x1FC frames 0-4 at 0x97, 0x10; five places) (code)
+05C31D racing_update_karts
+05C31D ; the player's and the computer karts' update routines and the place display data (code; inferred from
+05C31D ; the calls)
+08BCC9 racing_kart_touch_objects
+08BCC9 ; for each course object near the kart: racing_player_pickup for item objects, else sub_08BC8B (code)
+08BB7B racing_player_pickup
+08BB7B ; switch on the object kind (0-5): 0 sets [0x177E] (sfx 0x79), 1 [0x177F] with [0x1780] = 100, 2/3/4 one
+08BB7B ; of three timed effects [0x1786] (480 frames, sfx 0x7B) / [0x1788] (360, sfx 0x7C) / [0x178A] (480,
+08BB7B ; sfx 0x7B) that cancel each other, 5 a coin: [0x1905] + 1 (sfx 0x7A) (code)
+05C61F racing_queue_boost_sfx
+05C61F ; while racing, with [0x18F1] above 0 and B (key 7) down: queues sfx 0x79 on channel 0 (code; that
+05C61F ; [0x18F1] is a boost store is inferred)
+05C2A4 racing_record_place
+05C2A4 ; when the player finishes ([0x1901] > 0): [0x174D] = [0x177C] + 1 (the place) (code)
+05C2C3 racing_check_finish
+05C2C3 ; 60 frames after the player finished: music stop; message 6 and sfx 0x77 only when the place is 1 and the
+05C2C3 ; coins [0x1905] >= [0x1768] (all coins), else message 7 and sfx 0x78; then sub-state 25 (code)
+08F9E4 racing_race_finished
+08F9E4 ; sub-state 25: racing_message_update; when the message is over, 40 frames, then the results ([0x1A42] =
+08F9E4 ; 10) (like crazymoto_race_finished) (code)
+08DF38 racing_update_road
+08DF38 ; road and background scrolling (TEXT scroll), from the kart's speed (code; inferred from
+08DF38 ; text_set_scroll_deferred and the calls)
+
+# --- Run (catalog 023), the race loop (third pass). run_states (table 0xD991) on [0x1690]: 0 -> 5, 5 screen
+#     set-up, 10 race set-up, 15 SET!/GO!, 20 race, 23 to the results, 25 results; run_main runs run_start while
+#     [0x168F] is 0, then run_states (code) ---
+091878 run_start
+091878 ; run_main while [0x168F] == 0: sub_091851, then [0x168F] = 5 (run_states from the next frame) (code)
+00F86A run_state_start
+00F86A ; state 0: [0x1690] = 5 (code)
+00F874 run_screen_setup
+00F874 ; state 5: black palette, screen clear, the runner, track and camera tables; then state 10 (code)
+00F894 run_race_setup
+00F894 ; state 10: runner colours (rand), palette sets, the runners' animations, the course for the event;
+00F894 ; sfx 0x6C; then state 15 (code)
+00FA37 run_start_sequence
+00FA37 ; state 15: the runners crouch, SET! and GO! (sfx 0x6B, 0x80, 0x81, 0x6D); then state 20 (code)
+07816B run_update_runners
+07816B ; the player (run_update_player) and the computer runners (run_update_cpu), animation (code)
+077FD6 run_update_player
+077FD6 ; the player's record 0x1600 ([0x2169]): run_player_control and the movement routines until finished, then
+077FD6 ; coasting; [0x166A] = the player's speed [+5] (code)
+078011 run_update_cpu
+078011 ; each computer runner record (0x1611 on, 0x11 words) up to [0x1657]: pace, movement, hurdles (code)
+0695BA run_update_clock
+0695BA ; the race clock: adds the frame's step to the digits [0x1676]-[0x167B] with carries (code)
+081565 run_tick_anim_counters
+081565 ; steps the cyclic counters [0x1692]-[0x1699] (periods 2, 3, 4, 6, 10, 15, ...) used for animation (code)
+078058 run_player_finished
+078058 ; when the player crosses the line: sfx 0x75 (GOAL!), palette; [0x1719] = 2 when a computer runner was
+078058 ; ahead, else 1; [0x1738] counts the player's wins in a row (at most 2), else 0 (code; rank meaning
+078058 ; inferred from the compare of [0x165D] and [0x1658])
+0780D9 run_finish_wait
+0780D9 ; after the player finished: GOAL! sprite 0x334; when all three runners are past 199, state 23, the
+0780D9 ; results are ranked (run_rank_results) and sfx 0x77 (player first) or 0x78 plays (code)
+00FC08 run_rank_results
+00FC08 ; orders the runners' times into the results rows 0x1732-0x173B (code; inferred from the writes)
+00FE8C run_to_results
+00FE8C ; state 23: TEXT layer and map for the results, sprites cleared, sfx channels 0 and 2 stopped; then
+00FE8C ; state 25 (code)
+
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
