@@ -16,7 +16,7 @@ Status of each entry:
 | Range | Contents | Status |
 |-------|----------|--------|
 | 0x000000–0x002FFF | RAM used by the ROM: variables and buffers (section 3), stack top 0x2FFF | code 0x00F800 (start-up sets SP = 0x2FFF) |
-| 0x003000–0x006FFF | Treated as RAM by the emulator. Never written in any run (stays zero) | INFERRED: unused |
+| 0x003000–0x006FFF | Treated as RAM by the emulator. Never written in any run (stays zero). The only code found that writes here is the exit of the unused controller-grip screen (0x0A3E15, bank 0), which sets bits in 0x3D01/0x3D03/0x3D04 for catalog numbers 200–293; nothing reaches it | INFERRED: unused |
 | 0x007000–0x007FFF | I/O registers and PPU/SPU RAMs (section 2) | code |
 | 0x008000–0x01FFFF | Boot window: flash words 0x8000–0x1FFFF of the current bank. Holds the init-data table (0x8000), the IRQ handlers (0x800B, 0x80C6), start-up code (0xF800) and the vectors (0xFFF5–0xFFFF) | *confirmed* (all banks boot) |
 | 0x020000–0x3FFFFF | Chip-select space: flash word (addr − 0x20000) of the current 16 MiB bank. Program code and data run from here | *confirmed* |

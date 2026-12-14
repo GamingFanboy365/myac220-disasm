@@ -1972,8 +1972,9 @@
 08C056 ; between games: A (sfx 0x3F) fades out; the next game starts with the other server; when either side has
 08C056 ; [0x16AD] games the match ends (state 0x1A) (code)
 08BDF6 tabletennis_show_point_result
-08BDF6 ; point-result banner picked by the reason [0x16C5] (palettes 0x2E/0x52, sfx 0x3D and 0x9E) (code; the reason
-08BDF6 ; values are not pinned)
+08BDF6 ; point-result banner picked by the reason [0x16C5] (palettes 0x2E/0x52, sfx 0x3D and 0x9E) (code). Sixth
+08BDF6 ; pass: the reason is set by tabletennis_point_over (0x050EEC): 0 from the net check, 1/2 from the rally
+08BDF6 ; ball update, 3 from the serve (code; what each means on screen is still not pinned)
 08BFFC tabletennis_reset_points
 08BFFC ; points [0x169B]/[0x169C] = 0 and the rally words (code)
 08C012 tabletennis_reset_match
@@ -2104,6 +2105,690 @@
 08A792 ; same code as the bank 1 draw_number copies (e.g. cupschanging_draw_number) (code)
 0398E3 subwarfare_abs16
 0398E3 ; same code as abs16_c (banks 1, 2, 4): 16-bit absolute value (code)
+
+# ==== sixth pass (bank 0) ====
+# --- menu screens, sixth pass: helpers of the category list (screens 4/480), the Mini Game category screen (3),
+#     the main menu (0), the test mode (2), screen 7 and the two unused remote-controller screens ---
+0877BF category_list_draw
+0877BF ; state 1 every frame (and state 0): frame, title and the visible rows of the list (category_list_draw_entry,
+0877BF ; category_list_draw_row_number for rows ([0x1607] + n) mod [0x160A]), cursor sprite 0x2F at row [0x1608] (code)
+087F6B category_list_draw_entry
+087F6B ; draws one list row from its 3-word entry (returns 0 for an 0xFFFF / empty entry); reads the game's record from the
+087F6B ; category table at flash 0x1E8F8A with far_read_word and places it with draw_sprite_pair / sprite_move_range (code;
+087F6B ; that the record is the game's name picture is inferred)
+088201 category_list_draw_row_number
+088201 ; draws a list position (1-based: (row + [0x1607]) mod [0x160A] + 1) as up to three digits (div by 100 / 10,
+088201 ; sprite sets 0x116/0x120/0x12A) (code)
+087B9C category_list_get_level
+087B9C ; returns [0x1603] (code)
+087BA8 category_list_get_selection
+087BA8 ; returns the selected entry [0x1604] (the level argument is not used) (code)
+087C38 category_list_set_selection
+087C38 ; (level, n): at level 0 sets [0x1604] = n wrapped into 0..[0x160A]-1 (below 0 -> last, past the end -> 0) (code;
+087C38 ; called by category_list_input for keys 0 and 1 with selection -/+ 1)
+087E19 category_list_index_categories
+087E19 ; walks the category table at flash 0x1E8F8A (entries until 0xFFFE, list end 0xFFFF) and writes an (offset, count)
+087E19 ; pair per category to 0x160B.., ending with -1, -1 (code; called by category_list_build_items)
+09DA18 minigame_category_draw
+09DA18 ; state 1 every frame (and state 0): frame sprites, the item icons, the animated icon of the selection (anim record
+09DA18 ; 0x1608, frame_anim_update(0x1608, 5)) and the cursor (sprite 0x2F) (code)
+09DE18 minigame_category_get_level
+09DE18 ; returns [0x1603] (code)
+09DE24 minigame_category_get_row
+09DE24 ; returns [0x1604] (code)
+09DE30 minigame_category_get_column
+09DE30 ; returns [0x1605] at level 0 when row [0x1604] is 0 or 1, else 0 (code)
+09DEA8 minigame_category_set_row
+09DEA8 ; (level, row): at level 0 sets [0x1604] = row wrapped into 0..1, [0x1602] = row * [0x8C31] + column [0x1605], then
+09DEA8 ; minigame_category_select_item (code; Up/Down)
+09DEEF minigame_category_set_column
+09DEEF ; (level, row, col): at level 0 sets [0x1605] = col wrapped into 0..[0x8C31]-1, [0x1602] as above, then
+09DEEF ; minigame_category_select_item (code; Left/Right)
+09E050 minigame_category_select_item
+09E050 ; sets up the anim record 0x1608 from the 9-word entry [0x1602] of the table 0x8BF9: frame_anim_init(base +1, count
+09E050 ; +2, period +4, mode 4), frame_anim_start, x = +5, y = +6 (code)
+0A4825 frame_anim_set_x
+0A4825 ; (anim, v): anim[8] = v; minigame_category_draw passes anim[8]/[9] to draw_sprite_pair as x/y (code; the x/y
+0A4825 ; reading is inferred from that use)
+0A483A frame_anim_set_y
+0A483A ; (anim, v): anim[9] = v (code; see frame_anim_set_x)
+09A3A6 main_menu_start_item
+09A3A6 ; (catalog): searches the item records at flash 0x..D5F4 (far_read_word / far_read of 10 words) for the item that
+09A3A6 ; matches the previous screen [0x2151]; main_menu_load_items stores the result in [0x172F] (code; the match rule is
+09A3A6 ; not pinned)
+09E866 rgb_to_hsv
+09E866 ; (r, g, b, &h, &s, &v): soft-float: each component / 255.0, max/min compares, hue sectors +2.0 / +4.0, * 60.0,
+09E866 ; + 360.0 when negative, -1.0 for grey (code); used by main_menu_draw's hue-cycling of the palette buffer every
+09E866 ; 20 frames (inferred)
+09EBD5 hsv_to_rgb
+09EBD5 ; (h, s, v, &r, &g, &b): soft-float: hue / 60.0 sector switch, components * 255.0 + 0.5 (float_to_s16) (code);
+09EBD5 ; main_menu_draw calls it after shifting the hue (wrap with 360.0)
+0A610A float_sub
+0A610A ; flips the sign bit of the second float argument (SP+6) and falls through into float_add; same as bank 3 0x0B6BC4
+0A610A ; float_sub (code)
+0A3C82 controller_grip_note_reset_state
+0A3C82 ; first frame: [0x1600] = [0x1601] = [0x1603] = [0x1604] = 0 (code)
+0A3C95 controller_grip_note_state_show
+0A3C95 ; state 0: clears the screen, draws the picture (TEXT map, sprites 6 and 7 frame [0x1602]), palette 3, fade_in;
+0A3C95 ; key 0xB or A (4/6) sets state 0xB (code)
+0A3E15 controller_grip_note_exit
+0A3E15 ; state 0xB: fade_out, [0x2150] = [0x1605] (from the hand-off), exit_to_catalog; afterwards, for catalogs
+0A3E15 ; 200-214, 259-269, 270-279 and 280-293, sets [0x2151] = catalog - base and bit 1 of RAM 0x3D01/0x3D03/0x3D04 (code;
+0A3E15 ; never reached: the screen is unused)
+0A6ACA swing_warning_state_show
+0A6ACA ; state 0: clears the screen, sprite 6, palette 3, fade_in; key 0xB or A sets state 0xB (code)
+0A6B27 swing_warning_exit_to_title
+0A6B27 ; state 0xB: sound_music_stop, fade_out, [0x2150] = 1 (title), exit_to_catalog (code)
+03FE49 screen7_fade_in
+03FE49 ; screen7_fade_in(n): fade_in(n) (code)
+03FE59 screen7_fade_out
+03FE59 ; screen7_fade_out(n): fade_out(n) (code)
+076811 test_mode_state_entry
+076811 ; state 0. Sub-step [0x1602] 0: clears the screen, [0x161C] = 4; 1: while Up+Left or A+B stay held for 60 frames,
+076811 ; then sfx 1; 2: a code Up, Down, Left, Right counted in [0x161C] (to the main menu if not started by frame 120 or
+076811 ; done by 360). Because [0x161C] starts at 4 the check "[0x161C] > 3" passes on the first frame, so the key code
+076811 ; is never needed: Back held -> state 0xB (Button Test), a volume key -> 0xA (Memory Test), else state 1 (list)
+076811 ; (code; observed: from power-on, A+Back gives [0x1601] = 0x0B, the volume keys 0x0A, Up+Left 1, at frame 50)
+00ED92 test_mode_run_checksum
+00ED92 ; (return program, bank, first seg, last seg) -> 0x0602/0x0603/0x0606/0x0607; IRQ/FIQ off, copies the code at
+00ED92 ; 0x00ECE1 to RAM 0x0400 and jumps there: it selects the bank, adds up every word of the segments (port B bit 6
+00ED92 ; toggled per segment), stores the sum in 0x0604 and the word at last seg:0xFFFE in 0x0605, re-selects the return
+00ED92 ; program and returns to 0x00EDB5 (code; called by test_mode_memory_test)
+00EE4F test_mode_run_read_bank_word
+00EE4F ; same set-up with the code at 0x00EDC1: selects the bank, 0x0604 = word at segment [0x0607]:0xFFF9, 0x0605 = bank,
+00EE4F ; re-selects the return program, returns to 0x00EE72 (code; called by test_mode_button_test_update, whose page
+00EE4F ; shows "ROM Test: PASS")
+076AD7 test_mode_draw_hex
+076AD7 ; (value, ..., first_sprite): four hex digits of value (nibbles via asr16, sprite set 0x14 glyphs) (code; used for
+076AD7 ; the checksums)
+076FEE test_mode_count_buttons
+076FEE ; [0x1607] = number of 7-word entries in the button table 0x00F1DA (until 0xFFFF) (code)
+0A65DC get_program_id
+0A65DC ; returns [0x215C] (code)
+# --- library helpers found in the sixth pass (shared by several games of bank 0; no game prefix) ---
+06D354 text_get_scroll
+06D354 ; text_get_scroll(layer, &x, &y): reads the scroll shadows 0x1FFF/0x2000 (layer 0) or 0x2002/0x2003 (layer 1)
+06D354 ; (code; sits just before text_set_scroll)
+06D4A4 text_scroll_y_by_deferred
+06D4A4 ; text_scroll_y_by_deferred(layer, dy): adds dy to 0x2000 or 0x2003 and sets the flag 0x2001/0x2004; same code
+06D4A4 ; as bank 1 0x082888 text_scroll_y_by_deferred (code)
+08A104 sprite_set_pos
+08A104 ; sprite_set_pos(slot, x, y): writes x and y as they are to words 1/2 of the slot in [0x1FEA] (code)
+06ECCB map_view_cb_scroll
+06ECCB ; map_view_cb_scroll(view, dx, dy, cb): map_view_cb_scroll_x then map_view_cb_scroll_y (code; the callback twin of
+06ECCB ; map_view_scroll)
+06F71E map_view_cb_scroll_x
+06F71E ; (view, dx, cb): calls map_view_cb_step_x in steps of view[7] (char width) (code)
+06F460 map_view_cb_step_x
+06F460 ; (view, dx, cb): one horizontal step with text_wrap_rect over the 0x200 x 0x100 layer, calling the far callback for
+06F460 ; the exposed column (code; horizontal twin of map_view_cb_step_y)
+06F7DF map_view_cb_scroll_to
+06F7DF ; (view, x, y, cb): map_view_cb_scroll(view, x - view[2], y - view[3], cb) (code)
+0953CE palette_scale_range
+0953CE ; palette_scale_range(level, first, last): every colour first..last of the palette buffer [0x1FEC] gets its 5-bit
+0953CE ; R, G and B multiplied by level >> 4 (bit 15 kept) (code; callers: darts_results_draw, Bowling 0x02571A, Table
+0953CE ; Tennis 0x08D458)
+0A0000 layout_row
+0A0000 ; (layout): from a record {widths*, out*, count, x, y, anchor, gap} writes an (x, y) pair per item to out by the
+0A0000 ; running sum of widths + gap; anchor 0-8 (switch table 0x8AFE, marked in this pass) picks the alignment (code;
+0A0000 ; that the nine cases are 3 x 3 anchors is inferred). 11 callers: tennis_draw_scoreboard, Golf HUD routines
+# --- Gobang (catalog 35), sixth pass. Win/lose counters: records 0x1DC8 (PLAYER) and 0x1DCC (COMPUTER): +0 sprite
+#     set, +2 Win, +3 Lose, each three 5-bit digits; board points as 3-word records at 0x1B25; winning run at 0x1618 ---
+057F84 gobang_add_result
+057F84 ; (winner 1 player / 2 computer): Win +1 for the winner and Lose +1 for the other, digit by digit with carry at 9;
+057F84 ; past 999 the counter is cleared (gobang_clear_counter) (code; gobang_update calls it with sfx 0x12 / 0x13)
+0581F0 gobang_clear_counter
+0581F0 ; (record, 1 Win / 2 Lose): clears the three digits of the counter (code)
+05824C gobang_blink_last_stone
+05824C ; every 16 ticks redraws the stone of the last move (point record [0x1603] - 1 at 0x1B25) on and off (code; inferred
+05824C ; as the last-move marker)
+0583C5 gobang_rate_point
+0583C5 ; rates one board point for one colour by its runs in the four directions (used by gobang_evaluate_board and
+0583C5 ; gobang_computer_move) (code; 2144 instructions, the scoring scale not pinned)
+059A07 gobang_draw_sparkle
+059A07 ; every 8 ticks steps a 4-frame sprite 0x1A at a random spot (rand(20) + 0x21, rand(0x76) >> 4) (code; a decoration,
+059A07 ; inferred)
+059A80 gobang_blink_winning_line
+059A80 ; every 20 ticks redraws the five stones of the winning run listed at 0x1618 on and off (code)
+# --- Find Fault (catalog 38), sixth pass. [0x1609] lives, [0x160B] hints, [0x1620] effect flags (bit 4 miss, bits 2-3
+#     circle, bit 5 lives changed, bit 6 hints changed) (code) ---
+07D63B findfault_draw_time_bar
+07D63B ; level start: draws the whole time bar (sprite 0x30 pieces at y 0xD8/0xD9, slots 0x47-0x51) that
+07D63B ; findfault_update_timer then takes away (code)
+07DA7C findfault_draw_lives
+07DA7C ; LIVES: two digits of [0x1609] (sprite 0xAD at x 0x110) when the lives flag is set (code)
+07DB14 findfault_draw_hints
+07DB14 ; the magnifier (sprite 0x26 at [0x160D]/[0x160E], animated by [0x1605]) and two digits of the hints [0x160B]
+07DB14 ; (sprite 0xA3) (code)
+07E48E findfault_draw_found_marks
+07E48E ; while [0x1611] is set, redraws the marks of the found differences from the 3-word records at 0x1637 (sprite
+07E48E ; 0x4B) (code; inferred)
+07E53D findfault_animate_miss
+07E53D ; while flag bit 4 is set (a wrong A in findfault_mark_spot): sprite 0x22 at [0x161A]/[0x161B] and the pointer;
+07E53D ; at the end clears it and sets bit 5 (lives redraw) (code)
+07E69E findfault_animate_circle
+07E69E ; flag bits 2-3 (a find or a hint): the circle (sprite 0x08 frame [0x161D]) grows at [0x161A]/[0x161B] (code)
+0A12B8 findfault_take_missed_lives
+0A12B8 ; level end, sub-state 1: every 20 ticks moves one from [0x1614] (differences not found when the time ran out) off
+0A12B8 ; the lives [0x1609]; at 0 lives the game-over message (state 2, [0x1610] = 1) (code)
+0A1332 findfault_delay_tick
+0A1332 ; every frame: while [0x1612] > 0, [0x1612] - 1 and the tick [0x1605] is held at 0 (code; [0x1612] is set to 0x1E/0x3C
+0A1332 ; with the messages)
+# --- Shudu (catalog 13), sixth pass ---
+090A65 shudu_draw_cursor
+090A65 ; board cursor (sprite 0x44 at [0x170A]/[0x1709], blinking by [0x1803] mod 6) and, while the digit column is open,
+090A65 ; its cursor at x 0x129 row [0x170B] (code)
+090AFC shudu_scroll_deco_sprites
+090AFC ; every 4 frames moves sprite slots [0x1606]..+9 down by one (0x08A12C get position / sprite_set_pos), wrapping 0x100 to
+090AFC ; -0x3F (code; a background decoration, inferred)
+0A6B44 shudu_empty_hook
+0A6B44 ; an empty routine (prologue and return) called by shudu_init (code)
+# --- Black Jack (catalog 39), sixth pass. [0x1601] state (0 betting, 1 deal, 2 play, 3 next round, 4 game over,
+#     5 see blackjack_state_5); money is kept x10 (bank 5000 = $500 at the start); [0x1604] sub-state, stepped
+#     through the 0xB-word records 0x169F/0x16AA/0x16B5/0x16C0/0x16CB
+#     (record +1 = next sub-state; sub-state 4 is the one that waits for input). Player record 0x16B5: +0 bank
+#     (32-bit), +2 bet of hand 1, +4 bet of hand 2 (after a split), +9 hand 1 cards (list), dealer cards [0x169E].
+#     Cards are nodes of a 100-entry pool at 0x171C (mem_pool_*); a card word holds the card 0-51 in bits 0-6.
+#     Shoe: 0x163A[52] = a bit mask of the copies left of each card. [0x1611] command of the frame (1 Left, 2 Right,
+#     3 A, 4 B). Drawing goes through a 10-slot queue of 7-word requests at 0x16D6 (type, value, x, y, slot) that
+#     blackjack_draw_queue runs every frame (code) ---
+0A4B5B blackjack_reset_vars
+0A4B5B ; first frame: state 0, sub-state 1, clears the five 0xB-word records (memset16) and sets the bank to 5000 ($500)
+0A4B5B ; and the sprite slot words 0x1612-0x1639 (code; called by blackjack_init)
+0A7364 blackjack_read_input
+0A7364 ; every frame: [0x1611] = 0, then by state: 0 -> blackjack_read_bet_keys, 2 -> blackjack_read_play_keys (code)
+0A72FC blackjack_read_bet_keys
+0A72FC ; [0x1611] = 1 Left (key 2), 2 Right (key 3), 3 A (key 6), 4 B (key 7) when newly pressed (code)
+0A7336 blackjack_read_play_keys
+0A7336 ; [0x1611] = 1 Left, 2 Right, 3 A (code)
+067AD5 blackjack_state_bet
+067AD5 ; state 0: switch on [0x1604]; sub-state 4 runs blackjack_bet_input, the others step to the next record (code)
+06601F blackjack_next_substate
+06601F ; (record, n): [0x1604] = record[1] (code)
+066353 blackjack_next_substate_reset
+066353 ; (record, n): [0x1604] = record[1], [0x1606] = [0x1609] = 0 (code)
+06602D blackjack_bet_input
+06602D ; Left/Right pick the chip [0x1602] (blackjack_prev_chip / blackjack_next_chip, sfx 0), A adds it to the bet
+06602D ; (blackjack_add_bet, sfx 0xD3) while bet / 10 is at most 1999 (the $2000 table limit); B deals (code)
+065E63 blackjack_next_chip
+065E63 ; (chip): the next of the five chips (values at 0x9902: 1, 5, 25, 100, 500) that the bank still covers, or 0
+065E63 ; after the last (code; that Right calls it is inferred from the key order)
+065EE9 blackjack_prev_chip
+065EE9 ; (chip): the previous chip the bank covers, wrapping (code)
+065F95 blackjack_fit_chip
+065F95 ; (chip): steps the selection down to a chip the bank [0x16B5] still covers (code)
+066176 blackjack_add_bet
+066176 ; (value, chip): moves value from the bank to the bet of hand 1 and queues the bet, bank and table-chip redraws
+066176 ; (types 8, 0xA, 0x18) (code)
+067B28 blackjack_state_deal
+067B28 ; state 1: two cards each, player first, with the card animations (blackjack_anim_card_to_player /
+067B28 ; _to_dealer) and blackjack_draw_card for each; then state 2 (code)
+067C92 blackjack_state_play
+067C92 ; state 2: switch on [0x1604]: sub-state 4 blackjack_player_turn, 5 blackjack_dealer_turn, 6 blackjack_clear_table,
+067C92 ; the others step to the next record (code)
+0669A8 blackjack_player_turn
+0669A8 ; sub-state 4: blackjack_action_input on the four action buttons, hit / double / split handling with
+0669A8 ; blackjack_hit and the hand totals (code)
+0670F8 blackjack_action_input
+0670F8 ; Left (command 1) / Right (2) move the action cursor [0x1603] (blackjack_action_left / _right, sfx 0) and redraw
+0670F8 ; the buttons; A (3) runs blackjack_do_action([0x1603]) with sfx 1 (code)
+0671A0 blackjack_action_left
+0671A0 ; switch on [0x1603] (table 0x99AC): the next button to the left that can be used (code)
+0671D4 blackjack_action_right
+0671D4 ; switch on [0x1603] (table 0x99B0): the next button to the right (code)
+067208 blackjack_do_action
+067208 ; (action): greys the buttons (blackjack_draw_action_buttons_off), then SPLIT / STAND / HIT / DOUBLE; doubling
+067208 ; doubles the bet (lsl32) (code; which case is which button is inferred from the button order 0x19/0x5E/0xA3/0xE8)
+0673E3 blackjack_hit
+0673E3 ; (hand): blackjack_draw_card face up, appends it (list_append) and returns 0 bust (> 21), 1 at 21, 2 otherwise
+0673E3 ; (code)
+066987 blackjack_hand_is_bust
+066987 ; (hand): blackjack_hand_total > 21 (code)
+065AF3 blackjack_hand_total
+065AF3 ; (hand, &total, &soft): adds the cards of the list, rank (card & 0x7F) / 4 + 1, ranks above 9 count 10, an ace
+065AF3 ; also as 11 in the second total (code)
+06813A blackjack_say_total
+06813A ; (&total): for totals 2-21 plays the sound of table 0x9914[total - 2] and returns 0x9928[total - 2] (code; a voice
+06813A ; per total is inferred)
+066367 blackjack_dealer_turn
+066367 ; sub-state 5: turns the hole card, the dealer draws (blackjack_anim_card_to_dealer, blackjack_draw_card) while
+066367 ; below 17, then settles each hand with blackjack_settle and the win/push/lose markers (code)
+067CE5 blackjack_settle
+067CE5 ; (player, outcome 0-10; switch 0x99DB): pays the bets back into the bank: 1 both hands x2, 2 blackjack
+067CE5 ; x2.5 (bet * 2 + bet / 2), 4 both back, 5/8 hand 1/2 x2, 6/9 hand 1/2 back, 7/10 and 0 nothing; queues the
+067CE5 ; bank and bet redraws (code)
+067F17 blackjack_clear_table
+067F17 ; sub-state 6: card-collect animations for the player and the dealer; then state 4 (game over) when the bank is
+067F17 ; 9 units or less (under $1), else state 3 (code)
+067F8C blackjack_state_next_round
+067F8C ; state 3: clears the hand flags of the five records, reshuffles (blackjack_new_shoe) when blackjack_cards_left
+067F8C ; is 9 or less, clears the bet, back to state 0 (code)
+068078 blackjack_state_game_over
+068078 ; state 4: sfx 0x13, blinks sprite 0x7E frame 0 at (0xA0, 0x78) for 160 frames, then music stop, fade_out and exit
+068078 ; to catalog + 100 (code; that the picture is a "game over" banner is inferred)
+0680D9 blackjack_state_5
+0680D9 ; state 5: the same with sprite 0x7E frame 1; no code that sets [0x1601] = 5 was found (code; possibly an unused
+0680D9 ; ending)
+065816 blackjack_new_shoe
+065816 ; sets every card of 0x163A[52] to the mask 0x3FF (ten copies of each card, i.e. ten decks) (code)
+0658BC blackjack_cards_left
+0658BC ; counts the set bits of 0x163A[52] (cards left in the shoe) (code)
+065A24 blackjack_draw_card
+065A24 ; first discards ([0x2044] mod 10) rand(52) results, then picks card rand(52) that still has a copy (up to 100
+065A24 ; tries), removes one copy and returns a new pool node holding it (code)
+065869 list_append
+065869 ; (&head, node): appends node to the singly linked list (code)
+065922 blackjack_free_hand
+065922 ; (&head): returns every node of a card list to the pool 0x171C and clears the head (code)
+065984 blackjack_clear_hands
+065984 ; frees the dealer hand [0x169E] and both hands of the five records (code)
+0A5766 mem_pool_init
+0A5766 ; (pool): clears the 100-entry use map at pool + 0x64 (code; only Black Jack uses the pool in bank 0)
+0A578A mem_pool_alloc
+0A578A ; (pool, size): finds `size` free consecutive entries in the use map, marks them and returns the address (code)
+0A5873 mem_pool_free
+0A5873 ; (pool, ptr, size): clears the use-map entries of ptr (code)
+06AB04 blackjack_queue_draw
+06AB04 ; (type, value32, x, y, slot): stores a draw request in the first free 7-word slot of 0x16D6[10]; -1 keeps a field
+06AB04 ; (code)
+06ACB4 blackjack_clear_draw_slot
+06ACB4 ; (n): type of slot n = 0 (code)
+06ACD9 blackjack_clear_draw_queue
+06ACD9 ; clears all 10 slots (code)
+06D1FC blackjack_draw_queue
+06D1FC ; every frame: runs the drawer of each slot by its type (switch table 0x994C, types 4-0x36) (code)
+06B117 blackjack_draw_chip_cursor
+06B117 ; type 4: the ring (sprite 0x7C frame 0) over chip [0x1602] (code)
+06B1B3 blackjack_blink_chip_cursor
+06B1B3 ; type 0x34: the same ring, blinking (code)
+06B37A blackjack_draw_action_cursor
+06B37A ; type 0xE: the frame (sprite 0x7C frame 1) over action button [0x1603] (code)
+06B434 blackjack_blink_action_cursor
+06B434 ; type 0x36: the same frame, blinking (code)
+06B15F blackjack_show_chip_cursor
+06B15F ; (on): clears the chip cursor slots and queues type 0x34 (code)
+06B3E0 blackjack_show_action_cursor
+06B3E0 ; (on): clears the action cursor slots and queues type 0x36 (code)
+06ACF7 blackjack_draw_bet_amount
+06ACF7 ; type 8: the bet as decimal digits (sprite 0x80) at x 0x41, the left box (code)
+06AE6F blackjack_draw_bank_amount
+06AE6F ; type 0xA: the bank as decimal digits (sprite 0x80) at x 0x12B, the right box (code)
+06AFE7 blackjack_draw_chip_row
+06AFE7 ; the five chips under the table (sprite table 0x9907), those the bank cannot cover dimmed (code; inferred)
+06B09F blackjack_draw_chip_row_plain
+06B09F ; the five chips without the selection (code; called when the deal starts)
+06B280 blackjack_draw_action_buttons
+06B280 ; type 0xC: SPLIT, STAND, HIT, DOUBLE (sprites 0x15, 0x18, 0x10, 0x0D at x 0x19, 0x5E, 0xA3, 0xE8, y 0xC3) in
+06B280 ; the frames [0x161B]-[0x161E] (code)
+06B331 blackjack_draw_action_buttons_off
+06B331 ; the four buttons with frame 2 (code; greyed, inferred)
+06B656 blackjack_update_action_buttons
+06B656 ; works out which buttons can be used for the current hand (0x06ABE8) and sets their frames (code)
+06B6F9 blackjack_draw_table_bets
+06B6F9 ; type 0x18: the chips of the bets on the table, hand 1 at x 0x93 (0x46 after a split), hand 2 at 0xC0
+06B6F9 ; (blackjack_draw_chip_stack) (code)
+06B839 blackjack_draw_chip_stack
+06B839 ; (value, x, y, ...): draws value as a pile of chips, largest first (division by the chip values 0x9902) (code)
+06B96A blackjack_draw_player_hands
+06B96A ; type 0x1A: the player's hand(s) with blackjack_draw_hand at (0x78, 0x6E), or at 0x2F and 0xC6 after a split (code)
+06BABE blackjack_draw_hand
+06BABE ; (hand, x, y, slot, ...): the cards of a list side by side and the total (blackjack_draw_total) (code)
+06BC03 blackjack_draw_total
+06BC03 ; two-digit hand total (sprite 0x8B, div/mod 10), soft totals as two numbers (code; soft display from the wiki)
+06BD06 blackjack_draw_dealer_hand
+06BD06 ; type 0x1C: the dealer's cards [0x169E] and total (code)
+06BED7 blackjack_anim_card_to_player
+06BED7 ; queues type 0x20 (a card moving from the shoe at x 0x101 to the player's hand, path 0x06AA9E), sfx 0xB1;
+06BED7 ; returns 1 when it has arrived (code)
+06C095 blackjack_draw_card_to_player
+06C095 ; type 0x20: the moving card (sprite 0xB0) (code)
+06C21E blackjack_anim_card_to_dealer
+06C21E ; queues type 0x22, sfx 0xB1 (code)
+06C2BD blackjack_draw_card_to_dealer
+06C2BD ; type 0x22: the moving card (sprite 0x51) (code)
+06C446 blackjack_anim_collect_player
+06C446 ; queues type 0x24 and frees the player's hands (0x0659B7) (code; the cards going back is inferred)
+06C5C7 blackjack_draw_collect_player
+06C5C7 ; type 0x24: sprite 0xC2 moving (code)
+06C72B blackjack_anim_collect_dealer
+06C72B ; queues type 0x26 and frees the dealer's hand (code)
+06C7E9 blackjack_draw_collect_dealer
+06C7E9 ; type 0x26: sprite 0x63 moving (code)
+06CE0C blackjack_mark_win_hand1
+06CE0C ; queues type 0x2C (the won chips) at hand 1, sfx 0xE1 (code)
+06CED8 blackjack_mark_win_hand2
+06CED8 ; queues type 0x2C at hand 2 (x 0xC0), sfx 0xE1 (code)
+06CF64 blackjack_mark_push_hand1
+06CF64 ; queues type 0x2C at hand 1 without sound (code; push inferred from blackjack_settle outcome 6)
+06D00B blackjack_mark_push_hand2
+06D00B ; queues type 0x2C at hand 2 without sound (code)
+06CC7D blackjack_mark_lose_hand1
+06CC7D ; queues type 0x2A at hand 1 (code)
+06CD01 blackjack_mark_lose_hand2
+06CD01 ; queues type 0x2A at hand 2 (code)
+06D07C blackjack_draw_won_chips
+06D07C ; type 0x2C: chip piles next to the hand (blackjack_draw_chip_stack) (code)
+06CD5B blackjack_draw_lost_chips
+06CD5B ; type 0x2A: chip pile of the lost bet (blackjack_draw_chip_stack) (code; inferred)
+# --- Tennis (catalog 10), sixth pass. Game state [0x1777] (0x64 metasprites, 0x65 new set, 0x66 new game,
+#     0x67 new point, 4 set-up, 5 serve, 0x0A/0x0B/0x0D rally and point end, 0xC9-0xCC game/set/match end);
+#     serve sub-state [0x1791], server [0x1792], last hitter [0x1793]; ball 0x1748-0x1759 and opponent
+#     0x1813-0x1824 are 32-bit velocity/position triples; opponent animation [0x1832] (code) ---
+05AF95 tennis_state_new_point
+05AF95 ; state 0x67: state 4 (point set-up), [0x17AC] = 0 (first serve) (code)
+05AFA2 tennis_state_point_done
+05AFA2 ; state 0xC9: fade_out, tennis_toggle_serve_side; [0x17A6] 4-9 (game won) -> state 0xCA, else 0x67 (code)
+05AFE1 tennis_state_game_screen
+05AFE1 ; state 0xCA: first frame swaps the server [0x1792] and calls tennis_reset_serve_side; draws the game
+05AFE1 ; screen (0x05C8D4) each frame; A -> sfx 1, fade; [0x17A6] 6-9 (set won) -> 0xCB, else 0x66 (code)
+05B03D tennis_state_set_done
+05B03D ; state 0xCB: [0x17A6] 8/9 (match won) -> state 0xCC, else 0x65 (new set) (code)
+05B05C tennis_state_exit
+05B05C ; state 0xCC: exit_to_catalog(catalog + 100), the Tennis settings screen (code)
+05B06E tennis_state_setup_point
+05B06E ; state 4: tennis_reset_point_vars, clears both text maps and sprites, zeroes the camera, loads the
+05B06E ; court (tennis_load_court) and the court/opponent palettes ([0x177C], [0x177D]), fade_in (code)
+0A285B tennis_state_serve
+0A285B ; state 5: tennis_player_serve when [0x1792] = 0, else tennis_opp_serve (code)
+0A2871 tennis_player_serve
+0A2871 ; switch on [0x1791] (table 0xBD1D): 4 announcements; 0 place the server, A pressed or held -> begin
+0A2871 ; the serve; 3 toss; 1 A pressed while the ball is up -> tennis_choose_aim and tennis_player_hit (code)
+0A28D3 tennis_opp_serve
+0A28D3 ; switch on [0x1791] (table 0xBD22): announcements; waits 150 frames with bounce sfx 0x1E every 30
+0A28D3 ; frames, then begins the serve; tosses at animation frame 8 (code)
+0A2B53 tennis_place_server
+0A2B53 ; first serve frame: puts the ball and the server on the court side [0x17FC]/[0x17FD]/[0x1828] and sets
+0A2B53 ; the opponent's waiting animation 0x1B/0x1C (code)
+0A2BD7 tennis_begin_serve
+0A2BD7 ; [0x1791] = 3; for the opponent picks the shot (tennis_opp_choose_shot) and serve animation 2-5 by side
+0A2BD7 ; and shot type [0x1835] (code)
+0A2C36 tennis_toss_ball
+0A2C36 ; [0x1791] = 1: throws the ball up from the server's position (player: 0x080A21; opponent: fixed
+0A2C36 ; velocities from its position [0x1819]/[0x181D]) (code)
+0A292F tennis_reset_point_vars
+0A292F ; point set-up: clears the ball, opponent and shot variables 0x1748-0x1833 and sets the opponent's
+0A292F ; starting animation (0x06, 0x1B or 0x1C) (code)
+059FB3 tennis_toggle_serve_side
+059FB3 ; after each point: [0x17FD] and [0x1828] = 1 - value (the serve alternates sides of the court; inferred)
+059FE0 tennis_reset_serve_side
+059FE0 ; new game: [0x17FC] = 0, [0x1827] = 1 (code; meaning inferred)
+05A272 tennis_serve_announcements
+05A272 ; serve sub-state 4: palette set 0x1D, sfx 0x3A and message sprites: match start (all scores 0), "Final
+05A272 ; Set" (sets played = [0x1780] - 1), set/match point and advantage by [0x17A7], first or second serve by
+05A272 ; [0x17AC] (code; message reading partly inferred)
+05ABCE tennis_state_point_message
+05ABCE ; state 0x0D (after the per-frame updates): calls tennis_point_message (code)
+05A9CA tennis_point_message
+05A9CA ; message for the reason [0x1795] (switch table 0xBCCB) with sfx 0x34/0x35, crowd sfx 0x3B/0x3C at frame
+05A9CA ; 50; reason 3 (first-serve fault) goes back to state 4, the others to 0x0B (scoreboard) (code)
+05B124 tennis_load_court
+05B124 ; text layer 0/1 set-up, map_view_cb_init and the court tile maps (tilemap_open_resource) by court
+05B124 ; [0x177C] (code)
+05BF89 tennis_draw_net_posts
+05BF89 ; sprites at camera + (0x14, 0x6D) and (0x12D, 0x6D) (0x17CF, 0x17D9), extra sprite 0x3F on courts 0 and
+05BF89 ; 3, and 0x17B5 (code; "net posts" inferred from the positions)
+05BA06 tennis_sort_sprites
+05BA06 ; compares the depths of the ball [0x1752], 0x17F2 and the opponent [0x181D] and sets the sprite slots
+05BA06 ; [0x1770], [0x1790], [0x1801], [0x182C] (code; draw order inferred)
+05BD84 tennis_draw_ball
+05BD84 ; projects the ball with the camera (0x1782-0x1787), sets the camera (0x05A15D) and draws sprite 0x08
+05BD84 ; frame [0x1776] and the shadow from 0x05BC5E (code; shadow inferred)
+05C014 tennis_opp_update
+05C014 ; projects and draws the opponent (sprite 0x1D) and runs its timers: tennis_opp_swing_timer,
+05C014 ; tennis_opp_animate, tennis_opp_reposition_timer (code)
+05B62B tennis_ball_update_serve
+05B62B ; serve state: integrates the ball (0x1748-0x1753 += 0x1754-0x1759) and calls tennis_ball_bounce (code)
+05B76D tennis_ball_update_rally
+05B76D ; rally states: ball movement with the net check (tennis_ball_net_check) and tennis_ball_bounce (code)
+081247 tennis_ball_bounce
+081247 ; ball reaches the ground: sfx 0x1F/0x20/0x21, court factors (0x0814E7/0x081617) and the out / double
+081247 ; bounce calls of tennis_point_over (reasons 1-4) (code; reasons inferred)
+08139D tennis_ball_net_check
+08139D ; ball at the net plane: sfx 0x36 and tennis_point_over(0/3/4) when it hits the net (code)
+0814E7 tennis_court_factor_a
+0814E7 ; scales a 32-bit speed by a percentage chosen by court [0x177C] (switch table 0xB7FB) (code; whether this
+0814E7 ; is the Bound or the Speed rating is not checked)
+081617 tennis_court_factor_b
+081617 ; same with switch table 0xB7FF and other percentages (code; see 0x0814E7)
+03FBD5 tennis_player_swing_input
+03FBD5 ; rally state 0x0A: when tennis_player_try_swing returns 1, [0x182B] = 0 and tennis_player_hit (code)
+03FB78 tennis_player_try_swing
+03FB78 ; A pressed, ball falling ([0x174C] < 0) and near ([0x1752] <= 0x111C0): counts repeated presses
+03FB78 ; [0x180A]/[0x180B], picks the aim (tennis_choose_aim) and returns 1 (code)
+03FD58 tennis_choose_aim
+03FD58 ; [0x180C] = 1 with Left held, 2 with Right held, else 1 or 2 at 10% each and 0 (straight) (code)
+03F9FB tennis_player_hit
+03F9FB ; player's shot: 0x080000 (shot parameters), 0x08093A (launch), tennis_opp_plan_return, and swing sfx
+03F9FB ; 0x26-0x2B by shot type (code)
+03F9DC tennis_opp_swing_check
+03F9DC ; when 0x03F8CF says the ball can be reached: tennis_opp_choose_shot and tennis_opp_hit, else clears the
+03F9DC ; shot 0x1835-0x1837 (code)
+03FAC2 tennis_opp_hit
+03FAC2 ; opponent's shot: 0x0804A2 (shot parameters), 0x08098E (launch); a per-opponent sfx (table 0xB840 by
+03FAC2 ; [0x177D]) and swing sfx 0x29-0x2B (code)
+03FD9C tennis_opp_choose_shot
+03FD9C ; [0x1835]-[0x1837] from rand(100) by game state [0x1777] and difficulty [0x177F] (code; meaning inferred)
+08093A tennis_launch_player_shot
+08093A ; sets the ball velocity toward the target picked by 0x080AC4 and 0x080E64 (code; inferred)
+08098E tennis_launch_opp_shot
+08098E ; the same for the opponent with 0x080C7C and 0x080F65 (code; inferred)
+03EF43 tennis_opp_plan_return
+03EF43 ; after the player's shot: predicts the ball (0x03ED35), picks the swing [0x1833] (0x03F211), moves toward
+03EF43 ; the point (tennis_opp_move_to), run or ready animation, [0x182A] = frames until the swing (code)
+03F04D tennis_opp_move_to
+03F04D ; (x, z): sets the opponent velocity 0x1813/0x1817 toward the point and the run time [0x1829] (code)
+05B55D tennis_opp_move
+05B55D ; integrates the opponent (0x1813-0x1824 into 0x1819-0x181E), keeps it on the ground, then
+05B55D ; tennis_opp_run_timer (code)
+05B60E tennis_opp_run_timer
+05B60E ; counts [0x1829] down; at 0 tennis_opp_stop_run (code)
+059B9A tennis_opp_swing_timer
+059B9A ; counts [0x182A] down; at 0 stops, swing animations 0x0D/0x0E lunge with x speed +-0x320, sfx 0x37 for
+059B9A ; 0x0D/0x0E/0x15/0x16, then sets animation [0x1833] (code)
+059D61 tennis_opp_reposition_timer
+059D61 ; counts [0x182B] down; at 0 tennis_opp_reposition (code)
+059C17 tennis_opp_reposition
+059C17 ; picks a random court position (rand 0x28/0x41/0xE5) and moves there with the run animation (code)
+03ECBC tennis_opp_roll_reposition
+03ECBC ; by difficulty [0x177F] 0/1/2: with rand(100) below 40/60/80, [0x182B] = 10 (reposition soon) (code)
+03EAB1 tennis_opp_set_anim
+03EAB1 ; (anim): [0x1832] = anim, frame [0x1831] = 0, frame data from the far tables [0x17AD]/[0x17AE]/[0x17AF]
+03EAB1 ; into 0x182D-0x1830 (code)
+03EB55 tennis_opp_animate
+03EB55 ; steps the opponent animation ([0x1831] modulo [0x1830]); at the end tennis_opp_anim_done; then
+03EB55 ; tennis_opp_swing_check (code)
+03EAEA tennis_opp_anim_done
+03EAEA ; end of an animation (switch on [0x1832], 0..0x1C): repeat, hold or idle; else ready stance and, in the
+03EAEA ; rally state 0x0A, tennis_opp_roll_reposition (code)
+03EBFD tennis_opp_stop_idle
+03EBFD ; opponent velocity 0, animation 0 (code)
+03EC18 tennis_opp_stop_ready
+03EC18 ; opponent velocity 0, animation 6 (ready stance; inferred) (code)
+03EC33 tennis_opp_run_anim
+03EC33 ; animation 7 when moving right ([0x1813] > 0), else 8 (code)
+03ED04 tennis_opp_stop_run
+03ED04 ; sound_stop_channel(1), velocity and run time 0; animation 7/8 -> 6 (code)
+03EC69 tennis_opp_point_reaction
+03EC69 ; from tennis_state_point_result: animation 0x17-0x1A by who won the point [0x1794] and [0x17A6] (code;
+03EC69 ; win/lose poses inferred)
+# --- Table Tennis (catalog 22), sixth pass. States [0x1657]: 0 load, 2 serve wait, 4 serve, 5 computer serve,
+#     0x0A rally, 0x0B point result, 0x0C game check, 0x14/0x15 game end, 0x1A/0x1B match end, 0x64 game start,
+#     0x65 game won (switch table 0xD9FA). Player records 0x16ED (side 0) and 0x18EB (side 1); [0x1658] = 0 in
+#     one-player games; last hitter [0x16BF]; frame counter [0x1680] (code) ---
+08B858 tabletennis_state_load
+08B858 ; state 0: stops music, clears the screen, draws the table (0x08B5D7), palettes by [0x1658], resets the
+08B858 ; points and draws the score, sets up both players (code)
+08B90B tabletennis_state_game_start
+08B90B ; state 0x64: sfx 0x3A at frame 2; after 0x6E frames the server [0x168D] = [0x168E]; state 2, or 5 when the
+08B90B ; computer serves in a one-player game (code)
+08B953 tabletennis_state_game_won
+08B953 ; state 0x65: sfx 0x3A at frame 2; after 0x7D frames fade_out and state 0x14 (game-end screen) (code)
+08BA4B tabletennis_state_serve_wait
+08BA4B ; state 2: after 40 frames state 4, clears the ball (tabletennis_clear_ball_velocity), places the players
+08BA4B ; (tabletennis_place_for_serve) and gives the receiver animation 0x13 (code)
+08B98F tabletennis_place_for_serve
+08B98F ; puts the ball and both players at the serve positions for the server [0x168D] (code)
+050247 tabletennis_clear_ball_velocity
+050247 ; 0x162A-0x162C and 0x163B-0x163D = 0 (code; velocity reading inferred)
+08BB24 tabletennis_state_serve
+08BB24 ; state 4: the server's swing input ([0x1719]/[0x1917]) starts the serve animations 1/3 and the ball
+08BB24 ; (0x051EF9, 0x052445) (code)
+08BBD8 tabletennis_state_cpu_serve
+08BBD8 ; state 5: the computer (side 1) serves; side 0 gets the receive animation 0x13 (code)
+08BC68 tabletennis_rally_swings
+08BC68 ; state 0x0A: human swings from [0x1719]/[0x1917] when the ball is in reach (0x05342F), computer side by
+08BC68 ; 0x052E15 (code)
+08BAC0 tabletennis_read_swing_inputs
+08BAC0 ; [0x1719]/[0x1917] = 4 when the side is human ([0x16C1]/[0x16C2] = 1) and its swing button is pressed (code)
+08BA82 tabletennis_read_swing_button
+08BA82 ; (side): returns 3 when A (key 4) is newly pressed, else 0; the key 0x0A/0x18 value read first is
+08BA82 ; overwritten, so the 1/2 codes tested by the caller never occur (code)
+050EEC tabletennis_point_over
+050EEC ; (reason): once per point ([0x16C5] < 0): reasons 0/1 give the point to the side that did not hit last
+050EEC ; ([0x16BF]), 2/3 to the hitter; win/lose poses (0x050D0F), tabletennis_draw_score, state 0x0B, sfx 0x35
+050EEC ; (reason 0) or 0x7D (reason 1) (code)
+050D0F tabletennis_set_point_pose
+050D0F ; (player, won): animation 0x14 or one of 0x15/0x16 by rand(100) (code; which is the win pose inferred)
+05129E tabletennis_ball_update_rally
+05129E ; rally ball movement: net check (0x050FEE), bounces with sfx 0x8F/0x90, point_over reasons 1 and 2 (code)
+051469 tabletennis_ball_update_serve
+051469 ; serve ball movement: sfx 0x33 and 0x8F, point_over reason 3 (code)
+050FEE tabletennis_ball_net_check
+050FEE ; ball at the net (0x16CD/5 against 0x162A/5): tabletennis_point_over(0) (code; reading inferred)
+05362A tabletennis_update_players
+05362A ; per player (one or two by [0x1658]): 0x05355C movement, 0x052354, 0x0523AB (code)
+0519A5 tabletennis_draw_players
+0519A5 ; draws side 0 (0x05176D, sprites 0x98/0xA1) and side 1 (0x0518A4) (code)
+053409 tabletennis_sort_sprites
+053409 ; clears sprite slots 0x00-0x27 and sets each side's depth slots (0x0530C9, 0x053275) (code; inferred)
+08D458 tabletennis_game_end_screen
+08D458 ; state 0x14: redraws the table, games won [0x16AB]/[0x16AC] against [0x16AD] (code)
+08D840 tabletennis_state_match_end_load
+08D840 ; state 0x1A: clears the screen, redraws the table and loads the result palettes (code)
+08D911 tabletennis_match_result
+08D911 ; state 0x1B: result screen with sfx 0x9F/0xA0 by the winner and 0x3B; A (sfx 0x3F) sets the exit catalog
+08D911 ; [0x2150] (code)
+08DF4A tabletennis_effects_spawn_timer
+08DF4A ; states 0x1B/0x64/0x65: for 0x45 frames, every 12 and every 16 frames, spawns an effect in a free slot
+08DF4A ; (0x08DE13, 0x08DD12) (code)
+08DE13 tabletennis_effects_free_slot
+08DE13 ; first of the 3 slots with [0x16DE + n] = 0, or -1 (code)
+08DD12 tabletennis_effects_spawn
+08DD12 ; (slot): random timer, limit, x [0x16E1 + n] and kind [0x16E4 + n]; draws nothing itself (code)
+08DE87 tabletennis_effects_update
+08DE87 ; called every frame in the same states, but its first instruction jumps over the whole body
+08DE87 ; (0x08DE90-0x08DF46: steps the 3 slots, clears sprite 0x36 + n at the end and loads palettes 0x23 or
+08DE87 ; 0x37/0x4C through 0x08DE3C/0x08DE59), so the effects never show (code; unused)
+# --- Golf (catalog 12), sixth pass. State [0x1689] (previous [0x168A], frame counter [0x168B]): 0 hole set-up,
+#     0x0A fly-over, 0x0B overhead aim view, 0x14/0x0D shot view, 0x0E swing, 0x0F flight, 0x0C landing view
+#     (sub-state [0x168D]), 0x15/0x10 putt view, 0x11 putt, 0x12 holed, 0x13 scorecard (switch table 0xB6CC);
+#     hole [0x1690], holes to play [0x168F], club [0x171D] (code) ---
+05E5BF golf_set_state
+05E5BF ; (state): [0x168A] = [0x1689], [0x1689] = state (code)
+05DABA golf_empty_hook
+05DABA ; returns at once; called every frame in the shot and putt states (code)
+0A4F3C golf_setup_hole
+0A4F3C ; state 0: clears the ball words, then per hole [0x1690] (switch table 0xB7C8, cases 0..5) the map pointers
+0A4F3C ; 0x178B/0x178D/0x178E, view limits 0x1751-0x1754 and the pin position [0x1678]/[0x167A]; state 0x0A (code)
+040000 golf_state_flyover
+040000 ; state 0x0A: loads the hole overview (0x040378), fades in, scrolls over the hole until
+040000 ; golf_flyover_check_end, then fades out and sets state 0x14 (code)
+0400FF golf_flyover_check_end
+0400FF ; A pressed or the scroll [0x175E] past the end ([0x1754] - 0x78): sfx 0x4B and the fly-over's closing
+0400FF ; sub-state 2 (code; A skips the fly-over)
+0401DA golf_state_overhead_view
+0401DA ; state 0x0B: overhead picture of the hole with the aim marker from the ball position (0x044425) (code)
+09C850 golf_load_shot_view
+09C850 ; state 0x14: clears the screen, loads the hole palettes and HUD, starts the golfer animations
+09C850 ; (frame_anim_init 0x1733/0x173D) and sets state 0x0D (code)
+09373B golf_load_putt_view
+09373B ; state 0x15: the same for the green view; state 0x10 (code)
+09CBA1 golf_swing_anim_done
+09CBA1 ; returns 1 when the swing animation frame [0x173A] > 0x0D (state 0x0E -> 0x0F) (code)
+093991 golf_putt_anim_done
+093991 ; returns 1 when [0x173A] > 0x17 (state 0x11) (code)
+09CC97 golf_flight_done
+09CC97 ; returns 1 when [0x1664] >= [0x1652] or [0x173E] = 1; the flight state 0x0F then goes to 0x0C (code)
+093DEA golf_ball_stopped
+093DEA ; returns 1 when the ball velocity words 0x1627-0x162C are all 0 (code)
+07BAC3 golf_ball_at_hole
+07BAC3 ; returns 1 when the ball [0x1633]/[0x1635] is within 5 of the pin [0x1678]/[0x167A] on both axes; the
+07BAC3 ; putt state then sets state 0x12 (code)
+05E476 golf_play_hit_sfx
+05E476 ; once per shot ([0x172B]): sfx 0x5A from the lie [0x1623] = 2, else by club [0x171D]: 0-2 -> 0x53-0x55,
+05E476 ; 3-9 -> 0x56-0x58, else 0x59; putter (0x0D) at frame 0x18 of the putt -> 0x5B/0x5C (code)
+05E43C golf_play_sfx_by_power
+05E43C ; (three sfx): plays the first when [0x171E] <= 0x17, the second up to 0x2F, else the third (code;
+05E43C ; [0x171E] as the swing power is inferred)
+05EC53 golf_draw_scorecard
+05EC53 ; state 0x13: scorecard sprites (0x47, 0x10A/0x296 portrait by [0x1712], digits 0x35 with the hole count
+05EC53 ; [0x168F] and strokes) (code; layout inferred)
+05DC43 golf_update_sound
+05DC43 ; every frame: starts music 6 when none plays in some states and stops channels 2/3 when idle (code)
+# --- Mine (catalog 40), sixth pass: the cell-update helpers (code) ---
+08F741 mine_update_cell
+08F741 ; (row, column, mode, ..): mode 1 opens the cell (mine_open_one) and, through 0x08F634, its neighbours'
+08F741 ; codes; other modes redraw it with mine_draw_cell in a pressed or released look; checks the board size
+08F741 ; table 0x9A16 by difficulty [0x17BB] (code; the meaning of modes 0/2/3/4/5 is inferred from the callers)
+08F634 mine_get_cell_code
+08F634 ; (row, column, side): switch on side 0..4 (table 0x9A2E): returns 2 or 0 for edges, else the board code
+08F634 ; at 0x1602 + row * 0x19 + column (code)
+08F462 mine_cell_tile
+08F462 ; (code 0..0x0F): switch table 0x9A1E, returns the tile base 0x25, 0x35, .. 0x115 (step 0x10) (code)
+08EFB7 mine_copy_cell_tiles
+08EFB7 ; copies a 3 x 3 tile block of a cell into both text layers (tilemap_seek / tilemap_copy) (code)
+08EE35 mine_draw_board_frame
+08EE35 ; new board: fills text layer 0 attributes around the board, sizes from tables 0x9A09-0x9A0C by
+08EE35 ; difficulty (code; "frame" inferred)
+08CA81 mine_press_cell
+08CA81 ; A held alone on a covered cell (code < 0x64): mine_update_cell(row, column, 0, 0), the pressed look (code)
+08CAAA mine_press_neighbours
+08CAAA ; A and B held: the cursor cell and its 8 neighbours in mode 3 (pressed look) (code)
+08C7CC mine_release_neighbours
+08C7CC ; from mine_chord: the 3 x 3 block back in modes 4/2 (released look) (code)
+08CD7A mine_release_on_move
+08CD7A ; from mine_move_cursor: a direction pressed while A/B is held redraws the old cell (mode 2) and, with
+08CD7A ; both held, its neighbours (0x08CBEE) before the cursor moves (code)
+08CBEE mine_release_neighbours_at
+08CBEE ; the 3 x 3 block around the cursor in modes 2/4 (code)
+08FA5E mine_redraw_mark
+08FA5E ; from mine_cycle_mark: redraws the marked cell and opens linked cells (mine_open_one) (code; inferred)
+09B875 mine_flood_open
+09B875 ; opens an empty cell and spreads over the board (0x09B620 per cell, mine_update_cell mode 1 for the edge),
+09B875 ; working list at 0x189A (code)
+09B620 mine_flood_open_cell
+09B620 ; one step of the flood: opens a cell, updates the square counters [0x17AC]/[0x17AD], mine_draw_cell (code)
+09B5B8 mine_cell_base_code
+09B5B8 ; (row, column): the cell code without the offsets: 0x64..0x77 -> code - 0x64, 0x78..0x8B (flag) -> 3,
+09B5B8 ; above -> code - 0x8C; used by the flood (code)
+# --- Up Stairs (catalog 37), sixth pass: the ledge list. Ledges are 4-word records taken from a RAM heap
+#     (next pointer [0x1602], 4 words each): +0 x (inferred), +1 y, +2 kind, +3 link; head [0x1623], tail
+#     [0x1624]; moving ledges [0x1626]/[0x1627] (code) ---
+0A0764 upstairs_init_ledges
+0A0764 ; new game: builds a ring of 8 ledge records with kinds from upstairs_random_ledge_kind (code)
+0A082F upstairs_scroll_ledges
+0A082F ; adds the scroll [0x1606] to every ledge's +1 word and clears it, then upstairs_recycle_ledge and
+0A082F ; upstairs_move_ledges (code)
+0A08D9 upstairs_move_ledges
+0A08D9 ; the two moving ledges [0x1626]/[0x1627] shift by +1 while the timer [0x1612] <= 0x2C and by -1 up to
+0A08D9 ; 0x59 (back and forth) (code)
+0A0962 upstairs_recycle_ledge
+0A0962 ; moves the top ledge to the bottom of the list with a new kind and position (0x0A0B09) and may make it a
+0A0962 ; moving ledge (0x0A0AD9) (code; uses the floor [0x161A])
+0A0AD9 upstairs_pick_moving_ledge
+0A0AD9 ; rand(3): 1 -> the tail ledge becomes [0x1626] if free, 2 -> [0x1627] if free (code)
+0A0B09 upstairs_place_ledge
+0A0B09 ; new ledge's position from its kind (0x09/0x0A kinds limited to x 0x8C / 0x6E / 0xF4) (code; inferred)
+0A0BF4 upstairs_init_side_objects
+0A0BF4 ; new game: a second list of 4 records from the heap, head/tail [0x1629]/[0x162A], with rand(4) values
+0A0BF4 ; (code; what they show is not checked)
+0A0C92 upstairs_scroll_side_objects
+0A0C92 ; adds the scroll [0x1607] to that list and recycles the top record (0x0A0CDA) (code)
+0A0CDA upstairs_recycle_side_object
+0A0CDA ; moves the top record of the second list to the bottom with rand(4) (code)
+0A6EF8 upstairs_rank_floor
+0A6EF8 ; game over: inserts the floor [0x161A] into a 5-entry ranking (floors 0x1631-0x1635, "new" markers
+0A6EF8 ; 0x162C-0x1630; the new entry is marked 1) (code)
 
 # --- switch jump tables (compiler-generated; entries are PCs in the caller's segment) ---
 00F2BB @data 0x44
@@ -4003,3 +4688,14 @@
 0924DA @code
 0924DF @code
 0924E3 @code
+008AFE @data 9
+008AFE ; switch table of 0A007C (case 0..8; marked in the sixth pass)
+0A007D @code
+0A00D7 @code
+0A013D @code
+0A01B0 @code
+0A022F @code
+0A02CF @code
+0A039E @code
+0A049A @code
+0A0581 @code
