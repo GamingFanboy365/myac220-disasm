@@ -78,7 +78,8 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 *(code, bank 1)* `herculeanguy_main` (0x054194) is the per-frame handler; `herculeanguy_init`
 (0x05411F) runs on entry (music 0x08); `herculeanguy_screen_transitions` (0x0540A6) handles
 screen states 0–3; `herculeanguy_read_keys` (0x050401) reads A, B and the D-pad into 0x1BB6 only
-while [0x1650] = 0; palettes depend on [0x165E] (`herculeanguy_load_palettes` 0x0503B8). Game
+while [0x1650] = 0 (the test is `herculeanguy_input_allowed` 0x05143E, which nine game routines
+also call first, so they too pause while [0x1650] is set); palettes depend on [0x165E] (`herculeanguy_load_palettes` 0x0503B8). Game
 routines have not been named.
 
 ## Open questions

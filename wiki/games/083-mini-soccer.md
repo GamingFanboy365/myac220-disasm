@@ -32,15 +32,28 @@ Code entry points *(code, bank 1)*:
 
 *(observed)*
 
-- HUD: **1P** at the top left with a row of six red hearts and a row of grey football icons; at
-  the bottom right the same for **COM**, with five blue hearts.
+- HUD: **1P** at the top left with a row of five grey football icons and, below it, a row of
+  red hearts; at the bottom right the same for **COM**, with blue hearts. An earlier note counted
+  six red hearts; a new run shows **five** at the start (frame 300), matching the RAM count
+  [0x1622] = 5 *(observed)*.
 - The player's pink character runs on a track along the left edge, the computer's dark spiky
   character along the right edge. Behind each is a column of yellow slats that turn between open
   and closed.
 - The player starts holding the ball; A kicks it across the pitch (frame 360). The ball rebounds
   off the slats and the side walls.
-- Hearts are lost as the ball gets through: the player's red hearts went from 6 to 0 by frame
-  2600 and "LOSE..." was shown; the COM hearts went from 5 to 3 in the same run.
+- Hearts are lost as the ball gets through: the player's red hearts went from 5 to 0 by frame
+  2600 and "LOSE..." was shown; the COM hearts went from 5 to 3 in the same run. In a repeat run
+  (A at frame 360 only) the player's heart count [0x1622] fell 5 → 4 → 3 → 2 → 1 → 0 at frames
+  630, 1 287, 1 594, 2 025 and 2 332, while the points [0x1621] and [0x1623] stayed 0 throughout
+  *(observed)*. So the hearts are not the points.
+- *(code, bank 1)* The HUD rows: `minisoccer_draw_player_score` (0x09FCE2) draws five icons of set
+  0x15 in the top row, frame 0 for each point in [0x1621] and frame 1 for the rest, then [0x1622]
+  icons of frame 7 in the second row; `minisoccer_draw_com_score` (0x09FD91) does the same at the
+  bottom for [0x1623] and [0x1624]. So the **grey footballs are the points** (lit as they are
+  won) and the **hearts are [0x1622]/[0x1624]**. A goal is scored when the ball reaches the
+  far end while that side's flag ([0x1625] at the right end, [0x1626] at the left) is 0; otherwise
+  the ball rebounds (`minisoccer_ball_check_goal` 0x09F7EA). That the flags are the slats being
+  open is *inferred*.
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives Up/Down to move, and describes the two characters at the sides with the goal
 behind each.
@@ -63,8 +76,8 @@ In code *(bank 1)* each goal is a point: a banner shows (won sfx 4, lost sfx 5) 
 from a kick-off. The match ends when one side has **3 points** (more than 2 and more than the
 other side): "LOSE..." or the win banner blinks and the game returns to the menu
 (`minisoccer_banner_point_won_wait` 0x0BC503, `minisoccer_banner_point_lost_wait` 0x0BC572). The
-kick-off banner shows the number of goals so far + 1. How the hearts relate to the points was not
-traced.
+kick-off banner shows the number of goals so far + 1. What takes a heart, and how running out of
+hearts leads to "LOSE...", was not traced.
 
 ## Graphics
 
@@ -102,9 +115,14 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `minisoccer_banner_match_won_exit` / `_match_lost_exit` | 0x0BC5CF / 0x0BC49B | result banner → menu |
 | [0x1600] / [0x1601] | RAM | main state (0 set-up, 1 play, 2 banner) / banner state |
 | [0x1621] / [0x1623] | RAM | points: player / COM |
+| [0x1622] / [0x1624] | RAM | hearts: player / COM (5 at the start) |
+| [0x1625] / [0x1626] | RAM | goal flags of the right / left end (0 = a goal counts) |
+| `minisoccer_draw_objects` / `minisoccer_animate_objects` | 0x09F56D / 0x09F4BC | the 20 animated objects at 0x1710 |
+| `minisoccer_ball_move` / `minisoccer_ball_check_goal` | 0x09F777 / 0x09F7EA | ball movement; goal or rebound |
+| `minisoccer_draw_player_score` / `_draw_com_score` | 0x09FCE2 / 0x09FD91 | points and hearts rows |
 
 ## Open questions
 
-- What are the grey football icons? Probably the points (first to 3 wins *(code)*) *(inferred)*;
-  how the hearts relate to them was not traced.
+- What takes a heart and how the hearts end a match. (Answered: the grey footballs are the points
+  *(code)*.)
 - Do the slats block shots only when closed?

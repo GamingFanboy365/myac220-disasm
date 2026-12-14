@@ -45,6 +45,12 @@ Code entry points *(code, bank 1)*:
   ball down through the gate gave **SCORE 0015**.
 - When TIME reached 00:00, green **GAME OVER** letters appeared (about frame 2 000 of the generic
   run).
+- *(code, bank 1)* Each D-pad key sets the ball's velocity ([0x1621]/[0x1622]) within the field
+  (y 0x0F–0xD1) (`shapeswitcher_read_input` 0x0BBA72); the ball then moves by that velocity, and
+  the maze cell under it (11-pixel cells) is passed to five cell handlers (0x0BB0FF, 0x0BB33C,
+  0x0BB408, 0x0BB5A2, 0x0BB1C2) (`shapeswitcher_check_tiles` 0x0BB80A); what each handler does
+  was not followed. The clock counts 30 game frames per second (`shapeswitcher_update_timer`
+  0x0BF762), which is real time at the 2-frame wait and matches the observed timer.
 
 ## Controls
 
@@ -81,7 +87,18 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 *(code, bank 1)* `shapeswitcher_main` (0x0BFC0E) is the per-frame handler;
 `shapeswitcher_init` (0x0BF46B) runs on entry (music 0x1A); `shapeswitcher_play` (0x0BFBFE) is
 state 0 of [0x1601] (state 1 leaves to the menu); `shapeswitcher_do_pending_fade` (0x0BF522) runs
-the fade request in [0x1600] (90 in, 91 out). The game routines have not been named.
+the fade request in [0x1600] (90 in, 91 out).
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `shapeswitcher_update_ball` | 0x0BBB5C | input, tile handlers, position += velocity |
+| `shapeswitcher_read_input` | 0x0BBA72 | D-pad → ball velocity |
+| `shapeswitcher_check_tiles` | 0x0BB80A | cell under the ball → five handlers |
+| `shapeswitcher_draw_ball` | 0x0BB977 | the ball (sprite sets 0xBB, 0xB3) |
+| `shapeswitcher_draw_level` / `_draw_score` / `_draw_time` | 0x0BF57B / 0x0BF5B9 / 0x0BF6C7 | LEVEL, SCORE, TIME MM:SS |
+| `shapeswitcher_update_timer` | 0x0BF762 | 30 frames, then seconds − 1 |
+| [0x161B] / [0x161C] | RAM | ball x / y |
+| [0x1604] / [0x1609] / [0x1602] | RAM | score / level / seconds |
 
 ## Open questions
 

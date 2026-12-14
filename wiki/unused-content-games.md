@@ -115,6 +115,21 @@ bottom-left hole set off neither a fall nor a goal, *with or without* A+B. The v
 therefore not shown, and the hole/goal rule needs more study. Nothing on screen mentions the
 combination: probably a developer shortcut *(inferred)*. See [Balance Ball](games/421-balance-ball.md).
 
+### Return Capsule, Telescope Pole and Fly Through Flowers: level-select screens that nothing opens (bank 5)
+
+Three program-0x52 games carry a level-select screen that normal play never shows. In each, the
+game starts straight at level 1 *(observed)*, and the only stores to the mode variable never
+leave it on the select value at the start of a frame *(code)*:
+
+| Game | Select routine | Why it is never shown | Poke that shows it |
+|---|---|---|---|
+| [Return Capsule](games/440-return-capsule.md) | `returncapsule_level_select` 0x088A1F (mode [0x1603] = 1; Up/Down level 1–18, A plays) | only `returncapsule_init` (0x0889ED) and the select screen (0x088A96) write [0x1603], both with 0 | `MYAC_POKE="1603=1@3"`: two Up presses chose LEVEL 03, A started it |
+| [Telescope Pole](games/441-telescope-pole.md) | `telescopepole_level_select` 0x06EF1C (mode [0x1603] = 1; Up/Down level 1–15, A plays) | only `telescopepole_init` (0x06EECE) and the select screen (0x06EFD2) write [0x1603], both with 0 | `MYAC_POKE="1603=1@3"`: two Up presses went 01 → 15 → 14, A started level 14 |
+| [Fly Through Flowers](games/431-fly-through-flowers.md) | `flythroughflowers_round_select` 0x04CE25 (mode [0x1616] = 4, "Level n"; Up/Down round 1–20 while the lives are full, A plays) | `flythroughflowers_new_game` sets mode 4 (0x04D09C), but the round start that calls it sets mode 1 (0x04CE1D) in the same frame; a RAM watch shows 0 → 4 → 1 in frame 0 | `MYAC_POKE="1616=4@3"`: two Up presses went Level 1 → 20 → 19, A started round 19 |
+
+All three are reached with the poke and work as written *(observed)*. They look like a level
+select left switched off for the release *(inferred)*.
+
 ### Re-found known items
 
 The scan found these again without being told about them, which suggests it works: Monkeys' A+B

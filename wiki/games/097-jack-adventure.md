@@ -84,7 +84,9 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 *(code, bank 1)* `jackadventure_main` (0x062FC9) is the per-frame handler; `jackadventure_init`
 (0x062F54) runs on entry (music 0x21); `jackadventure_screen_transitions` (0x062ED7) handles
 screen states 0–3; `jackadventure_read_keys` (0x0606A9) reads A, B and the D-pad into 0x160C only
-while no event is running ([0x160A] = 0, set by `jackadventure_set_event` 0x06059F). Game
+while no event is running ([0x160A] = 0, set by `jackadventure_set_event` 0x06059F) and the test
+0x060669 ([0x1669] = 7..9) fails; the event test is `jackadventure_input_allowed` (0x060696), which
+five game routines also use. Game
 routines have not been named.
 
 ## Open questions

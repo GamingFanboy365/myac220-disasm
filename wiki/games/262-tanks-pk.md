@@ -44,14 +44,42 @@ Code entry points *(code, bank 2)*:
   supply crate with an eye symbol dropped on a parachute (frame 2400).
 - Neither bar was emptied in 2 700 frames.
 
+### Rules
+
+*(code, bank 2, fourth pass)*
+
+- **Health:** both vehicles start a stage with **12** health, drawn as the 1P and COM bars
+  (`tankspk_player_setup` 0x07D8AD, `tankspk_com_setup` 0x078EC6).
+- **Turns** alternate ([0x1618]: 0 the player, 1 the computer). On the player's turn Left/Right
+  drive the vehicle 2 pixels a frame (sfx 0x37) and the view follows; A starts the aim
+  (`tankspk_player_move` 0x083691). Then the angle marker runs on the curved gauge (positions
+  0–14), and the power meter; the second A fires (sfx 0x33; `tankspk_player_fire_step` 0x07DCFE).
+  The shell's speed comes from the power (`tankspk_player_shot_velocity` 0x07DDA2); no wind term
+  was seen in that routine.
+- **Hits:** when the shell lands on a vehicle it takes **1, 2 or 4** health, by where it hits and
+  by the shooter's crate item; it is halved when the target holds item 4 (at least 0;
+  `tankspk_shell_impact` 0x06BF7B). After each shot `tankspk_check_result` (0x07A629) looks for an
+  empty bar: the player's → state 3 (lost), the computer's → state 4 (stage clear) or 5 after the
+  last stage, with sfx 0x34/0x35/0x36; otherwise the turn passes.
+- **Supply crates:** at the start of a turn a crate may drop by rand, at one of two places on the
+  field, and falls on its parachute (`tankspk_maybe_drop_crate` 0x06C6C8). The vehicle that drives
+  over the landed crate takes its item 1–5 (sfx 0x32; `tankspk_player_take_crate` 0x07DE92,
+  `tankspk_com_take_crate` 0x0796DF); the computer drives to it on purpose when it is its target.
+  Item 4 halves the damage taken; item 5 repairs **+3** health (at most 12;
+  `tankspk_player_use_repair` 0x07DF0B). What items 1–3 do apart from the damage step was not
+  pinned.
+- **The computer's vehicle** changes with the stage: kind 1–5 with sprites 0x101, 0x125, 0x16D,
+  0x191, 0x1B5 for stages 1–5 (`tankspk_com_setup`). Its turn is move, aim (target x and shot
+  power by rand), fire (`tankspk_com_turn` 0x07935C).
+
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives Left/Right to move and A to confirm, and describes timing the shot to fire.
 
 ## Controls
 
 | Button | Action |
 |--------|--------|
-| Left / Right | move the truck *(observed: it rolled left during Left at frames 660–700)* |
-| A | start aiming, fix the angle, fix the power and fire *(observed for the first two presses; inferred for firing)* |
+| Left / Right | move the truck, 2 pixels a frame *(observed: it rolled left during Left at frames 660–700; code)* |
+| A | start aiming, fix the angle, fix the power and fire *(observed for the first two presses; firing on the second A in the power step from code, `tankspk_player_fire_step` 0x07DCFE)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
@@ -60,8 +88,9 @@ STAGE 1 → turns *(observed)*. In code the state [0x1600] runs 0 stage set-up �
 2 play; from play it goes to 3 (lose message, then back to the menu after 110 frames), 4 (stage
 clear: next stage, back to 0) or 5 (final message, then back to the menu) *(code, bank 2,
 `tankspk_run_state` 0x085F95)*. The stage counter [0x1617] is shown +1 and is only advanced while it
-is 3 or less, so stage numbers stop at STAGE 5 *(code, `tankspk_stage_clear` 0x07A274)*; that the
-win message follows the last stage is *(inferred)*.
+is 3 or less, so stage numbers stop at STAGE 5 *(code, `tankspk_stage_clear` 0x07A274)*; the win
+message (state 5) follows when the computer's bar empties in the last stage *(code,
+`tankspk_check_result` 0x07A629)*.
 
 ## Graphics
 
@@ -100,10 +129,18 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | [0x1600] | RAM | state 0–5 |
 | [0x1601] | RAM | frame counter |
 | [0x1617] | RAM | stage, 0-based (max 4) |
-| [0x1618] | RAM | turn |
+| [0x1618] | RAM | turn (0 player, 1 computer) |
+| [0x16D3] / [0x16BA] | RAM | player's / computer's health (12) |
+| [0x16DD] / [0x16C0] | RAM | player's / computer's crate item 1–5 |
+| `tankspk_player_move` / `tankspk_player_turn` / `tankspk_player_fire_step` | 0x083691 / 0x07DC7E / 0x07DCFE | drive, aim, power and fire |
+| `tankspk_com_turn` / `tankspk_com_setup` | 0x07935C / 0x078EC6 | computer's turn; its vehicle by stage |
+| `tankspk_shell_impact` / `tankspk_check_result` | 0x06BF7B / 0x07A629 | damage 1/2/4; lost, stage clear or won |
+| `tankspk_maybe_drop_crate` / `tankspk_player_take_crate` / `tankspk_player_use_repair` | 0x06C6C8 / 0x07DE92 / 0x07DF0B | supply crates |
 
 ## Open questions
 
-- What does the parachute crate give? Does wind exist?
-- How many stages: the counter allows at most five (see Screens and modes) *(code)*; whether the
-  win comes after the fifth was not checked.
+- What crate items 1–3 do apart from the damage step, and how the hit zone is decided.
+- Wind: none was seen in the shot velocity routines *(code)*, but the shell flight routine was not
+  read in full.
+- (Answered: five stages, the win after the fifth *(code)*; crate item 4 halves damage, item 5
+  repairs 3.)

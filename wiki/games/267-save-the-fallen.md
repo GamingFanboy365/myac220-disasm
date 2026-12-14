@@ -37,10 +37,39 @@ Code entry points *(code, bank 2)*:
 - At the left stands a green tent with a red cross. Soldiers in green crouch on the rocks.
   Rockets fly in from the sky and burst on the ground.
 - The green bar got shorter after the explosions (by frame 2200): it is the soldier's health
-  *(inferred)*.
+  (*code*: the bar is sprite 0x6B drawn with frame = health [0x162D], `savethefallen_draw_health_bar`
+  0x040B93).
 - From about frame 2200 the view scrolled right, showing a cliff, barrels and pine trees.
 - The clock runs at about real time (01:22 at frame 700, 00:50 at frame 2600). The score stayed at
   0 and the time-out was not reached.
+
+### Rules
+
+*(code, bank 2, fourth pass)*
+
+- **Health** [0x162D] starts at **20** each level (`savethefallen_player_init` 0x040DB9).
+- **Shells:** a falling shell that reaches the soldier costs health by the shell's kind (table
+  0xBFF3), explodes and knocks the soldier down (`savethefallen_check_shell_hit` 0x0428FC).
+- **Ground hazards:** touching one (a count per level, table 0xBF3E) removes it with an explosion
+  (sfx 0x18), costs **10** health and knocks the soldier down
+  (`savethefallen_check_hazard_touch` 0x04223A; that they are mines is *inferred*).
+- **Shooting:** up to **15** of the soldier's bullets can be in flight (sfx 0x3F;
+  `savethefallen_fire_bullet` 0x0416C3). A bullet that meets a shell destroys it and scores
+  (`savethefallen_bullets_vs_shells` 0x042799), so the weapon stops the shells as the Denver
+  overview says. The score is shown with three digits and capped at **999**
+  (`savethefallen_draw_score` 0x040AEE).
+- **Pick-ups** (taken while walking, sfx 0x3B; `savethefallen_check_pickup` 0x042006, amounts
+  from 0xC004):
+
+  | Kind | Effect |
+  |---|---|
+  | 0 | sets [0x1622] = 1 (effect not pinned) |
+  | 1 | health +10 (at most 20) |
+  | 2 | time +30 s |
+  | 3 | score +20 |
+
+- **HUD:** one small icon per rescued soldier is drawn under the health bar
+  (`savethefallen_draw_rescued_icons` 0x040C81).
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move, A to jump and B to shoot, and describes carrying all the
 wounded soldiers back to camp under artillery fire; the player's weapon can stop the shells, and
@@ -105,8 +134,18 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | [0x1602] | RAM | level, 0-based (6 levels) |
 | [0x1607] | RAM | clock in seconds |
 | [0x16E8] | RAM | soldiers rescued this level |
+| [0x162D] / [0x1603] | RAM | health (20) / score (at most 999) |
+| [0x1623] | RAM | player state (2 knocked down; table 0xC027) |
+| `savethefallen_check_shell_hit` / `savethefallen_check_hazard_touch` | 0x0428FC / 0x04223A | shell and hazard damage |
+| `savethefallen_fire_bullet` / `savethefallen_bullets_vs_shells` | 0x0416C3 / 0x042799 | 15 bullets; shells shot down |
+| `savethefallen_check_pickup` | 0x042006 | pick-up kinds 0–3 |
+| `savethefallen_draw_health_bar` / `savethefallen_draw_rescued_icons` | 0x040B93 / 0x040C81 | HUD |
 
 ## Open questions
 
 - How a wounded soldier is picked up, and what scores. Dropping happens automatically near the
   camp (see Notes for ports) *(code)*.
+- What pick-up kind 0 does ([0x1622] = 1), and how health running out leads to the player-down
+  state: the knocked-down animation (0x04103B) ends with state 7 when [0x1632] is set, and
+  `savethefallen_check_shell_hit` sets [0x1632]; the exact rule was not followed.
+- How many points a destroyed shell gives.
