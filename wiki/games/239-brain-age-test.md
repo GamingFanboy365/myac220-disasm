@@ -104,8 +104,6 @@ None found.
 | `brainagetest_draw_result` / `brainagetest_result_input` | 0x05EA29 / 0x05ECE7 | brain age 80 − score / A again, B exit |
 | [0x160D] / [0x160F] / [0x1610] / [0x1606] | RAM | test 1–9 / weight / score / chipmunks in the house |
 
-Earlier note: only the handler `brainagetest_main` (0x05D568) had been named; the symbol file had no routine
-or RAM notes for this game yet.
 
 ## Open questions
 
