@@ -44,6 +44,16 @@ logic every second frame.
   count as STEP (`movebox_draw_hud` 0x0604BA). This fits the observed STEP 002 → 001 on A. Since
   the ring has a fixed size, STEP stops growing at its limit and the oldest steps can no longer be
   undone *(inferred from the ring)*; the size [0x17C4] was not read.
+- *(code, bank 0, ninth pass)* **Critters in the holes.** Each goal hole has a critter (sprite
+  0x8E). It pops out at random once its wait has run out (60–179 frames at the level start,
+  120–149 after that), but only while nothing covers the hole (`movebox_update_holes` 0x06293E,
+  `movebox_init_holes` 0x062B8B). When the boy or a crate moves onto a hole whose critter is out,
+  the critter goes back in with sfx 0x43 and the hole gets a new wait (`movebox_cover_hole`
+  0x060BD3). *(observed)* With 0x06293E patched to return at once, the critter at the left goal
+  is not drawn.
+- *(code, ninth pass)* **Board cells** (`movebox_move_cell` 0x061267): 0 floor, 1 goal, 2 wall,
+  3 boy, 4 boy on a goal, 5 crate, 6 crate on a goal. A move turns the cell left behind back into
+  goal or floor.
 
 ## Controls
 
@@ -90,6 +100,8 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `movebox_play_input` | 0x061407 | D-pad step, A undo, B restart |
 | `movebox_push_history` / `movebox_undo_step` | 0x0613C8 / 0x0618BD | step ring; undo |
 | `movebox_draw_hud` | 0x0604BA | LEVEL and STEP (= history count) |
+| `movebox_move_cell` | 0x061267 | moves the boy or a crate one cell; cell kinds 0–6 |
+| `movebox_init_holes` / `movebox_update_holes` / `movebox_cover_hole` | 0x062B8B / 0x06293E / 0x060BD3 | critters in the goal holes: set-up / pop out at random / sent back in (sfx 0x43) |
 | [0x17BF] | RAM | play sub-state (bits 0–1), level index (bits 2–9), screen (high bits) |
 | [0x17BB] / [0x17C4] / [0x17C5] / [0x17C6] | RAM | step ring / its size / count (STEP) / write index |
 

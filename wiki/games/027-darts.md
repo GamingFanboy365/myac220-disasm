@@ -121,6 +121,17 @@ start; whether a second human can play was not checked.
   the one-pad unit is not known. Bowling uses the same scheme: its player-2 helpers read key codes
   0x10 Left, 0x11 Right, 0x12 A and 0x13 B where player 1 uses 2, 3, 4 and 5 (bank 0,
   `bowling_key_a` 0x0232C2 … `bowling_key_b` 0x02333D) *(code)*, so 0x12 is "player 2's A".
+- *(code, bank 0, ninth pass)* What the throw phases do on screen:
+  - Phase 1: the aim mark (sprite 0x1B) and the hand circle the board at radius 53, one degree a
+    frame, wrapping after 359 (`darts_phase_aim_circle` 0x072A85).
+  - Phase 2: at the chosen angle the mark moves in and out between radius 0 and 0x34
+    (`darts_phase_aim_radius` 0x072CA9).
+  - Phase 5: every 15 ticks the hand shifts back and forth (`darts_phase_wobble` 0x072D7C).
+  - Phase 6: every other tick the dart flies on a path bent by the gauge power [0x161D], with sfx
+    0xAC as it leaves and 0xAD on arrival; scoring follows (`darts_phase_flight` 0x07300D).
+
+  So the angle is set in phase 1, the distance from the centre in phase 2, and the gauge bends
+  the flight; how far the bend moves the landing point was not worked out.
 
 ### Code map
 
@@ -134,6 +145,8 @@ start; whether a second human can play was not checked.
 | `darts_play` | 0x072802 | state 0: sub-states, drawing |
 | `darts_throw_input` | 0x0725A3 | throw phases |
 | `darts_power_gauge` | 0x072DD3 | gauge 1–15 |
+| `darts_phase_aim_circle` / `darts_phase_aim_radius` | 0x072A85 / 0x072CA9 | phase 1 aim angle (radius 53, 1° a frame) / phase 2 aim radius 0–0x34 |
+| `darts_phase_wobble` / `darts_phase_flight` | 0x072D7C / 0x07300D | phase 5 hand wobble / phase 6 flight bent by the gauge (sfx 0xAC, 0xAD) |
 | `darts_score_dart` / `darts_apply_score` | 0x073B6F / 0x073E51 | sector and ring; count down, cut to 0 at the end |
 | [0x1620] / [0x161F] / [0x1621] | RAM | sector / multiplier / turn total |
 | `darts_results` | 0x0741F1 | state 1 |
@@ -150,8 +163,9 @@ start; whether a second human can play was not checked.
 
 ## Open questions
 
-- What decides where the dart lands (the cross-hair position, the gauge level, or both)? The
-  press/release sequence is described under Notes for ports *(code)*.
+- How much the gauge bends the flight away from the aim point. (Partly answered: the aim angle
+  and radius are chosen in phases 1 and 2 and the gauge power bends the flight *(code, ninth
+  pass)*; the press/release sequence is under Notes for ports.)
 - How player 2's key code 0x12 (player 2's A) is produced on the unit.
 - Whether passing zero really finishes the game without a bust (the score is cut to 0 in code;
   the rest of the finish path was not read).

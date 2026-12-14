@@ -39,6 +39,38 @@ Code entry points *(code, bank 0)*: dispatch slot 21 → 0x0A175D, which calls *
 HUD: a pin diagram at top left, the chosen head and a score sheet with frame numbers 1, 2, 3 … at
 top right.
 
+*(observed)* While A is held through the swing, a thin vertical meter rises beside the ball at
+the bottom right of the lane view (seen at frames 340–360 of a run with A at 250 and A held
+300–360).
+
+### Rules and scoring
+
+*(code, bank 0, ninth pass)*
+
+- **Standard ten-pin scoring** (`bowling_score_ball` 0x0249CB): a strike (10 pins with the first
+  ball) earns the next two balls as a bonus, a spare the next ball; the tenth frame gets a third
+  ball after a strike or a spare. A strike or spare plays sfx 0x8A and 0x71.
+- **Turns and the end:** after each frame the next player is up, and the game ends when the last
+  player's frame number passes 9, i.e. after ten frames (`bowling_update` 0x025ACF).
+- **States** (record +0x221, watched as RAM 0x1821 with the record at 0x1600): rack, lane view,
+  aim, roll, close pin view, result (after 0x3C frames), then either a sweep of the fallen pins and
+  the second ball, or the frame's message (for example "MISS"), a full sweep and a new rack
+  *(observed with `MYAC_WATCH=1821`; state numbers in the code map)*.
+- **Pin falls have a random part** (`bowling_pin_collisions` 0x026024): each pin that is hit falls
+  in a random direction (rand 12) at a random speed (2–4). When record +0x211 is 7–9, extra pins
+  can fall by chance (rand(100) thresholds), and a counter at +0x24B lowers that chance after
+  repeats. What +0x211 counts was not followed.
+- **The power meter.** 0x0274EF draws the vertical meter: a bar of sprite 0x264 that is (record
+  +0x270) pixels high, stepped each frame by +0x272 toward +0x271 *(code)*. While A is held in the
+  swing, `bowling_swing_gauge` (0x0203E6) sets the step to +2 toward 0x2E and, at the top, −2 back
+  toward 0, so the bar rises and falls *(code; observed with `MYAC_WATCH=1872`: +0x272 = 2 at
+  frame 334, −2 at 357, 0 at 361 when the ball is thrown)*. `bowling_swing_power_level`
+  (0x02051C) turns +0x270 into a power level, +0x270 / 5 clamped to 1–9. With the routine patched
+  to return at once (`MYAC_PATCH=0:0x027505=0xEE02`), the meter is missing during the swing and the
+  throw that follows differs *(observed)*. The routine is named `bowling_draw_meter_unused` in
+  `symbols/bank0.sym`, whose comment says it is never called; that is wrong: `bowling_draw_lane_view`
+  calls it at 0x02327E and 0x023296, and a break on 0x0274EF stops at frame 2 *(observed)*.
+
 ## Controls
 
 | Button | Action |
@@ -76,7 +108,7 @@ setting were not seen on screen; that the per-player setting is the head is *(in
 ## Screens and modes
 
 Settings → lane view (position / direction / swing) → pin view → next throw *(observed)*. The
-score after ten frames and the end screen were not reached.
+game ends after ten frames *(code, `bowling_update` 0x025ACF)*; the end screen was not reached.
 
 ## Graphics
 
@@ -97,7 +129,9 @@ no ball was thrown. The rolling and pin sounds were not captured.
 
 ## Unused content
 
-None found yet. Checked: all four heads are selectable.
+None found yet. Checked: all four heads are selectable. The ninth naming pass reported the meter
+routine 0x0274EF as never called; it is called and draws the swing's power meter *(observed, see
+Rules and scoring)*, so it is not unused content.
 
 ## Notes for ports
 
@@ -122,10 +156,18 @@ side has few named routines yet.
 | `bowling_key_a` / `_right` / `_left` / `_b` | 0x0232C2 / 0x0232EB / 0x023314 / 0x02333D | keys of the player whose turn it is (player 2: 0x12, 0x11, 0x10, 0x13) |
 | [0x217D] = 0x1600 | RAM | pointer to the game record; +0x1E6 a 10-entry pointer table (0x21-word items from +0x9C), +0x24D.. six-channel sound queue, +0x26D/+0x26E pending fade |
 | `bowling_aim_step` | 0x023AAE | state 3: throw sub-steps at record +0x222 (0 position, 0x0A direction, 0x14 swing) |
-| `bowling_swing_gauge` | 0x0203E6 | the vertical power gauge during the swing |
+| `bowling_swing_gauge` | 0x0203E6 | steps the power meter while A is held in the swing (+2 up to 0x2E, then −2) |
+| `bowling_draw_meter_unused` (misnamed) | 0x0274EF | draws the vertical power meter (+0x270 pixels high, sprite 0x264); called from `bowling_draw_lane_view` |
+| `bowling_swing_power_level` | 0x02051C | power level = meter height / 5, 1–9 |
+| `bowling_update` | 0x025ACF | state machine on +0x221 (table 0xE79E); next player, game over after frame 10 |
+| `bowling_score_ball` | 0x0249CB | ten-pin scoring: strikes, spares, tenth-frame third ball |
+| `bowling_pin_collisions` | 0x026024 | ball and pin hits, random fall direction and speed, extra random falls |
+| record +0x221 / +0x270 / +0x271 / +0x272 | RAM | state (0 rack, 1 lane view load, 2 not named, 3 aim, 4 roll, 5 pin view, 6 result wait, 7 frame over, 8 sweep, 9/0x0A sweep before the second ball, 0x0B game over) / meter height / target / step |
 | `bowling_draw_hud` | 0x022BC5 | score sheet, player head, pin diagram |
 
 ## Open questions
 
-- What decides the throw's power or spin: the moment A is released, or how long it is held?
-- How many frames are in a game, and what screen ends it?
+- What decides the throw's power or spin? The meter rises and falls while A is held and its
+  height gives a power level 1–9 *(code)*; how that level and the direction fan shape the roll
+  was not followed.
+- What screen ends the game? (Answered: ten frames *(code)*.)

@@ -49,6 +49,16 @@ calls the frame wait 0x0A6E50 with argument 1 (call at 0x0A17D2).
   (`colorstone_end_move` 0x04C1D2). TIME hh:mm:ss counts up to 99 hours
   (`colorstone_clock_tick` 0x04BD27). The RESTART box restarts the stage on YES and just closes on
   NO (`colorstone_restart_input` 0x04C0B2).
+- *(code, bank 0, ninth pass)* **The stage goal is "one piece per colour".** After each step,
+  groups of the same colour whose blocks now touch merge into one, with sfx 0xA2
+  (`colorstone_join_touching_groups` 0x04AAD3). When nothing is moving and every colour on the
+  board forms a single group, the stage is cleared (`colorstone_check_stage_cleared` 0x04BEF5);
+  no particular shape is needed. This fits the stage 1 clear seen above, where the four magenta
+  blocks became one 2 × 2 square.
+- *(code, ninth pass)* **Stage layouts are partly random.** Stage 1 always uses layout 1. After
+  that the stages go in pairs; each pair picks at random from its own group of three or four
+  layouts, and the second stage of a pair never repeats the first (`colorstone_pick_layout`
+  0x048904, switch table 0xE7F2).
 
 ## Controls
 
@@ -102,8 +112,12 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `colorstone_restart_input` | 0x04C0B2 | RESTART? YES/NO |
 | `colorstone_mark_stage_icon` / `colorstone_draw_all_cleared` | 0x04BD68 / 0x04BE8D | stage icon; after stage 20 final banner and exit |
 | `colorstone_clock_tick` | 0x04BD27 | clock up to 99 h |
+| `colorstone_join_touching_groups` | 0x04AAD3 | merges touching groups of one colour (sfx 0xA2) |
+| `colorstone_check_stage_cleared` | 0x04BEF5 | every colour one group → STAGE CLEARED |
+| `colorstone_pick_layout` | 0x048904 | layout [0x1605] for the stage: 1 first, then random per stage pair |
 
 ## Open questions
 
-- Exact meaning of B (no B handling was named in the fourth pass); whether the stage target is
-  always "one piece" or a given shape. (Answered: 20 stages, then the game ends *(code)*.)
+- Exact meaning of B (no B handling was named in the fourth pass). (Answered: 20 stages, then
+  the game ends *(code)*; the target is one group per colour, not a given shape *(code, ninth
+  pass)*.)

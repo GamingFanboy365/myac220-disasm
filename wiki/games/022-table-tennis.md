@@ -77,6 +77,29 @@ the side that serves. "Net" appears on a net ball.
 - **Swing reach** *(seventh pass)*. `tabletennis_swing_reach` (0x052052) gives each swing
   animation one of three reaches, 0x0A00, 0x0780 or 0x0500, but its case code tests a local that
   is always 0, so every case returns its first value; the other branches are dead *(code)*.
+- **Walls** *(ninth pass)*. Past the side limits (ball x outside ±0x41A0) or the end limits
+  (z outside ±0x60E0) the ball bounces back at a quarter of its speed, vx = −vx/4 or vz = −vz/4;
+  the limits are the same for one and two players (`tabletennis_ball_wall_bounce` 0x0510F0,
+  called from `tabletennis_ball_update_rally`) *(code)*.
+
+### The computer opponent
+
+*(code, bank 0, ninth pass)*
+
+- **Swing timing.** The computer starts its swing so that the hit frame of the chosen swing
+  animation meets the ball: it waits the frames until the ball arrives minus the animation's
+  frames to the hit (`tabletennis_schedule_swing` 0x052317, `tabletennis_anim_frames_to_hit`
+  0x050C04).
+- **Shot choice gets harder with long rallies and higher levels**
+  (`tabletennis_choose_shot_kind` 0x052628). Until the rally count [0x1656] reaches the level
+  [0x165A] + 5 (a value read from the settings hand-off; that it is the difficulty is not
+  pinned), special shots are only set or cleared by small chances. After that it picks a
+  style (rand(3), or 4 when rand(100) < 4 × level + 12) and special shots with chances that grow
+  with the level. `tabletennis_cpu_pick_special_shot` (0x0525F9) picks special shot 1 or 2 at
+  50 % each.
+- **Special shot 1 is fast and low:** its height offset is −0xC0 and its target x is halfway
+  between the ball and the picked x (`tabletennis_set_return_aim` 0x052926). What special shot 2
+  does was not followed.
 
 ## Controls
 
@@ -180,7 +203,11 @@ player records are 0x16ED (side 0) and 0x18EB (side 1); [0x1658] = 0 in one-play
 | `tabletennis_read_swing_inputs` / `tabletennis_read_swing_button` | 0x08BAC0 / 0x08BA82 | A only |
 | `tabletennis_point_over` / `tabletennis_set_point_pose` | 0x050EEC / 0x050D0F | point reasons 0–3, poses |
 | `tabletennis_ball_update_rally` / `_serve` / `tabletennis_ball_net_check` | 0x05129E / 0x051469 / 0x050FEE | ball, bounces (sfx 0x8F/0x90), net |
-| `tabletennis_update_players` / `tabletennis_draw_players` | 0x05362A / 0x0519A5 | one or two players |
+| `tabletennis_update_players` | 0x05362A | one or two players |
+| `tabletennis_draw_ball` | 0x0519A5 | the ball and its shadow, in one or two views (formerly listed here as `tabletennis_draw_players`; *observed*: with its call patched out only the ball and shadow, about 85 pixels, disappear) |
+| `tabletennis_ball_wall_bounce` | 0x0510F0 | side and end limits, bounce at a quarter speed |
+| `tabletennis_schedule_swing` | 0x052317 | computer swing timed to the hit frame |
+| `tabletennis_choose_shot_kind` / `tabletennis_cpu_pick_special_shot` / `tabletennis_set_return_aim` | 0x052628 / 0x0525F9 / 0x052926 | computer shot style and special shots / special shot 1 or 2 / return height and target |
 | `tabletennis_game_end_screen` / `tabletennis_match_result` | 0x08D458 / 0x08D911 | states 0x14 / 0x1B |
 | `tabletennis_effects_spawn_timer` / `_spawn` / `_update` | 0x08DF4A / 0x08DD12 / 0x08DE87 | effects; the updater skips its body (unused) |
 | `tabletennis_serve_toss` / `tabletennis_serve_hit` | 0x051EF9 / 0x052445 | toss to a set height (gravity 0x22) / serve speeds |

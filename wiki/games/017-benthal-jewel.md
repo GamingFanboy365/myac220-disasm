@@ -60,8 +60,27 @@ LEVEL 1 → START → play *(observed)*. Line clears, level-up and game over wer
 (`benthaljewel_land_column` 0x046F43). New columns get random colours (rand(6)) plus rare extras
 chosen by rand(100) (`benthaljewel_make_next_column` 0x0460CB). B uses one capsule from a stock of
 at most 8 ([0x1D4E]); its effect is one of two kinds chosen at random (rand(100) > 49), with sfx
-0x0C or 0x0D. That [0x1D4E] is the HUD "× n" count is *inferred*; how capsules are earned and what
-the two effects do were not followed.
+0x0C or 0x0D. That [0x1D4E] is the HUD "× n" count is *inferred*.
+
+*(code, bank 0, ninth pass)*
+
+- **Scoring:** +10 per cleared jewel, capped at 99 999 (`benthaljewel_update_board` 0x0451B5).
+- **Earning capsules:** every 5 cleared jewels fill one step of the capsule gauge ([0x1D4D]), and
+  20 steps (100 jewels) give one capsule, up to 8, with sfx 0x0B (0x0451B5).
+- **What a capsule does:** a sweeper crosses the fullest of the bottom three rows (rows 11–13; a
+  tie between rows is settled by rand) at 2 pixels a frame and clears every jewel it passes, with
+  sfx 0x0E (`benthaljewel_use_capsule` 0x04721D, `benthaljewel_update_capsule_sweep` 0x047327).
+  The two random "effect kinds" are the two directions it comes from: leftward from x 0x14A or
+  rightward from x −0x50.
+- **The crossing creature:** from time to time a creature crosses one of the bottom four rows
+  (row 13 − rand(4)), from either side at random, with sfx 0x0F. The next crossing comes
+  (rand(30) + 10 + level / 2) seconds later. As it passes, each normal jewel has a 60 % chance of
+  turning into a special jewel (7 for colours 0–1, 8 for 2–3, 9 for 4–5), with sfx 0x10, up to a
+  count per level (`benthaljewel_start_creature` 0x0474D6, `benthaljewel_update_creature`
+  0x0475C5). The crossings per level and the jewels each may change come from the table at
+  0xBF89 (`benthaljewel_level_param` 0x044ECA).
+- **Level goal:** the count of cleared jewels needed to finish a level comes from the table at
+  0xBFD9 (`benthaljewel_level_goal` 0x044BE6); reaching it starts the next level.
 
 ## Graphics
 
@@ -94,10 +113,16 @@ None found. The capsule counter (× 0) was never used, so the item it counts was
 | [0x1600] | RAM | state (0 set-up, 1 play) |
 | `benthaljewel_play_input` | 0x047965 | Left/Right, Down, A rotate, B capsule |
 | `benthaljewel_rotate_column` / `benthaljewel_move_column` / `benthaljewel_drop_column` | 0x0470F8 / 0x045C1D / 0x045DC4 | falling column |
-| `benthaljewel_use_capsule` | 0x04721D | B: one capsule (max 8), random effect kind |
+| `benthaljewel_use_capsule` | 0x04721D | B: one capsule (max 8); sweeps the fullest of rows 11–13 from a random side |
+| `benthaljewel_update_board` | 0x0451B5 | every frame: board, +10 per jewel, capsule gauge (5 jewels a step, 20 steps a capsule) |
+| `benthaljewel_update_capsule_sweep` | 0x047327 | the sweeper, 2 pixels a frame, clears what it passes |
+| `benthaljewel_start_creature` / `benthaljewel_update_creature` | 0x0474D6 / 0x0475C5 | crossing creature, turns jewels into specials 7–9 |
+| `benthaljewel_level_param` / `benthaljewel_level_goal` | 0x044ECA / 0x044BE6 | per-level crossings and changes (0xBF89) / jewels to clear (0xBFD9) |
 | [0x1D4E] / [0x1D50] | RAM | capsules / level |
+| [0x1D4D] / [0x1D52] / [0x1D54] | RAM | capsule gauge steps (0–19) / score / jewels cleared toward the goal |
 
 ## Open questions
 
-- Scoring, how capsules are earned and what their two effects do, and the fall intervals per
-  level. (Answered: A rotates, Down speeds up the fall, B uses a capsule *(code)*.)
+- The fall intervals per level (the table read by `benthaljewel_fall_interval` 0x047954 was not
+  read). (Answered: A rotates, Down speeds up the fall, B uses a capsule *(code)*; scoring, how
+  capsules are earned and what they do *(code, ninth pass)*.)

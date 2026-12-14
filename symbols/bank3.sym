@@ -5078,6 +5078,20 @@
 036D4B ; boss shot kind 1: sprite 0x90; two explosions on a hit (code)
 036E3F citybattle_boss_shot_kind2
 036E3F ; boss shot kind 2: sprite 0xA1, 10 motion cases, point_in_rect against the ship (code)
+07A171 crazytank_reset_shells
+07A171 ; sets word +9 of the 8 shell records (0x17E7 + 14 * i) to 2 and clears [0x161A] (code; caller
+07A171 ; crazytank_setup_level)
+09F0EE crazytank_point_in_bounds
+09F0EE ; (x, y, left, top, right, bottom): returns 1 when the point lies inside (code)
+0A8709 crazytank_update_blasts
+0A8709 ; the 8 small blast records 0x1857 (x, y, timer; 3 words): frames 0-3 drawn with 0x1C59, 4-7 with 0x1C5B,
+0A8709 ; then the record is freed and the count [0x161F] lowered (code)
+0A99C8 crazytank_item_timers
+0A99C8 ; runs two timed item effects: [0x1765] = 3 for 0x1C2 ticks, then cleared; [0x1767] = 4 calls 0x09F7A9 on its
+0A99C8 ; first tick and 0x09FF0C after 0x1C2 ticks (450 ticks each) (code)
+0B3E49 crazytank_compact_items
+0B3E49 ; removes the used item records (0x1AD5 + 7 * i) and moves the later ones down; [0x1619] = the new count
+0B3E49 ; (code)
 # --- Curling (catalog 30), ninth pass: the number format, the stone physics, the computer thrower and the 3D views.
 #     World positions and speeds are 32-bit fixed point with 6 fraction bits (curling_project shifts them right by 6
 #     before the perspective divide). Stone record (0x25 words; 1P 0x16E8, COM 0x1810): +0 in play, +1/+3/+5 x / height (inferred)
@@ -5298,6 +5312,36 @@
 08E4BD ; glideobject_main case 8: sprite_buffer_clear; only reached by the unused menu patch (code)
 08E4C9 glideobject_state_9_input
 08E4C9 ; glideobject_main case 9: glideobject_player_input and glideobject_draw_popup; no code sets state 9 (code)
+# --- Hero Boy (catalog 276), ninth pass. The boy: sprite [0x16FB] (0x10 / 0x69 facing), x [0x16FC] (0x27-0x118),
+#     y [0x16FD] (0x1D top to 0xC8 on the ground), x speed [0x16FE], y speed [0x16FF], frame [0x1700], [0x1702]
+#     1 = in the air, [0x1703] energy. Saucers: records 0x16ED + i (sprite), 0x16EF x, 0x16F1 y, 0x16F3 frame,
+#     0x16F5 shadow frame, 0x16F7 state, 0x16F9 bob step (code) ---
+08B0D2 heroboy_spawn_saucer
+08B0D2 ; restarts saucer i off the right edge at a random height (rand(0x78)) (code)
+08B37C heroboy_draw_hud
+08B37C ; the HUD: the boy's head (sprite 0xF), the energy bar (0x37) and the score digits (0x4F) (code)
+08B688 heroboy_draw_buildings
+08B688 ; draws the houses along the street (sprite 8, x 0x1625, y 0x1627, frame 0x1629) and their bases (sprite 0x1B
+08B688 ; at y 0xDC) (code; observed: hiding it removes the house)
+08B77B heroboy_draw_windows
+08B77B ; draws the window contents (records from 0x162B) and the "!!!" bubbles (sprite 0x37) (code; observed:
+08B77B ; hiding it removes the baby at the window)
+08B8DF heroboy_draw_boy
+08B8DF ; draws the boy and his shadow (sprite 0x18 at y 0xF0) (code; observed)
+08B923 heroboy_draw_saucers
+08B923 ; draws the saucers and their shadows (sprite 0x66 at y 0xF0) (code; observed)
+08B9A3 heroboy_draw_scene
+08B9A3 ; buildings, 0x08B721, windows, boy, saucers, HUD (code)
+08C068 heroboy_update_saucers
+08C068 ; moves each saucer left 2 px a frame with a bobbing height; on touching the boy (within 0x2C x 0x22 px):
+08C068 ; sfx 0xE, energy [0x1703] - 1, the boy is pushed back; energy 0 ends the game ([0x1605] = 605, sfx 4) (code)
+08C2A4 heroboy_boy_left_right
+08C2A4 ; Left / Right accelerate the boy up to 5 / 4 px a frame within x 0x27-0x118 and turn his sprite (code)
+08C395 heroboy_boy_control
+08C395 ; holding A makes the boy fly up (y speed toward -6, top at y 0x1D); without A he sinks (toward +6) back to
+08C395 ; the ground at y 0xC8; then heroboy_boy_left_right (code)
+08C61D heroboy_load_background
+08C61D ; the background TEXT map (0x200 x 0xF0) and palette set 0x2D (code)
 06EC4D submarine_fire_weapon
 06EC4D ; (kind) puts a shot into the first free of 5 records at 0x167D: kind 1 a torpedo from the sub's nose (one
 06EC4D ; [0x1668] used, speed by the sub's tilt frame [0x1654]), kind 2 a mine (one [0x1665] used) (code)

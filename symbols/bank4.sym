@@ -5750,6 +5750,47 @@
 04855E ; fencing_cpu_control then skips its B attack and walks forward when the gap is over 0xDC (code). The record
 04855E ; overlaps the effect list 0x1741 and [0x1631] (player record +7) stays 0, so this looks like a check kept from
 04855E ; another game's code (inferred; neither word was written in a 1500-frame bout, observed)
+# --- Good Fisherman (catalog 218), ninth pass. [0x160C] banner (0 play, 0x65 level clear, 0x66 last level clear,
+#     0x67 time up), [0x1608] level 1-8, [0x1603]/[0x1604] time left / total, [0x1620] money, [0x1766] fish still to
+#     catch. Boat x/y [0x162C]/[0x162D], speed [0x162E]. Hook: x/y [0x1632]/[0x1633], y speed [0x1634], state
+#     [0x1637] (0 up, 1 going down, 2 coming up, 3 a fish on it, 4). Fish: arrays from 0x1638 (sprite) with 20 words
+#     each field (frame 0x164C, x 0x16B0, y 0x16C4, state 0x173C: 0 swimming, 1 hooked, 2 caught, 3 gone) (code) ---
+07003A goodfisherman_water_wave
+07003A ; sets per-line horizontal offsets of the water layer from the table 0x93BA (line_offset_ram) for a wave
+07003A ; effect (code)
+070210 goodfisherman_load_level
+070210 ; level [0x1608] (8 cases): palettes and the fish records of that level (tables 0x93F6-0x95EE) (code)
+07049D goodfisherman_start_level
+07049D ; resets the play variables and calls goodfisherman_load_level (code)
+070559 goodfisherman_draw_money
+070559 ; draws the money [0x1620] as four digits next to the "$" (code)
+0706BE goodfisherman_draw_stopwatch
+0706BE ; draws the stopwatch (sprite 0x10B) with its dial frame from the time used, ([0x1604] - [0x1603]) in 17
+0706BE ; steps (code)
+070759 goodfisherman_draw_hud
+070759 ; 0x070701, money, stopwatch (code)
+070769 goodfisherman_clock
+070769 ; counts the time [0x1603] down, beeps (sfx 1) at 30, 60 ... 240 ticks left, and at 0 stops the sound, plays
+070769 ; sfx 3 and shows the time-up banner 0x67 (code)
+0707C3 goodfisherman_fisher_anim
+0707C3 ; the fisher's pose [0x1625] (0 idle, 1 casting, 2 a catch, 3, 4) and frame; when no fish is left ([0x1766] = 0)
+0707C3 ; sfx 2 and the level-clear banner (0x66 after level 8) (code)
+07088A goodfisherman_move_boat
+07088A ; Left / Right move the boat [0x162C] (sfx 0xC, kept between -0x1E and 0x104) unless a fish is on the hook;
+07088A ; draws the boat (sprite 0xD4) and the fisher (code)
+070974 goodfisherman_hook
+070974 ; pressing A drops the hook (2 px a frame, sfx 0xD); when A is let go or the hook reaches y 0xE1 it comes back
+070974 ; up (-2 px a frame) to y 0x26; draws the hook and its line (sprite 0x64) (code)
+070AB6 goodfisherman_add_money
+070AB6 ; adds the caught fish's value (word +4 of its level record) to the money [0x1620] (code)
+070B43 goodfisherman_fish_state
+070B43 ; one fish: swimming, hooked (follows the hook, sfx 0xF), caught (counts down [0x1766] and adds money), gone
+070B43 ; (code)
+070D70 goodfisherman_update_fish
+070D70 ; moves and draws every fish of the level, turning them at the edges (sfx 0x10 / 0x11), and runs
+070D70 ; goodfisherman_fish_state (code)
+0712BA goodfisherman_banners
+0712BA ; draws the banner [0x160C] (level start, clear, time up) with its buttons (code)
 # --- Jumping Boy (catalog 75), ninth pass: the boy's actions and the level objects. The action [0x1635] (switch
 #     table 0xC401 in jumpingboy_update_boy): 0 / 1 standing facing left / right (sprites 0x64 / 0x66), 2 facing the
 #     front (0x68), 3 / 4 walking (0x84 / 0x8A), 5 / 6 jumping left / right (0x6A / 0x6F), 7 / 8 the second, spinning
@@ -5886,6 +5927,41 @@
 088335 motocross_check_obstacle
 088335 ; when the bike's box meets the obstacle's: kinds 4 (course 1) and 8 (others) launch a jump (action 1, sfx
 088335 ; 0x1A); any other kind starts the crash (action 6, sfx 0x1A) (code)
+03CE8B motorboat_clear_boats
+03CE8B ; zeroes the two boat records (0x26 words each) before a race (code; caller motorboat_setup)
+03CF75 motorboat_clear_popups
+03CF75 ; clears the 9 points pop-up records (7 words from 0x18E9) that motorboat_add_points starts (code)
+03D087 motorboat_set_object_box
+03D087 ; sets a course object's box width +0x13 / height +0x14 from its kind +2 (12 kinds, table 0xC4BE) (code)
+03D64B motorboat_player_drift
+03D64B ; moves the player's boat sideways (32-bit +0x22) by an amount from its speed +0x10 and how hard it steers
+03D64B ; (|+0x11| in four bands), and eases the steering back toward 0 (code)
+03D7FB motorboat_player_speed_limit
+03D7FB ; clamps the player's speed +0x10 to 0..0x140 and lets it fall toward the target +0xE by at most 2 a frame
+03D7FB ; (code)
+03DF88 motorboat_player_hit_objects
+03DF88 ; tests the player's boat against the objects of the pool [0x1738] and calls motorboat_player_touch on a
+03DF88 ; hit (code)
+03E5CB motorboat_move_cpu
+03E5CB ; advances the computer's distance +0x16 by speed / 64 (fraction kept in +0xC); past the course length - 0x18
+03E5CB ; it is finished (+0x20 = 1) and, if first, [0x160D] = 2 (code)
+03E6A6 motorboat_cpu_drift
+03E6A6 ; the computer's sideways move, the same code as motorboat_player_drift on record 0x1646 (code)
+03F6BF motorboat_cpu_hit_objects
+03F6BF ; tests the computer's boat against its course objects and calls motorboat_cpu_touch on a hit (code)
+07B6A8 motorboat_draw_course_edges
+07B6A8 ; draws the columns of course-edge sprites 0x192A at x 1, 0x1928 at x 0x13F and 0x192C at x 0xA1 (sprite
+07B6A8 ; slots 0x28-0x81) (code; the buoy rows at both edges and the middle line on screen, inferred)
+07B788 motorboat_scroll_course_edges
+07B788 ; the same columns redrawn each frame, moved down by the player's speed [0x1617] (code)
+07C114 motorboat_draw_player_objects
+07C114 ; draws the objects of the pool [0x1738] (two sprite pairs each, slots 0-0x13) (code)
+07C271 motorboat_draw_pool2_objects
+07C271 ; draws the objects of the pool [0x180B] (slots 0x14-0x27) (code)
+07C40C motorboat_draw_popups
+07C40C ; draws the points pop-ups 0x18E9 (slots 0x96-0xA7), moving each up 6 px a step, and ends them (code)
+07C4F1 motorboat_draw_popup_number
+07C4F1 ; draws a pop-up's number digit by digit (div_s16 / mod_s16 by 10) (code)
 # --- Puzzle Connection (catalog 77), ninth pass: the glove, the board geometry, links and the HUD. The board is a
 #     staggered grid of cells (6 words each, rows 0x24 words apart from 0x1606; +1 = the cell's kind 0-7); glove
 #     [0x1855]/[0x1856], its frame [0x185A], [0x1858]/[0x1859] the cell under it, [0x185B] 1 = a piece is being moved

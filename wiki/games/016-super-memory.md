@@ -40,8 +40,23 @@ which calls **`supermemory_main` (0x04C441)**, then the battery icon routine, th
   *(inferred)*.
 - After "GAME OVER" the game returned to the main menu carousel (frame 1 727 in the log).
 
-The exact matching rule (top card against bottom card, or any two equal cards) was not
-determined.
+### Pairs and hearts
+
+*(code, bank 0, ninth pass)*
+
+- After two picks `supermemory_update_cards` (0x04E63D) compares the two cards' pictures. The
+  same picture: sfx 0xA2, and after a short wait both cards leave the table; when no card is
+  left, message 2 (level done) is shown. Different pictures: sfx 0x46, one miss, and both cards
+  turn back.
+- **A wrong pair costs half a heart.** Record word +6 holds the misses left; it starts at 6
+  *(observed: `MYAC_WATCH=1606` shows 6 at the start, then 5, 4 … 0 one per wrong pair)*. At 0,
+  message 3 (GAME OVER) is shown. The six heart icons draw that count two misses per heart: a
+  full heart for each two misses left, a half heart for an odd one, an empty heart for the rest
+  (`supermemory_draw_hearts` 0x04E3A4). So 6 misses left are three full and three empty hearts;
+  that the "blue" hearts seen at the start are the empty ones is *(inferred)*.
+
+Which cards may be picked together (top row against bottom row, or any two) was not determined;
+the code only compares the pictures of the two picks.
 
 ## Controls
 
@@ -91,6 +106,10 @@ None found.
 | `supermemory_init_vars` | 0x04C481 | record set-up, 28-entry card pointer table at +0x115 |
 | `supermemory_update` | 0x04F900 | state +7 = 0 level set-up, else play logic 0x04DCFA |
 | `supermemory_layout_cards` | 0x04C7CE | one of two layouts by +0xA |
+| `supermemory_update_cards` | 0x04E63D | cards: animation, drawing, pair check (sfx 0xA2 match / 0x46 miss) |
+| `supermemory_draw_hearts` | 0x04E3A4 | six heart icons, two misses per heart |
+| 0x1600 +6 | RAM | misses left (starts at 6) |
+| 0x1600 +0x183 | RAM | cards left on the table |
 | `supermemory_start_message` | 0x04F516 | message n, state +7 = 4 |
 | `supermemory_queue_sfx` / `supermemory_play_queued_sfx` | 0x04F96F / 0x04F9F7 | six-channel sound queue |
 | 0x1600 +5 | RAM | level |
@@ -104,5 +123,6 @@ None found.
 
 ## Open questions
 
-- The exact matching rule and how many hearts a wrong pick costs.
+- Which cards may be picked together (the code compares the pictures of the two picks).
+  (Answered: a wrong pair costs half a heart, six misses in all *(code, observed)*.)
 - How many levels there are and how the grid grows.
