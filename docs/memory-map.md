@@ -80,7 +80,7 @@ register showed up in the emulator's I/O trace (menu and eight games).
 | 0x7841 | — | 0x01FF means cold boot (code 0x0A6543); launch stub keeps the low byte | [menu.md](menu.md#launch-sequence) | code (the emulator assumes 0x01FF at power-on) |
 | 0x7860–0x7863 | port A | Only in the serial-bus pin table (code 0x08E0C0); not accessed | [hardware.md](hardware.md#gpio) | code |
 | 0x7868–0x786B | port B | Battery and power sense; serial-bus lines (bits 5, 6) | [hardware.md](hardware.md#port-b-power-and-battery-sense) | *confirmed* (trace) |
-| 0x786C | — | Read and written by `sbus_set_line` (code 0x08DFC0) | — | UNKNOWN |
+| 0x786C | — | Read and written back by `sbus_set_line` (code 0x08DFC0): the serial-bus driver keeps its line masks as 32-bit values and writes the high half (0) to the register after port B's attribute register. No other use | [hardware.md](hardware.md#serial-bus-on-port-b) | code, *observed* |
 | 0x7870, 0x7872, 0x7873 | port C | Buttons | [hardware.md](hardware.md#port-c-buttons-active-low) | *confirmed* (trace) |
 | 0x7878, 0x787A, 0x787B | port D | Bank select (launch stub) | [hardware.md](hardware.md#port-d-flash-bank-select) | *confirmed* |
 | 0x7880–0x7883 | port E | Only in the serial-bus pin table; not accessed | — | code 0x08E0C0 |
@@ -299,10 +299,12 @@ Example (*confirmed*, `-c 29`, Ice Hockey, bank 3): the catalog number 29 is in 
 ## Open questions
 
 - Meaning of the system registers 0x7807, 0x7808, 0x780F, 0x7817, 0x7819, 0x7820–0x7824,
-  0x782D and 0x7840, and of 0x703C, 0x706C–0x706F, 0x7080–0x7088, 0x70B0 and 0x786C.
+  0x782D and 0x7840, and of 0x703C, 0x706C–0x706F, 0x7080–0x7088 and 0x70B0.
 - Exactly what 0x7810 pages (section 1).
-- The serial bus uses port B bits 5 and 6, the same pins [hardware.md](hardware.md) gives as
-  battery and power sense. How they share the pins is not known.
+- The serial bus uses port B bits 5 (SCL) and 6 (SDA), the same pins [hardware.md](hardware.md)
+  gives as battery and power sense. How the board shares the pins is not known; see
+  [hardware.md "Serial bus on port B"](hardware.md#serial-bus-on-port-b) for the protocol and the
+  device (I2C address 0x7A, configuration record only).
 - Bank 0 0x2157–0x2164 and 0x2043: no direct references; bank 3's six extra words at
   0x2044–0x2049.
 - Meanings of the SPU tables 0x1E03–0x1E52 and 0x1F25–0x1FD6.

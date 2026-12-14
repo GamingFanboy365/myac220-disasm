@@ -3143,6 +3143,51 @@
 0368A0 crazyfighter_enemy_touch
 0368A0 ; an enemy or shot touching the jet: unless [0x1654] (not hurt) is set, health - damage, hit flash 32,
 0368A0 ; then the not-hurt flags (code)
+07E35B crazyfighter_sfx_queue_clear
+07E35B ; crazyfighter_main each frame: the sound queue 0x163D[0..7] = -1 (code)
+07E37A crazyfighter_play_queued_sfx
+07E37A ; plays each queued sound 0x163D[channel] (not -1) on its channel 0-7 (code)
+08CAE0 crazyfighter_draw_hud_frame
+08CAE0 ; stage set-up: the HUD icons (sprites 0xC4, 0xE5, 0xDB, 0x147), then the stocks, health and score (code)
+0821E5 crazyfighter_update_bomb
+0821E5 ; while the bomb runs ([0x1B88]): every third frame a ring of explosions (sprite 0x11) spreads from
+0821E5 ; [0x1B8A]/[0x1B8B]; enemies inside are hit (code; the hit part inferred from the calls)
+07A3C7 crazyfighter_update_items
+07A3C7 ; the dropped items: up to 5 records in the list [0x1B7C] (free) / [0x1B7D] (in use); moves and draws each
+07A3C7 ; by kind (four kinds), frees the ones that end; crazyfighter_player_pickup walks the same list (code)
+07E1B7 crazyfighter_alloc_item
+07E1B7 ; takes a record from the item free list [0x1B7C], clears it, links it into [0x1B7D] (code)
+07E1E7 crazyfighter_drop_item
+07E1E7 ; (enemy): an item at the enemy's place with its kind (+2); kinds 1/2 fly off diagonally at 3 px/frame
+07E1E7 ; in a direction from [0x1B86] & 3; callers crazyfighter_check_health and the enemy update 0x03671B (code)
+07D7D9 crazyfighter_alloc_shot
+07D7D9 ; takes a 0xE-word record from the shot free list [0x1893], clears it, links it into [0x1894] (code)
+07A55F crazyfighter_spawn_shot
+07A55F ; fills a new shot record (kind, position, velocity, sprite) and two size words by kind 0/1/2 (code;
+07A55F ; that they are the hit box is inferred)
+0796ED crazyfighter_fire_weapon0
+0796ED ; weapon [0x1649] = 0: a spread of shots whose number depends on the shot level [0x164A], limited by the
+0796ED ; free shots 12 - [0x1B99]; sfx 0x48 queued in [0x163E] (code)
+0797F9 crazyfighter_fire_weapon1
+0797F9 ; weapon [0x1649] = 1: one fast shot (y speed -0x21C) by the shot level; sfx 0x49 queued (code)
+08189E crazyfighter_update_shots
+08189E ; the jet's shots: up to 12 records in [0x1894]; moves (crazyfighter_move_shot), frees dead ones,
+08189E ; animates and draws the rest; [0x1B99] = the number in flight (code)
+081799 crazyfighter_shot_offscreen
+081799 ; a shot above y -10 is marked dead (-1) (code)
+0817EC crazyfighter_move_shot
+0817EC ; adds the shot's velocity to its 1/16-pixel position (code)
+07D5A3 crazyfighter_sin
+07D5A3 ; (deg 0..360): 64 * sin from the quarter table in RAM 0x1BE3 (observed: T[30]=32, T[45]=45, T[90]=64)
+07D608 crazyfighter_cos
+07D608 ; (deg 0..360): 64 * cos, the same table read as T[90 - deg] in the first quadrant (code)
+07D4AF crazyfighter_abs
+07D4AF ; (v): |v| (code)
+07DA03 crazyfighter_angle_to
+07DA03 ; angle in degrees between two points from the ratio of |dx| and |dy| (lookup 0x07D8A5) and the signs (code)
+07D670 crazyfighter_load_tables
+07D670 ; copies nine tables from flash into RAM (0x1BB1, the sine table 0x1BE3, 0x1C47, 0x1CA1..) and sets
+07D670 ; [0x1C9C..0x1CA0]; called once by crazyfighter_init (code)
 
 # --- Racing (catalog 025), the race loop (third pass). RAM: [0x174D] the player's finishing place (0 while
 #     racing), [0x1902] lap - 1, [0x1767] laps, [0x1905] coins taken (at most 99), [0x1768] coins on the
@@ -3193,6 +3238,15 @@
 08DF38 racing_update_road
 08DF38 ; road and background scrolling (TEXT scroll), from the kart's speed (code; inferred from
 08DF38 ; text_set_scroll_deferred and the calls)
+05B2D2 racing_player_control
+05B2D2 ; the player's kart [0x1762]: racing_player_input while racing, sub_05B028 (driving on by itself) after the
+05B2D2 ; finish (code)
+05B0EC racing_player_input
+05B0EC ; speed [+8]: A accelerates (sfx 0x18 once), B brakes (-3 a frame); Left/Right (keys 8/9) steer [+5]
+05B0EC ; (-16..16) above speed 7; with the pick-up effects [0x177E] the speed drops by 2 a frame, [0x177F] stops
+05B0EC ; the kart, [0x1788] adds 5 a frame unless B is held (code)
+05B0D0 racing_engine_sfx
+05B0D0 ; sfx 0x18 on channel 2 once ([0x1779] latch) (code)
 
 # --- Run (catalog 023), the race loop (third pass). run_states (table 0xD991) on [0x1690]: 0 -> 5, 5 screen
 #     set-up, 10 race set-up, 15 SET!/GO!, 20 race, 23 to the results, 25 results; run_main runs run_start while
@@ -3231,6 +3285,13 @@
 00FE8C run_to_results
 00FE8C ; state 23: TEXT layer and map for the results, sprites cleared, sfx channels 0 and 2 stopped; then
 00FE8C ; state 25 (code)
+077AC5 run_move_runner
+077AC5 ; the runner record [0x2169]: speed [+5] kept within 0x40-0xC0, footstep sfx 0x85 (up to 0xB0) or 0x84
+077AC5 ; (faster) on channel 4, distance [+0x0D] += speed; at the course length [0x1654] the time is taken
+077AC5 ; (sub_0816A5) and [+8] = 1 (finished) (code)
+0779B1 run_player_hurdles
+0779B1 ; event 2 (hurdles) only: checks the player against the hurdle positions; knocking one plays sfx 0x82
+0779B1 ; (code; details of the test not followed)
 
 # ==== end game-internal routines ====
 

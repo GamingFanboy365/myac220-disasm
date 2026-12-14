@@ -18,6 +18,9 @@ attribute (+3). Port A = 0x7860, B = 0x7868, C = 0x7870, D = 0x7878.
 
 The battery level is just this one input pin, not an ADC reading, so it has two states.
 
+The same two pins also carry a bit-banged I2C bus: bit 5 is SCL and bit 6 is SDA. See
+[Serial bus on port B](#serial-bus-on-port-b).
+
 ### Port C: buttons (active low)
 
 | Bit | Mask  | Button |
@@ -95,8 +98,116 @@ using palette 15:
 
 ### Emulator
 
-`myac220emu` holds port B bit 5 low (battery OK) by default; `-L` simulates a low battery.
+`myac220emu` holds port B bit 5 low (battery OK) by default; `-B` simulates a low battery (this
+option was `-L` until savestates took that letter).
 Before this was found, the pin floated high and the menu showed a blinking red battery.
+
+## Serial bus on port B
+
+Markers: *(code)* = read from the disassembly (bank 0 CPU addresses); *(observed)* = seen in
+`myac220emu` with the user's own dump (I/O trace or `MYAC_SBUS_TRACE=1`); *(inferred)* = a
+conclusion not checked directly; *(vendor)* = GeneralPlus document. No vendor document for this
+device or for the GPIO pull-up behaviour was found (searches for GeneralPlus/Sunplus GPIO tables
+turned up only the register names in `GPL951_body.inc`, lines 314–351 of
+<https://github.com/GMMan/unsp-monitor/blob/master/GPL951_body.inc>: data +0, buffer +1, dir +2,
+attrib +3 *(vendor)*), so the pin model below is an assumption.
+
+### Summary
+
+- **Protocol: I2C, bit-banged by the CPU** *(code, observed)*. Port B bit 5 (0x0020) is SCL and
+  bit 6 (0x0040) is SDA. START = SDA falls while SCL is high, STOP = SDA rises while SCL is high,
+  8 data bits MSB first, then an acknowledge clock. The master drives a line by making it an
+  output (direction 0x786A and attribute 0x786B bit set) and writing the level to the **buffer**
+  register 0x7869; to read, it makes SDA an input and reads the data register 0x7868.
+- **Device: one device at 7-bit address 0x7A** (address bytes **0xF4** write, **0xF5** read)
+  *(code)*. Neither transfer sends a memory address, so the device must start at its first byte
+  after every START *(inferred)*. 0x7A is not an address of the common 24Cxx serial EEPROMs, so the
+  kind of chip is not known. The same two pins are the power-switch sense (SDA, polled by
+  `power_switch_check` 0x0A5F95 and the menu's frame callback 0x0A4547) and the low-battery sense
+  (SCL, `battery_sample` 0x09FF04), and `power_switch_check` sends 50 clock pulses on SCL after
+  checking the switch (0x0A5FCB–0x0A5FD9). A power-management microcontroller that also stores the
+  configuration would explain all of this *(inferred, not checked)*.
+- **Content: a configuration record, not save data** *(code)*. It is a list of 3-byte records
+  (tag, high, low): `08 00 LL` (LL = total length in bytes, header and end record included),
+  setting records, and the end record `88 F0 0F`. `config_read` (0x04FD25) copies tags 0x31–0x36
+  into 0x2181–0x2186 (music volume 0x33, sound-effect volume 0x34, volume-key swap 0x35; see
+  [memory-map.md §3.6](memory-map.md#36-config-words-0x21810x2186)); `lcd_panel_init` (0x04FE4B)
+  also walks the record (it tests for tags 0x08 and 0x43) before it programs the TFT registers.
+- **When: once, at the menu's cold start** *(code, observed)*. `main_init` (0x0A14B4) calls
+  `hw_config_init` (0x0A13CF) only when the first screen is the boot screen (0x214F = 1 and
+  0x2151 = 1, call at 0x0A14DF). `hw_config_init` calls `sbus_read_block(0)` at 0x0A141A,
+  `config_read(0)`, `lcd_panel_init(0)`, then `sbus_write_block(0)` at 0x0A1434, which writes the
+  block just read back unchanged. Nothing changes the buffer at RAM 0x0000 between the two calls.
+- **Nothing else uses it** *(code)*. `sbus_read_block` and `sbus_write_block` have one caller
+  each (above). The driver exists only in bank 0: the pin table code (`R1 = 0x7860`,
+  `[var] = R1`, `R1 = 0x7861`) occurs once in the whole flash, at 0x08E0FE in bank 0. The game
+  banks never touch the bus, so **no game keeps high scores or settings on it**, and volume
+  changes made with the volume keys are not written back *(observed: with `-E`, pressing the
+  volume keys changes 0x214A/0x214B, and the image file is byte-identical after the run)*.
+
+### Driver routines (bank 0)
+
+| Address | Suggested name | What it does | Evidence |
+|---------|----------------|--------------|----------|
+| 0x08E0C0 | `sbus_init(port, sda_bit, scl_bit)` | Selects the port through the jump table at 0x8B0B (letters 'A'–'E' → 0x7860/0x7868/0x7870/0x7878/0x7880 into 0x216D–0x2170); 0x2171/0x2172 = 32-bit mask `1 << scl_bit`, 0x2173/0x2174 = `1 << sda_bit`. Called as `sbus_init('B', 6, 5)` | code; *observed* 0x2171 = 0x0020, 0x2173 = 0x0040 |
+| 0x08DF90 | `sbus_lines_output` | Sets attribute and direction bits of both lines (output). Because the masks are 32-bit, it also writes the next register up (e.g. 0x786C) with the high half (0) | code, observed (this is why 0x786C shows up in I/O traces) |
+| 0x08E03F | `sbus_sda_input` | Clears the direction bit of SDA (input), attribute set | code, observed |
+| 0x08E0A4 | `sbus_delay(n)` | Busy loop of n × 30 | code |
+| 0x08E161 | `sbus_start` | If the lines are not both high, clocks out a STOP first (bus recovery); then SDA low while SCL high, then SCL low | code, observed |
+| 0x08E2EE | `sbus_stop` | SDA low, SCL high, SDA high | code, observed |
+| 0x08E365 | `sbus_write_byte(b)` | 8 bits MSB first on SDA, one SCL pulse each | code, observed |
+| 0x08E46F | `sbus_read_byte` | SDA input; 8 × (SCL high, sample 0x7868 bit 6, SCL low) | code, observed |
+| 0x08E5FA | `sbus_wait_ack` | SDA input, one clock, returns the sampled level (0 = ACK). The callers ignore it | code |
+| 0x08E688 | `sbus_send_ack` | SDA output low for one clock | code |
+| 0x08EBF8 | `sbus_read_block(buf)` | START, 0xF5, then 3 bytes per record with an ACK after every byte (also the last one: no NACK), until `88 F0 0F` or more than 0x3FF bytes; STOP | code, observed |
+| 0x08ED06 | `sbus_write_block(buf)` | START, 0xF4, then the record bytes, each followed by an ACK clock; the count comes from the header (`high + low`, decremented by 3 per record), capped at 0x3FF; STOP | code, observed |
+
+Unreached part of the driver (the "serial-bus driver, rest" family in
+[the unused-content scan](../wiki/unused-content-games.md); never called, read only):
+
+| Address | Suggested name | What it does | Evidence |
+|---------|----------------|--------------|----------|
+| 0x08E719 | `sbus_run_script(port, sda, scl, out, in, ...)` | Interprets a list of (opcode, argument) words: 0x64 START (0x08E758), 0x65 write the argument byte (0x08E75C), 0x66 write `in[arg]` (0x08E76D), 0x67 send ACK (0x08E787), 0x68 (0x08E7BD, presumably NACK/no-ACK), 0x69 wait ACK into `out[arg]` (0x08E78B), 0x6A read a byte into `out[arg]` (0x08E7A4), 0x6B end (STOP and delay). Jump table at 0x8B30 | code |
+| 0x08E90E | `sbus_write3` | Runs the script at 0x8B37: START, 0xF4, write 3 bytes, ACK checks; retries up to 0x14 times | code (script words) |
+| 0x08E9DB | `sbus_read3` | Script at 0x8B4D: START, 0xF5, read 3 bytes (ACK, ACK, last without ACK) | code |
+| 0x08EA84 | `sbus_compare3` | Compares two 3-byte buffers | code (*inferred* from use) |
+| 0x08EAC9 | `sbus_selftest` | Writes `00 01 02`, reads 3 bytes back, compares; result in 0x216B (1 = pass), tries counted in 0x216C (gives up after 99) | code |
+| 0x08EB4F | `sbus_read3_dev72` | Script at 0x8B61: START, **0xE5** (address 0x72, read), read 3 bytes; up to 21 tries; returns them. A second device address that no reached code uses | code |
+| 0x08E524, 0x08E7DD, 0x08E8AD | — | Bit and byte helpers of the script engine (0x08E524 clocks and samples SDA in a loop of 8; 0x08E7DD/0x08E8AD pack and split bytes with `& 0xFF`) | code |
+
+The script engine and the self-test suggest the library was written for a device that can be
+written and read back freely (the self-test would overwrite the configuration record of the
+device used here) *(inferred)*.
+
+### What the emulator does
+
+`src/eeprom.c` models the device as 1 KiB, sequential from offset 0 after every START,
+acknowledging address 0x7A and every byte, with no clock stretching and no write delay.
+`myac220emu -E FILE` attaches it with the image in FILE (a missing file is a blank, all-0xFF
+device; `-E /dev/null` is a blank device that is not kept) and writes the image back at exit.
+`MYAC_SBUS_TRACE=1` logs every START/STOP and byte.
+
+Without `-E` no device is modelled, as before: SDA then reads as the power-sense level (0), so
+the menu reads 1026 zero bytes, writes 1026 zero bytes back, keeps its default settings and
+finishes `hw_config_init` at frame 48. This keeps all earlier frame numbers valid.
+
+Results *(observed, menu cold boot)*:
+
+| Device | `hw_config_init` done | First sound | Settings |
+|--------|----------------------|-------------|----------|
+| none (default) | frame 48 | frame 64 | defaults (music/effects volume 0x3F, 0x215D = 0x17) |
+| blank (`-E` new file) | frame 36 | frame 52 | defaults; image stays all 0xFF (510 bytes written back) |
+| image `08 00 18 31 00 01 32 00 00 33 00 1F 34 00 1F 35 00 01 36 00 08 88 F0 0F` | frame 2 | frame 18 | music and effects volume 0x1F (menu audio RMS 204 instead of 313 over 10–20 s), 0x2185 = 1 sets 0x215D bit 6 (0x57: volume keys swapped); image unchanged after the run |
+
+A real unit presumably holds a valid record, so it boots in a few frames and with its own
+settings; the default values in RAM (0x2181–0x2186) are only the fallback when the first record
+is not `08` *(inferred)*.
+
+Pin model in the emulator (ASSUMPTION, no vendor table found): a line is driven by the CPU when
+its direction bit is set, at the level last written to the data or buffer register; otherwise it
+is released (high). The bus level is the AND of the CPU and the device. A read of 0x7868 with SDA
+as an input returns the device's level between START and STOP, and the power-sense level outside
+transfers.
 
 ## Time sources and game clocks
 

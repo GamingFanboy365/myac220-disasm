@@ -42,7 +42,8 @@
  *     -E FILE       attach the serial configuration device on port B
  *                   (src/eeprom.c, docs/hardware.md "Serial bus on port B")
  *                   with the 1 KiB image in FILE; a missing FILE is a
- *                   blank (0xFF) device.  The image is written back to
+ *                   blank (0xFF) device (-E /dev/null: blank, not kept).
+ *                   The image is written back to
  *                   FILE at exit.  Without -E no device is modelled and
  *                   the pins behave as before (the menu then reads zeros
  *                   and keeps its default settings).

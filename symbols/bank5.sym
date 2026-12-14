@@ -2630,6 +2630,62 @@
 093D49 dudurush_exit
 093D49 ; music stop, [0x2150] = catalog + 100, exit_to_catalog (code)
 
+# --- Earn Stars (catalog 427). earnstars_update/earnstars_draw switch on [0x1606]: 0 level banner, 1 play,
+#     2 level clear, 3 failed. RAM: [0x1602] level-1, [0x1603] score, [0x1604] score at the level start,
+#     [0x1607]/[0x1608] cursor x/y, [0x1609] cursor speed, 0x160D pieces (8 x 7 words, from table
+#     0xB0F7), 0x1645 star particles (25 x 7), 0x1727 two comets, 0x1739 bonus effects (code) ---
+078D14 earnstars_load_level
+078D14 ; [0x1604] = score, cursor to 0xA0,0x78, clears 0x160D/0x1645/0x1727/0x1739, copies the level's pieces from
+078D14 ; table 0xB0F7[[0x1602]]; called by the screen set-up, B in play and the failed state (code)
+078FC3 earnstars_banner_wait
+078FC3 ; state 0: after 3 x 40 frames [0x1606] = 1 (play) (code)
+079923 earnstars_animate_pieces
+079923 ; steps the animation counter (+6, 0..0x27) of pieces of kind 7/8 or with flag +2 = 1 (code)
+079361 earnstars_update_particles
+079361 ; moves/animates the star particles at 0x1645, the two comets at 0x1727 (off-screen: rand(200)+50 frames
+079361 ; wait, then earnstars_launch_comet) and the spawn timer [0x1726] (code)
+079C2A earnstars_launch_comet
+079C2A ; rand(8) picks one of 8 screen edges/corners and a velocity from table 0xB150 (code)
+079A6B earnstars_update_bonus_fx
+079A6B ; the 8 effects at 0x1739 (spawned by earnstars_piece_removed) rise and fall over 7 steps, then vanish (code)
+079057 earnstars_level_clear
+079057 ; state 2: after 120 frames [0x1602]+1 and back to state 0; past level 20 (0x13) it stays and after
+079057 ; 9 x 40 frames exits to the catalog (code)
+0790E0 earnstars_failed_wait
+0790E0 ; state 3: after 120 frames score = [0x1604], earnstars_load_level, play again (code)
+079674 earnstars_draw_pieces
+079674 ; draws the pieces at 0x160D, sprite per kind from table 0xB10B (code)
+07910F earnstars_draw_particles
+07910F ; draws the star particles 0x1645 and the comets 0x1727 (code)
+078F40 earnstars_draw_level_banner
+078F40 ; sprite 0xB6 plus the level number [0x1602]+1 in sprite 0xA9 digits; state 0 (code)
+0799EA earnstars_draw_bonus_fx
+0799EA ; sprite 0x31 for each effect at 0x1739 (code)
+0799C6 earnstars_draw_cursor
+0799C6 ; sprite 0xB4 at [0x1607],[0x1608]; play state only (code)
+078FE9 earnstars_draw_clear_banner
+078FE9 ; sprites 0xB5/0xB9/0xB8; state 2 (code)
+0790B6 earnstars_draw_fail_banner
+0790B6 ; sprite 0x9E; state 3 (code)
+078E35 earnstars_draw_level_number
+078E35 ; HUD sprite 0x93 and the level [0x1602]+1 in sprite 0x94 digits; every frame (code)
+078EAD earnstars_draw_score
+078EAD ; HUD score [0x1603] in sprite 0x9F digits; every frame (code)
+058655 earnstars_cursor_on_piece
+058655 ; (piece, &cursor): nonzero when the cursor at 0x1607 is on the piece; only caller earnstars_read_input (code)
+058A18 earnstars_piece_action
+058A18 ; switch on the piece kind 1-4 to its handler (0x0593C6/0x0595CC/0x0597D9/0x0599E6, each sfx 0x2D) (code)
+058A54 earnstars_check_clear
+058A54 ; sfx 0x2C; when no piece is left with flag +2 of 0/1: sfx 0x14 and [0x1606] = 2 (level clear), the
+058A54 ; remaining pieces become kind 9 (code)
+058B8B earnstars_piece_done
+058B8B ; score +10, piece flag +2 = 2 and its particle offsets at 0x16F4 (code)
+058C02 earnstars_piece_removed
+058C02 ; score +100, the piece's first word = 0, a bonus effect at 0x1739 at its place (code)
+059BF3 earnstars_check_overlap
+059BF3 ; tests the touched piece against every other piece; on a hit both get flag 1, [0x1606] = 3 (failed)
+059BF3 ; and sfx 0x2E (code)
+
 # --- Earth Shaker (catalog 428). [0x1600] 1 play, 2 game over board; 32-bit frame counter 0x1606/0x1607.
 #     RAM: ninja record 0x1612 ([0x1612] action, [0x1619]/[0x161A] x/y, [0x161E] lives 3), score
 #     [0x1608]/[0x1609], best score [0x160A]/[0x160B] (code) ---
@@ -2774,6 +2830,100 @@
 08B0E4 ; the werewolf; when lost ([0x168A] 1 or 2) it blinks for 30 or 45 frames, then [0x160C] = 1 (the level
 08B0E4 ; again) (code)
 
+# --- Funny Face (catalog 433). funnyface_update/funnyface_draw switch on [0x1604]: 0 level banner, 1 play,
+#     3 level clear (2 unused). RAM: [0x1602] level-1, [0x1605] Flips, [0x1606] a tile is turning,
+#     [0x1607]/[0x1608] cursor row/column (wrap 0..3), 0x1609 4 x 4 tiles of 3 words (0 face, 1 star,
+#     2/3 turning) (code; star = 1 from level 1's plus-shaped layout vs the observed five stars) ---
+08D7F5 funnyface_restart_level
+08D7F5 ; B in play and the screen set-up: funnyface_load_board, Flips and the cursor to 0 (code)
+08D74D funnyface_load_board
+08D74D ; copies the level's 16 tiles from table 0xD7CE + [0x1602] * 16 into 0x1609 (code)
+08DE06 funnyface_flip
+08DE06 ; A: Flips +1 (wraps after 99), sfx 0x3E/0x3F by the tile's side, turns the tile and its up/down/
+08DE06 ; left/right neighbours inside the 4 x 4 board (code)
+08DDE3 funnyface_flip_tile
+08DDE3 ; (tile): side 1 -> 2 (turning to 0), side 0 -> 3 (turning to 1) (code)
+08D89C funnyface_banner_wait
+08D89C ; state 0: after 3 x 41 frames [0x1604] = 1 (code)
+08DC5A funnyface_update_board
+08DC5A ; play: steps the turning tiles (6 x 5 frames); when no tile shows side 1 and none turns, [0x1604] = 3
+08DC5A ; and sfx 0x14 (code)
+08D9A4 funnyface_level_clear
+08D9A4 ; state 3: the clear animation [0x1639]; then the next level up to 25 ([0x1602] <= 0x17 is raised),
+08D9A4 ; after level 25 it exits to the catalog (code)
+08DA2D funnyface_draw_level
+08DA2D ; HUD level [0x1602]+1 in sprite 0x1B digits (code)
+08DA90 funnyface_draw_flips
+08DA90 ; HUD Flips [0x1605] in sprite 0x1B digits (code)
+08DAF0 funnyface_draw_board
+08DAF0 ; the 16 tiles and the cursor bracket (sprite 0x31) (code)
+08D80D funnyface_draw_level_banner
+08D80D ; state 0: sprite 0x10 plus the level number in sprite 0x11 digits (code)
+08D8C2 funnyface_draw_clear_banner
+08D8C2 ; state 3: sprites 8/0xD/0xE/0xF with blending, frame [0x1639] (code)
+
+# --- Happy Smile (catalog 434). Same engine as Funny Face: happysmile_update/happysmile_draw switch on
+#     [0x1604]: 0 level banner, 1 play, 3 level clear. RAM: [0x1602] level-1, [0x1605] press counter,
+#     [0x1607] board solved, [0x1608]/[0x1609] cursor row/column, 0x160A 4 rows x 6 heads of 4 words
+#     (the four corner places are not used: 20 heads) (code) ---
+08C0AB happysmile_restart_level
+08C0AB ; B in play and the screen set-up: happysmile_load_board, counter and cursor reset (code)
+08BFF7 happysmile_load_board
+08BFF7 ; copies the level's 24 head values from table 0xD974 + [0x1602] * 0x18 into 0x160A (code)
+08C6EF happysmile_flip
+08C6EF ; A: counter +1 (wraps after 99), sfx 0x3E/0x3F, flips the head and its up/down/left/right
+08C6EF ; neighbours in the 4 x 6 grid (code)
+08C6BE happysmile_flip_head
+08C6BE ; (head): 1 -> 0 with an animation, 0 -> 1 (code)
+08C157 happysmile_banner_wait
+08C157 ; state 0: after 3 x 41 frames [0x1604] = 1 (code)
+08C569 happysmile_update_board
+08C569 ; play: steps the head animations; when no head is 1 and none animates, [0x1604] = 3 and sfx 0x13
+08C569 ; (code)
+08C2AA happysmile_level_clear
+08C2AA ; state 3: the clear animation [0x166A]; then the next level up to 20 ([0x1602] <= 0x12 is raised),
+08C2AA ; after level 20 it exits to the catalog (code)
+08C333 happysmile_draw_level
+08C333 ; HUD sprite 0x26 and the level [0x1602]+1 in sprite 0x1B digits (code)
+08C3A7 happysmile_draw_counter
+08C3A7 ; HUD press counter [0x1605] in sprite 0x1B digits (code)
+08C404 happysmile_draw_board
+08C404 ; the heads (sprites 0x27/0x29) and the cursor bracket (sprite 0x33) (code)
+08C0C8 happysmile_draw_level_banner
+08C0C8 ; state 0: sprite 0x10 plus the level number in sprite 0x11 digits (code)
+08C17D happysmile_draw_clear_banner
+08C17D ; state 3: sprites 8/0xE/0xF with blending, frame [0x166A] (code)
+
+# --- Icecream (catalog 435). icecream_update/icecream_draw switch on [0x1604]: 0 level banner, 1 play,
+#     3 level clear, 4 time up. RAM: [0x1602] level-1 (3 levels), [0x1605] takings, [0x1666] seller action,
+#     [0x1667]/[0x1668] seller counter and target counter, [0x1659..] customer state per counter,
+#     [0x1680]/[0x1681]/[0x1682] clock min/sec/frames, 0x1683.. money popup (code) ---
+07D230 icecream_level_setup
+07D230 ; takings 0, clock from table 0xDB5F + level * 3 (5:00, 5:30, 6:00), clears the counters and
+07D230 ; customers, first customer timer from table 0xDB8B (code)
+07D526 icecream_move_seller
+07D526 ; seller action 3: every 5 frames one counter towards [0x1668] (set by Up/Down in icecream_read_input) (code)
+07D75D icecream_update_customers
+07D75D ; a new customer on a rand(4) counter every 0xDB8B[level] frames (400/300/250); a customer who waits
+07D75D ; longer than 0xDB8E[level] leaves and costs 100 (popup sprite 0xAA); a served one pays with a combo
+07D75D ; popup (sprite 0xA6, [0x1669] up to 3) and sfx 0x40 (code)
+07DDEB icecream_update_clock
+07DDEB ; 30 frames per second; sfx 0x42 each second of the last 9 s; at 0:00 [0x1604] = 4 and sfx 0x43 (code)
+07E050 icecream_update_takings
+07E050 ; after the popup's 20 frames adds its value [0x168A] to the takings (not below 0); takings >= goal
+07E050 ; 0xDB5C[level] (3000/5000/8000): [0x1604] = 3 and sfx 0x14 (code)
+07E165 icecream_state_timer
+07E165 ; states 0/3/4 on a 21-frame counter [0x168C]: banner -> play after 5; clear -> next level after 5, after
+07E165 ; level 3 exit to the catalog at 9; time up -> exit at 11 (code)
+07DD18 icecream_draw_clock
+07DD18 ; m:ss in sprite 0x9B digits (frame 0xA is the colon) (code)
+07DFFC icecream_draw_takings
+07DFFC ; takings and the level's goal via icecream_draw_number, plus the money popup (code)
+07DE47 icecream_draw_number
+07DE47 ; (slot, value, x, y): value in sprite 0x91 digits (code)
+07E0A0 icecream_draw_banner
+07E0A0 ; blinking: level banner (0x84/0x85), clear (0x8F/0x90) or time up (0xAB/0xAC) by [0x1604] (code)
+
 # --- Pass Maze Road (catalog 437). [0x1603] phase: 1 level banner, 2 play, 3 the ball reaches the swirl,
 #     5 level clear, 6 fell into a hole (Try Again!). RAM: [0x1602] level 0-15, board 0x1609 (rows of 8),
 #     [0x1663]/[0x1664] ball row/column, [0x1667] key code of the frame (VK style: 0x25-0x28, 0x41 A),
@@ -2807,6 +2957,40 @@
 082CE4 ; phase 5: blinks the clear message (sprite 0x1E frame 0; frames 1 and 2 after the sixteenth level, then
 082CE4 ; exit with catalog + 100); phase 6: sfx 0x48 and Try Again! (frame 3); after 120 frames the level (next
 082CE4 ; or same) starts again (code)
+
+# --- Polar Bear (catalog 439). polarbear_update/polarbear_draw switch on [0x1605]: 0 START banner, 1 play,
+#     3 level clear, 4 time up (2 unused). RAM: [0x1602] level time, [0x1603] level-1 (8 levels),
+#     [0x1604] score, [0x1606]/[0x1607] banner frame counters, [0x1608]/[0x1609] timed effect and its
+#     timer, [0x160A] hole picked by the D-pad (Down 0, Left 1, Right 2, Up 3) (code) ---
+066DCD polarbear_start_wait
+066DCD ; state 0: steps the banner frame [0x1607] to 12, then [0x1605] = 1 (code)
+066CDC polarbear_play
+066CDC ; state 1: polarbear_update_clock, then the hole and hit updates (0x0673FA, 0x067EE2) (code)
+066C7B polarbear_update_clock
+066C7B ; [0x1602]+1 per frame except while effect 7 runs; [0x1602] / 0xE308[level] > 184: [0x1605] = 4 and
+066C7B ; sfx 0x43; effects 6/7/9 end after 200 frames (code)
+066F1C polarbear_level_clear
+066F1C ; state 3: at banner frame 12 the next level (RAM cleared, back to state 0); after level 8 palette
+066F1C ; set 0x27 and the play field hidden ([0x1601] = 1), exit to the catalog at frame 0x12 (code)
+06706A polarbear_time_up
+06706A ; state 4: after 7 banner frames exit to the catalog (code)
+06737C polarbear_strike
+06737C ; A: hits the hole [0x160A] if it is in use; with effect 9 all four holes (code)
+067A4B polarbear_reset_holes
+067A4B ; clears 0x160B (0x2C words) and gives each of the 4 holes a rand(100) start delay (code)
+066AE4 polarbear_draw_time_bar
+066AE4 ; sprite 0x8D shifted by [0x1602] / 0xE308[level], the clock 0x3B frame 4, sprite 0x8C while effect 7
+066AE4 ; (code)
+066B40 polarbear_draw_score
+066B40 ; score [0x1604] in four sprite 0xD1 digits (code)
+066C5F polarbear_draw_level
+066C5F ; level [0x1603]+1 in sprite 0xD1 (code)
+066CEC polarbear_draw_start_banner
+066CEC ; state 0 sprites (8, 0x0B, 0x15, 0x1F, 0x29 by the level and banner frame) (code)
+066E1F polarbear_draw_clear_banner
+066E1F ; state 3: sprite 0x30 frames sliding in, then 0xD0 fading by blend (code)
+067029 polarbear_draw_time_up
+067029 ; state 4: sprite 0x36 frame [0x1607] (code)
 
 # --- Return Capsule (catalog 440). returncapsule_main: [0x1603] 1 level select, else play; [0x1600] frame
 #     counter of the screen (-1 restarts it). RAM: [0x1601] level 1-18, objects 0x1629.. (records of 5 words

@@ -668,11 +668,8 @@ int soc_load_state(soc_t *s, const char *path)
 	/* a state saved without the device: keep a device the user attached
 	   now, but with its bus idle */
 	if (!had_sbus && s->sbus.attached) {
-		uint8_t mem[SBUS_MEM];
-		memcpy(mem, s->sbus.mem, SBUS_MEM);
-		sbus_reset(s);
-		memcpy(s->sbus.mem, mem, SBUS_MEM);
-		s->sbus.latch = s->io[0x868];
+		sbus_reset(s);                  /* bus idle, image kept */
+		s->sbus.latch = s->io[0x868];   /* port B data latch */
 	}
 	s->cpu.halted = 0;
 	return 0;
