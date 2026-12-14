@@ -4147,6 +4147,212 @@
 08556E call_far
 08556E ; call_far(segment, offset): pushes a return frame to 0x08557F (a RETF) and RETFs into the far function; used by
 08556E ; exit_to_catalog (same code as bank 0 0x0A679A call_far, bank 1 0x0CAF64 call_far_ptr) (code)
+# ==== sixth pass (banks 2/5) ====
+# --- Trampoline (catalog 253), sixth pass: the routine. The gymnast record is 0x1662 (word 0 = action, 0x1E-0x22
+#     around the bounce), x [0x1642] = 0xA0, screen y [0x1643] = world y - camera [0x1605]; animations at 0x163A
+#     (gymnast), 0x1630 (Up arrow), 0x1626 (rating message), 0x1644/0x164E/0x1658 (effects). A trick prompt is
+#     [0x16AF] steps of 4 words from 0x168F (+0 button sprite 0x282 / 0x289 / 0x527, +1 0 pending / 1 wrong /
+#     2 right, +3 shown); [0x16B1] = next step, [0x16B2] = 1 after a wrong button; [0x166B] = bounces so far;
+#     [0x160F] = height in cm (0-999, shown as d.dd m) (code) ---
+04A832 trampoline_trick_input
+04A832 ; while a prompt is up ([0x1631] = 0, [0x16AF] > 0): the button pressed is compared with step [0x16B1] (button
+04A832 ; keys 4/5/0 for control set [0x160A] = 1, 0x12/0x13/0x0E for set 2): right -> sfx 0x64, step state 2, next
+04A832 ; step; wrong -> sfx 0x65, [0x16B2] = 1, step state 1. With [0x1631] = 1 and [0x166B] <= 9, Up starts the
+04A832 ; bounce (gymnast action 0x1F, animations 0x1658 / 0x1644) (code; wiki: Up at the arrow bounces)
+04AD40 trampoline_update_routine
+04AD40 ; trampoline_play and trampoline_round_setup: trampoline_update_gymnast, trampoline_update_jump, then the
+04AD40 ; banners, camera flash, screen figures, trick prompts and height readout (code)
+04AD58 trampoline_gymnast_init
+04AD58 ; round set-up: gymnast record 0x1662 (action 0x1E, sprite 0x27E, character [0x16B4]/[0x16B5]), its
+04AD58 ; animation 0x163A, x [0x1642] = 0xA0, screen y [0x1643] (code)
+04ADEC trampoline_update_jump
+04ADEC ; the flight: moves the gymnast by its speed (clamped to +-11), scrolls the camera [0x1605] and the map
+04ADEC ; (map_view_scroll_y on 0x1611) to keep it on screen; on reaching the bed (y 0x21C-0x227) ends the prompt
+04ADEC ; (trampoline_start_rating, trampoline_roll_jump_power, [0x1631] = 1); sfx 0x63; sets [0x168A] to 6 or 2 by
+04ADEC ; the landing position (y 0x24E-0x262) (code)
+04B204 trampoline_update_gymnast
+04B204 ; the gymnast's actions 0x1E-0x22 by animation end: bounce, flight, landing; after 11 bounces ([0x166B])
+04B204 ; the round ends: the round's score 0x1608[round] is computed (a divide by 1000, at most 300 = 3.00), state
+04B204 ; [0x1601] = 4 with the rating animation; calls trampoline_next_trick; draws the gymnast; height [0x160F] (0-999) (code)
+04B852 trampoline_init_banners
+04B852 ; copies eight 4-word banner records from 0xDDD4 to 0x166F (code)
+04B881 trampoline_draw_banners
+04B881 ; draws the banner records of 0x166F that are within the camera (trampoline_in_range), shifted by
+04B881 ; [0x16D6] (code; observed: removing it hides the coloured panels in front of the stands)
+04B951 trampoline_draw_height
+04B951 ; height panel (sprite 0xB5) and [0x160F] as d.dd with 'm' (sprite 0x252 digits) (code; observed "3.62m")
+04B9E6 trampoline_init_up_arrow
+04B9E6 ; animation 0x1630 = sprite 0x52E (code; the purple Up arrow, inferred)
+04BA05 trampoline_draw_up_arrow
+04BA05 ; while [0x1631] is set and [0x166B] < 10: animation 0x1630 at (0xA0, 0xDC) beside the bed (code; wiki: the
+04BA05 ; purple Up arrow by the trampoline)
+04BA42 trampoline_make_trick_sequence
+04BA42 ; ([0x16AF] = 3-8 steps): fills the 4-word step entries at 0x168F from one of the pattern tables 0xDDF4,
+04BA42 ; 0xDE21, 0xDE5D, 0xDEA8, 0xDF02, 0xDF6B (by length, row = frame count mod 15; button sprite via 0xDFEC);
+04BA42 ; [0x166B] += 1, [0x16B0]/[0x16B1]/[0x16B2] = 0 (code)
+04BB9F trampoline_draw_trick_prompts
+04BB9F ; unless [0x1631] = 1: draws each of the [0x16AF] steps by its state (pending, wrong, right) (code)
+04BC2D trampoline_draw_prompt_pending
+04BC2D ; (step): button sprite of a step still to press (code)
+04BC74 trampoline_draw_prompt_wrong
+04BC74 ; (step): the step's button shaken sideways by [0x16B0] (code; step state 1 = wrong button)
+04BCE8 trampoline_draw_prompt_right
+04BCE8 ; (step): the step's button, blinking (frame count mod 3) (code; step state 2 = right button)
+04BD68 trampoline_next_trick
+04BD68 ; when no prompt is up: bounce count [0x166B] > 9 only counts on; else the level [0x1665] + [0x1669] (at
+04BD68 ; most 11) picks the length 3, 4, 5-6 or 7-8 steps and calls trampoline_make_trick_sequence (code)
+04BDE1 trampoline_start_rating
+04BDE1 ; rating animation 0x1626: no button entered -> sprite 0x236, all steps right -> 0x23E, a wrong button
+04BDE1 ; ([0x16B2]) -> 0x22E, else 0x225 (code; which of BAD / MISS / GOOD each is was not checked)
+04BE58 trampoline_draw_rating
+04BE58 ; while [0x16B3]: the rating animation 0x1626 at (0xA0, 0x50); at its end [0x1628] = 30 (frame 4) or 3
+04BE58 ; (code; observed: removing it hides "MISS")
+04BEB0 trampoline_roll_jump_power
+04BEB0 ; [0x1610] by the steps entered [0x16B1] (switch 0xE079): 1-8, 8-19 or 20-29 by rand (code; used by
+04BEB0 ; trampoline_update_jump as the next jump's lift, inferred)
+04BEE8 trampoline_draw_trick_effect
+04BEE8 ; with the gymnast in actions 0x1D-0x20 and [0x1645] set: animation 0x1644 at the gymnast (code)
+04BF2D trampoline_draw_bed_effect
+04BF2D ; with [0x164F] set: animation 0x164E at world y 0x287 (the bed) (code)
+04BF6C trampoline_draw_light_beams
+04BF6C ; with [0x1659] set: animation 0x1658 drawn blended (sprite_set_global_blend by frame, table 0xE081)
+04BF6C ; (code; observed: removing it hides the blue light streaks under the gymnast)
+04BFEF trampoline_build_results
+04BFEF ; from trampoline_show_score after the last round: the players' scores 0x1608/0x1609 and rival scores by rand
+04BFEF ; (all different, trampoline_list_contains), sorted (trampoline_sort_desc) into the four 7-word result
+04BFEF ; entries at 0x16B6 (code)
+04C100 trampoline_list_contains
+04C100 ; (list, n, value): 1 if value is among the first n words of list, else 0 (code)
+04C136 trampoline_sort_desc
+04C136 ; (list, n): nested-loop exchange sort, used once on the result scores (code; order inferred)
+04C234 trampoline_result_slide_in
+04C234 ; result entry type 0: sprite 0x490 row moving toward x 0xA0, then type 1 or 2 (code)
+04C2CD trampoline_result_show
+04C2CD ; result entry type 1: the row's sprite 0x490 at rest (code)
+04C319 trampoline_result_blink
+04C319 ; result entry type 2: the row blinking (frame count mod 3) while it moves, then the next type (code)
+04C3E2 trampoline_result_show_score
+04C3E2 ; result entry type 3: the row with its score as d.dd (sprite 0x252 digits, at most 9.99) (code)
+04C5A4 trampoline_result_show_score_exit
+04C5A4 ; result entry type 4: as type 3, and after its timer music stop, fade_out, [0x2150] = catalog + 100,
+04C5A4 ; exit_to_catalog (code)
+04C7B7 trampoline_draw_flash
+04C7B7 ; while [0x16D4]: sprite 0x4AA at [0x16D2]/[0x16D3] if on camera (code; observed: removing it hides the small
+04C7B7 ; white star in the stands)
+04C80A trampoline_update_flash
+04C80A ; every few frames steps the flash: [0x16D4] frame 0-3, [0x16D5] position 0-17 from table 0xDFFB into
+04C80A ; [0x16D2]/[0x16D3] (code; camera flashes in the crowd, inferred)
+04C84C trampoline_update_banner_wave
+04C84C ; [0x16D6] = 1 for parts of each 140-frame cycle, else 0 (code; the banner shift of trampoline_draw_banners)
+04C881 trampoline_init_screen_figures
+04C881 ; round set-up: the two figures on the video screen (x [0x16D7] = 0x38, [0x16DA] = 0x108; frames by
+04C881 ; character [0x16B4] and round) (code)
+04C8AE trampoline_draw_screen_figures
+04C8AE ; the two sprite 0x20A figures at world y 0x10D if on camera (code; observed: removing it changes only the
+04C8AE ; big screen at the top of the arena)
+04C91E trampoline_move_screen_figures
+04C91E ; every 180 frames picks a move by rand (switch 0xE085, 0xE08B); the figures slide toward / apart between
+04C91E ; x 0x38 and 0x108 and change frames (code)
+04CAAE trampoline_init_results_particles
+04CAAE ; 49 7-word entries at 0x16DD with rand positions, speeds and frames (tables 0xE033 / 0xE047); [0x183B] = 0
+04CAAE ; (code; confetti, inferred)
+04CB91 trampoline_draw_results_particles
+04CB91 ; once [0x183B] is set (the first score shown): moves and draws the 49 entries of 0x16DD (frames from
+04CB91 ; 0xE01F) (code)
+0837B8 trampoline_in_range
+0837B8 ; (lo, hi, v): 1 when lo <= v <= hi, else 0 (code; same as savethefallen_in_range)
+# --- Chess (catalog 233), sixth pass: the computer's move. chess_play_turn tries, in order, chess_take_ready_move
+#     (a move prepared after the player's move), else chess_ai_list_captures and then chess_ai_try_safe_capture,
+#     chess_ai_try_defend, chess_ai_try_capture, chess_ai_try_mate and finally chess_ai_fallback_move; the first
+#     that returns 1 has put its move in [0x160B]-[0x160E]. Each one makes trial moves on the board 0x1885/0x18C5
+#     and takes them back. Lists: 0x16CD the computer's captures and 0x1655 the player's (6 words each, counts
+#     [0x176E]/[0x176D]), 0x1776 candidates (6 words), 0x17EE the player's pieces (3 words) (code) ---
+023105 chess_ai_list_captures
+023105 ; for every computer piece (side 2) and every square holding a player piece that chess_check_piece_move allows,
+023105 ; adds a 6-word entry (from, to, piece values; king counted as 6) to 0x16CD ([0x176E] entries); then the same
+023105 ; with the sides swapped into 0x1655 ([0x176D]): the player's possible captures (code)
+0234D2 chess_ai_try_safe_capture
+0234D2 ; [0x1770] = the most valuable computer piece the player can take; the computer's captures are copied to
+0234D2 ; 0x1776 by value; each is tried on the board: skipped if it leaves the computer's king attacked
+0234D2 ; (chess_king_attacked) or if any player piece can then take on the target square; the first one that passes
+0234D2 ; becomes the move, returns 1 (code)
+023937 chess_ai_try_defend
+023937 ; returns 0 at once when [0x1600] = 1; copies the player's captures of the most valuable threatened piece
+023937 ; ([0x1770]) to 0x1776, then runs nine move finders (0x0266FF, 0x026AC0, 0x026D1C, 0x026FC1, 0x02721A, 0x027375,
+023937 ; 0x0275F1, 0x02787B, 0x027B18) until one returns 1 (code; "defend" inferred from the threat list it starts
+023937 ; from)
+023B6D chess_ai_try_capture
+023B6D ; sorts the computer's captures 0x16CD by their value word into 0x1776 (exchange sort) and plays the first
+023B6D ; that keeps the computer's king safe, with the same recapture scan as chess_ai_try_safe_capture; returns 1 when
+023B6D ; a move was set (code; how its acceptance test differs from chess_ai_try_safe_capture was not worked out)
+024651 chess_ai_try_mate
+024651 ; lists the computer's pieces (0x1776) and the player's (0x17EE, 3 words); tries every computer move that keeps
+024651 ; its own king safe and attacks the player's king ([0x1629]/[0x162B]), then every player reply (king moves and
+024651 ; all pieces); if no reply leaves the player's king safe the move is taken, returns 1 (code; checkmate in one,
+024651 ; inferred)
+023F2F chess_ai_fallback_move
+023F2F ; the last resort: five more move finders (0x0257A4, 0x025A32, 0x025D82, 0x0260BA, 0x026310), then a move
+023F2F ; chosen with rand among the legal ones that keep the king safe; writes [0x160B]-[0x160E] (code)
+# --- Pool Party (catalog 243), sixth pass. [0x1601] state through table 0x9D55 indexed by state + 1:
+#     -1 game over banner, 1 play, 2 set-up, 3 READY, 4 second banner, 5 results keys, 6 results board;
+#     [0x1603] children who succeeded, [0x1604] score, results table: scores at 0x1676 and wins at 0x167B,
+#     five rows each (code) ---
+03B8F2 poolparty_init
+03B8F2 ; on screen entry: system_init and the first state (code)
+03E5D1 poolparty_preset_results
+03E5D1 ; on screen entry: results rows 0-3 get rand mod 20 children (0x167B) and 10 points each (0x1676),
+03E5D1 ; then poolparty_sort_results; the table is in RAM and made up again at each entry (code)
+03E60F poolparty_sort_results
+03E60F ; sorts the five results rows by score, highest first (equal scores by children) (code)
+03B9BC poolparty_setup
+03B9BC ; state 2: clears the counters, draws the pool, queue and HUD, calls poolparty_next_round, fades in,
+03B9BC ; then poolparty_main sets state 3 and starts music 0x1D (code)
+03B956 poolparty_next_round
+03B956 ; picks one of nine ring patterns (rand mod 9 into [0x1650]), copies its entries from table 0x9C62
+03B956 ; into 0x1654, clears the per-ring counters and counts [0x1602] up to 10 (code); "ring pattern" is
+03B956 ; (inferred)
+03BB1B poolparty_ready_banner
+03BB1B ; state 3: blinks sprite group 0x33 frame 0 (READY !) for 150 frames, then state 4 (code; observed text)
+03BB7D poolparty_go_banner
+03BB7D ; state 4: sfx 0x59, shows sprite group 0x33 frame 1 for frames 30-60, then state 1 (play) (code); that
+03BB7D ; frame 1 is a "go" sign is (inferred)
+03D31D poolparty_play
+03D31D ; state 1 each frame: the drawing and moving routines of the pool, poolparty_draw_hud,
+03D31D ; poolparty_jump_key while no child is in the air ([0x1640] = 0), poolparty_round_banner at the end
+03D31D ; of a round (code)
+03C55C poolparty_jump_key
+03C55C ; A (key 6) newly pressed: the waiting child [0x1615] jumps from deck slot [0x1627] (0-5, next slot
+03C55C ; mod 6) and sets [0x1640] (code); that [0x1640] means "a child is in the air" is (inferred)
+03DA14 poolparty_round_banner
+03DA14 ; between rounds: sfx 0x59, sprite group 0x33 frame 2 for 50 frames, then poolparty_next_round and a
+03DA14 ; redraw (0x03E1B7) (code)
+03EBAE poolparty_draw_hud
+03EBAE ; SUCCEED [0x1603] as three digits and SCORE [0x1604] as five digits (code; observed HUD)
+03D9A4 poolparty_game_over_banner
+03D9A4 ; state -1: sfx 0x0F, blinks sprite group 0x33 frame 3 (GAME OVER) for 150 frames, stops the music,
+03D9A4 ; then state 6 (code; observed text)
+03E448 poolparty_results_setup
+03E448 ; state 6: palette set 0x28, draws the RESULTS board and its two buttons, selects EXIT ([0x1675] = 0),
+03E448 ; then state 5 (code; observed board)
+03E757 poolparty_rank_player
+03E757 ; finds the player's rank [0x1680] from the bottom up (score >= row score) and writes the player's
+03E757 ; children and score over that row, then draws the five rows (code)
+03E7DF poolparty_draw_results_row
+03E7DF ; (wins, score, rank, highlight): one RESULTS row with its numbers; highlight marks the player's row
+03E7DF ; (code)
+03E57B poolparty_draw_results_buttons
+03E57B ; RESTART and EXIT buttons, the one picked by [0x1675] (1 RESTART, 0 EXIT) in its lit frame (code)
+03E507 poolparty_results_keys
+03E507 ; state 5: Left picks RESTART, Right EXIT (sfx 0x05); A (sfx 0x01) restarts (state 2) or leaves to
+03E507 ; the twin catalog number + 100 (code)
+# --- Cartoon Match (catalog 55), sixth pass ---
+0635CE cartoonmatch_handle_input
+0635CE ; the cursor at ([0x1738], [0x1739]): Left/Right (keys 2/3) and Up/Down (keys 0/1) move it, and a held
+0635CE ; key speeds up with the hold count [0x173A]: 3 px a frame, then 4, 6, 8, 10 px once held more than
+0635CE ; 10/15/20/25 frames (count capped at 30) (code)
+0738D7 cartoonmatch_draw_cursor
+0738D7 ; sprite group 0x17 frame 0 at ([0x1738], [0x1739]), the position cartoonmatch_handle_input moves (code)
+
 # --- end of game-internal routines ---
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----

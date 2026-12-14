@@ -4206,6 +4206,78 @@
 055B8F minifighter_draw_combo_count
 055B8F ; while a fighter's hit count +0x0D is above 1 and its timer +0x0C runs: the "n hits" sprite 0x36B at y 0x3C with
 055B8F ; the count (code; "2 hits" observed in a fight)
+# --- Mad Ball (catalog 289), sixth pass. madball_main switches on [0x1604] (table 0xC127): 0 madball_load_stage,
+#     1 madball_stage_intro, 2 madball_play, 3 madball_stage_clear, 4 madball_retry_stage; [0x1600] counts frames.
+#     [0x1605] SCORE, [0x1606] stage, [0x1609] points won in this stage, [0x1607] ball state (0 on the ground,
+#     1 falling, 2 rising, 3/5/6/7 special ground or modes, 9 bursting), [0x160E]/[0x160F] ball x / y speed,
+#     [0x1610]/[0x1611] ball on screen (0x98, 0x86 while the view follows), [0x160A]-[0x160D] view position in map
+#     cells, [0x1612]/[0x1613] the pixel offsets within a cell, [0x1614] ball frame, [0x186D] coins taken,
+#     [0x17FB] coins needed, [0x167F]/[0x1680] the exit cell, [0x1841] the map's bottom row. Cells become pixels
+#     through the tables 0xBE69 (x) and 0xBF0A (y) (code; values observed with -c 289) ---
+0A546D madball_load_stage
+0A546D ; state 0: reads the stage [0x1606]'s data with far_read into 0x1AC5 and 0x1D1D-0x1DDB, then state 1 (code)
+0A5859 madball_stage_intro
+0A5859 ; state 1: madball_setup_stage and the first drawing, then the stage banner (sprite 0x80, stage number
+0A5859 ; [0x1606] * 4) and state 2 (code)
+0A5B7B madball_setup_stage
+0A5B7B ; sets every play variable for the stage [0x1606]: ball at screen (0x98, 0x86), view position, coins needed
+0A5B7B ; [0x17FB] (2, 4, 6 or 9), exit cell [0x167F]/[0x1680], object records 0x1681-0x1881, and clears the frame
+0A5B7B ; counters (code)
+0A5AA7 madball_play
+0A5AA7 ; state 2: ball state from the y speed, input (madball_ball_input, or madball_ball_input_mode7 in state 7), the
+0A5AA7 ; movers (madball_move_ball, madball_fall, madball_rise), the stage objects, hazards, coins, the HUD and the
+0A5AA7 ; sprite upload (code)
+0A591F madball_stage_clear
+0A591F ; state 3: sfx 0x3B and the clear animation (sprites 0x4F, 0x53); then the next stage [0x1606] + 1, or after
+0A591F ; stage 5 (the sixth and last) music stop, fade_out and exit_to_catalog (code)
+0A5A83 madball_retry_stage
+0A5A83 ; state 4 (after a burst): SCORE [0x1605] -= the points of this stage [0x1609], then state 0 for the same stage
+0A5A83 ; (code; the observed restart with SCORE 0000)
+0A603E madball_ball_input
+0A603E ; Right / Left (keys 3 / 2, held or pressed) change the x speed [0x160E] by 2 up to +-8; Up (key 0) on the ground
+0A603E ; jumps: state 2, y speed -0x0D; sfx 0x3E (code)
+0A3A5C madball_ball_input_mode7
+0A3A5C ; the input of ball state 7: four directions (keys 3, 2, 0, 1) and sfx 0x3E, then madball_move_mode7 (code;
+0A3A5C ; what state 7 is was not seen)
+0A3B89 madball_move_mode7
+0A3B89 ; moves the ball in state 7 by [0x160E]/[0x160F] against the map cells (code)
+0870B2 madball_move_ball
+0870B2 ; applies the ball's speeds, updates the state [0x1607] and scrolls the view (madball_scroll_view) (code)
+086F03 madball_scroll_view
+086F03 ; moves the view by the ball's motion (madball_scroll_x / madball_scroll_y) and shifts the sprite groups of the
+086F03 ; stage objects (sprite_move_x_range / sprite_move_y_range) to match (code)
+08702E madball_scroll_x
+08702E ; one pixel step of the view in x: [0x1612] wraps into the cell column [0x160A]/[0x160C] (code)
+087070 madball_scroll_y
+087070 ; one pixel step of the view in y: [0x1613] wraps into the cell row [0x160B]/[0x160D] (code)
+087F88 madball_map_collide
+087F88 ; tests the ball's box against the map cells and the solid objects; used by the fall, rise and
+087F88 ; side movers (code)
+0A70EA madball_fall
+0A70EA ; ball state 1: madball_fall_step (code)
+0A72D7 madball_fall_step
+0A72D7 ; moves the falling ball down by its y speed with madball_map_collide; a floor stops it (y speed 0) (code)
+0A7101 madball_rise
+0A7101 ; ball state 2: madball_rise_step, state 1 once the y speed turns (code)
+0A712D madball_rise_step
+0A712D ; moves the rising ball up with madball_map_collide; a ceiling stops it (code)
+08890F madball_check_fall_and_exit
+08890F ; below the map's bottom row [0x1841]: state 9 (burst), sfx 0x41; when all coins are taken ([0x186D] =
+08890F ; [0x17FB]) and the ball is within 0x0C px of the exit cell [0x167F]/[0x1680]: state 3 (stage clear) (code)
+0B5CDF madball_check_hazards
+0B5CDF ; the 15 hazard records (kind 0x166E: 1 or 2 = facing, cell 0x1641/0x1650): within reach of the ball, state 9
+0B5CDF ; (burst) and sfx 0x3F (code; "spikes" not confirmed)
+0B65A9 madball_take_coins
+0B65A9 ; coins near the ball: sfx 0x40, points from the table 0xBD07 to SCORE [0x1605] and to [0x1609], [0x186D] + 1
+0B65A9 ; and a score sprite (0x46 / 0x6A) (code; "+10" per coin observed)
+0918B0 madball_draw_ball
+0918B0 ; draw_sprite_pair(8, frame [0x1614], [0x1610], [0x1611]) into slot 0x78 (code)
+092DEE madball_draw_burst
+092DEE ; the burst animation (sprite 0x1F frames 0-4) at the ball, then state 4 (retry) (code; observed red splash)
+092E77 madball_draw_hud
+092E77 ; the bottom bar at y 0xE6: STAGE [0x1606], coins [0x186D] / [0x17FB], SCORE (sprites 0x9E, 0xA1) (code)
+0918CB madball_draw_map_objects
+0918CB ; clears the object sprites and redraws the stage objects through seven per-kind drawing routines (code)
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----

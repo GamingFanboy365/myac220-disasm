@@ -2923,16 +2923,18 @@
 #     minutes : seconds : thousandths, [0x1609] race phase (0 intro, 1 ready, 2 start, 3 swim, 4 finish),
 #     [0x1611] the player's speed 16-31 (code) ---
 084EEE swim_clock_rate
-084EEE ; [0x1608] = 2, 4 or 8 by RAM 0x0002 when RAM 0x0000/0x0001 hold 999/888, else 8; it picks the clock step
-084EEE ; (code)
+084EEE ; [0x1608] = 2, 4 or 8 by RAM 0x0002 when RAM 0x0000/0x0001 hold 999/888, else 8; it is the number of pool
+084EEE ; lengths (100/200/400 m; swim_update_swimmer finishes at length [0x1608]) and also picks the clock step (code;
+084EEE ; sixth pass: was described only as the clock step)
 084F8A swim_setup
 084F8A ; state 0: screen, swimmers and race variables (code)
 0851FB swim_race
 0851FB ; state 1: input, phases, clock, swimmers, drawing, sound (code)
 085261 swim_player_input
 085261 ; A presses less than 16 frames apart (8 in the other stroke mode) raise the speed [0x1611] up to 31; more than
-085261 ; 40 frames without a press lower it to 16; so the press rate sets the speed; B once in the last phase uses the
-085261 ; gauge (sfx 0x72) (code)
+085261 ; 40 frames without a press lower it to 16; so the press rate sets the speed; B while in mid-pool ([0x1607] = 1,
+085261 ; set by swim_race from the player's x) takes a breath: refills the breath gauge and sfx 0x72 (code; sixth pass:
+085261 ; was "B once in the last phase uses the gauge")
 085487 swim_update_phase
 085487 ; steps the race phase [0x1609] by frame counts; finish when a swimmer's state is 3; result after 180 frames
 085487 ; (code)
@@ -4545,6 +4547,109 @@
 064D1B jumpingboy_walk_right
 064D1B ; action 4: scrolls both map views by +2 (code)
 
+# ==== sixth pass (banks 3/4) ====
+# --- Swim (catalog 024), sixth pass. Swimmer records (0x23 words) at 0x1746 (the player), 0x1769, 0x178C,
+#     0x17AF: +0x00 pose state (0 on the block, 1 ready, 2 set, 3 dive, 4 swim, 5 breath, 6 out of breath,
+#     7 turn, 8 finish, 9 win, 10 lose; switch table 0xC96C), +0x01-0x08 the body frame_anim record (frame at
+#     +0x08), +0x09 x along the pool (start about 0x5EC, turn wall about 0x92-0x11E), +0x0A y (the lane),
+#     +0x0B-0x12 the splash frame_anim record, +0x13/+0x14 its x/y, +0x16 lane 0-3 (0 = the player),
+#     +0x17 direction (0 out, 1 back), +0x18 velocity (speed * 4, negative going out), +0x1A stroke count,
+#     +0x1B length number from 1, +0x1C place (-1 until finished), +0x1D-0x1F finish time, +0x21 computer
+#     speed for this length, +0x22 computer pace class 0-2. RAM: [0x1608] number of lengths (2/4/8),
+#     [0x1607] 1 while the player is in mid-pool (x 0x11B-0x525), [0x1611] the player's speed, [0x1614] the
+#     speed gauge frame_anim (frame [0x161B]), [0x161E] the breath gauge frame_anim (frame [0x1625], 0-0x13),
+#     [0x160B] out-of-breath request, [0x160C] breath request, [0x160D] frames with the gauge empty,
+#     [0x163E] the camera x, [0x1737]/[0x173B]/[0x173F] per-lane turn and finish x tables (code, observed:
+#     record values at frames 300-2400 with A every 8 frames) ---
+06EC4A swim_update_swimmer
+06EC4A ; (record): switch on the pose state +0x00 (table 0xC96C, 11 cases): steps the animation, counts strokes
+06EC4A ; (+0x1A), turns at the per-lane wall x, finishes when the length +0x1B reaches [0x1608], and for the player
+06EC4A ; takes the breath / out-of-breath requests [0x160C] / [0x160B] (code; states observed with MYAC_WATCH 0x1746:
+06EC4A ; 0 -> 1 at frame 196, 2 at 384, 3 at 483, 4 at 526, then 4/6 alternating)
+06E456 swim_init_swimmer
+06E456 ; (record, lane): +0x16 = lane, +0x17-0x1A/+0x1D-0x1F = 0, +0x1B length 1, +0x1C place -1, +0x20 = 0x3C for
+06E456 ; the player or rand(10) for the computer, +0x21 = 100 + rand(10), swim_pose_block, then x/y (code)
+06E505 swim_pose_block
+06E505 ; pose state 0 (on the block): frame_anim_init(+1, 0xC5/0xC9/0xCD/0xD1 by lane +0x16, table 0xC944) (code)
+06E56F swim_pose_ready
+06E56F ; pose state 1 (ready), animation base 0xD1 family by lane (code; observed at READY!, frame 196)
+06E5D9 swim_pose_set
+06E5D9 ; pose state 2, animation base 0x78 family by lane (code; observed at GO!, frame 384) (name inferred)
+06E643 swim_pose_dive
+06E643 ; pose state 3: dive animation 0x106 family; +0x18 = 0x60 (code; observed frame 483)
+06E724 swim_pose_swim
+06E724 ; pose state 4: swim animation 0x145 family; y +0x0A = 0x75/0x85/0x9C/0xC5 by lane; velocity from
+06E724 ; [0x1611] for the player (code; observed frame 526)
+06E878 swim_pose_breath
+06E878 ; pose state 5: breath animation 0x3E family; clears the stroke count (code; entered when B set [0x160C])
+06E935 swim_pose_out_of_breath
+06E935 ; pose state 6 (the player only): animation 0x18A; set when the breath gauge has been empty for 30 frames, with
+06E935 ; the speed dropped to 8 (code; observed every 200-300 frames when only A is pressed; the "upright, resting pose")
+06E9C7 swim_pose_turn
+06E9C7 ; pose state 7: turn animation 0x216 family at the wall (x tables 0x1737/0x173B); the caller then adds one
+06E9C7 ; to the length +0x1B and calls swim_cpu_pick_pace (code)
+06EAC9 swim_pose_finish
+06EAC9 ; pose state 8: finish animation 0x16B family when the last length passes the finish x (table 0x173F) (code)
+06EB5A swim_pose_win
+06EB5A ; pose state 9: after the finish animation, for place +0x1C = 0 (code)
+06EBD2 swim_pose_lose
+06EBD2 ; pose state 10: after the finish animation, for any other place (code)
+06F521 swim_start_dive_splash
+06F521 ; the splash frame_anim at +0x0B (base 0x307) at the swimmer's x/y (+0x13/+0x14); called with the dive sfx
+06F521 ; 0x6F (code)
+06F59E swim_start_turn_splash
+06F59E ; the splash frame_anim at +0x0B (base 0x32E) at the swimmer's x/y; called from the turn state (code)
+06F66F swim_record_finish
+06F66F ; (record): +0x1D-0x1F = the race clock [0x1602]-[0x1604], +0x1C = place, counted from the swimmers already
+06F66F ; finished (code)
+06F73D swim_stroke_sfx
+06F73D ; sfx 0x70 on channel 2 for the player's strokes (reads the pose [0x1746] and frame [0x174E]) (code)
+06F791 swim_cpu_pick_pace
+06F791 ; computer swimmers: pace class +0x22 (0-2, all different on the first length, then moved by one at random)
+06F791 ; and the length speed +0x21 = table [0x163D] + (length-1)*3 + pace, minus rand mod 3 (code)
+0855BE swim_set_speed
+0855BE ; (speed, flag): [0x1611] = speed; runs the speed gauge animation [0x1614] up or down to that frame (code)
+085627 swim_set_breath
+085627 ; (frame, flag): [0x1612] = frame; runs the breath gauge animation [0x161E] up or down to it (code)
+08553B swim_update_breath
+08553B ; while the player is in mid-pool: drains the breath gauge at speed/4 a frame; after 30 frames empty
+08553B ; ([0x160D] > 0x1E) and no breath pending, [0x160B] = 1 (out of breath) (code)
+0857A5 swim_player_velocity
+0857A5 ; while the player swims (pose 4): velocity [0x175E] = speed [0x1611] * 4, negated going out (+0x17 = 0) (code)
+08576C swim_ambient_sfx
+08576C ; crowd sfx 0x6C on channel 0 when idle; from race phase 2, sfx 0x6D on channel 1 when idle, else stops
+08576C ; channel 1 (code)
+0857C2 swim_write_handoff
+0857C2 ; writes the 999 / 888 marker and the event 0/1/2 (from the lengths [0x1608] 2/4/8) to RAM 0x0000-0x0002
+0857C2 ; (code; the same job as run_write_handoff)
+085810 swim_exit
+085810 ; swim_write_handoff, then exit_to_catalog with [0x2150] = catalog + 100 (code; called on B in the result)
+06CF3C swim_draw
+06CF3C ; draws the four swimmers (swim_draw_swimmer on 0x1746/0x1769/0x178C/0x17AF), clock, gauges, banners and the
+06CF3C ; scrolled pool (code)
+06D722 swim_draw_swimmer
+06D722 ; (record): body and splash sprites at x +0x09 less the camera [0x163E] (code)
+06D1B2 swim_camera_for_x
+06D1B2 ; (x, out view, out screen x): view 0 near the left end, width-0x140 near the right ([0x165E]), else x - 0xA0
+06D1B2 ; so the swimmer stays centred (code)
+06CFE3 swim_scroll_pool
+06CFE3 ; clamps the camera [0x163E] to 0..[0x165E]-0x140 and, when it moved, scrolls both map views (0x1640,
+06CFE3 ; 0x1655) and the text layer (code)
+06D9EB swim_draw_speed_gauge
+06D9EB ; the HUD speed gauge: sprites 0x7D-0x7E from the frame_anim [0x1614] (code; the curved top-left gauge)
+06DA25 swim_draw_breath_gauge
+06DA25 ; while [0x1607] = 1: the breath gauge [0x161E] beside the swimmer, x 0x5A or 0xE6 by direction, y 0xA0
+06DA25 ; (code)
+06DA62 swim_draw_phase_banner
+06DA62 ; switch on the race phase [0x1609] (table 0xC940) with the phase timer [0x160A]: sprites 0x283 in the intro,
+06DA62 ; then animated banners 0x28B / 0x273 / 0x27B with sfx 0x6B, 0x6E and 0x75 (code; READY! / GO! / finish
+06DA62 ; inferred)
+06DCE9 swim_draw_result_board
+06DCE9 ; the result board: sprite set 0x28E parts with blend, then a swim_draw_result_row per swimmer (code)
+06DEC8 swim_draw_result_row
+06DEC8 ; (..., sprite slot): one row: place, lane name and the finish time digits (div by 10 / 100) (code)
+0904ED frame_anim_running
+0904ED ; (anim): returns the running flag [+1] (code; library, with the other frame_anim helpers)
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----

@@ -2729,7 +2729,8 @@
 087E1D ; (code)
 087E8D fishkiller_level_setup
 087E8D ; called by fishkiller_init: three fish set-up routines with counts by level band (levels 1-4, 5-8,
-087E8D ; 9-12), then fishkiller_reset_player (code)
+087E8D ; 9-12), then a fourth, fishkiller_init_fish4, with no band argument, then fishkiller_reset_player
+087E8D ; (code; sixth pass: the earlier note named only three set-up routines)
 060000 fishkiller_reset_player
 060000 ; the player fish at the camera + (0xF0, 0x64), [0x1614] = 1 (the starting bubble, inferred), speed
 060000 ; [0x1610] = 8, the rest of the record cleared (code)
@@ -3463,6 +3464,409 @@
 0685E6 polarbear_draw_effect
 0685E6 ; the running effect's picture on its hole (sprites 0xAC/0xAF/0xB4/0xB9) or, for effect 9, a hammer on every
 0685E6 ; other hole (code)
+
+# ==== sixth pass (banks 2/5) ====
+# --- Full Moon Night (catalog 432), sixth pass. The level's objects come in eight kinds; per level the counts
+#     are a row of 8 words in table 0xD69C (row = level [0x160A] - 1) and each kind has a pointer to its records
+#     (0x12 or 0x0C words) at 0x1648 + kind: 0 zombies, 1 the beast with a health bar (level 13), 2 spikes,
+#     3 springboards, 4 potions, 5 coloured capsules and 6 the matching coloured pads, 7 platforms (observed:
+#     levels 1, 6, 10, 12 and 13 started with MYAC_POKE 160B=level, 160C=1). The key is 0x162B-0x162F, the door
+#     0x1620-0x1623, the player box 0x1663 (code) ---
+075E06 fullmoonnight_boxes_overlap
+075E06 ; (a, b): 1 when the two 4-word boxes overlap (centre distances by abs16), else 0; used by every contact
+075E06 ; test (code)
+075D70 fullmoonnight_set_anim
+075D70 ; (anim, id, frame, timer): *anim = id, *frame = 0, *timer = 0 (code)
+075513 fullmoonnight_draw_number
+075513 ; draws a number with sprite digits (div/mod by 10) (code; observed: the level number after "Level")
+077D21 fullmoonnight_animate_key
+077D21 ; steps the key's turning animation (0x162D, 0x1631; tables 0xCE8E/0xCEA2) (code; observed: the key turns)
+077D69 fullmoonnight_update_potions
+077D69 ; steps the animation of each potion record (kind 4) of the level (code)
+077FB8 fullmoonnight_update_capsules
+077FB8 ; steps the animation of each capsule record (kind 5) (code)
+077BBA fullmoonnight_update_spikes
+077BBA ; steps the kind-2 records (spikes, from the level pictures) (code)
+078085 fullmoonnight_update_zombies
+078085 ; moves each zombie (kind 0) back and forth on its ledge, with its animation and sfx (code; observed: the zombie
+078085 ; shuffles beside the potion)
+078B22 fullmoonnight_update_beast
+078B22 ; the kind-1 records (the beast of level 13): animation and fullmoonnight_beast_act (code)
+0762C7 fullmoonnight_beast_act
+0762C7 ; the beast's behaviour (by the player's distance, abs16): walks, turns and fires with
+0762C7 ; fullmoonnight_beast_fire (code)
+0767A0 fullmoonnight_beast_fire
+0767A0 ; (beast, facing): starts the shot: [0x1637] = 1, position [0x163A]/[0x163B] from the beast, speed [0x1642] =
+0767A0 ; -1000 or +1000 by facing (code)
+077B59 fullmoonnight_update_beast_shot
+077B59 ; moves the shot ([0x1637] set) by its speed / 200 with remainders [0x1644]/[0x1645]; off screen (x < -20 or
+077B59 ; > 0x154) it ends (code)
+0786D7 fullmoonnight_update_springboards
+0786D7 ; the kind-3 records: a springboard compresses and throws the player up ([0x1667]) (code; springboards from
+0786D7 ; the level pictures)
+079EBD fullmoonnight_update_player
+079EBD ; the player each frame: animation and form ([0x161D]/[0x161E]), movement and platforms (0x07A1D0), the
+079EBD ; potion, teleport, key and door, spike and enemy tests (code)
+07A970 fullmoonnight_drink_potion
+07A970 ; with B pressed ([0x168D]) on the ground: a potion (kind 4) of type 0x0A or 0x0B that overlaps the player is
+07A970 ; used up and the player's form becomes 2 or 0 (fullmoonnight_set_anim on 0x161E), [0x160F] = 40 (code;
+07A970 ; answers the open question about B: it drinks the potion the player stands at)
+07AA91 fullmoonnight_check_key_and_door
+07AA91 ; the player touching the key ([0x162B] = 1): sfx 0x31, key taken; holding it ([0x161F]) and touching the door
+07AA91 ; box 0x1627: sfx 0x0B, [0x1624] = 1 (through the door), [0x161F] = 0 (code)
+07ABBF fullmoonnight_check_teleport
+07ABBF ; on the ground: touching a capsule (kind 5) puts the player at the pad (kind 6) of the same colour (word
+07ABBF ; +7), x/y [0x1611]/[0x1612], speeds 0 (code; observed: four coloured capsules and four pads in level 6)
+07AB1B fullmoonnight_check_spikes
+07AB1B ; the player touching a spike record (kind 2): loss [0x168A]/[0x168B] and an effect (0x078543) (code)
+07AC8B fullmoonnight_check_enemy_contact
+07AC8B ; the player touching a zombie, the beast or its shot: loss [0x168A]/[0x168B] and an effect (code)
+078543 fullmoonnight_spawn_effect
+078543 ; (x, y, ...): first free entry of the effect list at 0x1668 (code; used on a loss)
+0785F5 fullmoonnight_update_effects
+0785F5 ; steps the effect entries of 0x1668 (code)
+08B246 fullmoonnight_draw_effects
+08B246 ; the effect entries of 0x1668 (code)
+08B1BB fullmoonnight_draw_spikes
+08B1BB ; the kind-2 records of the level (code)
+08B2D3 fullmoonnight_draw_key
+08B2D3 ; the key from 0x162B-0x162F (code; observed: removing it hides the key)
+08B301 fullmoonnight_draw_potions
+08B301 ; the kind-4 records (code; observed: removing it hides the blue potion)
+08B39C fullmoonnight_draw_door
+08B39C ; the door from 0x1620-0x1623 (code; observed: removing it hides the door)
+08B3C4 fullmoonnight_draw_capsules_and_pads
+08B3C4 ; the kind-5 and kind-6 records (code)
+08B51F fullmoonnight_draw_zombies
+08B51F ; the kind-0 records (code; observed: removing it hides the zombie)
+08B5BA fullmoonnight_draw_springboards
+08B5BA ; the kind-3 records (code)
+08B655 fullmoonnight_draw_beast
+08B655 ; the kind-1 records (code)
+08B6F0 fullmoonnight_draw_beast_shot
+08B6F0 ; the shot at [0x163A]/[0x163B] while [0x1637] (code)
+08B77B fullmoonnight_draw_beast_health
+08B77B ; on level 13 only: the beast's health bar (sprite 0x93, length from its health * 21 / 5) above it (code;
+08B77B ; observed: the red bar over the beast)
+# --- Bubble Shooter (catalog 423), sixth pass. bubbleshooter_main: state [0x1601] 0 = level select, 1 = play;
+#     [0x1606]/[0x1607] = 32-bit frame count of the current screen (-1 on a change). Play phase [0x1602]: 1 the
+#     "Level N" banner, 3/4 aiming and shooting, 7 level clear, 8 game over. Level [0x1600], aim [0x160A] 1-11,
+#     shot record 0x17DA (0x17 words; [0x17DB] = 1 while a shot flies), next bubble [0x1614] drawn at
+#     [0x1994]/[0x1995] (code) ---
+0929F7 bubbleshooter_init
+0929F7 ; bubbleshooter_main every frame, set-up on the screen's first frame: resource pointers, ppu_init,
+0929F7 ; resource_init, clear_ram_1600, the HUD values 0x1998-0x19A3, bubbleshooter_draw_background (code)
+0929B1 bubbleshooter_draw_background
+0929B1 ; first frame only: clears both TEXT maps and the sprite buffer, palette set 6, TEXT layer and map (code)
+0929F0 bubbleshooter_init_stub
+0929F0 ; empty routine called by bubbleshooter_init (code)
+092AB7 bubbleshooter_read_keys
+092AB7 ; the first of Up, Down, Left, Right, A that is pressed or held: its Windows-style virtual-key code (0x26,
+092AB7 ; 0x28, 0x25, 0x27, 0x41) in [0x1986] and its input_get_key state in [0x1987] (code)
+090E5A bubbleshooter_level_select
+090E5A ; state 0: bubbleshooter_select_reset, bubbleshooter_draw_level_select, bubbleshooter_select_stub (code)
+0909EF bubbleshooter_select_reset
+0909EF ; on the screen's first frame: [0x1604]/[0x1605] = 0 (code)
+090AFD bubbleshooter_draw_level_select
+090AFD ; the SELECT LEVEL box (sprites 0x7F, 0x8F), the launcher, the level number sliding by [0x160C] (+-2 a
+090AFD ; frame between -0x24 and 0x24) and the arrows (sprite 0xB6) (code; observed: the box at the start)
+090A08 bubbleshooter_draw_select_number
+090A08 ; (value, x offset): one or two digits (sprite 0x84) of a level number in the selector (code)
+090AD0 bubbleshooter_draw_launcher_select
+090AD0 ; the launcher pointer (sprite 0xF0, 0xA3) on the level-select screen (code; observed: the wheel at the bottom)
+090DE3 bubbleshooter_select_stub
+090DE3 ; empty routine (jumps to its own return) (code)
+0938EA bubbleshooter_play
+0938EA ; state 1: bubbleshooter_level_init, bubbleshooter_handle_input, bubbleshooter_draw_play,
+0938EA ; bubbleshooter_play_step (code)
+0936C8 bubbleshooter_level_init
+0936C8 ; on the screen's first frame: music, clears 0x17F1 (0x195 words) and the grid 0x1616 (0x2D words), fills the
+0936C8 ; grid from the level's layout (tables 0xBC77, 0xBCBA by level [0x1600]), aim [0x160A] = 6 (code)
+0937C0 bubbleshooter_handle_input
+0937C0 ; in phases 3/4: Right/Left move the aim [0x160A] between 1 and 11 (with key repeat [0x160B]); A fires when no
+0937C0 ; shot is flying: [0x17DB] = 1, angle [0x17DE] = aim * 15, direction [0x17E8]/[0x17E9] from tables
+0937C0 ; 0xBCAD/0xBCA0 (code)
+07FFC7 bubbleshooter_draw_play
+07FFC7 ; the play screen: level sign, score sign, launcher, bubbles, banner and end messages (code)
+07F42E bubbleshooter_draw_level_sign
+07F42E ; LEVEL and the level number (sprite 0x84 digits) (code; observed: removing it hides the LEVEL sign)
+07F51C bubbleshooter_draw_score
+07F51C ; SCORE and the score from [0x1604]/[0x1605] (32-bit) as digits (code; observed: removing it hides the SCORE
+07F51C ; sign)
+07F877 bubbleshooter_draw_launcher
+07F877 ; the launcher pointer: sprite at (0xF0, 0xA3) with frame = aim [0x160A] (code; observed: the wheel)
+07F89B bubbleshooter_draw_bubbles
+07F89B ; the bubble grid, the bursting and falling bubbles and their sfx (code; observed: removing it hides the bubble
+07F89B ; cluster)
+07F1A3 bubbleshooter_level_banner
+07F1A3 ; phase 1: the "Level N" banner (sprite 0x5C) slides in by [0x1998]; then phase 3 and [0x1608] = 0 (code;
+07F1A3 ; observed "Level 1")
+07F2E2 bubbleshooter_level_end
+07F2E2 ; phases 7 and 8: message sprite 0x8F blinking with timer [0x19A3]; after 0x76 frames phase 1 again, with the
+07F2E2 ; next level in phase 7 ([0x1600] + 1) or, at level 15, [0x214F] = catalog + 100 (exit) (code; 7 = level
+07F2E2 ; clear, 8 = lost, inferred)
+03AAE9 bubbleshooter_play_step
+03AAE9 ; on the first frame bubbleshooter_pick_next_bubble and bubbleshooter_load_shot; then the shot logic
+03AAE9 ; (0x03982D), bubbleshooter_draw_next_bubble and bubbleshooter_draw_shot (code)
+035E93 bubbleshooter_load_shot
+035E93 ; clears the shot record 0x17DA and puts the next bubble [0x1614] in it (position [0x1994]/[0x1995]);
+035E93 ; [0x1615] = 1 asks for a new next bubble (code)
+035EEE bubbleshooter_count_colours
+035EEE ; (counts): six counters, one per bubble colour still in the grid 0x1616 (rows of 9 cells) (code)
+035FD9 bubbleshooter_pick_next_bubble
+035FD9 ; picks by rand a colour still on the board (bubbleshooter_count_colours), sometimes a special 0x19 / 0x1A
+035FD9 ; instead; [0x1614] = it, [0x1615] = 0, position (0x67, 0xCB) (code; specials = the bomb seen in play,
+035FD9 ; inferred)
+0360DE bubbleshooter_draw_next_bubble
+0360DE ; the next bubble [0x1614] at [0x1994]/[0x1995] (code; observed: the bubble in the NEXT cannon)
+036129 bubbleshooter_draw_shot
+036129 ; the bubble in the launcher or in flight (record 0x17DA), specials 0x19/0x1A by their own tables (code;
+036129 ; observed: the moving bubble)
+094540 bubbleshooter_play_sfx
+094540 ; (sfx): sound_play_sfx on the first idle channel of 0-5 (bubbleshooter_find_idle_channel) (code)
+094515 bubbleshooter_find_idle_channel
+094515 ; the first of channels 0-5 for which sound_channel_idle is true, else 0 (code)
+0944F7 bubbleshooter_stop_sfx
+0944F7 ; sound_stop_channel on channels 0-5 (code)
+# --- Balloon Archer (catalog 422), sixth pass. Archer record 0x1614 (0x11 words; [+8]/[+9]/[+0xA] arrows left of
+#     the three kinds, [+0xE] kind in use), arrows in flight: 9 records of 0xE words at 0x1625 ([0x1605] set while
+#     one flies); pop effects: 20 x 8 words at 0x19CC (count [0x1609]); shards: 24 x 10 words at 0x1A6C (count
+#     [0x160A]); balloons left [0x1607], popped [0x1612] (digits 0x160C-0x160E), needed (digits 0x160F-0x1611)
+#     (code) ---
+048B88 balloonarcher_load_level
+048B88 ; play state 0 (from balloonarcher_level_setup): palette sets 9-13 of the level (table 0x9190), the needed
+048B88 ; count from table 0x9E3B as digits 0x160F-0x1611, popped digits 0, balloonarcher_init_archer,
+048B88 ; balloonarcher_load_balloons, clears the arrow, pop and shard lists (code)
+048D72 balloonarcher_init_archer
+048D72 ; archer record 0x1614 for level [0x1603]: arrow stocks and position from tables 0x915E / 0x9177 (code)
+048DF5 balloonarcher_load_balloons
+048DF5 ; the level's balloons (lists at 0x16DE / 0x16B1 / 0x18A0, counts 0x1604-0x1608) and, by level, one of seven
+048DF5 ; set-up routines 0x04C8E0-0x04CC4C that fill the records at 0x1B66 ([0x160B]) (code)
+049262 balloonarcher_draw_archer
+049262 ; the archer and bow (sprite 0x37) from record 0x1614, frame by aim angle (balloonarcher_angle_to_frame)
+049262 ; (code; observed: removing it hides the archer on the floating rock)
+0496DF balloonarcher_angle_to_frame
+0496DF ; (angle, facing): bow frame index from an angle in degrees (angle / 5 by quadrant) (code)
+049AFC balloonarcher_out_of_field
+049AFC ; (pos): 1 when x < 0xFB00 or > 0x5500 or y < 0xF100 or > 0x4100 (signed fixed point), else 0 (code)
+049A4A balloonarcher_draw_arrows
+049A4A ; while [0x1605]: the arrows in flight (sprite 0xBD/0xB4) (code; observed: removing it hides the flying arrow)
+049D66 balloonarcher_pick_arrow_kind
+049D66 ; (archer): kind [+0xE] = 3, 2 or 1 by which stock [+0xA], [+9], [+8] is above 0 (else 0) (code)
+049E19 balloonarcher_wrap_angle
+049E19 ; (a): a + 360 if a < 0, a - 360 if a > 359 (code)
+049E3E balloonarcher_update_arrows
+049E3E ; while [0x1605]: steps each of the 9 arrow records at 0x1625 and tests it against balloons
+049E3E ; (balloonarcher_arrow_hit_balloons) and the level's other objects (0x04A45B, 0x04C356) (code)
+04A082 balloonarcher_arrow_hit_balloons
+04A082 ; (arrow): tests the arrow against the balloon list; a hit calls balloonarcher_hit_balloon (code)
+04B83E balloonarcher_hit_balloon
+04B83E ; (balloon): by kind (switch 0x9EA3, 11 cases): bomb kinds throw 8 shards (balloonarcher_spawn_shard, x/y
+04B83E ; steps of +-4) and pop; others pop (balloonarcher_spawn_pop, sprite 0x5D) or change picture (sprite 0x3A);
+04B83E ; balloons left [0x1607] - 1, popped + 1 (balloonarcher_add_popped); sfx 0x12, 0x13 or 0x0E (code)
+04AC0E balloonarcher_spawn_pop
+04AC0E ; (x, y, ...): first free entry of the 20 pop effects at 0x19CC; [0x1609] += 1 (code)
+04ACA5 balloonarcher_draw_pops
+04ACA5 ; the pop effects of 0x19CC (code; observed: removing it changes only the burst pictures)
+04AD5F balloonarcher_spawn_shard
+04AD5F ; (x, y, dx, dy): first free entry of the 24 shards at 0x1A6C; [0x160A] += 1 (code)
+04ADFC balloonarcher_update_shards
+04ADFC ; while [0x160A]: moves each shard of 0x1A6C by its step; a shard past its limits (compares with +-0x20)
+04ADFC ; is freed, [0x160A] -= 1 (code)
+04B827 balloonarcher_abs16
+04B827 ; (v): -v for negative v, else v (code; same as abs16)
+0948A4 balloonarcher_add_popped
+0948A4 ; (n): popped count [0x1612] += n (at most 999); its digits into 0x160C-0x160E for the HUD (code)
+08EF1C balloonarcher_draw_level_label
+08EF1C ; "Level" and the two digits of [0x1603] at the bottom left (code; observed: removing it hides "Level 01")
+08EFA4 balloonarcher_draw_hud
+08EFA4 ; the bottom HUD: the three arrow kinds with their stocks and popped / needed (0x160C-0x1611) (code; observed:
+08EFA4 ; removing it hides the arrow counts and 000/032)
+091A0D balloonarcher_clear_buttons
+091A0D ; [0x2005] = [0x2006] = 0 (the shell's button words now / before), from balloonarcher_set_play_state (code)
+09473F balloonarcher_level_select_refresh
+09473F ; balloonarcher_change_level(0): keeps the level within 1-18 (code)
+# --- Gigi Cooking (catalog 443), sixth pass: drawing and helpers. An object record (animation) is 10 words:
+#     +1 sprite, +3 frame, +4 last frame, +5/+6 x/y; records: chef 0x1619, message / speech 0x1623, the six
+#     containers 0x162D, 0x1637, 0x1641, 0x164B, 0x1655, 0x165F (pan, plate, bowl ...), 0x1669 the target
+#     cursor (code) ---
+09276B gigicooking_play_update
+09276B ; state 1 after input and drawing: switch on the phase [0x1612] (table 0x27A6) over eight routines
+09276B ; 0x06B190-0x06B923 (tool use, cooking steps, scoring) (code)
+06B026 gigicooking_draw_anim
+06B026 ; (rec): draw_sprite_pair of the record's sprite and frame at its x/y while frame <= last frame (code)
+06B0D5 gigicooking_anim_step
+06B0D5 ; (rec): advances the record's frame by its timer; returns 1 at the end of the animation, and plays sfx
+06B0D5 ; 0x64 for records that gigicooking_anim_plays_sfx accepts (code)
+06B065 gigicooking_anim_plays_sfx
+06B065 ; (rec): 1 for the records 0x1655 / 0x165F while they show sprites 0xAD-0xB2, and 0x1641 / 0x164B while
+06B065 ; [0x160F] / [0x1611] is set; else 0 (code)
+06B248 gigicooking_all_steps_done
+06B248 ; 1 when all [0x160B] step flags from 0x160E are set, else 0 (code)
+06AFF7 gigicooking_draw_stub
+06AFF7 ; empty routine, called by the container drawing routines (code)
+06BBD3 gigicooking_round_end_stub
+06BBD3 ; empty routine, called by gigicooking_round_end (code)
+06A8BB gigicooking_draw_chef
+06A8BB ; steps and draws the chef record 0x1619 (code; observed: removing it hides the girl)
+06A8D1 gigicooking_draw_message
+06A8D1 ; steps and draws record 0x1623 (code; the speech bubble / message, inferred: no change seen when removed
+06A8D1 ; in a short run)
+06A8E7 gigicooking_draw_tools
+06A8E7 ; the tools on the rack, the one at cursor [0x160C] highlighted (code; observed: removing it changes the rack
+06A8E7 ; row)
+06A96E gigicooking_draw_tool_in_use
+06A96E ; by step [0x160B] the tool records at 0x16DF / 0x16E6 / 0x16ED / 0x16F4 (sprite 0x7E) (code; observed: the
+06A96E ; tool held over the food)
+06AFFE gigicooking_draw_containers
+06AFFE ; switch on [0x160B] (table 0xF701): draws the containers and their contents (six routines 0x06ABF7-0x06AD2F)
+06AFFE ; (code; observed: removing it hides the pan, plate and bowl contents)
+06AFD0 gigicooking_draw_target_cursor
+06AFD0 ; steps and draws record 0x1669 (code; observed: the cyan outline round the pan or the bowl)
+06AA8A gigicooking_draw_hud
+06AA8A ; LEVEL, MISSION n/m and SCORE from 0x1603-0x1606 with gigicooking_draw_number (code; observed: the bottom line)
+06A9FD gigicooking_draw_number
+06A9FD ; (value, digits, x, y): draws a number digit by digit (div/mod by 10) (code)
+06AAFE gigicooking_draw_time_bar
+06AAFE ; the Time bar from [0x1609] (code; observed: removing it hides the bar on the right)
+# --- Fish Killer (catalog 430), sixth pass. Four fish lists of 9-word records, each with a count, a set-up,
+#     an update and a drawing routine: small fish 0x163E ([0x163A], counts per level from table 0xCCEB),
+#     anglerfish 0x16C5 ([0x163B], table 0xCCF7), list 0x1731 ([0x163C], half of 0xCCF7) and list 0x178B
+#     ([0x163D], table 0xCD0F: 1-4); the kinds of the last two were not seen on screen in level 1. HUD values:
+#     growth stage [0x160F], power [0x1618], lives [0x1604], score [0x1609]/[0x160A] (32-bit) (code) ---
+089D9A fishkiller_init_small_fish
+089D9A ; level set-up: [0x163A] = table 0xCCEB[level] small fish (12, 12, 12, 11, 15, ...) at rand positions in the
+089D9A ; 0x163E list (code)
+089F76 fishkiller_update_small_fish
+089F76 ; moves the small fish of 0x163E (rand turns) and respawns eaten ones (fishkiller_spawn_fish) (code)
+08A557 fishkiller_draw_small_fish
+08A557 ; the small fish of 0x163E (code; observed: removing it hides the silver fish)
+083834 fishkiller_init_anglerfish
+083834 ; level set-up: [0x163B] = table 0xCCF7[level] (8, 8, 9, 9, 0 in the timed level 5, ...) records in 0x16C5
+083834 ; (code)
+083A01 fishkiller_update_anglerfish
+083A01 ; moves the anglerfish of 0x16C5 (chasing by the tables 0xCD3F-0xCD42, rand) (code)
+08427D fishkiller_draw_anglerfish
+08427D ; the anglerfish of 0x16C5 (code; observed: removing it hides the green anglerfish)
+03F32A fishkiller_init_fish3
+03F32A ; level set-up: [0x163C] = table 0xCCF7[level] / 2 records in 0x1731 (code; kind not identified)
+03F519 fishkiller_update_fish3
+03F519 ; moves the fish of 0x1731, as fishkiller_update_anglerfish (code)
+03FDC0 fishkiller_draw_fish3
+03FDC0 ; the fish of 0x1731 (code)
+08935E fishkiller_init_fish4
+08935E ; level set-up: [0x163D] = table 0xCD0F[level] (1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4) records in 0x178B
+08935E ; (code; kind not identified)
+089534 fishkiller_update_fish4
+089534 ; moves the fish of 0x178B (code)
+089CA7 fishkiller_draw_fish4
+089CA7 ; the fish of 0x178B (code)
+06C9C3 fishkiller_spawn_fish
+06C9C3 ; re-creates a record in one of the four fish lists (0x163E, 0x16C5, 0x1731, 0x178B) with rand position and
+06C9C3 ; course; called by the four update routines and the player routines (code)
+06C986 fishkiller_fish_points
+06C986 ; (kind): 10, 20 or 35 for kinds 1-3, plus power [0x1618] * 5 (code; the score for eating a fish, inferred
+06C986 ; from the callers in the player routines)
+0958F4 fishkiller_rects_overlap
+0958F4 ; (a, b): 1 when rectangles {x0, y0, x1, y1} a and b overlap, else 0 (code)
+062032 fishkiller_draw_player
+062032 ; the player's clownfish (and the starting bubble, blended) from the camera position (code; observed: removing
+062032 ; it hides the clownfish)
+07484E fishkiller_draw_bubbles
+07484E ; the rising bubbles (list 0x17C1, fishkiller_update_bubbles) (code; observed: removing it hides the bubbles)
+0887B5 fishkiller_update_bubbles
+0887B5 ; starts bubbles at rand places and moves them up (list 0x17C1) (code)
+074747 fishkiller_draw_top_hud
+074747 ; the top HUD: panel, growth silhouettes, growth bar, POWER, lives, SCORE (six routines) (code)
+073F11 fishkiller_draw_hud_panel
+073F11 ; the HUD panel (sprite 0xD5) (code; observed: the blue strip at the top)
+073F53 fishkiller_draw_growth_icons
+073F53 ; three fish silhouettes (sprite 0x2F, frames by level band), the ones above growth stage [0x160F] dimmed
+073F53 ; with blending (code; observed: the small fish, anglerfish and larger fish at the top left)
+074232 fishkiller_draw_growth_bar
+074232 ; the bar under the silhouettes with its "!" markers (sprite 0x62, 0xC1) by [0x160F] and [0x1615] (code;
+074232 ; observed)
+074489 fishkiller_draw_power
+074489 ; POWER: [0x1618] / 6 full and one partial of four gauge cells (fishkiller_draw_power_cell) (code; observed:
+074489 ; the POWER panel)
+07443D fishkiller_draw_power_cell
+07443D ; (cell, fill): one POWER gauge cell (sprite 0x44) (code)
+074551 fishkiller_draw_lives
+074551 ; the goldfish icon and x lives [0x1604] (code; observed "x 3")
+074600 fishkiller_draw_score
+074600 ; SCORE and the 32-bit score [0x1609]/[0x160A] as digits (code; observed)
+# --- Air Defense (catalog 420), sixth pass. [0x1602] wave (1-99), [0x1603] score, [0x1604] best score this
+#     session, cannon record 0x1633, shells 12 entries at 0x1714 (code) ---
+09560B airdefense_update_play
+09560B ; state 2 each frame: six update routines (0x06513D, 0x066788, 0x0651E9, 0x065541, 0x0662E9,
+09560B ; airdefense_update_shells) (code)
+0955F7 airdefense_draw_play
+0955F7 ; airdefense_draw_enemies, airdefense_draw_cannon, airdefense_draw_shells and two more drawing routines
+0955F7 ; (0x066246, 0x066758) (code)
+064C5C airdefense_draw_hud_frame
+064C5C ; the HUD frames at the top: the four diamonds' frame and the Score label (code; observed: removing it hides
+064C5C ; them)
+064F1B airdefense_draw_score
+064F1B ; the score [0x1603] (at most 9999) as four digits (sprite 0x76) at the top right (code; observed)
+065291 airdefense_draw_enemies
+065291 ; the descending enemies by wave (code; observed: removing it hides the red skull creatures at the top)
+065485 airdefense_draw_cannon
+065485 ; the cannon from record 0x1633 (code; observed: removing it hides the red cannon on the road)
+065C9A airdefense_draw_shells
+065C9A ; the shells of 0x1714 (code; observed: removing it hides the rising red shell)
+065861 airdefense_spawn_shell
+065861 ; first free entry of the 12 shells at 0x1714 (code)
+065978 airdefense_update_shells
+065978 ; moves the shells of 0x1714 and tests them against the enemies; a hit lowers the wave's enemy counts
+065978 ; [0x1616]-[0x1619], adds to the score (airdefense_draw_score is redrawn) and plays sfx (code)
+064FF2 airdefense_next_wave
+064FF2 ; wave [0x1602] + 1, kept within 1-99 (code; "WAVE 01" at the start)
+064A9E airdefense_update_best
+064A9E ; if the score [0x1603] beats the best [0x1604]: best = score, [0x1631] = 1 (new record), else [0x1631] = 0
+064A9E ; (code)
+064AC9 airdefense_score_digits
+064AC9 ; the four digits of the score into 0x1623-0x1626 and of the best into 0x1627-0x162A, for the results
+064AC9 ; screen (code)
+# --- Colorful Box (catalog 425), sixth pass. Pieces are 3x3 patterns (6 shapes x 4 turns, 9 cells each); a
+#     locked piece clears full 11-cell rows of the well (code) ---
+05F546 colorfulbox_lock_piece
+05F546 ; copies the falling 3x3 piece into the well record (+6, rows of 11), then counts the piece's rows
+05F546 ; whose 11 cells are all filled and clears them (sfx 0x23 if any, else 0x22); score for a lock is
+05F546 ; rows x (10 x level + 90) + 50 x the chain count in record +0xA0, given to colorfulbox_add_score (code)
+07C8F0 colorfulbox_add_score
+07C8F0 ; (record, points): adds to the 32-bit score at record +3, capped at 99999, redraws the five digits;
+07C8F0 ; in mode [0x1600]=0, when score / 2500 reaches the level it calls colorfulbox_add_level(+1), plays
+07C8F0 ; sfx 0x25 and sets the level-up flag record +0x9E (code)
+07C83B colorfulbox_add_level
+07C83B ; (record, delta): level at record +2 clamped to 1-99, drawn as two digits, then the gauge time at
+07C83B ; record +0xA3/+0xA4 is taken from tables 0xCB87/0xCB9C by level (levels above 19 use the last
+07C83B ; entry) (code)
+05F7AF colorfulbox_spawn_effect
+05F7AF ; puts an 8-word effect into the first free of 9 slots at 0x160E and counts it in [0x160D] (code);
+05F7AF ; called for cleared rows (inferred)
+05F854 colorfulbox_draw_effects
+05F854 ; draws and ages the effects at 0x160E (sprites 0xC1-0xCB), counting [0x160D] down as they end (code)
+05EAB7 colorfulbox_draw_overlays
+05EAB7 ; per-frame: effects if [0x160D] > 0, the level-up banner if record +0x9E, the chain banner if
+05EAB7 ; record +0x9F, colorfulbox_draw_cube_drop if record +0xAA > 0 (code)
+07C2FD colorfulbox_draw_level_up
+07C2FD ; blended banner shown while record +0x9E is set, which colorfulbox_add_score sets on a level-up (code);
+07C2FD ; that it reads as a level-up banner is (inferred)
+07C4E3 colorfulbox_draw_chain
+07C4E3 ; blended banner shown while record +0x9F is set, with the chain count record +0xA0; the flag is set by
+07C4E3 ; colorfulbox_lock_piece when the chain count is above 1 (code); "chain" banner is (inferred)
+07CEF6 colorfulbox_draw_piece
+07CEF6 ; draws a 3x3 piece record's filled cells with draw_sprite_pair (code)
+07CCFF colorfulbox_make_next_piece
+07CCFF ; clears a 0x15-word piece record and fills it from rand(6) shape and rand(4) turn (pattern table
+07CCFF ; offset shape x 36 + turn x 9), then sets its screen position at the right side and draws it (code);
+07CCFF ; that this is the next-piece preview is (inferred)
+05EE5B colorfulbox_take_next_piece
+05EE5B ; copies the next piece's 9 cells into the falling piece record, sets its start position and draws it
+05EE5B ; (code; "next" is inferred as for colorfulbox_make_next_piece)
+05EF06 colorfulbox_update_piece
+05EF06 ; the falling piece each frame: tests it (0x05F485, 0x05F945), locks it with colorfulbox_lock_piece, redraws
+05EF06 ; it with colorfulbox_draw_piece (code); what the two tests check is not pinned down
 
 # --- end of game-internal routines ---
 
