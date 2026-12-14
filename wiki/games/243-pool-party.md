@@ -43,6 +43,30 @@ Code entry points *(code, bank 2)*:
 - A press of A on the results screen left to the menu (frame 1868, `-c 243`); EXIT was the
   highlighted button.
 
+### Rules
+
+*(code, bank 2, sixth pass)*
+
+- **Rounds.** [0x1602] counts rounds up to 10. Each round takes one of nine patterns at random
+  (rand mod 9) from the table at 0x9C62 (`poolparty_next_round` 0x03B956; that the patterns are ring
+  layouts is *(inferred)*). Between rounds a banner shows for 50 frames with sfx 0x59
+  (`poolparty_round_banner` 0x03DA14).
+- **Jumping.** A, newly pressed while no child is in the air, makes the waiting child jump from
+  deck slot [0x1627], which steps through 0–5 (`poolparty_jump_key` 0x03C55C). The HUD shows
+  SUCCEED [0x1603] and SCORE [0x1604] (`poolparty_draw_hud` 0x03EBAE).
+- **States** [0x1601] (through the table at 0x9D55): −1 GAME OVER banner (150 frames, sfx 0x0F),
+  1 play, 2 set-up, 3 READY ! (150 frames), 4 a second banner with sfx 0x59 (*inferred*: a "go"
+  sign), 5 results keys, 6 results board.
+- **Results table.** Kept in RAM only: scores at 0x1676 and children at 0x167B, five rows. Each
+  time the game is entered, rows 0–3 are made up afresh with rand mod 20 children and 10 points
+  each, then sorted by score (`poolparty_preset_results` 0x03E5D1, `poolparty_sort_results`
+  0x03E60F). After a game the player's row replaces the row at the player's rank and is
+  highlighted (`poolparty_rank_player` 0x03E757). Nothing is saved *(inferred: no write outside
+  RAM was found)*. This explains the 14, 7 and 1 children with 140, 70 and 10 points seen above.
+- **Results keys.** Left picks RESTART, Right EXIT (sfx 0x05), A confirms (sfx 0x01): RESTART
+  starts a new game (state 2), EXIT leaves through catalog 343 (catalog + 100)
+  (`poolparty_results_keys` 0x03E507). EXIT is selected when the board appears.
+
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives Left/Right to move and A to jump, and describes two groups of eight children; each
 child keeps jumping between rings until it falls into the water, and more rings mean a higher
 score.
@@ -52,7 +76,7 @@ score.
 | Button | Action |
 |--------|--------|
 | A | the next child in the queue jumps towards the water *(observed: A at frames 320 and 500, each followed by a jump; both children missed and splashed in)* |
-| Left / Right | aim or move *(from the Denver overview; not checked)* |
+| Left / Right | on the RESULTS board: RESTART / EXIT *(code, 0x03E507)*; in play not read by the jump code *(code)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
@@ -71,8 +95,8 @@ Wave 0x12EBFF started most often (210 times).
 
 ## Unused content
 
-None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08). Whether the results table is saved across power cycles was not
-checked.
+None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08). The results table is made up afresh each time the
+game is entered and kept only in RAM *(code)*.
 
 ## Notes for ports
 
@@ -81,9 +105,24 @@ checked.
 
 ### Code map
 
-*(code, bank 2)* Only the handler `poolparty_main` (0x03B894) is named so far; the symbol file has no routine
-or RAM notes for this game yet.
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `poolparty_main` / `poolparty_init` | 0x03B894 / 0x03B8F2 | per-frame handler / entry |
+| `poolparty_setup` | 0x03B9BC | state 2: pool, queue, HUD, first round |
+| `poolparty_next_round` / `poolparty_round_banner` | 0x03B956 / 0x03DA14 | ten rounds, nine patterns |
+| `poolparty_ready_banner` / `poolparty_go_banner` | 0x03BB1B / 0x03BB7D | states 3 / 4 |
+| `poolparty_play` / `poolparty_jump_key` | 0x03D31D / 0x03C55C | state 1; A makes a child jump |
+| `poolparty_draw_hud` | 0x03EBAE | SUCCEED and SCORE |
+| `poolparty_game_over_banner` | 0x03D9A4 | state −1 |
+| `poolparty_preset_results` / `poolparty_sort_results` / `poolparty_rank_player` | 0x03E5D1 / 0x03E60F / 0x03E757 | the RESULTS table |
+| `poolparty_results_setup` / `poolparty_results_keys` | 0x03E448 / 0x03E507 | states 6 / 5 |
+| [0x1601] / [0x1602] | RAM | state / round |
+| [0x1603] / [0x1604] | RAM | children who succeeded / score |
+| 0x1676 / 0x167B | RAM | results scores / children, five rows |
 
 ## Open questions
 
-- Where is the results table kept, and is it preset?
+- What exactly scores in play, and what ends the game (all children used?).
+- (Answered: the results table is in RAM, rows 0–3 made up at random on entry *(code)*.)

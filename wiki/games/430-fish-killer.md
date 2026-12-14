@@ -47,8 +47,36 @@ Code entry points *(code, bank 5)*: case 430 of the program's main switch, at 0x
 
 - **12 levels** ([0x1601] 0–11). States [0x1600]: 0 set-up, 1 level banner, 2 play, 3 timed play,
   4 level clear, 5 game over, 6/7 end of a timed level.
-- The fish of a level are set up by three routines with counts by level band: levels 1–4, 5–8 and
-  9–12 (`fishkiller_level_setup` 0x087E8D).
+- **Four fish lists**, not three as an earlier version of this article said *(code, sixth pass;
+  observed)*. `fishkiller_level_setup` (0x087E8D) runs four set-ups, each with its own count, update
+  and drawing routine:
+
+  | List | Count | Set-up | What it is |
+  |---|---|---|---|
+  | 0x163E | [0x163A], table 0xCCEB by level | `fishkiller_init_small_fish` 0x089D9A | the shoals of small silver fish |
+  | 0x16C5 | [0x163B], table 0xCCF7 (none in the timed level 5) | `fishkiller_init_anglerfish` 0x083834 | the green anglerfish |
+  | 0x1731 | [0x163C], half the 0xCCF7 value | `fishkiller_init_fish3` 0x03F32A | a brown fish with white spots *(observed, below)* |
+  | 0x178B | [0x163D], table 0xCD0F: 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4 | `fishkiller_init_fish4` 0x08935E | not seen |
+
+  On level 1 the emulator showed the counts 12, 4, 4 and 1 (`MYAC_WATCH` on 0x163A–0x163D, all
+  four set-ups entered at frame 1) *(observed)*. The symbol notes read 8 from table 0xCCF7 for
+  level 1, so the anglerfish word holds half of what they give; how the table is indexed was not
+  rechecked.
+- **Which fish are active depends on the growth stage** [0x160F] *(code, 0x074B18–0x074B56)*: at
+  stage 0 only the small fish and the anglerfish move and are drawn; at stage 1 the third list
+  joins them; at stage 2 the fourth as well. So the third and fourth kinds only appear once the
+  clownfish has grown. With the growth stage poked to 2 (`MYAC_POKE="160F=2@100-1200"`) the
+  clownfish was drawn larger and a brown fish with white spots came in from the left; removing the
+  third list's drawing routine (patched to return at once) removed that fish *(observed)*. Without
+  the poke neither routine was entered in 1 200 frames *(observed with `MYAC_BREAK_PC`)*.
+- **Eating.** A fish eaten scores 10, 20 or 35 by its kind (1–3), plus 5 × the power [0x1618]
+  (`fishkiller_fish_points` 0x06C986; that this is the eating score is *(inferred)* from its
+  callers in the player routines). The eaten fish is re-created elsewhere
+  (`fishkiller_spawn_fish` 0x06C9C3).
+- **HUD.** The three silhouettes show the growth stage: those above the stage [0x160F] are dimmed
+  (`fishkiller_draw_growth_icons` 0x073F53). The bar under them with its "!" markers follows
+  [0x160F] and [0x1615] (`fishkiller_draw_growth_bar` 0x074232). POWER shows [0x1618] / 6 full
+  cells and one partial of four (`fishkiller_draw_power` 0x074489).
 - **Levels 5 and 11 are timed.** After their banner the state is 3 and the clock [0x1606] starts at
   3 600 game frames; the HUD shows it as minutes:seconds ([0x1606] / 30), so 2:00 at the 2-frame
   wait (`fishkiller_draw_level_banner` 0x074B5F, `fishkiller_draw_hud` 0x07507D). When it runs out
@@ -116,8 +144,17 @@ None found.
 | [0x1604] | RAM | lives |
 | [0x1606] | RAM | clock of the timed levels (3 600 game frames) |
 | [0x17E2] / [0x17E3] | RAM | camera |
+| `fishkiller_init_small_fish` / `_update_` / `_draw_` | 0x089D9A / 0x089F76 / 0x08A557 | list 0x163E, small fish |
+| `fishkiller_init_anglerfish` / `_update_` / `_draw_` | 0x083834 / 0x083A01 / 0x08427D | list 0x16C5, anglerfish |
+| `fishkiller_init_fish3` / `_update_fish3` / `_draw_fish3` | 0x03F32A / 0x03F519 / 0x03FDC0 | list 0x1731, spotted fish (growth stage 1 and up) |
+| `fishkiller_init_fish4` / `_update_fish4` / `_draw_fish4` | 0x08935E / 0x089534 / 0x089CA7 | list 0x178B (growth stage 2) |
+| `fishkiller_spawn_fish` / `fishkiller_fish_points` | 0x06C9C3 / 0x06C986 | re-create a fish; 10/20/35 + 5 × power |
+| `fishkiller_draw_top_hud` | 0x074747 | panel, growth icons and bar, POWER, lives, SCORE |
+| [0x160F] / [0x1618] | RAM | growth stage / power |
+| [0x1609]/[0x160A] | RAM | score (32-bit) |
 
 ## Open questions
 
-- How eating works (size rule), what POWER and the "!" markers mean, and the level goal (what
+- How eating works (size rule), what raises POWER and the growth stage, and the level goal (what
   ends a normal level). What happens when a timed level's clock runs out (pass or retry).
+- What the fourth fish list looks like (not seen even at growth stage 2 in 1 200 frames).

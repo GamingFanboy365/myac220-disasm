@@ -3869,6 +3869,8 @@
 05EF06 ; it with colorfulbox_draw_piece (code); what the two tests check is not pinned down
 
 # ==== seventh pass (banks 2/5) ====
+07C1C1 colorfulbox_init_stub
+07C1C1 ; Empty routine (sets R1 from the frame and returns) called right after colorfulbox_screen_setup at 0x09585F (code); a stub left in place of an init step (inferred).
 # --- Color Stone Loops (catalog 442), seventh pass. "Observed" = the routine patched to return at once in
 #     myac220emu -c 442 (A at frame 500), compared with a normal run (code) ---
 07B13A colorstoneloops_init_stub

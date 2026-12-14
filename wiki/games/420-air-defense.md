@@ -40,7 +40,8 @@ Code entry points *(code, bank 5)*: case 420 of the program's main switch, at 0x
 - A run without any A press (only Right and Left holds) kept SCORE at 0000 for 700 frames, while
   the run whose only input was six A taps at the start had 0040 by frame 500. So A fires, by hand
   *(observed)*.
-- "WAVE 01" is shown at the start; later waves were not identified in the dumps.
+- "WAVE 01" is shown at the start; later waves were not identified in the dumps. In code the wave
+  [0x1602] goes up by one per wave and is kept within **1–99** (`airdefense_next_wave` 0x064FF2).
 
 ## Controls
 
@@ -62,7 +63,11 @@ WAVE 01 → play *(observed)*. No game-over screen was seen in play. From the co
 - The game is lost (sound 9, game-over message) when [0x1610] − ([0x1615] / 5) × 40 exceeds 0xBE
   (190) (same routine). What the two variables count was not traced; [0x1610] growing towards a
   limit suggests a damage or landing measure, with [0x1615] buying it back *(inferred)*.
-- The results panel shows two four-digit numbers (digits at 0x1623–0x1626 and 0x1627–0x162A);
+- The results panel shows two four-digit numbers: the **score** and the **best score** of the
+  session (digits at 0x1623–0x1626 and 0x1627–0x162A, `airdefense_score_digits` 0x064AC9, sixth
+  pass). The best [0x1604] is replaced when the score beats it, and [0x1631] then marks a new
+  record (`airdefense_update_best` 0x064A9E); it is kept in RAM only *(inferred)*. The score is
+  at most 9999 (`airdefense_draw_score` 0x064F1B);
   then A starts a new game and B returns to the menu (`airdefense_draw_results` 0x066024,
   `airdefense_results_input` 0x066217).
 
@@ -103,6 +108,11 @@ None found.
 | [0x1606] | RAM | banner x |
 | [0x1610], [0x1615] | RAM | lose test operands |
 | [0x1616], [0x1618], [0x1619] | RAM | enemies left in the wave |
+| `airdefense_update_play` / `airdefense_draw_play` | 0x09560B / 0x0955F7 | state 2 updates and drawing |
+| `airdefense_spawn_shell` / `airdefense_update_shells` | 0x065861 / 0x065978 | 12 shells at 0x1714; hits lower the enemy counts and score |
+| `airdefense_draw_enemies` / `_draw_cannon` / `_draw_shells` | 0x065291 / 0x065485 / 0x065C9A | drawing |
+| `airdefense_next_wave` / `airdefense_update_best` | 0x064FF2 / 0x064A9E | wave 1–99; best score |
+| [0x1602] / [0x1603] / [0x1604] | RAM | wave / score / best score this session |
 
 ## Open questions
 

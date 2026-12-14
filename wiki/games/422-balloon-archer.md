@@ -63,6 +63,16 @@ Code entry points *(code, bank 5)*:
   90 frames, then the next level); otherwise it failed (play state 4: sfx 0x16, message sprite 0x34,
   "Try Again", for 90 frames, then **the same level again**) (`balloonarcher_check_level_end`
   0x08F1B3, `balloonarcher_level_clear` 0x08EDD0, `balloonarcher_level_failed` 0x08EEAB).
+- **Arrows and balloons** *(sixth pass)*: the archer record 0x1614 holds three arrow stocks
+  ([+8], [+9], [+0xA]) set per level from tables 0x915E/0x9177 (`balloonarcher_init_archer`
+  0x048D72); the bow uses kind 3 while its stock lasts, then 2, then 1
+  (`balloonarcher_pick_arrow_kind` 0x049D66). The number needed comes from the table at 0x9E3B by
+  level (`balloonarcher_load_level` 0x048B88). Up to 9 arrows can fly at once.
+- **Hitting a balloon** (`balloonarcher_hit_balloon` 0x04B83E, 11 kinds): **bomb balloons throw 8
+  shards** that fly outward and can pop more balloons (`balloonarcher_spawn_shard` 0x04AD5F;
+  that shards pop balloons is *(inferred)*); other kinds pop or change picture. Each hit lowers
+  the balloons left [0x1607] and adds one to the popped count, which is capped at **999**
+  (`balloonarcher_add_popped` 0x0948A4); sfx 0x12, 0x13 or 0x0E.
 - After level 18 play state 5 blinks message sprite 0x35 for 90 frames and the game exits
   (`balloonarcher_all_clear` 0x08EE41).
 
@@ -123,6 +133,15 @@ None found. The levels are not locked: the select input accepts all 18 *(code)*.
 | [0x1600] | RAM | mode |
 | [0x1601] | RAM | play state |
 | [0x1603] | RAM | level 1–18 |
+| `balloonarcher_load_level` / `balloonarcher_init_archer` / `balloonarcher_load_balloons` | 0x048B88 / 0x048D72 / 0x048DF5 | needed count, arrow stocks, the level's balloons |
+| `balloonarcher_pick_arrow_kind` | 0x049D66 | kind 3, then 2, then 1 |
+| `balloonarcher_update_arrows` / `balloonarcher_arrow_hit_balloons` | 0x049E3E / 0x04A082 | 9 arrow records at 0x1625 |
+| `balloonarcher_hit_balloon` | 0x04B83E | by balloon kind; bombs throw 8 shards |
+| `balloonarcher_spawn_shard` / `balloonarcher_update_shards` | 0x04AD5F / 0x04ADFC | 24 shard records at 0x1A6C |
+| `balloonarcher_add_popped` | 0x0948A4 | popped count, at most 999 |
+| `balloonarcher_draw_hud` / `balloonarcher_draw_level_label` | 0x08EFA4 / 0x08EF1C | arrow stocks, popped / needed; Level |
+| [0x1607] / [0x1612] | RAM | balloons left / popped |
+| 0x1614 | RAM | archer record (+8/+9/+0xA arrow stocks, +0xE kind in use) |
 
 ## Open questions
 

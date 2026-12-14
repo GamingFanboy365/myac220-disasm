@@ -42,14 +42,36 @@ Code entry points *(code, bank 5)*: case 423 of the program's main switch, at 0x
   with a level number and an arrow; A in the box restarted at level 1 with the score reset.
   Only level 1 was offered in these runs; whether more levels unlock was not seen.
 
+### Rules
+
+*(code, bank 5, sixth pass)*
+
+- **States.** [0x1601] 0 is the level-select box, 1 play. In play the phase [0x1602] is 1 the
+  "Level N" banner, 3/4 aiming and shooting, 7 level end (clear, *inferred*), 8 level end (lost,
+  *inferred*) (`bubbleshooter_level_end` 0x07F2E2).
+- **Levels.** The level [0x1600] counts from 0; each level's layout comes from the tables at
+  0xBC77/0xBCBA (`bubbleshooter_level_init` 0x0936C8). After a cleared level the next one starts;
+  at level 15 the game exits through catalog 523 (catalog + 100) instead, so there are **16
+  levels** (0–15) *(code; that 15 is the last is inferred from the exit)*.
+- **Aiming.** Right/Left move the aim [0x160A] between 1 and 11 with key repeat; it starts at 6. A
+  fires when no shot is flying, at angle aim × 15 degrees (`bubbleshooter_handle_input` 0x0937C0).
+  The launcher picture's frame is the aim (`bubbleshooter_draw_launcher` 0x07F877).
+- **Next bubble.** The next bubble is a colour still on the board, picked at random
+  (`bubbleshooter_count_colours` 0x035EEE), or sometimes one of the special bubbles 0x19/0x1A
+  (`bubbleshooter_pick_next_bubble` 0x035FD9). The specials are the bombs seen in play
+  *(inferred)*.
+- `bubbleshooter_read_keys` (0x092AB7) turns the first of Up, Down, Left, Right, A that is pressed
+  into a Windows-style virtual-key code (0x26, 0x28, 0x25, 0x27, 0x41): the logic was apparently
+  written for a PC keyboard *(inferred)*.
+
 ## Controls
 
 | Button | Action |
 |--------|--------|
-| Left / Right | aim the launcher *(observed)* |
+| Left / Right | aim the launcher, 11 positions 15 degrees apart *(observed; code)* |
 | A | fire *(observed)*; confirm in SELECT LEVEL *(observed)* |
 | B | open SELECT LEVEL *(observed)* |
-| Up / Down | not determined |
+| Up / Down | read by the key routine but not used by the aiming code *(code)* |
 | Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
 
 ## Screens and modes
@@ -79,13 +101,24 @@ None found.
 
 ### Code map
 
-*(code, bank 5)* Only the routines below are named so far; the game logic itself is not yet mapped.
+*(code, bank 5)*
 
 | Routine or RAM | Address | Role |
 |---|---|---|
 | `bubbleshooter_main` | 0x092BD6 | per-frame handler |
+| `bubbleshooter_init` / `bubbleshooter_read_keys` | 0x0929F7 / 0x092AB7 | set-up; keys as virtual-key codes |
+| `bubbleshooter_level_select` / `_draw_level_select` | 0x090E5A / 0x090AFD | state 0: SELECT LEVEL box |
+| `bubbleshooter_play` / `bubbleshooter_level_init` | 0x0938EA / 0x0936C8 | state 1; grid from the level layout |
+| `bubbleshooter_handle_input` | 0x0937C0 | aim 1–11, A fires |
+| `bubbleshooter_play_step` / `bubbleshooter_load_shot` / `bubbleshooter_pick_next_bubble` | 0x03AAE9 / 0x035E93 / 0x035FD9 | shot and next bubble |
+| `bubbleshooter_level_banner` / `bubbleshooter_level_end` | 0x07F1A3 / 0x07F2E2 | phases 1 and 7/8; exit after level 15 |
+| `bubbleshooter_draw_bubbles` / `_draw_score` / `_draw_level_sign` | 0x07F89B / 0x07F51C / 0x07F42E | drawing |
+| [0x1600] / [0x1601] / [0x1602] | RAM | level / state / play phase |
+| [0x1604]/[0x1605] | RAM | score (32-bit) |
+| [0x160A] | RAM | aim 1–11 |
+| 0x1616 | RAM | bubble grid, rows of 9 cells |
 
 ## Open questions
 
-- Scoring rule, the bomb's effect, whether the ceiling drops, and how many levels the selector
-  can reach.
+- Scoring rule, the bomb's effect, whether the ceiling drops, and how far the selector can go
+  (the game has 16 levels *(code)*).

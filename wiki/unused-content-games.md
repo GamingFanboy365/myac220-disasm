@@ -144,7 +144,8 @@ Found in the fifth naming pass, not by the scan. See [Chess](games/233-chess.md)
 ### Polar Slot Machine: an unreachable bet case and a ×5 bet (bank 1)
 
 In `polarslotmachine_bet_state` (0x0BDA2B) the switch on the pressed button [0x1619] (table
-0xC331) has a case 0 that calls `sub_0BE31C`, but the routine returns before the switch unless
+0xC331) has a case 0 that calls `polarslotmachine_unused_timer_check` (0x0BE31C, a credits-based
+timer check that nothing else calls), but the routine returns before the switch unless
 [0x1619] > 0, so case 0 never runs *(code)*. `polarslotmachine_spin_start` (0x0BDABA) debits five
 times the bet when [0x161C] is set; no slot routine writes [0x161C], and it
 stayed 0 through a run with a spin *(code, observed with `MYAC_WATCH=161C`)*. Found in the fifth
@@ -182,6 +183,20 @@ stopped *(observed with `MYAC_BREAK_PC`)*. With the jump replaced by two NOPs
 (frames 64 and 70), but frames 0–260 are pixel for pixel the same as without the patch
 *(observed)*. So the spawned effects never show, and what they were meant to look like is not
 known. See [Table Tennis](games/022-table-tennis.md).
+
+### Color Bead Loops: an unused Up/Down aiming mode (bank 1)
+
+`colorbeadloops_aim_update` (0x0B3375) has two ways to aim. With [0x1625] = 0, Left and Right
+turn the fish. With [0x1625] = 1, all four directions are read, and each turns the aim [0x1603]
+only within its own quadrant of the 72 directions *(code)*. The only store to [0x1625] in the
+game writes 0 at set-up (0x0B2428), so the second mode never runs; Up or Down held in play leave
+the aim unchanged *(observed)*. Forced with
+
+    MYAC_POKE="1625=1@350-900" myac220emu ROM -c 87 -i C:0x20:400:500
+
+Up moved the aim from 1 to 0x13, Down from 1 to 0x48 and on to 0x37, Left from 1 to 0x25, and
+the fish turned on screen *(observed)*. Found while checking the sixth naming pass. See
+[Color Bead Loops](games/087-color-bead-loops.md).
 
 ### Re-found known items
 

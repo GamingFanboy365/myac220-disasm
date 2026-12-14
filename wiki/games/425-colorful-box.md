@@ -15,7 +15,7 @@ checked directly.
 | Start it | `myac220emu ROM -c 425` |
 
 A falling-block puzzle with small pieces of one, two or three coloured cubes, dropped into a
-well. The clearing rule was not seen. Program 0x51 also runs [Air Defense](420-air-defense.md),
+well. A locked piece clears the rows it fills completely *(code; not seen in play)*. Program 0x51 also runs [Air Defense](420-air-defense.md),
 [Bubble Shooter](423-bubble-shooter.md) and other Mini Games.
 
 Code entry points *(code, bank 5)*: case 425 of the program's main switch, at 0x08FBDF, calls
@@ -61,7 +61,19 @@ Code entry points *(code, bank 5)*: case 425 of the program's main switch, at 0x
   `colorfulbox_exit` 0x094BC8).
 - `colorfulbox_read_keys` (0x05ECDE) reads A, B, Left, Right, Up and Down, counts how long Left or
   Right is held, and counts A and Up together, so A and Up probably do the same thing (turn)
-  *(inferred)*. The clearing rule itself was not followed.
+  *(inferred)*.
+- **Pieces** *(sixth pass)* are 3 × 3 patterns: 6 shapes × 4 turns, made with rand(6) and rand(4)
+  (`colorfulbox_make_next_piece` 0x07CCFF; that it fills the next-piece window is *(inferred)*).
+- **Clearing is by full rows** *(sixth pass)*. When a piece locks, `colorfulbox_lock_piece`
+  (0x05F546) copies it into the well and clears each of the piece's rows whose **11 cells are all
+  filled** (sfx 0x23 if any, else 0x22). It is not a colour-group rule.
+- **Score** for a lock: rows × (10 × level + 90) + 50 × the chain count at well record +0xA0; the
+  score is capped at 99999 (`colorfulbox_add_score` 0x07C8F0). A chain count above 1 shows a
+  blended "chain" banner (*inferred*, `colorfulbox_draw_chain` 0x07C4E3).
+- **Level.** In mode [0x1600] = 0 the level goes up by one whenever score / 2500 reaches it, with
+  sfx 0x25 and a level-up banner (*inferred*, `colorfulbox_draw_level_up` 0x07C2FD). The level is
+  kept within 1–99, and each level sets the gauge time (well record +0xA3/+0xA4) from the tables
+  at 0xCB87/0xCB9C; levels above 19 use the last entry (`colorfulbox_add_level` 0x07C83B).
 
 ## Controls
 
@@ -113,9 +125,16 @@ None found.
 | `colorfulbox_fill_well` | 0x05FA6F | state 6: rows turn grey |
 | `colorfulbox_game_over_keys` | 0x05FB3B | state 4: A new game, B exit |
 | [0x1602] | RAM | state |
+| `colorfulbox_lock_piece` | 0x05F546 | piece into the well; full rows cleared; score |
+| `colorfulbox_add_score` / `colorfulbox_add_level` | 0x07C8F0 / 0x07C83B | score (max 99999), level-up every 2500; level 1–99 and gauge time |
+| `colorfulbox_make_next_piece` / `colorfulbox_take_next_piece` | 0x07CCFF / 0x05EE5B | 3 × 3 pieces |
+| `colorfulbox_update_piece` / `colorfulbox_draw_piece` | 0x05EF06 / 0x07CEF6 | the falling piece |
+| `colorfulbox_spawn_effect` / `colorfulbox_draw_effects` | 0x05F7AF / 0x05F854 | effects (cleared rows, *inferred*) |
+| `colorfulbox_draw_overlays` / `_draw_level_up` / `_draw_chain` | 0x05EAB7 / 0x07C2FD / 0x07C4E3 | banners |
 | [0x183E] | RAM | pointer to the well record (12 × 11 cells from +6, gauge +0xA2/+0xA3, single cubes +0xAA/+0xAB) |
 
 ## Open questions
 
-- The clearing rule (colour groups or full rows?), scoring and how the level rises. (Answered:
-  the side gauge is the timer for the next pushed-up row.)
+- What the chain count at +0xA0 counts, and what [0x1600] (the mode) selects.
+- (Answered: full 11-cell rows clear; the score formula and the level-up every 2500 points are
+  above; the side gauge is the timer for the next pushed-up row *(code)*.)

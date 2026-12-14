@@ -4637,6 +4637,47 @@
 06E260 towerdefense_draw_cursor
 06E260 ; the cell marker under the pointer (sprite 0x2D) and the selected tower's ghost (sprite 0xEE, frame + 4 when the
 06E260 ; cell is taken) (code)
+# --- seventh pass: template helpers of Tower Defense, Block Squad and Piggy Golf (the three share the same object
+#     and animation code; copies checked with the scratch tools' normalised-text ratio = 1.00) ---
+06A57B towerdefense_anim_entry
+06A57B ; (header, id): returns [header + 1] + id, the animation's entry (called by towerdefense_anim_start) (code)
+06A591 towerdefense_anim_frame
+06A591 ; (data, anim, n): the address of frame n of the animation (2 words per frame after its header), 0 when the
+06A591 ; animation is missing or n >= its frame count +4 (called by towerdefense_anim_apply) (code)
+07CD3D blocksquad_list_append
+07CD3D ; same code as towerdefense_list_append (code)
+07CF50 blocksquad_pool_init
+07CF50 ; same code as towerdefense_pool_init (code)
+07D077 blocksquad_anim_entry
+07D077 ; same code as towerdefense_anim_entry (code)
+07D08D blocksquad_anim_frame
+07D08D ; same code as towerdefense_anim_frame (code)
+07D0D5 blocksquad_anim_apply
+07D0D5 ; same code as towerdefense_anim_apply (code)
+07D12F blocksquad_anim_start
+07D12F ; same code as towerdefense_anim_start (code)
+07D19F blocksquad_anim_step
+07D19F ; same code as towerdefense_anim_step (code)
+056459 piggygolf_pool_init
+056459 ; same code as towerdefense_pool_init (code)
+058D84 piggygolf_anim_entry
+058D84 ; same code as towerdefense_anim_entry (code)
+058D9A piggygolf_anim_frame
+058D9A ; same code as towerdefense_anim_frame (code)
+058DE2 piggygolf_anim_apply
+058DE2 ; same code as towerdefense_anim_apply (code)
+058E3C piggygolf_anim_start
+058E3C ; same code as towerdefense_anim_start (code)
+058EAC piggygolf_anim_step
+058EAC ; same code as towerdefense_anim_step (code)
+031A69 citybattle_shot_hook
+031A69 ; empty function called by citybattle_update_shots (code)
+0A321E cafeteria_hook
+0A321E ; empty function called by cafeteria_main (code)
+0A5466 madball_init_hook
+0A5466 ; empty function called by madball_init (code)
+0B01F5 waterrescue_init_hook
+0B01F5 ; empty function called by waterrescue_init (code)
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----

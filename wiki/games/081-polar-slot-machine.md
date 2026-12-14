@@ -60,6 +60,9 @@ Code entry points *(code, bank 1)*: case 81 of the program's main switch, at 0x0
   pay 100, three 0s 50, three 2s 25, three 1s or three 3s 10; some mixed lines pay 5 or 2.
   Symbol numbers index the reel strips (tables 0xC286, 0xC297, 0xC2A8, 16 symbols each); which
   picture each number is was not matched.
+- After a win a strip of ten sprites is drawn whose sprite set changes every 8 ticks
+  (`polarslotmachine_draw_result_strip` 0x0AEA3D, seventh pass; that it is the blinking win strip
+  is *(inferred)*).
 - A win above 24 plays sfx 0x67, a smaller one 0x66; the win is counted up into the credits with
   sfx 0x68. Each reel stops at a random time, the second and third 10 and 20 steps after the first
   (`polarslotmachine_spin_start` 0x0BDABA). During the result display A skips to the end
@@ -93,10 +96,13 @@ stopped all sound partway through this game (an emulator bug, since fixed).
 
 ## Unused content
 
-- **Case 0 of the bet switch** (table 0xC331) calls `sub_0BE31C`, but a `> 0` test on the pressed
-  button [0x1619] just before the switch skips it, so it can never run *(code)*. `sub_0BE31C`
-  works on [0x162C]/[0x162D], the words of an effect with sfx 0x69 in
-  `polarslotmachine_count_up_tick` (0x0AF144); what it would show was not checked.
+- **Case 0 of the bet switch** (table 0xC331) calls `polarslotmachine_unused_timer_check`
+  (0x0BE31C), but a `> 0` test on the pressed button [0x1619] just before the switch skips it, so
+  it can never run *(code)*. Nothing else calls it (seventh pass). On its first call it sets
+  [0x162C] = 0 and [0x162D] = (credits / 10 + 14) × 8, at most 0x640; later calls return 1 while
+  [0x162C] ≤ 0x40 and keep [0x162C] within 0x40 of [0x162D] *(code)*. [0x162C]/[0x162D] are also
+  the words of an effect with sfx 0x69 in `polarslotmachine_count_up_tick` (0x0AF144). What the
+  check was for is not known; its name is a guess.
 - **A ×5 bet.** `polarslotmachine_spin_start` multiplies the debit by 5 when [0x161C] is set, and
   no slot routine writes [0x161C] *(code)*; it stayed 0 in a run with a spin *(observed)*.
   Possibly a leftover option *(inferred)*.
@@ -124,6 +130,8 @@ stopped all sound partway through this game (an emulator bug, since fixed).
 | `polarslotmachine_result_display` / `polarslotmachine_credit_win` | 0x0BE289 / 0x0BE244 | state 21, count-up |
 | `polarslotmachine_credits_get` / `_debit` / `_add` | 0x0C9A69 / 0x0C9B38 / 0x0C9BF0 | the account |
 | `polarslotmachine_draw_reels` / `polarslotmachine_draw_counters` | 0x0AE2D8 / 0x0AE43A | drawing |
+| `polarslotmachine_draw_result_strip` | 0x0AEA3D | ten-sprite strip after a win, changing every 8 ticks |
+| `polarslotmachine_unused_timer_check` | 0x0BE31C | credits-based timer check, reached only from the dead bet case 0 |
 | [0x1600] | RAM | state: 0 new round, 1 bet, 10 spin start, 11 spinning, 20 evaluate, 21 result |
 | [0x1615] / [0x1619] | RAM | highlight 0–3 / pressed button (1–3 bet, 4 SPIN) |
 | [0x161A] / [0x161B] | RAM | bet / total win |

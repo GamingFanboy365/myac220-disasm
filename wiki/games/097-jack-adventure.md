@@ -44,22 +44,48 @@ Code entry points *(code, bank 1)*:
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives Left/Right to move, Up to jump, Down to go down and A to shoot, and describes the
 aim as escaping from a strange place.
 
+### Rules
+
+*(code, bank 1, sixth pass)* The game is built on the same template as
+[Herculean Guy](098-herculean-guy.md).
+
+- **Moving.** Left/Right walk; **A jumps** (y speed −10) when the boy stands on something; Down
+  crouches; gravity adds 1 a frame up to 9. Up is not read (`jackadventure_player_control`
+  0x0620CF). The boy is kept 20 pixels from each end of the level, and the camera follows him.
+- **Water.** Falling below the water line (y above 0xCF) costs a life with sfx 0x8D
+  (`jackadventure_player_in_water` 0x061DCD, `jackadventure_player_anim_update` 0x06083D), as seen.
+  Dangerous objects knock the boy back (hit action, sfx 0x18).
+- **Objects** come from per-screen-column lists in flash and are spawned near the camera, up to 16
+  at a time; kinds include platforms the boy can land on, walkers that patrol between two limits,
+  and objects that change shape on a timer (`jackadventure_objects_spawn` 0x060DC8,
+  `jackadventure_objects_update` 0x06273E).
+- **Score.** Pick-ups give **100** (sfx 0x2C); the goal object gives **1000** and ends the level
+  once the boy stands still (`jackadventure_player_collisions` 0x061EF8). Score 0–9999.
+- **Levels and lives.** **4 levels**; after the fourth the all-clear event ends the game. Lives are
+  kept within 0–9 (3 at the start, as seen); at 0 the game-over event ends it
+  (`jackadventure_add_lives` 0x06062D, `jackadventure_event_update` 0x062CCB). The background
+  alternates between two looks by level (`jackadventure_level_bg` 0x0603A5 returns 1 for even
+  levels).
+
 ## Controls
 
 | Button | Action |
 |--------|--------|
 | Left / Right | walk *(observed)* |
 | A | jump *(observed: A at frame 400 made the boy jump; Up at frame 300 did nothing)* |
-| Up | no visible effect *(observed)* |
+| Up | no visible effect *(observed)*; not read by the game *(code, 0x0620CF)* |
+| Down | crouch *(code)* |
 | B | no visible effect *(observed)* |
 | Back | the shared "paused" box *(observed)* |
 
-The emulator shows A as jump on this unit, not Up as in the Denver overview. Whether there is
-any shooting was not seen.
+The emulator shows A as jump on this unit, not Up as in the Denver overview; the code agrees.
+There is no shooting: the control routine has no shot *(code)*.
 
 ## Screens and modes
 
-Play starts at once; a fade to black after a life is lost *(observed)*.
+Play starts at once; a fade to black after a life is lost *(observed)*. In code the event
+[0x160A] freezes play while it runs: 1 level start (banner), 2 level clear, 3 all clear, 4 life
+lost (the level restarts), 5 game over; 3 and 5 leave the game.
 
 ## Graphics
 
@@ -86,10 +112,26 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 screen states 0–3; `jackadventure_read_keys` (0x0606A9) reads A, B and the D-pad into 0x160C only
 while no event is running ([0x160A] = 0, set by `jackadventure_set_event` 0x06059F) and the test
 0x060669 ([0x1669] = 7..9) fails; the event test is `jackadventure_input_allowed` (0x060696), which
-five game routines also use. Game
-routines have not been named.
+five game routines also use.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `jackadventure_level_setup` | 0x0605B9 | level header, background, scroll, player, objects |
+| `jackadventure_player_control` | 0x0620CF | walk, A jump, Down crouch, gravity |
+| `jackadventure_move_with_collision` | 0x061482 | pixel steps against platforms and solid objects |
+| `jackadventure_player_collisions` | 0x061EF8 | goal, water, hazards, pick-ups |
+| `jackadventure_player_in_water` | 0x061DCD | y above 0xCF |
+| `jackadventure_objects_spawn` / `_despawn` / `_update` | 0x060DC8 / 0x060CEC / 0x06273E | objects by screen column; kinds 0–14 |
+| `jackadventure_camera_follow` / `jackadventure_scroll_background` | 0x060ADD / 0x062DFD | camera; background at half speed |
+| `jackadventure_add_score` / `_add_lives` / `_add_level` | 0x0605E9 / 0x06062D / 0x06060C | 0–9999 / 0–9 / 0–3 |
+| `jackadventure_event_update` | 0x062CCB | events 1–5 |
+| `jackadventure_draw_lives` / `_draw_score` / `_draw_level` | 0x0629CA / 0x062AB1 / 0x062BD6 | LIFE, SCORE, LEVEL |
+| [0x1604] / [0x1605] / [0x1606] | RAM | level 0–3 / lives / score |
+| [0x160A] | RAM | event |
+| 0x1663 | RAM | player record (+6 action, +0xE in the air) |
 
 ## Open questions
 
 - Is the whale a moving platform (its back) or a hazard? Is the spout a lift?
-- What scores points?
+- Which object kinds are the whale and the floes?
+- (Answered: pick-ups score 100 and the goal 1000 *(code)*.)

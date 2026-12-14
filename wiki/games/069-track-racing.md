@@ -60,7 +60,35 @@ Code entry points *(code, bank 1)*:
   stored as the held item [0x16C1], drawn at the top right (`trackracing_check_pickups` 0x045D49,
   `trackracing_draw_held_item` 0x0466DF). **B** uses the held item: kinds 0 and 2 change the car's
   state [0x1611] (and so the top speed), kind 3 calls 0x046D91 with sfx 0x2F; then the slot is
-  empty. Which icon is which kind, and what kind 3 does, were not followed.
+  empty. Kind 3 fires a **homing missile** (`trackracing_missile_fire` 0x046D91, sixth and seventh
+  passes; see below). Which icon is which kind was not checked in play.
+- **Car states** *(sixth pass)*: each car (the player 0x1604, opponents 0x1617 + i × 0x13) has a
+  state +0xD run by `trackracing_player_state_run` (0x0414D2): 0 normal; 1 **boost pad**, entered by
+  driving over one of the race's pads within 19 pixels and in the right direction, 90 frames with
+  an overlay under the car (`trackracing_pad_test` 0x0464D0, `trackracing_car_state_boost`
+  0x04169B; that it is a speed boost is *(inferred)*); 2 an overlay around the car with sfx 0x4E for
+  90 frames (*inferred*: the **shield** pick-up, `trackracing_car_state_shield` 0x0417C7); 3 a palette
+  flash with sfx 0x5E for 90 frames (*inferred*: the **star** pick-up, `trackracing_car_state_star`
+  0x0418F1); 4 and 5 boost plus shield or star; 6 a spin, sliding along the old heading while the
+  car turns through all headings (*inferred*: spun out); 7 a crash with sfx 0xF; 8 driving over the
+  finish line. The boosted states 1, 3, 4, 5 are the ones that raise the top speed to 7.
+- **Missiles** *(seventh pass)*: the player's missile goes for a missile that is chasing the
+  player, if there is one, else a random opponent; an opponent's goes for a random other car. Each
+  missile turns toward its target every frame. A missile that reaches its car makes it crash
+  (state 7) unless the car is in states 2–5; two missiles that meet destroy each other with an
+  explosion and sfx 0x0F (`trackracing_missiles_steer` 0x046F33, `trackracing_missiles_update`
+  0x047177). So the shield and star states protect against missiles.
+- **Laps and rank.** A car in state 5 or below crossing the race's finish-line area enters state 8
+  and its lap count +0x10 goes up (`trackracing_check_finish_line` 0x046AF1,
+  `trackracing_car_state_finish_line` 0x042572); after the last lap the race ends, won or lost by
+  the finishing order [0x1706]. The rank shown is from laps × 8000 + the distance along the track,
+  sorted (`trackracing_compute_ranks` 0x047D62). A car that tries to cross the line from the wrong
+  side is put back and stopped (`trackracing_line_guard` 0x04686F, *inferred*), and a blinking sign
+  at the centre of the screen appears while the player's heading is wrong for the track sector
+  (`trackracing_wrong_way_check` 0x043313; a wrong-way warning, *inferred*).
+- **Opponents** drive at a random speed, steer toward the race's waypoints and back off walls
+  (`trackracing_opponents_drive` 0x042B37, `trackracing_opponent_steer` 0x044CBC). Cars that touch
+  are pushed apart (`trackracing_check_car_collisions` 0x044B7B, sfx 8).
 - The count before the race blinks a sprite every 30 frames with sfx 0x0C and plays sfx 0x5F after
   frame 89; the race starts at frame 110 (`trackracing_start_count` 0x0406D7).
 
@@ -84,8 +112,8 @@ first places matter.
 CHOOSE A CAR → LEVEL 01 → count → race *(observed)*. The end of a race was not reached in play.
 In code a won race leads to the next LEVEL, and after the **fourth race** two final banners show
 before the menu; a lost race shows a banner and then GAME OVER and the menu (no retry)
-*(code, bank 1)*. The rule that decides won or lost (probably the finishing rank *(inferred)*) was
-not traced.
+*(code, bank 1)*. Won or lost is decided by the finishing order [0x1706] after the last lap
+(`trackracing_car_state_finish_line` 0x042572); which places count as a win was not traced.
 
 ## Graphics
 
@@ -133,8 +161,21 @@ measured.
 | [0x1611] | RAM | car state (boosted states raise the top speed) |
 | [0x16C1] | RAM | held pick-up (−1 none) |
 | [0x1613] / [0x1614] | RAM | rank / lap |
+| `trackracing_player_state_run` / `trackracing_opponents_state_run` | 0x0414D2 / 0x04154B | car states 0–8 |
+| `trackracing_car_state_normal` … `_finish_line` | 0x0415F8–0x042572 | normal, boost, shield, star, boost + shield, boost + star, spin, crash, finish line |
+| `trackracing_check_pads` / `trackracing_pad_test` | 0x04629D / 0x0464D0 | boost pads per race |
+| `trackracing_apply_pickup` | 0x045C70 | item → car state; item 3 fires a missile |
+| `trackracing_missile_fire` / `_missiles_steer` / `_missiles_update` | 0x046D91 / 0x046F33 / 0x047177 | homing missiles (6 records at 0x16C4) |
+| `trackracing_check_finish_line` / `trackracing_line_guard` | 0x046AF1 / 0x04686F | laps; no crossing from the wrong side |
+| `trackracing_compute_ranks` / `trackracing_lap_weight` | 0x047D62 / 0x047EA8 | rank from laps × 8000 + progress |
+| `trackracing_wrong_way_check` / `trackracing_draw_centre_sign` | 0x043313 / 0x04681F | blinking centre sign |
+| `trackracing_opponents_drive` / `trackracing_opponent_steer` | 0x042B37 / 0x044CBC | computer cars |
+| `trackracing_check_car_collisions` / `trackracing_car_wall_test` | 0x044B7B / 0x043D0C | car and wall contacts |
+| `trackracing_draw_scenery` / `_draw_track_objects` / `_draw_pads` / `_draw_minimap` | 0x045121 / 0x0458A3 / 0x045EBF / 0x04671C | scenery, objects, pads, map markers |
 
 ## Open questions
 
-- Which pick-up icon is which kind, and what kind 3 does. (Answered: steering is relative to the
-  car; pick-ups are held and used with B *(code)*.)
+- Which pick-up icon is which kind (the shield and star states are matched to the icons only by
+  *inference*), and which finishing places win a race.
+- (Answered: steering is relative to the car; pick-ups are held and used with B; kind 3 fires a
+  homing missile *(code)*.)

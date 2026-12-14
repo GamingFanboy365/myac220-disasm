@@ -52,8 +52,23 @@ Code entry points *(code, bank 5)*:
   werewolf, key, door, potion, zombie and platforms) (`fullmoonnight_level_setup` 0x07016A,
   `fullmoonnight_load_level` 0x0701A6; the object names are *inferred* from the screen).
 - Left/Right change the x speed [0x1617] by 400; A pressed on the ground jumps (sfx 0x30, y speed
-  −2400); B pressed sets [0x168D], whose use was not followed (`fullmoonnight_read_input`
-  0x077AAE).
+  −2400); B pressed sets [0x168D] (`fullmoonnight_read_input` 0x077AAE).
+- **B drinks a potion** *(sixth pass)*: with B pressed while standing on the ground, a potion of
+  type 0x0A or 0x0B that overlaps the player is used up and the player's form [0x161E] becomes 2 or
+  0, with [0x160F] = 40 (`fullmoonnight_drink_potion` 0x07A970). So the potions change the hero's
+  form; what each form can do was not followed.
+- **Objects** *(sixth pass)*: a level's objects come in eight kinds, with a row of eight counts
+  per level in the table at 0xD69C: 0 zombies (walk back and forth on their ledge), 1 a beast with
+  a health bar that walks, turns and shoots (only on level 13), 2 spikes, 3 springboards that throw
+  the player up, 4 potions, 5 coloured capsules and 6 coloured pads (touching a capsule puts the
+  player on the pad of the same colour), 7 platforms. The kinds were matched by starting levels 1,
+  6, 10, 12 and 13 with `MYAC_POKE` (160B = level, 160C = 1); level 6 has four capsules and four
+  pads *(observed)*.
+- **Key and door** *(sixth pass)*: touching the key takes it (sfx 0x31); touching the door while
+  holding it opens the way through (sfx 0x0B, [0x1624] = 1) (`fullmoonnight_check_key_and_door`
+  0x07AA91).
+- **Losses** come from touching spikes, a zombie, the beast or its shot
+  (`fullmoonnight_check_spikes` 0x07AB1B, `fullmoonnight_check_enemy_contact` 0x07AC8B).
 - **Level clear:** once the werewolf is through the door ([0x1624]), the door animates and the
   clear message (sprite 0x57 frame 1, frame 0 on the last level) is shown; then the next level, or
   the exit after level 14 (`fullmoonnight_level_clear` 0x077EA6).
@@ -70,7 +85,7 @@ Game articles.
 |--------|--------|
 | Left / Right | walk *(observed)* |
 | A | jump *(observed: A at frame 200, airborne at frames 210–240)* |
-| B | no visible effect *(observed)*; sets [0x168D] *(code, 0x077AAE; use not followed)* |
+| B | drink the potion the hero stands at, changing form *(code, 0x07A970)*; no visible effect away from a potion *(observed)* |
 | Up | no visible effect *(observed)* |
 | Back | the shared "paused" box *(observed)* |
 
@@ -120,12 +135,19 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | [0x160C] | RAM | 1 start a level, 2 exit |
 | [0x1617] / [0x1618] | RAM | werewolf x / y speed |
 | [0x168A] | RAM | 1/2 = lost |
+| `fullmoonnight_update_player` | 0x079EBD | form, movement, potion, teleport, key and door, spikes, enemies |
+| `fullmoonnight_drink_potion` | 0x07A970 | B on a potion: new form |
+| `fullmoonnight_check_key_and_door` / `fullmoonnight_check_teleport` | 0x07AA91 / 0x07ABBF | key (sfx 0x31), door (sfx 0x0B); capsule → pad |
+| `fullmoonnight_check_spikes` / `fullmoonnight_check_enemy_contact` | 0x07AB1B / 0x07AC8B | losses |
+| `fullmoonnight_update_zombies` / `_update_beast` / `_beast_act` / `_beast_fire` | 0x078085 / 0x078B22 / 0x0762C7 / 0x0767A0 | enemies |
+| `fullmoonnight_update_springboards` | 0x0786D7 | springboards |
+| `fullmoonnight_draw_beast_health` | 0x08B77B | level 13: the beast's health bar |
+| 0x1648 + kind | RAM | pointers to the eight object lists |
+| [0x161D]/[0x161E] | RAM | hero animation / form |
 
 ## Open questions
 
-- What does the potion do (a transformation, given the title and the werewolf)?
-- Is the zombie deadly or can it be defeated? (The two loss codes 1 and 2 of [0x168A] may be a
-  fall and the zombie, *inferred*.)
+- What each form (0 and 2 from the potions) can do, and how the beast of level 13 is beaten.
+- (Answered: B drinks a potion and changes the hero's form; touching a zombie is a loss *(code)*.)
 - `fullmoonnight_draw_level_map` has 13 cases for 14 levels; which level shares a map was not
   checked.
-- What B ([0x168D]) does.

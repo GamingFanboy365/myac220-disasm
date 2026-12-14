@@ -4356,6 +4356,85 @@
 0738D7 ; sprite group 0x17 frame 0 at ([0x1738], [0x1739]), the position cartoonmatch_handle_input moves (code)
 
 # ==== seventh pass (banks 2/5) ====
+# --- Balloon Shooting (catalog 36), seventh pass. Player object at 0x168E (x [0x1693], y [0x1694], vx [0x1695],
+#     animation [0x168F], facing [0x1690]); 5 shots at 0x1600 (0x0F words each); 10 objects at 0x16B2 (0x24 words,
+#     kind at word 0x21: 0 balloon, 1 weapon item, 2 freeze item, 3 harmful item, 4 bonus item) ---
+05BD5E balloonshooting_player_stop
+05BD5E ; zeroes the player's velocity words 0x1695-0x1698; called when no direction key is held (code)
+05BD71 balloonshooting_player_init
+05BD71 ; player x 0x2800, y 0x3900, hurt flag [0x16A7] = 0, stop, animation 5; level set-up and after a hurt animation (code)
+05C491 balloonshooting_set_anim
+05C491 ; (object, animation): copies the animation's first frame into the object; a frame code of 1xxx fires the shots (balloonshooting_fire) (code)
+05D148 balloonshooting_fire
+05D148 ; only when no shot is live: weapon level [0x1679] 0 one shot, 1 three shots in a column, 2 three shots fanned (vx -0x40/0/+0x40); sfx 0x14 (code)
+05D11C balloonshooting_no_shots_live
+05D11C ; 1 when none of the 5 shots at 0x1600 is active, else 0 (code)
+05C77E balloonshooting_find_free_slot
+05C77E ; (table, count): first entry (0x0F words each) whose word 0 is 0, or -1 (code)
+05D3C1 balloonshooting_player_can_walk
+05D3C1 ; (direction 0 left / 1 right): 1 when the player's animation allows walking that way (standing, cheering or already walking that way) (code)
+05D407 balloonshooting_player_shoot
+05D407 ; key A: shooting animation 2 or 7 by facing, stops the player (code)
+05D43D balloonshooting_key_b_stub
+05D43D ; key 7 (B) handler of balloonshooting_read_input: does nothing, returns 0 (code)
+05D2FD balloonshooting_animate_player
+05D2FD ; steps the player's animation; end code 10001 calls balloonshooting_player_anim_end, frame code 3xxx starts the cheering hop (code)
+05D2EC balloonshooting_player_hop
+05D2EC ; vy -0x190, hop timer [0x1698] = 0x14, [0x16A6] = 1 (code)
+05C896 balloonshooting_player_anim_end
+05C896 ; switch on the finished animation (table 0x9228): shot -> stand; cheer -> balloonshooting_level_clear; animation 4/9 -> new player if health > 0, else the game-over message (code)
+05C01D balloonshooting_move_player
+05C01D ; x clamped to 0x300-0x4D00, then position += velocity (code)
+05C683 balloonshooting_draw_player
+05C683 ; sprites 0x15-0x1E; blinks while the hurt timer [0x16A8] runs, clearing [0x16A7] at its end (code)
+05CFEE balloonshooting_move_shots
+05CFEE ; moves the 5 shots; a shot above the screen (y < 0) is freed (code)
+05D09C balloonshooting_draw_shots
+05D09C ; sprites from 1 up to 0x14 for the live shots (code)
+05C7AF balloonshooting_animate_objects
+05C7AF ; steps each live object's animation; at its end calls balloonshooting_object_anim_end (code)
+05C752 balloonshooting_object_anim_end
+05C752 ; a normal object loops its animation; a popping one applies its effect (balloonshooting_object_effect, by shot) and is freed, then the level target is checked (code)
+05C0BF balloonshooting_move_objects
+05C0BF ; moves the 10 objects; one that leaves the top (y < -0x580) is freed and costs 1 health point (half a heart); one below 0x4600 is freed (code)
+05BEFB balloonshooting_draw_objects
+05BEFB ; clears sprites 0x29-0x5A and draws each live object of 0x16B2 (code)
+05CE2A balloonshooting_check_shot_hits
+05CE2A ; each live shot against each object, hit box by kind (0x640 x 0x4B0 for a balloon); a hit calls balloonshooting_pop_object (code)
+05CD39 balloonshooting_pop_object
+05CD39 ; shot object: balloon pops (10 or 20 points, sfx 0x12), harmful item explodes (sfx 0x16), bonus item 30 or 40 points; other items vanish (sfx 0x17) (code)
+05CD10 balloonshooting_free_sfx_channel
+05CD10 ; first idle sound channel of 3-5, else 3 (code)
+05CB66 balloonshooting_player_touch_objects
+05CB66 ; unless hurt or level done: an object within 0x500 of the player (x) and in range (y) applies its effect by touch (code)
+05CA6C balloonshooting_object_effect
+05CA6C ; (object, by_shot) switch on kind (table 0x9231): 1 weapon level + 1 (max 2); 2 freeze balloons for 0xC0 frames; 3 touch: health - 4, hurt blink 0x3C, sfx 0x16; 4 score + 30 or 40; sfx 0x17 when touched (code)
+05C991 balloonshooting_freeze_balloons
+05C991 ; saves each balloon's velocity (words 7/8 into 0x0B/0x0C) and stops it (code)
+05CA4F balloonshooting_update_freeze
+05CA4F ; counts the freeze timer [0x167A] down; at 0 calls balloonshooting_unfreeze_balloons (code)
+05C9F6 balloonshooting_unfreeze_balloons
+05C9F6 ; restores each balloon's saved velocity (code)
+05CCD4 balloonshooting_check_target
+05CCD4 ; score [0x166F] >= target (table 0x9129 by level: 300, 300, 300, 400, 400, 400, 500, 500): level done [0x166D] = 1, clears objects and shots, cheering animation 3/8 (code)
+05CC52 balloonshooting_clear_objects
+05CC52 ; frees the 10 objects and the 5 shots (code)
+080D15 balloonshooting_count_objects
+080D15 ; number of live objects at 0x16B2 (code)
+080D59 balloonshooting_spawn_timers
+080D59 ; wave timer [0x1677]: at 0 with at most 2 objects live, one balloon wanted ([0x1675] = 1), 240 frames again; item timer [0x1678]: at 0 an item wanted ([0x1676] = 1), 420 or 480 frames again (code)
+080DA0 balloonshooting_alloc_object
+080DA0 ; (table): first free object, kind 0, marked live; index or -1 (code)
+080EE9 balloonshooting_spawn_balloons
+080EE9 ; [0x1675] balloons from alternating or random sides; none while frozen or when the level is done (code)
+080DF2 balloonshooting_init_balloon
+080DF2 ; (object, side): kind 0, random colour sprite, speed and height (code)
+081086 balloonshooting_spawn_item
+081086 ; one item when [0x1676] is set (code)
+080F97 balloonshooting_init_item
+080F97 ; rand(100): < 25 weapon item (sprite 0x75; skipped at weapon level 2), < 50 freeze item (sprite 0x76), then harmful (share grows with level) or bonus (code)
+072DC8 balloonshooting_draw_number_right
+072DC8 ; digits from the lowest (mod 10) drawn leftwards from x; the score left of the slash at x 0xF6 (code)
 # --- Cartoon Match (catalog 55), seventh pass. A stack s holds pieces of 4 words at 0x1606 + 0x30*s + 4*pos
 #     (+0 animal, +1 part, -1 = gone), heights [0x172A + s]; a drum is complete when one animal's parts 2, 1, 0
 #     lie in order from the bottom up (animals 6 and 7 have only parts 1, 0). The falling new piece is 0x1726
@@ -4654,6 +4733,92 @@
 03D93B ; 0x1610 / 0x1616 (code; list meanings inferred)
 03ECC6 poolparty_draw_hud_labels
 03ECC6 ; sprite group 0x33 frames 4-7 at the top (code; observed: patched out, SUCCEED / SCORE labels missing)
+# --- Precipice (catalog 49), seventh pass. Grid 0x1612 (12 words a row), pieces placed [0x1603], piece shape
+#     [0x1608] (3 x 3 patterns at 0x977F), piece position [0x1606]/[0x1607] from the grid origin [0x1604]/[0x1605]
+#     (cells 0x37 x 0x2F px). A search stack of 4-word entries at 0x1732 (top [0x1972], base [0x1973], count
+#     [0x1974], capacity [0x1975] = 0x90) (code) ---
+07C26F precipice_drop_piece
+07C26F ; A: puts the piece's cells into the grid (pattern 0x977F), sfx 0x15, pieces placed [0x1603] += 1 and
+07C26F ; precipice_draw_counter; from the 6th piece on, precipice_path_exists: a path -> state 3 (the boy walks
+07C26F ; across); after the 16th piece without one: sfx 0x0F, fade_out, state 0 (the level starts again); else the
+07C26F ; next shape by rand (table 0x9833 on every 5th piece) (code)
+07C789 precipice_path_exists
+07C789 ; copies the grid 0x1612 to 0x16A2 and, for each of the two start cells (0x1976/0x1977), walks the filled cells
+07C789 ; depth-first with the stack (precipice_stack_push / precipice_stack_pop, cells marked 2); returns 1 when a
+07C789 ; goal cell (0x197C/0x197D) is reached, else 0 (code)
+07C6CD precipice_mark_visited
+07C6CD ; (cell): 0x16A2[row * 12 + column] = 2 (code)
+07C582 precipice_stack_init
+07C582 ; base and top = 0x1732, count 0, capacity 0x90 (code)
+07C59A precipice_stack_clear
+07C59A ; top = base, count 0 (code)
+07C5AA precipice_stack_push
+07C5AA ; (entry): copies 4 words to the top, count + 1, returns 1; -1 when full (code)
+07C60F precipice_stack_pop
+07C60F ; (out): copies the top 4-word entry out, count - 1, returns 1; 0 when empty (code)
+07C663 precipice_stack_empty
+07C663 ; 1 when top = base, else 0 (code)
+# --- Rope Skipping (catalog 236), seventh pass. ropeskipping_main switches on [0x1601]: 0 set-up, 1 play, 2 end.
+#     Girl: jump state [0x1609] (0 standing, 1 jumping, 2 caught), frame [0x1607]; rope phase [0x160C].
+#     "Observed" = the routine patched to return at once in myac220emu -c 236 (A pressed at frames 300-570) (code) ---
+085C7D ropeskipping_init
+085C7D ; on screen entry: system_init, clear_ram_1600, start values of 0x1600-0x1606 (code)
+084B37 ropeskipping_round_init
+084B37 ; state 0: start values of 0x1601-0x1619 (positions 0xCA / 0x97 / 0x88 from table 0xCDF3) (code)
+07B97F ropeskipping_screen_setup
+07B97F ; state 0: black palette, TEXT maps, background map (0x140 x 0xF0), then the RECORDS / GOAL numbers, tries,
+07B97F ; rope turners, girl and rope, palette set, fade_in (code)
+07B9EB ropeskipping_draw_records_goal
+07B9EB ; RECORDS [0x1605] (x 0x96) and GOAL [0x1604] (x 0xCA) as four digits on the scroll (code; observed: patched out, the numbers
+07B9EB ; are missing)
+07BAD0 ropeskipping_draw_tries
+07BAD0 ; one girl icon per try left [0x1603] at the bottom right (code; observed: patched out, the icons are
+07BAD0 ; missing)
+084C71 ropeskipping_jump_key
+084C71 ; A (key 6) newly pressed while standing: sfx 0x38, jump state 1 (code)
+084C9C ropeskipping_check_caught
+084C9C ; while not already caught: when the rope phase [0x160C] is 0x0B and the girl is on the ground, sfx 0x4C,
+084C9C ; jump state 2 and her falling frame (code; observed: patched out, the fall at frame 800 does not happen)
+084B90 ropeskipping_update_rope_speed
+084B90 ; the rope's speed and phase (0x160B-0x1612), changed at random (rand) with sfx (code; observed: patched out,
+084B90 ; the scene differs from frame 800; "speed" inferred from the SLOWER! message)
+07BB2E ropeskipping_draw_turners
+07BB2E ; the two boys turning the rope, frame by the phase [0x160B] (code; observed: patched out, both boys are gone)
+07BBDF ropeskipping_update_girl
+07BBDF ; the girl's jump and fall by [0x1609]; after a fall a try is lost ([0x1603], ropeskipping_draw_tries) and
+07BBDF ; with none left state 2 (code; observed: patched out, the girl is not drawn)
+07BBAC ropeskipping_draw_rope
+07BBAC ; the rope at phase [0x160C] with its depth against the girl (code; observed: patched out, the rope is gone)
+07BDED ropeskipping_update_count
+07BDED ; the jump counter above the girl (sprite 0xA5 digits; [0x1614]-[0x1619]) (code; observed: patched out, the
+07BDED ; counter at the top centre is missing)
+07BEFC ropeskipping_end_sequence
+07BEFC ; state 2: shows the end message (sprite group 0x12) with the count [0x1602], then music stop, black palette,
+07BEFC ; [0x2150] = catalog + 100 and exit_to_catalog (code)
+# --- Tanks PK (catalog 262) and Parking Lot (catalog 46), seventh pass: empty case routines and small helpers ---
+079534 tankspk_com_step2_stub
+079534 ; case 2 of tankspk_com_turn's switch: does nothing (code)
+07953B tankspk_com_step3_stub
+07953B ; case 3 of tankspk_com_turn's switch: does nothing (code)
+07DD94 tankspk_player_step2_stub
+07DD94 ; case 2 of tankspk_player_turn's switch: does nothing (code)
+07DD9B tankspk_player_step3_stub
+07DD9B ; case 3 of tankspk_player_turn's switch: does nothing (code)
+0640FA parkinglot_level_reset_stub
+0640FA ; does nothing; called by parkinglot_level_reset (code)
+064101 parkinglot_init_stub
+064101 ; does nothing; called once by parkinglot_main on screen entry after parkinglot_clear_ram (code)
+064D19 parkinglot_setup_stub_1
+064D19 ; does nothing; parkinglot_level_setup_screen between parkinglot_draw_background and parkinglot_draw_glove (code)
+064135 parkinglot_setup_stub_2
+064135 ; does nothing; parkinglot_level_setup_screen before parkinglot_draw_vehicles (code)
+06413C parkinglot_vehicle_under_glove
+06413C ; returns the first of the 16 vehicle records 0x1804 + 0x1A * i whose box (x +2, w +6, y +3, h +7) holds the
+06413C ; glove point ([0x1666], [0x1667]), also into [0x161C]; -1 when none (code)
+0641C1 parkinglot_vehicle_off_right
+0641C1 ; (vehicle): 1 when its x (word +2) is past 0x140, the right edge of the screen, else 0 (code)
+0641D9 parkinglot_return_true
+0641D9 ; returns 1 (code; called by parkinglot_update_vehicles)
 
 # --- end of game-internal routines ---
 

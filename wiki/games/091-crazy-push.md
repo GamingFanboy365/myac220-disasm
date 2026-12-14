@@ -48,12 +48,41 @@ Code entry points *(code, bank 1)*:
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move and A to use an item, and describes four clowns in a free-for-all
 fighting over random items; the last one left wins.
 
+### Rules
+
+*(code, bank 1, sixth pass)*
+
+- **Round set-up** (`crazypush_round_setup` 0x02470E): one of two ice sets by round parity, the four
+  characters at the four start corners with 3 hearts each (character 0 is the player), and the
+  clock [0x160E] = 0xAA = **170 seconds**, the 02:50 seen in play.
+- **Clock.** One second off every 30 calls of `crazypush_clock_tick` (0x026FE9). The game logic runs
+  every second frame, so that is one second of real time, as observed. At 0 the "time up"
+  message (5) is shown.
+- **Pushing.** The D-pad moves the player in 8 directions with a speed ramp up to 8; A pushes
+  (`crazypush_player_control` 0x025600). A push knocks back every other active character in reach
+  in front of the pusher, along the line between them, 6 or 8 steps depending on the pusher's
+  item (`crazypush_push_test` 0x024C5B). A character that ends outside the ice falls into the water
+  (`crazypush_char_slide` 0x0254B7).
+- **Hearts.** Falling in costs a heart. With hearts left the character comes back at a free start
+  corner; at 0 it is out of the round (`crazypush_char_add_hearts` 0x027581). Hearts are drawn red
+  while left and in the other frame once lost (`crazypush_draw_hearts` 0x0260C4).
+- **Items.** A new item appears every rand(240) + 120 frames at a random spot away from the
+  characters, of kind rand(5) + 1 (`crazypush_item_timer_reset` 0x026F3C, `crazypush_item_spawn`
+  0x026F68). Kind 5 is a **heart**: +1 heart, at most 3. Kinds 1–4 are held for 240 frames
+  (`crazypush_check_item_pickup` 0x0250ED, `crazypush_item_duration` 0x0250BA) and change the push
+  (reach and strength). What each of kinds 1–4 does in detail was not worked out.
+- **Computer players** choose a target and a plan at random, walk to it and push when close
+  (`crazypush_cpu_think` 0x025DEA).
+- **End of a round.** `crazypush_last_standing` (0x02750D) finds the last character left. The end
+  messages (2–6) lead to the next round, a retry or leaving the game, by kind
+  (`crazypush_message_update` 0x027269); which message goes with which ending was not pinned.
+
 ## Controls
 
 | Button | Action |
 |--------|--------|
 | D-pad | move / push *(observed)* |
-| A | use the item held *(from the Denver overview; not isolated)* |
+| A | push; with an item held the push reaches further or harder *(code, `crazypush_player_control` 0x025600)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
@@ -93,8 +122,18 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `crazypush_load_palettes` | 0x0248B9 | palette sets by [0x1604] |
 | `crazypush_next_sfx_channel` | 0x027BC2 | rotates the sound channel 0–3 |
 | [0x1601] | RAM | screen state (1 = play) |
+| `crazypush_round_setup` | 0x02470E | ice set, characters, clock 170 s |
+| `crazypush_player_control` / `crazypush_cpu_update` | 0x025600 / 0x02605F | player / computer characters |
+| `crazypush_push_test` / `crazypush_push_all` | 0x024C5B / 0x024FBF | knock-back of the others |
+| `crazypush_char_slide` / `crazypush_char_add_hearts` | 0x0254B7 / 0x027581 | falling in; hearts, respawn or out |
+| `crazypush_item_spawn` / `crazypush_check_item_pickup` / `crazypush_item_effect_tick` | 0x026F68 / 0x0250ED / 0x0278FD | items |
+| `crazypush_clock_tick` | 0x026FE9 | one second per 30 calls; time up |
+| `crazypush_message_start` / `crazypush_message_update` | 0x0270BD / 0x027269 | round start and end messages |
+| `crazypush_draw_portraits` / `crazypush_draw_top_hud` | 0x0261F9 / 0x02673D | corner panels; clock and round |
+| [0x1603] / [0x1604] | RAM | round / ice set |
+| [0x160E] | RAM | clock in seconds |
 
 ## Open questions
 
 - How many rounds are there, and who wins when the clock runs out?
-- What does each item do?
+- What do item kinds 1–4 do in detail? (Kind 5 is a heart *(code)*.)

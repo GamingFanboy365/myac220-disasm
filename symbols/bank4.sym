@@ -4816,6 +4816,224 @@
 03FA1F motorboat_make_course_object
 03FA1F ; (a, b, side, record): chooses the object kind and position from the course tables [0x1602]-[0x1605] and rand
 03FA1F ; (code; called by all three spawners; details not decoded)
+# ==== seventh pass (banks 3/4) ====
+# --- Motorboat (catalog 076), seventh pass: the boats' poses and the third object pool. Boat records 0x1620 (the
+#     player) and 0x1646 (the computer): +0 pose tick, +0x0A pose (0 still, 1 straight, 2 / 3 steering one way or the
+#     other, 4 spinning), +0x0B pose started, +0x1E/+0x1F crash wobble. Pool [0x180B] (used) / [0x180C] (free):
+#     10 records of 0x11 words from 0x173F, spawn countdown [0x180D], kind counters [0x180E]-[0x1813]; its objects
+#     move by the player's speed [0x1617] (code) ---
+03CFE1 motorboat_pools_init
+03CFE1 ; links the 10 records from 0x173F into the free list [0x180C] (countdown [0x180D] = 0x3C) and the 10 from 0x1814
+03CFE1 ; into [0x18E1] ([0x18E2] = 0x80), clears the counters, then spawns two objects (motorboat_spawn_pool2_object with
+03CFE1 ; -0xB4 and -0x3C) (code)
+03D86D motorboat_animate_player
+03D86D ; pose = motorboat_player_pose; a new pose restarts at tick 0; runs the pose routine (switch table 0xC4CA:
+03D86D ; 0x03D93C still, 0x03D98B straight, 0x03DA1A, 0x03DAB7 steering, 0x03DB54 spin), the boost timer and the crash
+03D86D ; wobble (code)
+03D8FA motorboat_player_pose
+03D8FA ; returns the pose: finished ([0x1640]) 1 while moving else 0; spinning ([0x163B] > 0) 4; speed [0x1630] 0 -> 0;
+03D8FA ; steering [0x1629] 0 -> 1, negative -> 2, positive -> 3 (code)
+03DC98 motorboat_player_crash_wobble
+03DC98 ; while crashed (+0x1D): +0x1F = +-2 for 8 ticks (+0x1E), then the crash ends and the speed is 0x80 (code)
+03DD92 motorboat_move_player_object
+03DD92 ; object y (+0x0F) += the player's speed [0x1617] (code)
+03E957 motorboat_cpu_ahead
+03E957 ; sets the computer's +0x15 = 1 when its distance +0x16 is past the player's [0x1636] (code)
+03E973 motorboat_animate_cpu
+03E973 ; the computer boat's copy of motorboat_animate_player (switch table 0xC4D9: 0x03EA49 .. 0x03EC59) (code)
+03E9F0 motorboat_cpu_pose
+03E9F0 ; the computer boat's copy of motorboat_player_pose (record 0x1646) (code)
+03ED9D motorboat_cpu_crash_wobble
+03ED9D ; the computer boat's copy of motorboat_player_crash_wobble (code)
+03EE0C motorboat_update_pool2
+03EE0C ; moves each object of [0x180B] (motorboat_move_pool2_object), frees the ones past y 0x12B, counts [0x180D] down
+03EE0C ; and calls motorboat_spawn_pool2_object(-0xF0) (code)
+03EE8E motorboat_move_pool2_object
+03EE8E ; object y (+0x0F) += [0x1617] (code)
+03EEB0 motorboat_spawn_pool2_object
+03EEB0 ; while the player is more than 0x258 short of the course length [0x1609] and the countdown has run out: a new
+03EEB0 ; object (motorboat_alloc_pool2_object) of kind 0-6 from rand and the counters [0x180E]-[0x1813], placed by
+03EEB0 ; motorboat_make_course_object(record, kind, 1, y); a new countdown rand(0x60) (code)
+03F030 motorboat_alloc_pool2_object
+03F030 ; same code as motorboat_alloc_player_object for the lists [0x180B]/[0x180C]; clears the record (code)
+03F0E8 motorboat_move_cpu_object
+03F0E8 ; object y (+0x0F) += the computer's speed [0x1618] (code)
+03D93C motorboat_player_pose_still
+03D93C ; pose 0: on entry clears the animation words +2..+8 (frame 0) (code)
+03D98B motorboat_player_pose_straight
+03D98B ; pose 1: frame word +8 = 1 and the tick +0 runs 0-5 stepping the animation (code)
+03DA1A motorboat_player_pose_steer_a
+03DA1A ; pose 2 (steering [0x1629] < 0) (code)
+03DAB7 motorboat_player_pose_steer_b
+03DAB7 ; pose 3 (steering > 0) (code)
+03DB54 motorboat_player_pose_spin
+03DB54 ; pose 4 (spinning) (code)
+03EA49 motorboat_cpu_pose_still
+03EA49 ; the computer boat's copy of motorboat_player_pose_still (code)
+03EA94 motorboat_cpu_pose_straight
+03EA94 ; the computer boat's copy of motorboat_player_pose_straight (code)
+03EB1F motorboat_cpu_pose_steer_a
+03EB1F ; the computer boat's copy of motorboat_player_pose_steer_a (code)
+03EBBC motorboat_cpu_pose_steer_b
+03EBBC ; the computer boat's copy of motorboat_player_pose_steer_b (code)
+03EC59 motorboat_cpu_pose_spin
+03EC59 ; the computer boat's copy of motorboat_player_pose_spin (code)
+# --- Run (catalog 023), seventh pass: event set-up, backdrop frames and single helpers. [0x1725] is the event
+#     (run_read_event), [0x2169] points at the runner being handled (code) ---
+00FF28 run_race_banner
+00FF28 ; while [0x166B] is 0: run_draw_message(0x32C, ...) until the counter [0x1673] passes 7, then clears sprites
+00FF28 ; 0x64-0x6E and sets [0x166B] = 1 (code)
+06951B run_animate_backdrop
+06951B ; past distance [0x1723] + 0x268, in the three bands of [0x166A] (0x40-0x70, 0x70-0xA0, above 0xA0, each enabled by
+06951B ; [0x1696] / [0x1695] / [0x1694]): every 4 counts of [0x166D] steps the backdrop 1-3 frames (run_next_backdrop) and
+06951B ; sets [0x1724] = 1 (code; "backdrop" inferred from the TEXT layer 1 maps)
+069AA6 run_swap_track_map
+069AA6 ; draws TEXT map 1 on layer 0 when [0x1698] is 0 and map 0 when it is 0x0F (code)
+069ADE run_runner_hook
+069ADE ; empty function called by run_update_runners (code)
+06A397 run_draw_start_lights
+06A397 ; for the first 0xB4 frames of [0x1691]: three sprites 0x375 at x 0x3C, 0x9E, 0x101 (y 0x7D), frame 0/1 by
+06A397 ; ([0x1691] mod 60) > 30 so they blink (code; what they show not checked)
+068E67 run_draw_hud_gauge
+068E67 ; when [0x1608] > 0 or the argument is non-zero: sprite 0x2F9 frame (arg - 12) / 4 at (0x88, 0xDE) (code)
+077C24 run_cpu_avoid_player
+077C24 ; a computer runner level with the player (its distance +1 between -0x20 and 0) and within 0x7F sideways of the
+077C24 ; player's +0 [0x1600] moves away by 0x80 - gap, wrapping between 0x3F and 0x1A4 (code; purpose inferred)
+077D6B run_runner_advance
+077D6B ; while [0x160D] < the course length [0x1654]: +0x0C += speed +5; every 0x80 of it moves the distance +1 on (code)
+077F3B run_player_drift_to_lane
+077F3B ; after 0x95 counts of [0x165B] the player's +0 moves toward 0xF0 by 1 or 4 a frame ([0x16A0] = the step), +6 = 1
+077F3B ; once there (code)
+078301 run_player_hurdle_phase
+078301 ; event 2 only: [0x1610] 1 -> 2 when the jump counter [0x1744] reaches 1 ([0x1743] = 0x0C), 2 -> 0 when it is back
+078301 ; to 0 ([0x1743] = 0x10) (code)
+080E96 run_load_course_table
+080E96 ; clears 0x175B[0x3C] and reads the event's course table into it with run_rom_read (0x28 words) (code)
+08117F run_mirror_x
+08117F ; returns 0xF0 - x (code)
+08118E run_player_anim_frame
+08118E ; the player's animation speed from his speed +5: 0x14 up to 0x84, then 0x14 + (speed - 0x84) / 12, (speed + 0x30)
+08118E ; / 4 when not hurdling; + 0x1E in a jump; frame_anim_update(0x173D, it) (code)
+08175E run_drop_finish_tape
+08175E ; while [0x1726] is 1 moves [0x166E] down to 0x118 and draws sprite 0x0D at (0x8B, [0x166E]) (code; "tape"
+08175E ; inferred)
+08FD6C run_hurdle_clear
+08FD6C ; clears one 2-word hurdle record (code)
+08FEA0 run_hurdle_hook
+08FEA0 ; empty function called by run_update_hurdles (code)
+090B1C run_next_backdrop
+090B1C ; [0x1727] = ([0x1727] + 1) mod 8, [0x1728] = 0x1729[[0x1727]] (the backdrop map to draw) (code)
+090B3A run_load_backdrops
+090B3A ; 0x1729[8] = maps 2-9, draws map 2 on TEXT layer 1 and sets its scroll (0, 0x88) (code)
+090B82 run_draw_backdrop
+090B82 ; draws map [0x1728] on TEXT layer 1, scroll (0, 0x88) (code)
+091851 run_tables_init
+091851 ; clears the three 32-bit words at 0x1732 and calls run_load_tables (code)
+0916F5 run_event_setup
+0916F5 ; course length [0x1654] by event [0x1725]: 0x5AA (event 0), 0xC60 (1), 0x8F8 (2); loads the course table
+0916F5 ; (run_load_course_table), TEXT layer 0 map 0 and the backdrops (code)
+09176F run_reset_race_vars
+09176F ; clears the records 0x165A, 0x1676, 0x1682, 0x1653, the race counters and the anim counters (code)
+0917C9 run_event_screen
+0917C9 ; run_event_setup, then run_draw_clock (code)
+# --- Seize Jewelry (catalog 222), seventh pass: boulders, ramps, the villain and pick-ups. Boulder records
+#     0x161E + 8*i (20): +0 state (0 thrown, 1 rolling right, 2 rolling left, 3 falling to the next ramp, 4 other),
+#     +1/+2 x/y (y counts up; screen y = [0x1605] - y), +3 frame (-1 = record free), +4 ramp index, +5 tick,
+#     +6 speed (0x16C1 table), +7 i & 1.
+#     Ramps are 3-word entries at [0x16BE] (count [0x16C0]); ladders 5-word records from 0x1707 (+0 sprite, +1 x, +4 the ramp below; count [0x175A])
+#     (code) ---
+0440C8 seizejewelry_draw_ramps
+0440C8 ; one sprite 0x2A per ramp entry at its x/y (frame +2), y less the scroll [0x1605] (code)
+04414A seizejewelry_ramp_y
+04414A ; (ramp, side, x): the ramp's y at x: start y +/- seizejewelry_ramp_drop(x - start x) + 10 (code)
+04418E seizejewelry_ramp_drop
+04418E ; returns 0-12: one step per 0x19 pixels of distance along a ramp (code)
+044225 seizejewelry_clear_boulders
+044225 ; marks the 20 boulder records free (code; same code shape as citybattle_clear_shots)
+044247 seizejewelry_spawn_boulder
+044247 ; takes a free boulder record: state 0, at the villain ([0x160A] + 0x37, [0x160B] + 0x26), or when [0x1615] > 5
+044247 ; at ramp [0x1615] - 4/5 (x + 0x87); speed 0x16C1[rand(3)] on levels 0-2, else 0x16C1[0 or 2] 50/50 (code)
+044382 seizejewelry_update_boulders
+044382 ; per boulder in use: its state routine (switch table 0x9A7D) (code)
+04440D seizejewelry_boulder_drop
+04440D ; state 0: every 3 ticks x += 0x0F, y -= 0x0A until it lands on the next ramp, then state 1 (code)
+044533 seizejewelry_boulder_roll_right
+044533 ; state 1: x += speed along the ramp (y from seizejewelry_ramp_y), frames 0-3; odd boulders (+7 = 1) drop
+044533 ; down a ladder they reach while [0x1610] = 0 (seizejewelry_boulder_at_ladder); past x 0x125 it falls (state 3) (code)
+044685 seizejewelry_boulder_roll_left
+044685 ; state 2: the same moving left (code)
+0447D6 seizejewelry_boulder_fall
+0447D6 ; state 3: freed past the last ramp ([0x16C0]); else y -= speed until it lands on the next ramp, then
+0447D6 ; rolls on (state 1 or 2 by the ramp's direction word) (code)
+0449B6 seizejewelry_boulder_state4
+0449B6 ; state 4: only turns its frame (code)
+045BD8 seizejewelry_collect_item
+045BD8 ; sfx 0x0A, SCORE [0x1603] += seizejewelry_popup_points, a score pop-up record at 0x16C5 + 6*i (code)
+045C5B seizejewelry_popup_sprite
+045C5B ; item kind 0 / 8 / 0x10 -> pop-up sprite 0x52 / 0x55 / 0x58 (code)
+045C88 seizejewelry_draw_popups
+045C88 ; draws and ages the score pop-ups (0x16C5 records) (code)
+045DB4 seizejewelry_popup_points
+045DB4 ; pop-up sprite 0x52 -> 5, 0x55 -> 10, else 20 (code)
+045E12 seizejewelry_update_villain
+045E12 ; by [0x1609]: 0 seizejewelry_villain_idle, 1 seizejewelry_villain_throw (code)
+045E37 seizejewelry_villain_idle
+045E37 ; sprite 0x13 frames every 5 ticks, sfx 0x29 / 0x2A (code)
+045F0D seizejewelry_villain_throw
+045F0D ; sprite 0x13 throwing frames; releases a boulder (seizejewelry_spawn_boulder) (code)
+045FEC seizejewelry_draw_ladder
+045FEC ; draws one ladder record as a column of 9-pixel pieces of its sprite (code)
+046111 seizejewelry_draw_ladders
+046111 ; seizejewelry_draw_ladder for each of the [0x175A] ladder records (code)
+046144 seizejewelry_draw_score_items
+046144 ; sprite 0x3A for each present record of the 0x16E4 score-item list (count [0x1757]) (code)
+0464AC seizejewelry_boulder_at_ladder
+0464AC ; a boulder within 7 pixels of a ladder leading down from its ramp (ladder +4 = ramp + 1) is lined up with it; returns 1 (code)
+0466A2 seizejewelry_hero_touches
+0466A2 ; point_in_rect of an object against the hero's box (seizejewelry_hero_box with sizes 4 and 5) (code)
+046818 seizejewelry_hero_box
+046818 ; the hero's box 0x175B-0x175E from his x/y and action (code)
+046AB8 seizejewelry_setup_objects
+046AB8 ; level [0x1602] (switch table 0x9A95): ramps [0x16BE], item, ladder and other object lists copied from the
+046AB8 ; level tables, scroll [0x1605] (code)
+044A60 seizejewelry_init_hero
+044A60 ; hero record 0x160E: sprite 0x7F, on the bottom ramp [0x16C0] at x 0x1E, action 0x0A (seizejewelry_hero_start),
+044A60 ; [0x160F] = [0x1610] = 0 (code)
+045511 seizejewelry_hero_power_up
+045511 ; action 7 (an item from the 0x1702 list): effect sprite 0x0F, then the hero sprite 0x7F -> 0xAA (0xD5 -> 0x100),
+045511 ; [0x160F] = 1 and the saved action resumes (code)
+04566F seizejewelry_hero_power_lost
+04566F ; action 8 (a boulder hit while [0x160F] = 1): blinks, sprite 0xAA -> 0x7F (else 0xD5), [0x160F] = 0, the saved
+04566F ; action resumes - the hero survives the hit (code)
+045836 seizejewelry_hero_start
+045836 ; action 0x0A: the hero blinks for 0x19 ticks at the level start, then stands (action 0) (code)
+045DD6 seizejewelry_init_villain
+045DD6 ; villain record 0x1609 ([0x1609] state, [0x160A]/[0x160B] x/y): state 1 on the second ramp, x + 0x50 (code)
+046438 seizejewelry_snap_to_ladder
+046438 ; Up/Down: a ladder within 9 pixels of the hero's x lines him up with it; returns 1 for a ladder up from his
+046438 ; ramp [0x1615], 2 for one down to it, 0 for none (code)
+046520 seizejewelry_check_pickups
+046520 ; the hero against the three item lists (5-word records +0 kind, +1/+2 x/y, +3 present): 0x16E4 score items
+046520 ; (seizejewelry_collect_item); 0x16FD -> [0x1610] = 1 and action 9; 0x1702 -> action 7 (seizejewelry_hero_power_up) (code)
+046788 seizejewelry_boulder_touches_hero
+046788 ; point_in_rect of a boulder against the hero's box (seizejewelry_hero_box size 8); returns 1 on contact (code)
+046973 seizejewelry_check_boulder_hits
+046973 ; each boulder touching the hero: during action 7, or with [0x1610] = 1 while he walks towards it, the boulder
+046973 ; breaks (state 4, frame 5, sfx 0x28); otherwise sfx 0x25 and the hero dies (action 5), or with [0x160F] = 1
+046973 ; loses his power-up (action 8). A falling boulder (state 3) always hits (code)
+04626C seizejewelry_draw_smash_items
+04626C ; draws the present items of the 0x16FD list (count [0x1758]) with their own sprite; picking one up lets the hero
+04626C ; break boulders he walks into ([0x1610] = 1) (code; "smash" inferred from seizejewelry_check_boulder_hits)
+046352 seizejewelry_draw_power_items
+046352 ; draws the present items of the 0x1702 list (count [0x1759]) (code)
+046CAD seizejewelry_init_boulder_pile
+046CAD ; three boulder sprites (0x1D) at 0x175F + 2*i, x 0x0B / 0x23 / 0x17 (code)
+046CDE seizejewelry_draw_boulder_pile
+046CDE ; draws the three 0x175F boulders (code)
+046D5A seizejewelry_init_top_object
+046D5A ; record 0x1765 (sprite 8) placed on the top ramp at x + 0x19 (code; what it shows is not identified)
+046D92 seizejewelry_update_top_object
+046D92 ; by [0x1765]: 0 -> 0x046DB7 (just draws sprite 8), 1 -> 0x046E1D (code)
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
