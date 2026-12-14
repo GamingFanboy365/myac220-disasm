@@ -71,6 +71,24 @@ Code entry points *(code, bank 6)*:
   `crazymoto_attack_target_side` 0x009BC2); the hit test uses the attack's reach offsets
   (`crazymoto_player_hit_riders` 0x009D70). A (key 6) accelerates; Left/Right (keys 2/3) lean the
   bike. No brake was found.
+- **Power-up attack.** A fourth attack kind (3) replaces kind 2 when the bike's power-up word
+  (+0x2B) is 2; riders hit by it play a separate hit animation (`crazymoto_player_input` 0x0096EF,
+  `crazymoto_player_anim_select` 0x00DDB5).
+- **Rider animation states** (the player's at [0x1894], bike record +0x1E; computer riders the same
+  word in their records): 0 stopped, 1 pulling away, 2 slowing to a stop, 3 riding, 4/5 leaning
+  left/right, 6–0xD the four attack kinds to either side, 0xE/0xF hit, 0x10/0x11 hit by the
+  power-up attack, 0x12 finished first, 0x13 finished in another place
+  (`crazymoto_player_anim_select` 0x00DDB5, `crazymoto_cpu_anim_select` 0x00CC8D). *(Observed with
+  `MYAC_WATCH=1894`, A held from frame 250: 3 at frame 272, 1 at 273, 3 riding from 285; 4 while
+  Left was held from 500, 5 while Right was held from 600, 6 on a B press at 700, back to 3 each
+  time.)*
+- **Computer riders.** Each uses one of ten driving kinds (`crazymoto_cpu_drive` 0x00BC4F and
+  `crazymoto_cpu_drive_kind0`–`kind9`, 0x00BCA9–0x00C1B0). Kinds 0–3 change their target speed
+  once more than 0xA0 ahead of the player and change back once more than 0xA0 behind; kind 7
+  follows the player's speed. Riders off screen ahead of a crashed player drop to a quarter of
+  their target speed (`crazymoto_cpu_wait_for_player` 0x00C7E6). They attack only after a wait,
+  when close to the camera (scale step 2 or less), and between course distance 0x1F4 and
+  [0x185D] (`crazymoto_cpu_try_attack` 0x00C313).
 - **Contact.** Bikes that touch push each other apart and trade speed, sfx 0xDE
   (`crazymoto_bikes_bump` 0x00A345); off the road the bike slows, sfx 0xDF
   (`crazymoto_player_offroad_slow` 0x00A517); hitting a roadside object near the road edge crashes
@@ -87,7 +105,7 @@ Code entry points *(code, bank 6)*:
 | Button | Action |
 |--------|--------|
 | A | accelerate *(observed: held A → 360 km/h and 1st place)* |
-| Left / Right | steer *(inferred: the bike leaned during Left and Right presses; not measured)* |
+| Left / Right | lean the bike left / right *(code, keys 2/3; observed: the animation state [0x1894] is 4 while Left is held and 5 while Right is held)*; how much this moves the bike across the road was not measured |
 | B | punch or kick at the nearest rider *(code, observed while riding)*; at a standstill, held from frame 250 to 900, no effect was seen *(observed)* |
 | Up | no effect when held alone *(observed)* |
 
@@ -168,6 +186,11 @@ run.
 | `crazymoto_check_finish` | 0x00DC5E | message 3 (1st) or 4 |
 | `crazymoto_bikes_bump` / `crazymoto_player_check_crash` | 0x00A345 / 0x00A698 | contact and crashes |
 | `crazymoto_bike_pickup_item` | 0x038AE7 | road power-ups |
+| `crazymoto_player_anim_select` / `crazymoto_cpu_anim_select` | 0x00DDB5 / 0x00CC8D | animation state (+0x1E) |
+| `crazymoto_cpu_drive` | 0x00BC4F | ten driving kinds (0x00BCA9–0x00C1B0) |
+| `crazymoto_cpu_try_attack` | 0x00C313 | computer attacks near the camera |
+| `crazymoto_cpu_wait_for_player` | 0x00C7E6 | quarter speed while the player is crashed |
+| [0x1894] | RAM | player's animation state (bike 0 +0x1E) |
 | 0x1876 | RAM | six bike records (0x30 words; bike 0 = player) |
 | [0x185B] | RAM | race distance |
 | `crazymoto_state_results` / `crazymoto_results_input` | 0x00F86A / 0x00FE75 | outer state 0xA |

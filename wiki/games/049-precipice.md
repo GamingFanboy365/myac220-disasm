@@ -53,6 +53,9 @@ Code entry points *(code, bank 2)*:
 - When the pieces run out with no path, sfx 0x0F plays, the screen fades and the level starts
   again (`precipice_drop_piece` 0x07C26F). In the run above that happened after the 17th drop.
 - The next shape is picked at random; every 5th piece comes from a second table (0x9833).
+- The piece moves by pixels, not by cells: 2 a frame at first and up to 6 while a direction is held,
+  kept within 0x69 × 0x5A pixels of the grid centre ([0x1604]/[0x1605]) (`precipice_move_piece`
+  0x07C407). This fits the observation that a held Right moved it several steps.
 - B pressed twice did not change the piece.
 - The [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the arrow keys to move and A to confirm; the aim is to fit the boxes together so the
   hero can walk across.
@@ -105,13 +108,16 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `precipice_drop_piece` | 0x07C26F | piece into the grid, counter + 1, path test from the 6th piece, restart when out |
 | `precipice_path_exists` | 0x07C789 | depth-first search over the filled cells (stack at 0x1732) |
 | `precipice_draw_counter` | 0x07AB0E | the 00/16 counter |
+| `precipice_move_piece` | 0x07C407 | D-pad: piece 2 → 6 pixels a frame, within 0x69 × 0x5A of the grid centre |
+| `precipice_draw_piece` | 0x07AD76 | draws the current piece (sprite table 0x10, frame [0x1608]) at [0x1606]/[0x1607]; *(observed: at frame 599 frame 0x12 at (0xAB, 0x7F) in the grid)* |
 | `precipice_walk_across` | 0x07AD92 | state 3: boy crosses, then level clear |
 | [0x1601] | RAM | state 0–3 |
 | [0x1602] | RAM | level, 0-based (16 levels) |
 | [0x1603] | RAM | pieces dropped (the counter at top right) |
 | [0x1606] / [0x1607] / [0x1608] | RAM | piece position x / y and shape (seventh pass; [0x1606] moved 2 px per frame with Left *(observed)*; an earlier reading as the boy's x, y and frame was wrong) |
 | 0x1612 | RAM | grid, 12 words a row |
-| [0x1982]–[0x1985] | RAM | current piece |
+| [0x1604]/[0x1605] | RAM | grid centre (limits for the piece) |
+| [0x1982]–[0x1985] | RAM | D-pad hold counters, one per direction (`precipice_move_piece`) |
 | [0x1987] | RAM | message selector (0 banner, 1 clear, 2 final) |
 
 ## Open questions

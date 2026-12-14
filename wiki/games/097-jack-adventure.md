@@ -59,6 +59,11 @@ aim as escaping from a strange place.
   at a time; kinds include platforms the boy can land on, walkers that patrol between two limits,
   and objects that change shape on a timer (`jackadventure_objects_spawn` 0x060DC8,
   `jackadventure_objects_update` 0x06273E).
+  *(Tenth pass, code.)* Objects are spawned as their screen column comes into view and dropped
+  when they scroll out, but objects of class 1 with kind 0 or 7 keep their spawned flag when
+  dropped, so they never come back (`jackadventure_object_no_respawn` 0x060CBF, used by
+  `jackadventure_objects_despawn` 0x060CEC). Solid contacts are tested only for class 0 and for
+  class 1 kinds 2, 3, 4, 5, 8 and 9 (`jackadventure_object_is_solid` 0x061226).
 - **Score.** Pick-ups give **100** (sfx 0x2C); the goal object gives **1000** and ends the level
   once the boy stands still (`jackadventure_player_collisions` 0x061EF8). Score 0–9999.
 - **Levels and lives.** **4 levels**; after the fourth the all-clear event ends the game. Lives are

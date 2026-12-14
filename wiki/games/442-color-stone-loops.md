@@ -59,6 +59,19 @@ Code entry points *(code, bank 5)*: case 442 of the program's main switch, at 0x
 - In play, Left/Right slide the shooter and A fires (sfx 0x57); the shot joins the chain where it
   hits (sfx 0x58) (`colorstoneloops_shooter_input` 0x07B75A, `colorstoneloops_update_shot`
   0x081EAF).
+- **Bursts and points** *(ninth pass)*: after a plain marble lands, same-coloured neighbours are
+  counted both ways (gaps of at most 4 cells); three or more burst (sfx 0x59). Points are
+  min(combo + 3, 6) × (count − 1), shown at the spot and added to the score; the combo [0x1972]
+  grows by one with each burst in a row and is reset by a shot that makes no burst
+  (`colorstoneloops_burst_match` 0x08679B). The observed +012, +018 and +024 fit a multiplier of 6
+  with 3, 4 and 5 marbles *(inferred)*.
+- After a burst the chain is pulled back along the path for 20 frames
+  (`colorstoneloops_pull_back_chain` 0x080E82, `colorstoneloops_pull_back_step` 0x080B6E).
+- **The path** is a map with a direction (one of 8) per cell, one map per group of four levels, and
+  a second map for moving backwards (`colorstoneloops_path_cell_addr` 0x08F755,
+  `colorstoneloops_back_path_cell_addr` 0x08F7E0).
+- The new NEXT colour is always one still present in the chain (up to 20 random tries; any colour
+  once the chain is empty) (`colorstoneloops_rand_chain_colour` 0x080EA5).
 - When the chain reaches the hole ([0x192C] = 1) sfx 0x56 plays, the chain runs in, and the state
   becomes 4 (`colorstoneloops_chain_swallowed` 0x0808C8).
 - **No lives.** A failed level shows message sprite 0x1A0, stops the music and starts the same
@@ -124,6 +137,11 @@ None found.
 | `colorstoneloops_move_shot` | 0x093A03 | the fired marble flies up |
 | `colorstoneloops_draw_score` | 0x093A34 | SCORE, four digits *(observed)* |
 | `colorstoneloops_advance_chain` / `colorstoneloops_draw_chain` | 0x080142 / 0x0802C6 | chain movement / drawing |
+| `colorstoneloops_burst_match` | 0x08679B | three or more burst; min(combo + 3, 6) × (count − 1) |
+| `colorstoneloops_pull_back_chain` / `colorstoneloops_pull_back_step` | 0x080E82 / 0x080B6E | 20-frame pull-back after a burst |
+| `colorstoneloops_path_cell_addr` / `colorstoneloops_back_path_cell_addr` | 0x08F755 / 0x08F7E0 | forward / backward path maps |
+| `colorstoneloops_rand_chain_colour` | 0x080EA5 | a colour still in the chain |
+| [0x1972] | RAM | combo |
 | `colorstoneloops_chain_swallowed` | 0x0808C8 | chain into the hole → state 4 |
 | `colorstoneloops_level_clear` | 0x07B8E9 | state 3: next level or the end |
 | `colorstoneloops_level_failed` | 0x07BD40 | state 4: same level, score put back |

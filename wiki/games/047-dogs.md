@@ -47,13 +47,22 @@ Code entry points *(code, bank 2)*:
 - A white glove moves between the platforms with the D-pad (it reached the empty bottom
   platform with Down). Pressing A or B with the glove on a dog or on the empty platform moved
   nothing in five scripted runs, and the counter stayed 00/50.
+- *(code, bank 2)* The glove is not tied to the platforms: it moves by pixels, 2 a frame at first
+  and up to 6 once a direction has been held for about 40 frames (`dogs_move_glove` 0x0726AA).
+- *(code)* A picks the dog within about 14 pixels of the glove. It is taken only if one of its
+  platform's neighbours is free (sfx 0x1C); otherwise the press is refused (sfx 0x1D). The dog
+  then moves to the free platform (`dogs_select_dog` 0x07280B). So only a dog next to the empty
+  platform can move, which may be why the scripted presses moved nothing *(inferred)*.
+- *(code)* The level is over when the two colour bytes of every dog's record match
+  (`dogs_all_dogs_home` 0x0729D0), that is, when every dog is on the platform of its own colour
+  *(inferred)*.
 
 ## Controls
 
 | Button | Action |
 |--------|--------|
 | D-pad | move the glove between platforms *(observed)* |
-| A | no effect seen *(observed)*; the code does read it: A (key code 6) acts on the platform under the glove through sub_07280B *(code, `dogs_read_input` 0x072634)*, so the right press sequence was probably not found in play *(inferred)* |
+| A | moves the dog under the glove to a free neighbouring platform *(code, `dogs_read_input` 0x072634, `dogs_select_dog` 0x07280B)*; no effect seen in the scripted runs *(observed)* |
 | B | no effect seen *(observed)*; not read by the input routine *(code)* |
 | Back | the shared "paused" box *(observed)* |
 
@@ -93,6 +102,9 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `dogs_level_reset` / `dogs_level_read_data` | 0x0724AA / 0x07239E | state 0: cursor, moves, level data from flash |
 | `dogs_message_state` | 0x04F75B | state 1: banners and results |
 | `dogs_read_input` | 0x072634 | D-pad glove, A acts |
+| `dogs_move_glove` | 0x0726AA | glove 2 → 6 pixels a frame when held |
+| `dogs_select_dog` | 0x07280B | A: take a dog with a free neighbour, move it there |
+| `dogs_all_dogs_home` | 0x0729D0 | 1 when every dog's colour bytes match |
 | `dogs_update` | 0x04FA7C | state 2: dog moves, level-end check *(inferred)* |
 | `dogs_level_done` | 0x072A3C | state 3: bonus, next level |
 | [0x1601] | RAM | state 0–3 |
@@ -104,5 +116,6 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 
 ## Open questions
 
-- How a dog is moved (A is read and handled by sub_07280B, not traced; perhaps A on a dog then A
-  on the empty platform), whether only path-linked moves are allowed, and the number of levels.
+- Whether "neighbour" means only path-linked platforms (the neighbour test in `dogs_select_dog`
+  0x07280B was not followed to its table), and the number of levels. A dog move has not been
+  seen in the emulator.

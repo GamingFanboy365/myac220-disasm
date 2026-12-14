@@ -5674,6 +5674,81 @@
 086B29 jumpingball_draw_height_digits
 086B29 ; draws the height step [0x1635] as up to two digits (sprite 0x1C at 0xFF-0x113, 0x22), from the fifth
 086B29 ; step on as tens and fives (code)
+# --- Mad Ball (tenth pass). Solid blocks: 0x168F x / 0x1707 y (screen), 0x18E0 / 0x1958 cell, 0x177F kind
+#     (1-3), [0x168D] count; the block cell lists 0x1AC5 (kind 1, sprite 0x19E1), 0x1D1D (kind 2, 0x19E3) and
+#     0x1D35 (kind 3, 0x19E5). Platforms (three): cell 0x1829 / 0x182C, offset 0x1832 / 0x1835, 0x182F drawn,
+#     0x183E motion state, 0x1838 travel; stage 5 boulder: cell 0x1858 / 0x1859, offset 0x185A / 0x185B, speed
+#     0x185C / 0x185D, frame 0x185E; stage 3 movers: cell 0x184B / 0x184D, offset 0x184F / 0x1851 (two records,
+#     sprite 0x75 frame 0, sprite slots 0xF7-0xF8). [0x168B] / [0x168C] the view shift of this frame (code;
+#     platform and boulder observed on stage 5 by hiding the drawing routines) ---
+08898D madball_shift_objects_with_view
+08898D ; unless [0x168A] = 1, moves the screen x/y of the 0x78 block records (0x168F / 0x1707, 0xFF9C = free) and of
+08898D ; the coins (0x17FC / 0x1805, [0x17FB] of them) by the view shift [0x168B] / [0x168C] (code)
+088DB0 madball_find_block
+088DB0 ; (list 1-3, cell): searches the block cell list 0x1AC5 / 0x1D1D / 0x1D35 (count by stage from 0xC0FF /
+088DB0 ; 0xC104 / 0xC109) for the cell; used by the block placing and the boulder (code)
+091965 madball_place_blocks_kind1
+091965 ; for the list 0x1AC5 cells inside the view: sprite_put_clipped(0x19E1) and a block record of kind 1 (code;
+091965 ; observed: with it patched out the stage 5 floor is missing and the ball falls)
+091DE1 madball_place_blocks_kind2
+091DE1 ; as madball_place_blocks_kind1 for the list 0x1D1D, sprite 0x19E3, kind 2 (code)
+091F24 madball_place_blocks_kind3
+091F24 ; as madball_place_blocks_kind1 for the list 0x1D35, sprite 0x19E5, kind 3 (code)
+092067 madball_draw_signs
+092067 ; draw_sprite_pair(0x78): frame 0 at the start cell [0x167D]/[0x167E], frame 1 at the exit cell
+092067 ; [0x167F]/[0x1680], frames 2/3 at [0x1681]/[0x1683] switched once madball_count_taken_coins sets [0x17FA]
+092067 ; (code; observed: patched out, the arrow sign by the start goes)
+098B05 madball_ball_on_platform
+098B05 ; 1 when the ball is within 0x4B px across of platform 0 and exactly 0x16 px above it (code)
+098B53 madball_update_platforms
+098B53 ; moves the platforms back and forth (0x183E: 1 right, 2 left, turning at 0x1838 = 0x66 / -0x60) with their
+098B53 ; sprites (sprite_move_x_range 0x5A-0x5B), then madball_wrap_platform_offsets and the ball contacts (code)
+099028 madball_wrap_platform_offsets
+099028 ; for the three platforms: keeps the pixel offsets 0x1832 within +-0x0C and 0x1835 within +-0x10 by moving
+099028 ; the cell 0x1829 / 0x182C (code)
+0991B5 madball_ride_platform
+0991B5 ; the ball on a platform: ground state ([0x1607] = 0) and the view shifted with the platform (code; inferred)
+099580 madball_platform_crush
+099580 ; the ball caught by a platform (distance from 0xBD2B under [0xBD39]): burst state 9 and sfx 0x3F unless
+099580 ; [0x187F] (code; inferred)
+099E8D madball_draw_platforms
+099E8D ; draw_sprite_pair(0x67) for each platform inside the view (slots 0x5A, 0x58, ...), sets 0x182F + i
+099E8D ; (code; observed: patched out, the yellow platform of stage 5 goes)
+088B10 madball_ball_near_boulder
+088B10 ; 1 when the ball is within the distance [0xBD69] of the boulder (squares from the table 0xBD2B) (code)
+0974BA madball_push_boulder
+0974BA ; stage 5, the ball moving into the boulder: the boulder takes half the ball's x speed ([0x185C] =
+0974BA ; [0x160E] / 2) and the ball keeps half (code)
+097680 madball_move_boulder
+097680 ; stage 5: madball_boulder_collide, then moves the boulder by its speed (cell 0x1858 / 0x1859, offset
+097680 ; 0x185A / 0x185B, frame 0x185E) (code)
+0978C0 madball_boulder_collide
+0978C0 ; the boulder's speed 0x185C / 0x185D against the ball (madball_ball_near_boulder distances) and the block
+0978C0 ; cells under and beside it (madball_find_block) (code)
+097833 madball_draw_boulder
+097833 ; stage 5: draw_sprite_pair(0x24, frame [0x185E]) into slots 0xF7-0xFB when the boulder is near the view
+097833 ; (code; observed: patched out, the big round boulder of stage 5 goes)
+0A3293 madball_enter_mode7
+0A3293 ; stage 3: the ball within 0x27 px of the object [0x1856] switches to ball state 7 (the four-direction
+0A3293 ; movement of madball_ball_input_mode7) and is pulled to it (code)
+0A7466 madball_step_right
+0A7466 ; moves the ball right pixel by pixel up to its x speed with madball_map_collide; a wall clears the speeds
+0A7466 ; (code)
+0A74B5 madball_step_left
+0A74B5 ; the same to the left (code)
+0A7E0A madball_move_sideways
+0A7E0A ; unless in ball states 5-7: madball_push_boulder, then madball_step_right or madball_step_left by the sign
+0A7E0A ; of the x speed [0x160E] (code)
+0A9A21 madball_update_stage3_movers
+0A9A21 ; stage 3: moves the two 0x184B records (random x steps, y steps of 7, with their sprites 0xF7-0xF8) and
+0A9A21 ; wraps their pixel offsets into the cells (code)
+0AA340 madball_stage3_movers_vs_ball
+0AA340 ; stage 3: the ball against the two movers; on contact stops the ball ([0x160E] = 0) and records the mover
+0AA340 ; in [0x1853] / [0x1855] (code)
+0AA665 madball_cull_stage3_movers
+0AA665 ; stage 3: clears the sprite of a mover that left the view (code)
+0AA6D8 madball_draw_stage3_movers
+0AA6D8 ; stage 3: draw_sprite_pair(0x75, 0) for each mover inside the view (code)
 # --- Mini Fighter (tenth pass) ---
 050B92 minifighter_draw_select_portraits
 050B92 ; draws the five fighters of the select screen (records of 0x19 words from [0x163A] + 7, palettes 8-12),
@@ -5756,6 +5831,51 @@
 095A77 ; (COMPLETED!) or 0x25A after the last level; touching an obstacle's box restarts the level (sfx 0x13, LIFE
 095A77 ; bar + 1, full -> game over 0x25E); then moves the square (code; COMPLETED! and SCORE 01000 observed in the
 095A77 ; wiki article)
+# --- Piggy Golf (tenth pass): the small helpers of the 32-bit course physics. [0x216F] points to the course
+#     work area (0x177 words from the pool); boxes and points are pairs of 32-bit words (code) ---
+056561 piggygolf_alloc_course_area
+056561 ; (pool pointer): [0x216F] = the pointer, piggygolf_mem_zero, then advances the pool by 0x177 words rounded
+056561 ; up with piggygolf_round_up4 (code)
+056A7A piggygolf_swap32
+056A7A ; exchanges the 32-bit values at the two pointers (code)
+056BC0 piggygolf_unit_vector
+056BC0 ; the vector between two 32-bit points: length by isqrt32(dx*dx + dy*dy), then each part shifted left 8 and
+056BC0 ; divided by the length (div_s32) into the result (code)
+0569E6 piggygolf_boxes_overlap
+0569E6 ; compares two boxes of four 32-bit bounds (min x, min y, max x, max y) and returns whether they overlap
+0569E6 ; (code)
+058D65 piggygolf_store_u32
+058D65 ; (pointer, high, low): stores the two words as one 32-bit value (code)
+059C2B piggygolf_double
+059C2B ; returns its first argument times two (code)
+059C70 piggygolf_start_pig_anim
+059C70 ; (pig): piggygolf_anim_start(0x163A, pig) unless piggygolf_double of the pig's state +9 is negative (code)
+059FAB piggygolf_point_in_box
+059FAB ; (x32, y32, box): 1 when the 32-bit point lies inside the box's bounds (code; used by
+059FAB ; piggygolf_check_holed)
+05909C piggygolf_load_hole_data
+05909C ; switch on the hole [0x1603] 0-9 (table 0xA69B): builds the 32-bit far addresses of the hole's data
+05909C ; (make_u32) and far_reads its header into the course area (code)
+05A54F piggygolf_ball_vs_objects
+05A54F ; each play frame after piggygolf_move_ball: the course object under the ball ([0x163C], kind at +2: 0x53,
+05A54F ; 0x0F, 0x13, 0x98, 0x9A, 0x9E) changes its motion (32-bit speed maths) with sfx 0x16 or 0x18 (code)
+# --- Puzzle Ball (tenth pass): placing a part and the ball's path. The board 0x1645 is 0x24 words per layer;
+#     the ball's path is a list of 4-word points at 0x198D + 4*n (0x3E8 in all four words = no point), [0x1A5D]
+#     / [0x1A5E] the point counters (code) ---
+0236E5 puzzleball_place_tool
+0236E5 ; switch on the tool [0x161D] 1-7 (table 0xBC12): writes the part's cells at the fit position (0x162E /
+0236E5 ; 0x162F / 0x1630 / 0x1632, set by the fit routines) into the board 0x1645 and keeps the stack height
+0236E5 ; [0x1620] (at most 6) (code)
+04A540 puzzleball_trace_ball_path
+04A540 ; from puzzleball_start_ball: follows the ball from cell to cell for the level [0x1603], switching on the
+04A540 ; cell's part kind (two 11-case switches, tables 0xBC37 / 0xBC42), appending the path points with
+04A540 ; puzzleball_append_path_points and setting [0x1611] when a part carries the ball on (code)
+04F869 puzzleball_set_path_point
+04F869 ; (ball record): screen x/y of the record's cell (x = 16 * (b - a) + 0x6B..0x7B, y from 9 * (a + b) and the
+04F869 ; layer) by its direction 0-3 (table 0xBC51) into the path point 0x198D + 4*index (code)
+04FB52 puzzleball_append_path_points
+04FB52 ; copies the given 4-word points (count at +2 of the list) to the end of the path 0x198D, advancing
+04FB52 ; [0x1A5E] / [0x1A5D] (code)
 # --- Silversphere (tenth pass). [0x1607] level (1-9), [0x1609] TIME, [0x160C] SCORE (max 999), the board:
 #     0xE4 tiles at 0x1624 (positions 0x1708 / 0x17EC; tile 0 water, 1 floor, 3 wall), the ball: [0x161B]/[0x161C]
 #     x / y, step [0x161D]/[0x161E] (+-2), roll direction [0x1621] 0x190 up, 0x191 down, 0x192 left, 0x193 right,

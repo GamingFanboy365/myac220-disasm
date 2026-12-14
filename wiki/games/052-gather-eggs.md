@@ -56,6 +56,8 @@ returns to the menu *(code, bank 1)*.
   one of five kinds, chosen with rand(100): about 70 % kind 0, 7 % kind 1, 13 % kind 2, 5 % kind 3
   and 5 % kind 4 (`gathereggs_hen_lay` 0x092308; the mapping from the action numbers to the kinds
   is *inferred*). Up to 10 objects fall at once.
+- **Hens** *(tenth pass, code)*: 3 hens on levels 1–2, 4 on levels 3–4, 5 on levels 5–6 and 6
+  on levels 7–8 (`gathereggs_place_hens` 0x093705). The three hens seen in play are level 1's.
 - **Catching** (`gathereggs_catch_object` 0x09317E):
 
   | Kind | Caught | Missed |
@@ -99,7 +101,12 @@ distinct waves in the 3 000-frame run *(observed)*: probably music and effects *
 
 ## Unused content
 
-None found in play. Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08) lists four unreached routines in bank 1 (0x092989, 0x092A5F, 0x092B61, 0x093980; 696 words); the last plays effects 32, 33 and 34 *(code)*. None of it was run, so whether it draws anything is not known; see [Games: unused content](../unused-content-games.md).
+None found in play. *(Tenth pass, code.)* The 18 words at 0x093257–0x093268, just before the
+common exit of `gathereggs_catch_object` (labelled `gathereggs_catch_object_part2` 0x093269), are
+a dead copy of case 0 (+100, popup frame 0): no entry of the switch table 0xA0B7 reaches them.
+*(observed)* A break on 0x093257 never stopped in a 3 000-frame run (`-c 52`, Left and Right held
+in turn) in which eggs were caught. It changes nothing in play (case 0 has its own live copy); see
+[Games: unused content](../unused-content-games.md#switch-states). Otherwise nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08) lists four unreached routines in bank 1 (0x092989, 0x092A5F, 0x092B61, 0x093980; 696 words); the last plays effects 32, 33 and 34 *(code)*. None of it was run, so whether it draws anything is not known; see [Games: unused content](../unused-content-games.md).
 
 ## Notes for ports
 

@@ -295,7 +295,7 @@ are family members. Sizes are in words, and "copies" counts the unreached copies
 | Old exit overlay | 8 × 147 | bank 2 0x085889 | the Back-key pause/exit box written with `key_read_vk` (Back 0x08, Up 0x26, Down 0x28, A 0x41): an earlier version of `exit_overlay_poll` *(code; "earlier" inferred)* |
 | Blocking fades | 7 × 464, 7 × 164 | bank 2 0x06EDF1 | fade loops that call `wait_frame` themselves (`sprite_buffer_upload`, `palette_fade_level`) |
 | DMA copy helpers | 6 × 580, 6 × 123 | bank 2 0x06B56B | `dma_copy` based copy routines (with `lsl16` address arithmetic) |
-| Serial-bus driver, rest | 11 routines, 0x08E524–0x08EB4F | bank 0 | the unreached part of the `sbus_*` serial-device driver (`sbus_init`, `sbus_read_line`, `memcpy16` callers); only the start-up read (`sbus_read_block`) is used |
+| Serial-bus driver, rest | 11 routines, 0x08E524–0x08EB4F | bank 0 | the unreached part of the `sbus_*` serial-device driver (`sbus_init`, `sbus_read_line`, `memcpy16` callers); only the start-up read and write-back (`sbus_read_block`, `sbus_write_block`) are used. It includes a never-called self-test (`sbus_selftest` 0x08EAC9) that sends the challenge `00 01 02` and accepts only a reply scrambled from it (`sbus_expected_reply` 0x08E8AD, `sbus_mix_byte` 0x08E7DD, `sbus_compare3` 0x08EA84): a challenge-response check, not a read-back *(code; see [hardware.md](../docs/hardware.md#serial-bus-on-port-b))* |
 | Education feedback, second copy | 1 × (0x03B520 + 0x03B2D7–0x03B5E8) | bank 7 | a second compiled copy of the tick/cross banner and "Achievement" screen module (mode word 0x160F instead of 0x160E) that no game uses |
 
 Many smaller families (21–85 words) are arithmetic and GPIO helpers. The full list is in the
@@ -337,6 +337,11 @@ store selects" the case code was read. Most are not content:
   [0x1601] shows 0 → 1 → 2 → 4. But the routine is also called directly from 0x04796E, so its code
   runs anyway *(observed)*. This is the kind of false candidate the list contains.
 - **Glide Object** states 7–9: see above.
+- **Gather Eggs** (bank 1): 0x093257–0x093268, 18 words before the common exit of
+  `gathereggs_catch_object` (0x09317E), are a second copy of case 0 (+100, popup frame 0) that no
+  entry of the switch table 0xA0B7 reaches *(code, tenth naming pass)*; a break on 0x093257 never
+  stopped in a 3 000-frame run with eggs caught *(observed)*. A compiler leftover with nothing to
+  show, since case 0 has its own live copy *(inferred)*. See [Gather Eggs](games/052-gather-eggs.md).
 
 The weaker list (switches that also have computed stores, 285 of them) mostly reflects
 `level++`-style progressions and was not worked through.

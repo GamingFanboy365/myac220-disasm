@@ -6140,6 +6140,474 @@
 08E1C5 ; main(): main_init, then each frame handoff_write_and_launch, system_service, input_scan, exit_overlay_poll,
 08E1C5 ; battery_sample and, unless the exit overlay is open, the switch on get_catalog_number (0..0x14C) to the game
 08E1C5 ; handlers (case blocks from 0x08E1F1) (code; called only from crt0_reset at 0x00F864)
+# ==== tenth pass (banks 3/4) ====
+# --- Beach Volleyball (tenth pass). Four players (two a side): 0x162D + i state, 0x163D + i animation, 0x1641 + i
+#     frame, 0x164D + i x, 0x1651 + i y, 0x1645 / 0x1649 + i the drawn x / y; ball: [0x1677] state, [0x1678] /
+#     [0x1679] spin counters, [0x167A] x, [0x167B] y, [0x167C] / [0x167D] x / y speed; scores [0x1615] (left
+#     side) and [0x1616] (right side), [0x1617] the serving side, [0x1608] the set shown at the top, [0x160C]
+#     the point sequence (0x64-0x69), [0x161D] 1 = results board (code; observed with -c 231) ---
+05E771 beachvolleyball_set_portraits
+05E771 ; switch on the chosen player 0-3 (table 0xB458): the four portrait sprites [0x1631]-[0x1634] of the
+05E771 ; bottom bar (code)
+05E7C9 beachvolleyball_reset_players
+05E7C9 ; the four players at x 0x32 / 0x6E / 0xD2 / 0x10E, y 0x9B, states and frames 0 (code)
+05E870 beachvolleyball_reset_ball
+05E870 ; ball state 0 at y 0xB1 with y speed -0x17, x 0xC8 or 0x78 by the serving side [0x1617] (code)
+05E89A beachvolleyball_start_set
+05E89A ; once per set ([0x1609] = 0): text_clear_map, palette sets 6 and 0x38, clears the flags, then
+05E89A ; beachvolleyball_set_portraits, _reset_players and _reset_ball (code)
+05E8FB beachvolleyball_draw_player_marker
+05E8FB ; for 0x58 frames after [0x161E] is set: sprite 0xD8 blinking (15 of every 30 frames) 0x14 px above the
+05E8FB ; player (code)
+05E951 beachvolleyball_draw_scores
+05E951 ; the set number (sprite 0x9C frame [0x1608] + 0x14 at the top) and the two-digit scores [0x1616] / [0x1615]
+05E951 ; on the bottom bar (sprite 0xD9) (code; observed: patched out, the set number and the digits go)
+05EA20 beachvolleyball_draw_bottom_bar
+05EA20 ; sprite 0x15 frame 2 at (0xA0, 0xDE) and the four portraits [0x1631]-[0x1634] (code; observed)
+05EA91 beachvolleyball_draw_hud
+05EA91 ; beachvolleyball_draw_bottom_bar and beachvolleyball_draw_scores (code)
+05EA9F beachvolleyball_player_input
+05EA9F ; the human player: Left/Right walk within its half, A/B jump and hit (input_get_key), outside the point
+05EA9F ; sequence (code)
+05EC9D beachvolleyball_cpu_player
+05EC9D ; a computer player: follows the ball's x when the ball is on its side and jumps to it, with rand(4)
+05EC9D ; hesitation every 0x1E frames (code)
+05EE98 beachvolleyball_move_player
+05EE98 ; per player outside the point sequence: beachvolleyball_cpu_player for the computer players and the walk
+05EE98 ; steps (code)
+05F01F beachvolleyball_animate_player
+05F01F ; switch on the player's state 0-5 (table 0xB461): steps its frame 0-3 and animation (code)
+05F217 beachvolleyball_update_players
+05F217 ; for the four players: the drawn x / y (shifted 0x14 px while hitting, animations 0x0A / 0x0B) and
+05F217 ; beachvolleyball_move_player (code)
+05F2B9 beachvolleyball_update_ball
+05F2B9 ; the ball's flight, the hits by the players (sfx 0x13) and the net; on landing (y > 0xB0, sfx 0x3D) the
+05F2B9 ; side the ball fell on loses the rally: x <= 0x9F scores for the right side ([0x1615] + 1, sfx 0x3E) else
+05F2B9 ; for the left ([0x1616] + 1, sfx 0x3F); the scorer serves next ([0x1617]); past 0x0E points the set is
+05F2B9 ; won (0x1621 + [0x1620] + 1) (code)
+05F95F beachvolleyball_animate_ball
+05F95F ; the spin frame counters [0x1678] (0-3) and [0x1679] (0-0x0C) while the ball moves (code)
+05F9C6 beachvolleyball_draw_result_faces
+05F9C6 ; the results board's pieces (sprite 0xBA frames 0 and 2) and the winner / loser faces (sprite 0x9C frames
+05F9C6 ; [0x161C] and 3 - [0x161C]) (code)
+05FA3C beachvolleyball_draw_results
+05FA3C ; while [0x161D] is set: the results board (sprite 0x15 frame 3 and sprite 0xBA frames 1-5) and
+05FA3C ; beachvolleyball_draw_result_faces (code; observed by setting [0x161D]: the RESULT / WIN board)
+05FB58 beachvolleyball_draw_shadows
+05FB58 ; sprite 0xD4 at y 0xBE under players 1 and 3, the frame by their height (code; inferred shadows)
+05FCAB beachvolleyball_players_cheer
+05FCAB ; puts the players on the ground (y 0x9B) and plays animations 0x0C-0x0E (code; inferred)
+05FD21 beachvolleyball_point_sequence
+05FD21 ; switch on [0x160C] - 0x64 (table 0xB467): 0 the READY / START banner, then play; 5 new rally
+05FD21 ; (beachvolleyball_reset_ball / _reset_players); 1 set over: next set [0x1608] + 1 and fade request 0x5B;
+05FD21 ; 2 match over: [0x161D] = 1 and the results palettes, sfx 4 or 2 by the sets won (code)
+# --- Build Road (tenth pass). Board 0x1612 (0x5A words per column, 5 per cell, 0x12 rows); the falling piece
+#     [0x1AC3] (-1 none) with its 3 x 3 cells 0x1ACB, column / row [0x1AC9] / [0x1ACA]; the girl [0x1AAC] /
+#     [0x1AAD] cell, [0x1AAB] action (code; board, lives and score observed with -c 72) ---
+024ABE buildroad_load_board
+024ABE ; switch on the level [0x1602] 0-7 (table 0xC0FF): the level's starting board (code)
+024E9C buildroad_update_walker_action
+024E9C ; buildroad_walker_choose_action, sfx 0x20 on some changes, then switch on the action 0-0x0D (table
+024E9C ; 0xC10B) for the girl's step (code)
+024F76 buildroad_walker_choose_action
+024F76 ; the girl's next action from the road pieces around her (cases per piece kind: walk, climb, turn,
+024F76 ; 0x0B goal, 0x0C fall) (code)
+02669F buildroad_new_piece
+02669F ; seeds rand from [0x2044], picks the next piece and its turn and clears its cells 0x1AB8 (code)
+0274F1 buildroad_piece_can_move
+0274F1 ; whether every cell of the piece at its column / row (+ the asked step) is free on the board (code)
+027818 buildroad_piece_can_turn
+027818 ; the piece's shape for the next turn (table 0xBFD5, 9 words per piece and turn) against the board (code)
+027928 buildroad_cell_at_girl
+027928 ; 1 when the given cell is the girl's cell or the one just left of it (code)
+027973 buildroad_piece_hits_girl
+027973 ; when a cell of the falling piece meets the girl: sfx 0x52, the piece is removed ([0x1AC3] = -1) (code)
+0603D4 buildroad_draw_lives
+0603D4 ; the life icons (sprite 0x42 frame 1 at y 0x0F) into slots 0xD5-0xD7 (code; observed: patched out, the
+0603D4 ; three heads at the top left go)
+0604B6 buildroad_draw_score
+0604B6 ; the score (at most 9999) as four digits (sprite 0x55) into slots 0xDE-0xE1 (code; observed)
+06054B buildroad_draw_board
+06054B ; clears the sprites and draws every board cell by its piece kind (switch, table 0xC12E) (code; observed:
+06054B ; patched out, the road blocks go)
+06194B buildroad_draw_falling_piece
+06194B ; the falling piece (sprite 0x44 and its cells with sprite_put_clipped) into slots 0xCF-0xD2 (code)
+# --- Cake Store (tenth pass). The pointer [0x1635] frame, [0x1636] / [0x1637] x / y; the shop girl: [0x1642] /
+#     [0x1643] x / y, [0x163C] action (0x3E8-0x3EC), [0x164D] task (1 plate, 2 machine, 5 dustbin), [0x164E] /
+#     [0x164F] walk target; machines 0x1652 + i (six slots at the table 0xB48A, bake timer 0x1670 + i); customers
+#     in three lanes 0x1688 + i sprite, 0x168B + i frame, 0x1691 + i state; [0x1603] time in seconds, [0x1610]
+#     the count shown on the HUD (at most 99); end ranking 0x16C9 / 0x16CD / 0x16D1 (four entries, [0x16D5] the
+#     new one) (code; screen observed with -c 232) ---
+05C7AE cakestore_start_level
+05C7AE ; once ([0x1609] = 0): clears the counters, the time and the records of the level (code)
+05C978 cakestore_split_counter
+05C978 ; the HUD counter [0x1610] (at most 99) into its digits [0x1612] / [0x1611] (code)
+05CAF6 cakestore_draw_time
+05CAF6 ; the clock icon (sprite 0xC3 at (0x82, 0xD3)) and the time [0x1603] as mm:ss (sprite 0x69) (code)
+05CB98 cakestore_update_popups
+05CB98 ; five pop-ups (0x1617 + i active, sprite 0x53 frame 0x161D + i at 0x1629 / 0x162F + i), each shown for
+05CB98 ; 0x1C2 frames (code)
+05CC0B cakestore_draw_hud
+05CC0B ; cakestore_split_counter, cakestore_draw_level and cakestore_draw_time (code)
+05CC1B cakestore_pointer_select
+05CC1B ; highlights what is under the pointer (sprite 0xB9: the dustbin at (0x12D, 0xBD), the plates from x 0x8A
+05CC1B ; every 0x1F px, the machines from 0xB48A) and on A (sfx 5) sends the girl there: target [0x164E] /
+05CC1B ; [0x164F] and task [0x164D] (code)
+05CE93 cakestore_draw_ranking
+05CE93 ; while [0x1616] is set: the ranking board (sprite 0x9D frames 0-3) with the four entries, the new one
+05CE93 ; [0x16D5] marked (code)
+05D2BD cakestore_walk_girl
+05D2BD ; walks the girl toward her target and picks her action 0x3E9-0x3EB by the direction (code)
+05D47B cakestore_pointer_input
+05D47B ; moves the pointer with the D-pad by 4 px within its limits (y 0x14-0xDB) (code)
+05D532 cakestore_draw_pointer
+05D532 ; sprite 0x50 frame [0x1635] at the pointer (code)
+05D55A cakestore_girl_animation
+05D55A ; on a change of the action [0x163C]: switch on [0x163C] - 0x3E8 (table 0xB4DD) for her sprite [0x163A]
+05D55A ; (0x40 / 0x44 with or without a cake) and frame count (code)
+05D747 cakestore_draw_girl
+05D747 ; cakestore_girl_animation, her shadow (sprite 0xC4 frame 0), the girl, and the cake she carries
+05D747 ; (sprite 0x53 frame 2 at the height from 0xB4C0) (code)
+05D807 cakestore_update_machines
+05D807 ; the six machine slots: baking timers 0x1670 + i (stages every 0x12C frames) and their drawing (code)
+05D974 cakestore_update_customer
+05D974 ; (lane): switch on the customer's state 0-5 (table 0xB4EC): walking in, waiting with the order, served,
+05D974 ; leaving; frame steps 0-3 (code; state meanings inferred)
+05DE86 cakestore_spawn_customers
+05DE86 ; outside messages: after the delay from 0xB4C7 a new customer in lane rand(3) (code)
+05E0A8 cakestore_update_customers
+05E0A8 ; cakestore_spawn_customers, then for the three lanes cakestore_update_customer and the drawing (shadow
+05E0A8 ; sprite 0xC4 frame 1 and the customer at x 0x42, y 0x64 + 0x37 * lane) (code)
+05E406 cakestore_count_time
+05E406 ; outside messages: counts the frames ([0x1606]:[0x1607]) and adds a second to [0x1603] every 30, up to
+05E406 ; 0x176E (code)
+05E44E cakestore_end_sequence
+05E44E ; message 0x64: animation sprite 0x87 frames 0-0x11 at (0xAA, 0x96); message 0x68: banner sprite 0x26
+05E44E ; blinking for 0x58 frames, then the ranking ([0x1616] = 1) with [0x1610] inserted in the top four (code)
+# --- Escape the Trap (tenth pass). A monkey on the rim drops stone pieces into the pit; the bear climbs them.
+#     Piece records 0x168D + 0x0E*i (0x78 of them): +0 frame (shape and turn), +2 state (0 held / drawn, 1 and 2
+#     falling or settling, 3 removed), +3 x, +4 y, +6.. four (column, row) cell pairs (0xFFFF = none); the next
+#     piece [0x1D1D]; the bear [0x167F] / [0x1680] x / y (code; monkey, bear and pieces observed with -c 74) ---
+030000 escapethetrap_draw_bear
+030000 ; the bear (sprite 0x73, or 0x6B when crushed, action 4) into slots 0xEB-0xEC; once its y is up to 0x5D
+030000 ; it has escaped: play sub-state [0x1604] = 2 (code; observed: patched out, the bear goes)
+030083 escapethetrap_draw_monkey
+030083 ; draw_sprite_pair(0x67) into slots 8-9 (code; observed: patched out, the monkey on the rim goes)
+0300AD escapethetrap_draw_pieces
+0300AD ; for the 0x78 piece records: state 0 drawn with sprite 0x27, states 1-2 through
+0300AD ; escapethetrap_update_falling_piece, state 3 its sprite cleared (code)
+030192 escapethetrap_new_piece
+030192 ; takes a free piece record and picks its shape with rand(0x64) by probability bands (code)
+030399 escapethetrap_update_monkey
+030399 ; the monkey holding the next piece [0x1D1D] (escapethetrap_new_piece) and walking along the rim
+030399 ; ([0x1D1E] by rand(0x63)) before dropping it (code; observed: patched out, monkey and piece go)
+030689 escapethetrap_set_piece_cells
+030689 ; (piece, x): the piece's four occupied grid cells from its shape and x into +6.. (columns from (x - 0x40)
+030689 ; / 16) (code)
+030CA7 escapethetrap_update_falling_piece
+030CA7 ; a falling piece: moves it down, checks the grid 0x1606 and the pieces below for each shape case, and
+030CA7 ; settles it into the grid (code)
+033BD1 escapethetrap_move_bear
+033BD1 ; the bear's walk and climb against the grid 0x1606 (column ([0x167F] - 0x48) / 16, row from 0xDD -
+033BD1 ; [0x1680]) (code)
+0343BD escapethetrap_bear_on_ground
+0343BD ; whether the grid cell under the bear's column is filled (code; inferred use: falling)
+0346AB escapethetrap_piece_sfx
+0346AB ; sfx 0x5F or 0x60 by the piece's frame band (<= 0x18, 0x24, 0x32, 0x3F) (code)
+089A24 escapethetrap_load_stage_background
+089A24 ; switch on the stage [0x1602] 0-3: the palette sets and the background text map (code)
+089AB6 escapethetrap_draw_level_number
+089AB6 ; sprite 0x1C frames 0 and the level at (0x53, 0x0C) / (0x60, 0x0C) (code; observed: patched out, the
+089AB6 ; digits 01 after LEVEL go)
+# --- Greedy Girl (tenth pass). Two enemies at 0x16E7 + 0x0D*i (+0 sprite, +1 frame, +2 / +3 x / y, +4 / +5
+#     row / col, +6 / +7 next row / col, +8 tick, +9 / +0x0A sprite slots); obstacles at 0x16FF + 8*i (eight,
+#     sprite 0x19F8, kind 0x0C); tail records 0x173F + 0x0E*i (26) (code; enemies, the bush obstacle and the girl
+#     observed with -c 229 by patching their drawing out) ---
+071416 greedygirl_load_metasprites
+071416 ; metasprite_load for the sprites 8-0x0C and the six 0x79 frames into 0x19DC-0x1A12 (code)
+071518 greedygirl_clear_grid
+071518 ; the 13 x 15 grid 0x1604 all 0 (code)
+071568 greedygirl_place_obstacles
+071568 ; the eight obstacle records: those with rand(0x64) > 0x31 become bushes (sprite 0x19F8, kind 0x0C), placed
+071568 ; by a switch on the level [0x1603] (table 0xA457) (code)
+07173E greedygirl_clear_tail
+07173E ; clears the 26 tail records 0x173F (code)
+071BD2 greedygirl_move_tail
+071BD2 ; while the girl moves: the cell ahead by the direction [0x16D0] and the tail records following her
+071BD2 ; (code; inferred)
+07F234 greedygirl_place_enemies
+07F234 ; the two enemies on random empty cells (rand(0x0D) row, rand(0x0F) col) away from the middle (code)
+07F523 greedygirl_draw_enemies
+07F523 ; the two enemies' sprites (code; observed: patched out, the green creature and the white ghost go)
+07F588 greedygirl_update_enemies
+07F588 ; per enemy: its tick against its speed, freeing its old grid cell, then greedygirl_enemy_step (code)
+07F6BF greedygirl_enemy_step
+07F6BF ; switch on the enemy's sprite 0x59-0x75 (table 0xA46D, 29 cases): moves it 4 px toward its next cell and
+07F6BF ; picks the next one (code)
+07FB05 greedygirl_enemy_next_cell
+07FB05 ; checks the enemy's next cell: inside the grid, free (not the other enemy, greedygirl_enemy_cell_taken)
+07FB05 ; and outside the middle block (code)
+07FE08 greedygirl_enemy_cell_taken
+07FE08 ; whether the other enemy is heading for the same cell (code)
+08A7E4 greedygirl_load_background
+08A7E4 ; greedygirl_clear_screen, then the background of the level [0x1603] (switch, table 0xA492: four
+08A7E4 ; backgrounds for levels 0-3 and 4-7) (code)
+08ABE8 greedygirl_draw_obstacles
+08ABE8 ; sprite_put_clipped for the eight obstacle records (code; observed: patched out, the bush goes)
+08AC2D greedygirl_draw_tail
+08AC2D ; steps and draws the tail records, with greedygirl_move_tail (code)
+08AF3B greedygirl_draw_girl
+08AF3B ; the girl's sprite [0x16D0] frame [0x16D1] at [0x16D2]/[0x16D3] (code; observed: patched out, the girl
+08AF3B ; goes)
+# --- Open Gold Box (tenth pass). Four players (P1 and COM 1-3) take turns opening chests. Players: 0x1613 + i
+#     state, 0x1617 + i frame, 0x161F + i points of the last chest, 0x1623 + i score, ranking 0x1633 / 0x1637 /
+#     0x163B; [0x164A] whose turn, [0x1648] turn phase, [0x1649] the chosen chest; chests 0x1658 + i content
+#     (0-4), 0x1676 frame, 0x1694 / 0x16B2 x / y, [0x170D] count; pointer [0x1643] / [0x1644] (code; screen
+#     observed with -c 221) ---
+072921 opengoldbox_set_round_layout
+072921 ; switch on the round [0x1607] 1-5 (table 0x9881): the chest count [0x170C] (8, 0x0C, ...) and the layout
+072921 ; tables [0x170E] / [0x170F] (code)
+072A19 opengoldbox_start_round
+072A19 ; once per round ([0x1608] = 0): clears the sprites and the turn, pointer at (0xA0, 0x78), then the layout
+072A19 ; and the chests (code)
+072B54 opengoldbox_draw_scores
+072B54 ; the four scores 0x1623 + i as digits on the bottom panels (code)
+072C9A opengoldbox_draw_hud
+072C9A ; opengoldbox_empty_hook_a, opengoldbox_draw_scores, opengoldbox_empty_hook_b (code)
+072CAA opengoldbox_draw_chests
+072CAA ; sprite 0x0C frame 0x1676 + i at each chest's x / y, skipping removed ones (-1) (code)
+072CF9 opengoldbox_update_player_state
+072CF9 ; switch on the player's state 0-7 (table 0x9886): idle, happy, sad, ... frames, and the ranking
+072CF9 ; (opengoldbox_rank_players) (code)
+072ECD opengoldbox_draw_players
+072ECD ; opengoldbox_update_player_state for the player in turn, then the four players (sprite 0x29 frame
+072ECD ; 0x1617 + i at x 0x3B + 0x43 * i) (code)
+0730D6 opengoldbox_open_chest
+0730D6 ; switch on the opened chest's content 0-4 (table 0x9892): 0 a trap (sfx 0x20, palette 0x3F, player state
+0730D6 ; 3), 1 -20 points (sfx 0x22), 2 +10 and 3 +50 (sfx 0x1E), 4 +100 (sfx 0x1F) into 0x161F + player (code)
+073277 opengoldbox_place_chests
+073277 ; fills the chest records (content, frame, x, y) and counts them in [0x170D] (code)
+07330F opengoldbox_pointer_input
+07330F ; the D-pad moves the pointer by 5 px within the play field (code)
+073436 opengoldbox_draw_chest_points
+073436 ; the opened chest's content sprite and its points as digits above it (code)
+073549 opengoldbox_turn
+073549 ; switch on the turn phase [0x1648] (table 0x9897): 0 the player picks with the pointer, a COM player
+073549 ; with rand([0x170D]); 1 sfx 5 and the hand moves to the chest; 2 the opening (sprite 0x6F) and
+073549 ; opengoldbox_open_chest; then the next player (code)
+07380D opengoldbox_banner_motion
+07380D ; switch on [0x160D] 0-4 (table 0x989C): slides the message banner in from x 0x17C and out again (code)
+07390C opengoldbox_max
+07390C ; returns the larger of its two arguments (code)
+07394C opengoldbox_rank_players
+07394C ; orders the four players by score into 0x1633 + i (best first) (code)
+0739E4 opengoldbox_draw_results
+0739E4 ; message 0x65: the place marks (sprite 0x6D frame 0x163F + i) over the four players (code)
+073B6D opengoldbox_message_states
+073B6D ; on the messages [0x160B] 0x64-0x66: opengoldbox_banner_motion and opengoldbox_draw_results (code)
+# --- Panda Labyrinth (tenth pass): the five object groups identified on screen by patching their update
+#     routines out (-c 230, levels set with [0x1602] and state 0): kind 1 group 0x1759 = the white barriers
+#     (+0 mode 0-3, +1 row, +2 col, +4 tick), kind 2 group 0x1782 = the pink floor spikes (+0 state 0x0A / 0x0B,
+#     +4 tick; level 10), kind 4 group 0x17ED = the pink button ([0x17ED] 0 / 1; levels 5 and 7), kind 6 group
+#     0x1842 = the red walking creatures (+0 state 0 still / 1-4 stepping, +2 frame, +3 row, +4 col, +6 tick),
+#     kind 8 group 0x1837 = the grey dotted floor tiles (level 5). Plate links 0x17B2: up to three per plate, value
+#     0-9 a barrier, 10+ a spike group entry (code; observed) ---
+022905 pandalabyrinth_update_creatures
+022905 ; for each creature: switch on its state 0-4 (table 0xB43E): pandalabyrinth_creature_still or one of the
+022905 ; four step routines (code; observed: patched out, the red creatures go)
+0229B4 pandalabyrinth_creature_still
+0229B4 ; draws sprite 0x40 at the creature's cell, cycles its frame 0-0x0B and chooses the next step from the cells
+0229B4 ; around it (special case for level [0x1602] = 4) (code)
+02323C pandalabyrinth_creature_step_down_left
+02323C ; state 1: slides from (+0x0A, -7) to the cell over 0x20 ticks (code; directions named as the panda's)
+0234A6 pandalabyrinth_creature_step_down_right
+0234A6 ; state 2: the same from (-0x0A, -7) (code)
+023710 pandalabyrinth_creature_step_up_right
+023710 ; state 3: the same from (-0x0A, +7) (code)
+02397A pandalabyrinth_creature_step_up_left
+02397A ; state 4: the same from (+0x0A, +7) (code)
+023BE4 pandalabyrinth_update_barriers
+023BE4 ; for each of the [0x1781] barriers: switch on its mode 0-3 (table 0xB447) to the four drawing cases, then
+023BE4 ; tick +1 (wrapping to 0x14 after 0x7530) (code; observed: patched out, the white barriers go)
+023C5D pandalabyrinth_barrier_vanish_a
+023C5D ; mode 0: sprite 0x38 frame 0 only for the first 0x14 ticks (code)
+023CD0 pandalabyrinth_barrier_vanish_b
+023CD0 ; mode 1: the same with frame 1 (code)
+023D43 pandalabyrinth_barrier_appear_a
+023D43 ; mode 2: sprite 0x38 frame 0 from tick 0x14 on (code)
+023DB6 pandalabyrinth_barrier_appear_b
+023DB6 ; mode 3: the same with frame 1 (code)
+023E29 pandalabyrinth_update_spikes
+023E29 ; for each of the [0x17AF] spike entries in state 0x0A or 0x0B: its drawing routine and tick +1 (code;
+023E29 ; observed: patched out, the spikes of level 10 go)
+023EC2 pandalabyrinth_draw_spikes_a
+023EC2 ; state 0x0A: sprite 0x3A frame 1 for the first 0x14 ticks, then frame 0 (code)
+023F8E pandalabyrinth_draw_spikes_b
+023F8E ; state 0x0B: frame 0 for the first 0x14 ticks, then frame 1 (code)
+02405A pandalabyrinth_update_button
+02405A ; the button record 0x17ED: pandalabyrinth_draw_button_off or _on by its state (code; observed: patched
+02405A ; out, the pink button goes)
+024097 pandalabyrinth_draw_button_off
+024097 ; state 0: sprite 0x3D frame 0 at its cell (code)
+0240FA pandalabyrinth_draw_button_on
+0240FA ; state 1: sprite 0x3D frame 1 (code)
+02415D pandalabyrinth_update_tiles
+02415D ; for each grey tile (state 0x0A / 0x0B): its drawing routine and tick +1 (code; observed: patched out, the
+02415D ; grey dotted tile of level 5 goes)
+0241C9 pandalabyrinth_draw_tile_a
+0241C9 ; sprite 0x60 frame 0 from tick 0x14 on (code)
+02423D pandalabyrinth_draw_tile_b
+02423D ; sprite 0x60 frame 1 from tick 0x14 on (code)
+0245A2 pandalabyrinth_trigger_plate
+0245A2 ; from pandalabyrinth_cell_add_object / _remove_object: for each object of kind 3 (a plate) in the cell,
+0245A2 ; its links 0x17B2: a spike entry toggles between states 0x0A and 0x0B, a barrier between modes 0/1 and 2/3,
+0245A2 ; both restarting their tick (code)
+0248B2 pandalabyrinth_level5_button
+0248B2 ; level [0x1602] = 4 (LEVEL 05) only: toggles the button [0x17ED] and moves the two grey tiles between the
+0248B2 ; cells (5,6)/(6,6) and (6,7)/(6,6) with pandalabyrinth_cell_remove_object / _add_object (code)
+# --- Puzzle Connection (tenth pass): the link tracing. Cell kinds 7-14 send a link one way: the switch in
+#     puzzleconnection_trace_links (table 0xC85E) picks the direction routine by kind - 7; each routine walks
+#     cell by cell (odd rows staggered), adding a link per step until a blocked or empty cell (code) ---
+04E345 puzzleconnection_can_move_to
+04E345 ; whether the glove's target cell exists, is not empty or kind 0x0E, and neighbours the moved piece's
+04E345 ; cell (puzzleconnection_is_neighbour) (code)
+04E437 puzzleconnection_is_neighbour
+04E437 ; whether a cell touches [0x185F]/[0x1860] on the staggered grid (the six neighbours depend on the row's
+04E437 ; parity) (code)
+04E3B0 puzzleconnection_trace_links
+04E3B0 ; switch on the kind of the cell [0x185F]/[0x1860] minus 7 (8 cases) to the direction routines (code)
+04E596 puzzleconnection_trace_right
+04E596 ; kind 7: column + 1 per step (code)
+04E6C3 puzzleconnection_trace_up_right
+04E6C3 ; kind 8: row - 1 and column + 1 on the stagger (code)
+04E854 puzzleconnection_trace_none_a
+04E854 ; kind 9: returns 1, no link (code)
+04E860 puzzleconnection_trace_up_left
+04E860 ; kind 10: row - 1 and column - 1 on the stagger (code)
+04E9F1 puzzleconnection_trace_left
+04E9F1 ; kind 11: column - 1 per step (code)
+04EB1E puzzleconnection_trace_down_left
+04EB1E ; kind 12: row + 1 and column - 1 on the stagger (code)
+04ECAF puzzleconnection_trace_none_b
+04ECAF ; kind 13: returns 1, no link (code)
+04ECBB puzzleconnection_trace_down_right
+04ECBB ; kind 14: row + 1 and column + 1 on the stagger (code)
+04F868 puzzleconnection_pulse_step
+04F868 ; every other frame steps the pulse counter [0x1864] between 1 and 5 (code)
+04F8B2 puzzleconnection_mark_cell
+04F8B2 ; sprite 0x6F frame [0x1869] 6 px above a cell into slots 0xD5-0xD6 (code)
+04F982 puzzleconnection_mark_glove_cell
+04F982 ; the same mark over the glove's cell when that cell is of kind 6 (code)
+# --- Racing (tenth pass): screen clearing, the background tile maps and small kart helpers. The background
+#     record at 0x1B78 (tile layers opened with tilemap_open_layer / _resource, up to eight animation frames
+#     at 0x1B78 + 0xBD + 2*n, [0x1C45] frames loaded, [0x1C46] the current one) (code) ---
+0844F6 racing_clear_screen
+0844F6 ; text_clear_map 0 and 1, sprite_clear_range(0, 0x7F), palette_fill_all(0), [0x1A41] = 0 (code)
+08451A racing_kart_update_row
+08451A ; the handled kart's screen row (+0x0A) from its depth (+3) with racing_depth_to_row (code)
+05BA14 racing_cpu_avoid_player
+05BA14 ; a computer kart that is not spinning and is level with or just behind the player (depth -0x20..1) moves
+05BA14 ; sideways away from the player's x, within 0xF4 of the middle (code)
+063E72 racing_animate_background
+063E72 ; every fourth call steps the background animation (racing_set_background_frame) and sets [0x1A41] (code)
+08DF6C racing_add_background_frame
+08DF6C ; opens a tile resource into the next of the eight frame slots ([0x1C45] + 1) (code)
+08DFA0 racing_set_background_frame
+08DFA0 ; the next frame slot ([0x1C46], wrapping after 7) into the tile pointer [0x1B86]/[0x1B87] and the text
+08DFA0 ; map (code)
+082436 racing_tilemap_init
+082436 ; opens the background tile layer and resource of a record and copies its scroll fields (code)
+082709 racing_tilemap_fill
+082709 ; copies the record's tile rows into the layer (tilemap_seek / tilemap_copy) row by row (code)
+08291E racing_tilemap_scroll
+08291E ; steps the record's two scroll counters and copies the newly visible tile rows (code)
+08E052 racing_update_background
+08E052 ; racing_tilemap_scroll(0x1B78) once per frame from racing_main (code)
+# --- Rescue Pets (tenth pass). The boy on the skateboard holds a blanket: [0x160E] x, [0x160D] frame, [0x1609] 2
+#     = moving; four pet records (+0 sprite, +1 state 0-4, +2 frame, +3 x, +4 y, +5 / +6 x / y speed, +7 used,
+#     +9 tick); [0x1603] rescued pets (shown x100), goal per level 0xC88E + [0x1602] (x100, 2000 on level 1),
+#     [0x1605] lives; the bonus item [0x163C]-[0x163F] (code; screen observed with -c 78) ---
+06A7B6 rescuepets_player_input
+06A7B6 ; Left / Right (keys 2 / 3) move the boy within his limits (x at most 0x50 from the edge) and set
+06A7B6 ; [0x1609] = 2 (code)
+06A927 rescuepets_intro_banner
+06A927 ; the level banner blinking (sprite 0x0B frame 0x1E at (0x91, 0x78)); after 0x5A frames state 2 (code)
+06A9A1 rescuepets_draw_boy
+06A9A1 ; sprite 0x37 frame [0x160D] at ([0x160E], 0xE0) (code)
+06A9E1 rescuepets_spawn_pet
+06A9E1 ; a free pet record of the four: sprite and palette by [0x1640] (tables 0xC86C / 0xC874), state 0 (code)
+06AAA7 rescuepets_update_pets
+06AAA7 ; for each used pet: switch on its state 0-4 (table 0xC89C) (code)
+06AB25 rescuepets_pet_rise
+06AB25 ; state 0: the pet rises 5 px a step to y 0x9A, then state 1 with a launch speed for the level (0xC87C)
+06AB25 ; (code)
+06ACA0 rescuepets_pet_fly
+06ACA0 ; state 1: draws the pet and rescuepets_move_pet (code)
+06AD1C rescuepets_pet_spin
+06AD1C ; state 2: frames 3-0x10 every second tick while rescuepets_move_pet moves it (code)
+06ADD5 rescuepets_pet_hit_ground
+06ADD5 ; state 3: the pet lies at y 0xD1 for a while, then is freed and a life is lost ([0x1605] - 1; at 0 state
+06ADD5 ; 7, game over) (code)
+06B04A rescuepets_pet_saved
+06B04A ; state 4: sfx 0x69 and a hop; at tick 0x0F [0x1603] + 1 and, at the level's goal, state 3 (level clear)
+06B04A ; (code)
+06B239 rescuepets_move_pet
+06B239 ; adds the pet's speeds, gravity, the floor at y 0xCC and the side limit x 0xFA (code)
+06B349 rescuepets_catch_pets
+06B349 ; a falling pet touching the blanket (point_in_rect) bounces up toward the right (speeds reset by the level),
+06B349 ; the boy's frame 2 and sfx 0x24; past x 0xE5 its state becomes 2 (code)
+06B51F rescuepets_draw_score
+06B51F ; [0x1603] as three digits at (0xF9, 0x14) followed by two zeros (sprite 0x0B) (code; observed 00100 per
+06B51F ; pet)
+06B774 rescuepets_draw_goal
+06B774 ; GOAL (sprite 0x0B frame 0x28 at (0x24, 0xCD)) and the level's goal from 0xC88E as two digits and two
+06B774 ; zeros (code; observed GOAL 2000)
+06B7FC rescuepets_spawn_bonus
+06B7FC ; the bonus item at x rand(0x97) + offset, y -0x0A, falling ([0x163C] = 1) (code)
+06B819 rescuepets_draw_bonus
+06B819 ; moves the bonus item down and draws sprite 8 frame [0x163C] until y 0x32 past the bottom (code)
+06B8B5 rescuepets_catch_bonus
+06B8B5 ; the boy touching the bonus item: [0x163F] = 1, frame 2, sfx 0x26 and [0x1605] + 1 (a life) (code)
+06B938 rescuepets_draw_dust
+06B938 ; while the boy moves: sprite 0x3C frames 0-6 at ([0x160E] + 0x17, 0xEF), a frame every 5 (code;
+06B938 ; inferred skateboard dust)
+# --- Super Pizza (tenth pass). The left pizza is built by the player to match the order pizza on the right;
+#     the hand [0x161A] / [0x161B], the held topping [0x161F], placed toppings 0x165E + i used / 0x1622 + i sprite
+#     / 0x1636 + i x / 0x164A + i y, [0x1695] toppings still to place, [0x1602] time left (start [0x1611]),
+#     [0x1608] message, level [0x1604] (code; screen observed with -c 227) ---
+083984 superpizza_message_states
+083984 ; message 0x64 counts in; switch on [0x1608] - 0x65 (table 0xA2DA, 4 cases) for the banners (code)
+083C4A superpizza_draw_order_toppings
+083C4A ; the order's toppings from the list [0x169E] (4 words each) on the right pizza (code; observed: patched
+083C4A ; out, the shrimps and cheese of the right pizza go)
+083C98 superpizza_draw_hud
+083C98 ; superpizza_draw_level, superpizza_draw_score, superpizza_draw_time_bar, then the trays and the order
+083C98 ; toppings (code)
+083CAC superpizza_hand_input
+083CAC ; outside messages: the D-pad (keys 0-3) moves the hand, with a repeat counter [0x1620] (code)
+083E41 superpizza_place_topping
+083E41 ; A over the left pizza (x 0x0A-0x9D, y 0x2B-0xBB) with a topping held: a free slot 0x165E + i takes it,
+083E41 ; sfx 0x35, [0x1695] - 1 (code)
+083F3B superpizza_draw_held_topping
+083F3B ; the held topping [0x161F] (from [0x169D] by [0x1619]) and sprite 0x21 at the hand (code)
+083FAC superpizza_draw_placed_toppings
+083FAC ; the placed toppings (sprite 0x1622 + i frame 1 at their x / y) (code)
+0841A3 superpizza_count_result
+0841A3 ; once every topping is placed: counts [0x169B] up to [0x1696] (sfx 0 every 0x1A frames), then phase
+0841A3 ; [0x160B] = 3 (code)
+08D85D superpizza_load_level
+08D85D ; from the table 0xA11E by the level [0x1604]: toppings [0x1694] / [0x1696], [0x160C] and the time
+08D85D ; [0x1602] = [0x1611]; then switch on the level for the order (code)
+08D958 superpizza_start_level
+08D958 ; once ([0x1605] = 0): message 0x64 for 0x5A frames, clears the counters (code)
+08D9B9 superpizza_draw_level
+08D9B9 ; sprite 0x2E at (0x28, 0x1E) and the level digit (sprite 0x49 frame [0x1604]) (code)
+08DB08 superpizza_draw_time_bar
+08DB08 ; TIME (sprite 0x82 at (6, 0xC0)) and the bar from [0x1602] / [0x1611] in 0x2F steps (code; observed:
+08DB08 ; patched out, TIME and its bar go)
+08DB68 superpizza_count_time
+08DB68 ; outside messages: [0x1602] - 1 every 0x1E frames, sfx 1 in the last seconds; at 0 message 0x67 and
+08DB68 ; sfx 4 (time up) (code)
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----

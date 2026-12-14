@@ -49,6 +49,13 @@ Code entry points *(code, bank 2)*: case 55 of the program's main switch, at 0x0
   makes no match clears the flag (0x0739C6, 0x073B5C, 0x073CDA, 0x073E6C, 0x075C09).
 - New drums are picked from rand(table 0x9B49 by level) + 1, so later levels bring more animals
   (0x063B06).
+- **Moving drums.** Held drums move with the cursor, kept within x 0x3F–0x135 and y 0x0A–0xE5
+  (`cartoonmatch_move_held_pieces` 0x075E0E). Released drums slide into the column of the target
+  stack (x 0x59 + 0x34 per stack) and fall or rise into place, each one 0x10 higher than the last
+  (`cartoonmatch_held_pieces_fall` 0x075F28, `cartoonmatch_held_pieces_rise` 0x076016,
+  `cartoonmatch_update_dropped_pieces` 0x0760B4). When they meet a falling drum ([0x1757] = 1, set
+  at 0x0638EC) they are pushed up ten times as fast (`cartoonmatch_held_pieces_rise_fast`
+  0x076065).
 
 ## Controls
 
@@ -109,6 +116,9 @@ None found.
 | `cartoonmatch_check_goal` | 0x073FE6 | score ≥ goal → level clear |
 | `cartoonmatch_check_all_stacks_high` | 0x064028 | all stacks > 12 → game over |
 | `cartoonmatch_msg_level_clear` | 0x063143 | state 3; final after level 16 |
+| `cartoonmatch_move_held_pieces` | 0x075E0E | held drums follow the cursor, within limits |
+| `cartoonmatch_held_pieces_fall` / `_rise` / `_rise_fast` | 0x075F28 / 0x076016 / 0x076065 | released drums travel to the target stack |
+| `cartoonmatch_update_dropped_pieces` | 0x0760B4 | steps released drums, puts them on the stack on arrival |
 | [0x1601] | RAM | state 0–6 |
 | [0x1602] | RAM | level, 0-based (16 levels) |
 | [0x1603] | RAM | time left in seconds |

@@ -67,7 +67,29 @@ Code entry points *(code, bank 5)*:
   ([+8], [+9], [+0xA]) set per level from tables 0x915E/0x9177 (`balloonarcher_init_archer`
   0x048D72); the bow uses kind 3 while its stock lasts, then 2, then 1
   (`balloonarcher_pick_arrow_kind` 0x049D66). The number needed comes from the table at 0x9E3B by
-  level (`balloonarcher_load_level` 0x048B88). Up to 9 arrows can fly at once.
+  level (`balloonarcher_load_level` 0x048B88). Up to 10 arrows can fly at once: the free-record
+  search in `balloonarcher_fire_arrow` (0x04973D) runs over records 0–9 (bound at 0x049752), 0x0E
+  words each from 0x1625. (An earlier version of this page said 9.)
+- **Arrow flight** *(ninth pass)*: while A is held the power swings between 0x96 and 0x1F4
+  (`balloonarcher_update_archer` 0x049478); on release the arrow's speed comes from the power,
+  split by the aim angle, with gravity step 7 (`balloonarcher_fire_arrow` 0x04973D). Each frame
+  gravity is added to the y speed and the arrow's picture turns to its flight direction; it is
+  freed once out of the field (`balloonarcher_move_arrows` 0x0498FC). The D-pad turns the aim by
+  up to 5 degrees a step; the archer faces right or left as the aim passes 90 / 270 degrees
+  (0x049478).
+- **Moving balloons**: on level 3 the balloons run round three nested rectangles, on level 4 round
+  one, 2 pixels a frame (`balloonarcher_level3_move_balloons` 0x04AF1B,
+  `balloonarcher_level4_move_balloons` 0x04B200).
+- **Walls** that bounce arrows (sfx 0x11): level 8 two small boxes, level 9 a diamond of four
+  slanted walls, level 10 one slanted wall, levels 12 and 13 a tall thin box on the right, level
+  15 a V of two slanted walls, level 16 a floor and a right-hand wall (`balloonarcher_walls_level8`
+  0x04C8E0 … `balloonarcher_walls_level16` 0x04CC4C; bounces in
+  `balloonarcher_arrow_vs_walls_blocks` 0x04A45B and `balloonarcher_arrow_vs_slanted_walls`
+  0x04C356).
+- **Blocks** (`balloonarcher_arrow_hits_block` 0x04BB3D) have four states: state 3 stops the arrow
+  (sfx 0x0F); states 1 and 2 break with one hit (sfx 0x10); state 0 cracks to state 1 and takes the
+  arrow, so it needs two hits. On level 7 the blue ice blocks round the archer are state 3 and the
+  brown wooden ones state 2 *(observed by the naming pass)*.
 - **Hitting a balloon** (`balloonarcher_hit_balloon` 0x04B83E, 11 kinds): **bomb balloons throw 8
   shards** that fly outward and can pop more balloons (`balloonarcher_spawn_shard` 0x04AD5F;
   that shards pop balloons is *(inferred)*); other kinds pop or change picture. Each hit lowers
@@ -135,7 +157,12 @@ None found. The levels are not locked: the select input accepts all 18 *(code)*.
 | [0x1603] | RAM | level 1–18 |
 | `balloonarcher_load_level` / `balloonarcher_init_archer` / `balloonarcher_load_balloons` | 0x048B88 / 0x048D72 / 0x048DF5 | needed count, arrow stocks, the level's balloons |
 | `balloonarcher_pick_arrow_kind` | 0x049D66 | kind 3, then 2, then 1 |
-| `balloonarcher_update_arrows` / `balloonarcher_arrow_hit_balloons` | 0x049E3E / 0x04A082 | 9 arrow records at 0x1625 |
+| `balloonarcher_update_arrows` / `balloonarcher_arrow_hit_balloons` | 0x049E3E / 0x04A082 | 10 arrow records at 0x1625 |
+| `balloonarcher_update_archer` / `balloonarcher_fire_arrow` / `balloonarcher_move_arrows` | 0x049478 / 0x04973D / 0x0498FC | aim and power swing / launch / gravity flight |
+| `balloonarcher_level3_move_balloons` / `balloonarcher_level4_move_balloons` | 0x04AF1B / 0x04B200 | balloons on rectangular tracks |
+| `balloonarcher_walls_level8` … `_level16` | 0x04C8E0 … 0x04CC4C | per-level walls (8, 9, 10, 12, 13, 15, 16) |
+| `balloonarcher_arrow_vs_walls_blocks` / `balloonarcher_arrow_vs_slanted_walls` | 0x04A45B / 0x04C356 | bounces, block hits |
+| `balloonarcher_arrow_hits_block` | 0x04BB3D | block states 0–3 |
 | `balloonarcher_hit_balloon` | 0x04B83E | by balloon kind; bombs throw 8 shards |
 | `balloonarcher_spawn_shard` / `balloonarcher_update_shards` | 0x04AD5F / 0x04ADFC | 24 shard records at 0x1A6C |
 | `balloonarcher_add_popped` | 0x0948A4 | popped count, at most 999 |
@@ -145,5 +172,6 @@ None found. The levels are not locked: the select input accepts all 18 *(code)*.
 
 ## Open questions
 
-- How are the special arrows earned, and do the balloon figures differ per level? What sets the
+- How are the special arrows earned? (Levels 3 and 4 have moving balloons and levels 8–16 have
+  walls *(code)*; whether every level has its own figure was not checked.) What sets the
   number of balloons needed (the whole figure or part of it)?

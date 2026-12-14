@@ -64,6 +64,14 @@ variables from the level number (`cupschanging_round_reset` 0x08F76F), and after
 all-clear banner shows and the game returns to the menu (`cupschanging_round_cleared` 0x08F95B)
 *(code, bank 1)*.
 
+*(code, bank 1, tenth pass)* **Shuffling.** One pair of cups swaps at a time, or two pairs at
+once when there are more than 3 cups and rand(100) ≥ 30 − 2 × round, so double swaps get more
+likely in later rounds. Each pair is a random idle cup, the chip's cup when rand(100) > 50, and
+another idle cup, so the chip's cup takes part in over half the swaps
+(`cupschanging_start_swaps` 0x08E6C0). The delay between swaps by round comes from table 0xB37D (`cupschanging_cups_move` 0x08ED72):
+10, 8, 6, 6, 5, 4, 4, 3, 3, so the shuffling speeds up. The glove is kept within x 10–300 and
+y 10–220 (`cupschanging_pointer_move` 0x08EB60).
+
 ## Graphics
 
 *(observed)* A casino table seen from above at an angle: green felt with gold ring marks where the
@@ -103,10 +111,11 @@ None found. The meaning of the chip icons on the rim was not determined.
 | [0x1600] / [0x1601] | RAM | main state (0 set-up, 1 play, 2 banner) / banner state |
 | [0x1610] | RAM | level, 0-based (8 levels) |
 | [0x1612] | RAM | half hearts (6 at the start) |
+| `cupschanging_start_swaps` / `cupschanging_pointer_move` | 0x08E6C0 / 0x08EB60 | one or two pairs swap; swap delay table 0xB37D / glove kept in x 10–300, y 10–220 |
 | [0x161E] | RAM | the cup that holds the chip |
 | 0x17F0 + i·0x29 / 0x165A, 0x165C | RAM | cup objects / pointer x, y |
 
 ## Open questions
 
-- What do the ×2 and other chip icons do? Does shuffling speed up? (8 levels *(code)*; the
-  per-level values set by `cupschanging_round_reset` were not decoded.)
+- What do the ×2 and other chip icons do? (Answered: shuffling speeds up, with shorter swap
+  delays and more double swaps in later rounds *(code)*; 8 levels.)

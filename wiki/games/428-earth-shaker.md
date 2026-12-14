@@ -53,6 +53,19 @@ Code entry points *(code, bank 5)*:
   (`earthshaker_control` 0x06974F). The shock wave plays sfx 0x30 and 0x2F
   (`earthshaker_update` 0x069C79). The "10" over a beaten beetle is drawn by
   `earthshaker_draw_points` (0x0507D7).
+- **Shock wave.** Its size [0x1615] comes from a table (0xB55D) indexed by the charge time
+  [0x1613] plus the items held (`earthshaker_set_charge_colour` 0x053874). A beetle is hit when it
+  lies inside the circle of that radius round the landing point, a squared-distance test
+  (`earthshaker_within_radius` 0x09400C, called from `earthshaker_update` 0x069C79). So a longer
+  charge gives a wider wave.
+- **Items.** A beaten beetle can drop an item, one of four kinds (sprites 0x133, 0x130, 0xC3, 8;
+  kind rand / 64 + 1) (`earthshaker_drop_item` 0x069B92). It shows for 0x3B frames, blinks until
+  0x77 and then vanishes; picking it up plays sfx 0x31 (`earthshaker_draw_items` 0x053151). Items
+  held add to the wave size, and the screen palette changes (sets 0x23, 0x26, 0x29, 0x2C) by which
+  item kinds are held (0x053874).
+- **Beetles** wander in 8 directions with random turns; beaten ones come back in at a random edge
+  with a new colour (`earthshaker_move_draw_beetles` 0x050908, `earthshaker_respawn_beetle`
+  0x069583).
 - When the lives run out [0x1600] becomes 2 (with a fade): a **game-over board** (sprite 0x111)
   with the score. It shows frame 2 when the score beats the best score [0x160A]/[0x160B] (a
   new-best picture), else frame 3 (`earthshaker_draw_game_over` 0x050000).
@@ -94,8 +107,8 @@ Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/
 ## Notes for ports
 
 - Logic every second frame (wait argument 2).
-- The size of the white circle while A is held probably sets the reach of the shock wave
-  *(inferred, not measured)*.
+- The charge time sets the reach of the shock wave through the table at 0xB55D *(code, 0x053874)*;
+  that the white circle drawn while A is held shows that size is *(inferred, not measured)*.
 
 ### Code map
 
@@ -111,6 +124,11 @@ Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/
 | `earthshaker_control` | 0x06974F | charge and jump; game-over board keys |
 | `earthshaker_update` | 0x069C79 | beetles, shock wave, lives out → board |
 | `earthshaker_draw` | 0x053A46 | play or game-over board |
+| `earthshaker_set_charge_colour` | 0x053874 | wave size from charge and items; palette by items |
+| `earthshaker_within_radius` | 0x09400C | squared-distance hit test |
+| `earthshaker_drop_item` / `earthshaker_draw_items` | 0x069B92 / 0x053151 | item drops (0x16EF), timeout, pick-up |
+| `earthshaker_move_draw_beetles` / `earthshaker_respawn_beetle` | 0x050908 / 0x069583 | 8-direction wandering; re-entry at an edge |
+| [0x1613] / [0x1615] | RAM | charge / wave size |
 | `earthshaker_draw_lives` | 0x053994 | one head per life |
 | `earthshaker_draw_score` | 0x0506B8 | 32-bit score |
 | `earthshaker_draw_game_over` | 0x050000 | board, new-best frame, score |
@@ -121,4 +139,5 @@ Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/
 
 ## Open questions
 
-- Does a longer charge give a wider wave? What costs a life exactly?
+- What costs a life exactly? (A longer charge does give a wider wave *(code, 0x053874)*.) What
+  each of the four item kinds does beyond adding to the wave size.

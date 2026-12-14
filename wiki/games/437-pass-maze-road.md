@@ -54,6 +54,14 @@ Code entry points *(code, bank 5)*:
 - In play a D-pad press starts a move ([0x1661]) that runs over several frames; the ball's row and
   column [0x1663]/[0x1664] step, and the board pieces are drawn in motion (`passmazeroad_update`
   0x08E462, `passmazeroad_draw_move` 0x0836A5, sfx 0x47). Keys are not read while a move runs.
+- **The board** is 3 rows × 8 columns (0x1609, 24 words up to 0x1621). Only vertical moves change
+  it: at the end of each Up or Down move the cells of the sliding table 0x1621 move one row up or
+  down, wrapping round through a spare row (`passmazeroad_slide_cells` 0x08E13A); every marked cell
+  of the toggle table 0x1639 flips between open and closed (`passmazeroad_toggle_cells` 0x08E275);
+  and the board is rebuilt from its fixed holes plus both tables (`passmazeroad_merge_board`
+  0x08E2F4). Left and Right moves leave the board as it is (`passmazeroad_update` 0x08E462).
+- Ending a move on any cell the merged board marks (a fixed hole, a sliding cell, or a toggling cell
+  in its marked state) is a fall: phase 6, Try Again! (0x08E55B in `passmazeroad_update`).
 - Up from the top row at column 7 reaches the goal (phase 3: sfx 0x13, the ball goes into the
   swirl); landing on a hole cell gives phase 6.
 - Phase 5 blinks the clear message; after the sixteenth level frames 1 and 2 are shown and the game
@@ -106,16 +114,20 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `passmazeroad_load_level` | 0x08DF57 | fills the board tables 0x1609, 0x1621, 0x1639 for the level |
 | `passmazeroad_read_input` | 0x08E405 | key code [0x1667]: 0x41 A, and in play 0x25–0x28 for the D-pad |
 | `passmazeroad_update` | 0x08E462 | moves, goal and hole tests |
+| `passmazeroad_slide_cells` / `passmazeroad_toggle_cells` / `passmazeroad_merge_board` | 0x08E13A / 0x08E275 / 0x08E2F4 | after a vertical move: slide, flip, rebuild the board |
 | `passmazeroad_draw_goal` | 0x083748 | phase 3: into the swirl |
 | `passmazeroad_draw_level_banner` | 0x082BCA | phase 1: "Level" and the number |
 | `passmazeroad_draw_result` | 0x082CE4 | phases 5 and 6 |
 | [0x1602] | RAM | level 0–15 |
 | [0x1603] | RAM | phase |
-| [0x1609] | RAM | board (rows of 8) |
+| 0x1609 | RAM | merged board, 3 rows of 8 |
+| 0x1621 / 0x1631 | RAM | sliding cells / spare row for the wrap |
+| 0x1639 | RAM | open/close cells (bit 0 flips) |
 | [0x1663] / [0x1664] | RAM | ball row / column |
 
 ## Open questions
 
 - Does the ball move one cell per press or roll until it stops? (The run into a hole after one
   press suggests rolling; the code steps the row/column over a move but the stop rule was not
-  followed.) What the board tables 0x1621 and 0x1639 hold. (Answered: 16 levels.)
+  followed.) (Answered: 16 levels; 0x1621 holds the sliding cells and 0x1639 the open/close cells
+*(code)*.)

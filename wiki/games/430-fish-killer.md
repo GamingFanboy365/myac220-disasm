@@ -70,9 +70,26 @@ Code entry points *(code, bank 5)*: case 430 of the program's main switch, at 0x
   third list's drawing routine (patched to return at once) removed that fish *(observed)*. Without
   the poke neither routine was entered in 1 200 frames *(observed with `MYAC_BREAK_PC`)*.
 - **Eating.** A fish eaten scores 10, 20 or 35 by its kind (1–3), plus 5 × the power [0x1618]
-  (`fishkiller_fish_points` 0x06C986; that this is the eating score is *(inferred)* from its
-  callers in the player routines). The eaten fish is re-created elsewhere
+  (`fishkiller_fish_points` 0x06C986, called by `fishkiller_eat_fish` 0x06002B, which adds it to
+  the score [0x1609]/[0x160A]). The eaten fish is re-created elsewhere
   (`fishkiller_spawn_fish` 0x06C9C3).
+- **Growing and the level goal** *(ninth pass)*. Eating a fish of a list the player may eat
+  (`fishkiller_eat_fish` 0x06002B, lists 0–2) adds its points and counts it. Each level has three
+  eaten-fish thresholds (tables 0xCD1B–0xCD1D by level). Reaching one plays sfx 0x36, the player
+  grows (action 0xA) and the next, bigger fish kind is spawned; the third threshold clears the
+  level (state 4, or state 7 on a timed level).
+- **What may be eaten.** At growth stage 0 only the small fish can be eaten; stage 1 adds the next
+  kind, stage 2 the next. A fish of a bigger kind that touches the player bites him: it is pushed
+  away and he loses a life (`fishkiller_bitten_by` 0x0607E1, called from
+  `fishkiller_update_player` 0x061801).
+- **Items.** Floating items (sprite 0xD8) rise from the bottom 2 pixels a frame
+  (`fishkiller_update_items` 0x091347). Collecting one plays sfx 0x34 and, by kind, fills POWER up
+  to the next full cell or sends every bigger fish on screen away (`fishkiller_collect_items`
+  0x060D0C, `fishkiller_clear_screen_fish` 0x06CCB7). One kind instead crosses the screen to the
+  right and, once past x 500, brings the sent-away fish back (`fishkiller_respawn_off_fish`
+  0x06CBC5).
+- The points for an eaten fish are shown as a number at the fish, in sprite 0x38 digits
+  (`fishkiller_draw_number` 0x074A22).
 - **HUD.** The three silhouettes show the growth stage: those above the stage [0x160F] are dimmed
   (`fishkiller_draw_growth_icons` 0x073F53). The bar under them with its "!" markers follows
   [0x160F] and [0x1615] (`fishkiller_draw_growth_bar` 0x074232). POWER shows [0x1618] / 6 full
@@ -149,12 +166,18 @@ None found.
 | `fishkiller_init_fish3` / `_update_fish3` / `_draw_fish3` | 0x03F32A / 0x03F519 / 0x03FDC0 | list 0x1731, spotted fish (growth stage 1 and up) |
 | `fishkiller_init_fish4` / `_update_fish4` / `_draw_fish4` | 0x08935E / 0x089534 / 0x089CA7 | list 0x178B (growth stage 2) |
 | `fishkiller_spawn_fish` / `fishkiller_fish_points` | 0x06C9C3 / 0x06C986 | re-create a fish; 10/20/35 + 5 × power |
+| `fishkiller_eat_fish` | 0x06002B | eating, growth thresholds, level clear |
+| `fishkiller_bitten_by` | 0x0607E1 | a bigger fish bites the player |
+| `fishkiller_update_items` / `fishkiller_collect_items` | 0x091347 / 0x060D0C | rising items (0x17AF); POWER or clear the screen |
+| `fishkiller_clear_screen_fish` / `fishkiller_respawn_off_fish` | 0x06CCB7 / 0x06CBC5 | send bigger fish away / bring them back |
+| `fishkiller_draw_number` | 0x074A22 | points shown at an eaten fish |
 | `fishkiller_draw_top_hud` | 0x074747 | panel, growth icons and bar, POWER, lives, SCORE |
 | [0x160F] / [0x1618] | RAM | growth stage / power |
 | [0x1609]/[0x160A] | RAM | score (32-bit) |
 
 ## Open questions
 
-- How eating works (size rule), what raises POWER and the growth stage, and the level goal (what
-  ends a normal level). What happens when a timed level's clock runs out (pass or retry).
+- What happens when a timed level's clock runs out (pass or retry). (Answered from the code: the
+  size rule, POWER from items, growth at eaten-fish thresholds, and the third threshold as the
+  level goal.) None of this has been seen in the emulator, where no fish was eaten.
 - What the fourth fish list looks like (not seen even at growth stage 2 in 1 200 frames).

@@ -71,6 +71,18 @@ the last ball drains, message 0 and sfx 0x3C (game over) lead to the menu (`pinb
 ball away with sfx 0x4A and score, and some score without a bounce (for example sprite 0x1B,
 0x05BB6E).
 
+*(Ninth pass.)* Stage 1's objects by sprite, matched with a RAM dump taken at the moment of scoring
+*(observed by the naming pass: frame 843, +20 at the blue balloon)*:
+
+| Sprite | Stage 1 object | Handler | On contact *(code)* |
+|---|---|---|---|
+| 0x5C | the plant pot | `pinball_bumper_5c` 0x059EF3 | bounce (`pinball_vec_scale`), sfx 0x4A, points from the table at 0xE1BA, pop-up |
+| 0x6A | the two shovels | `pinball_bumper_6a` 0x05A44E | as 0x5C |
+| 0x32 | the two dogs | `pinball_bumper_32` 0x05A646 | as 0x5C, with more states |
+| 0x1B | the blue balloon | `pinball_target_1b` 0x05BB6E | points, sfx 0x4A, no bounce |
+| 0x72 | the pink balloon | `pinball_target_72` 0x05BE21 | as 0x1B |
+| 8 | the red star | `pinball_target_08` 0x05C08E | points, no bounce; then animates through states 3–4 |
+
 ## Graphics
 
 *(observed)* A bright garden: trees behind a dark wooden picket fence, a green lawn, cartoon dogs,
@@ -103,12 +115,13 @@ None found.
 | `pinball_msg_then_next` | 0x027DF3 | messages, next stage or exit |
 | `pinball_update_objects` | 0x05C2E1 | object handlers by sprite; stage clear above the target |
 | `pinball_stage_objects_init` | 0x026447 | ball + 1, stage target and object count |
+| `pinball_bumper_5c` / `_6a` / `_32` | 0x059EF3 / 0x05A44E / 0x05A646 | bouncing objects (pot, shovels, dogs on stage 1) |
+| `pinball_target_1b` / `_72` / `_08` | 0x05BB6E / 0x05BE21 / 0x05C08E | scoring objects without a bounce (balloons, star) |
 | `pinball_ball_reset` / `pinball_ball_update` | 0x026724 / 0x027137 | new ball with a start speed / walls, flippers, drain |
 | [0x160C] / [0x1609]–[0x160A] | RAM | balls / stage target (32-bit) |
 | [0x1602] | RAM | fade request (0x3DE in, 0x3DF out) |
 | [0x1605] | RAM | state (0x258–0x260) |
 | [0x160B] | RAM | stage, 0-based |
-| [0x160C] | RAM | set to 4 at start (meaning not traced) |
 | [0x1610] | RAM | message frame |
 | [0x1616]–[0x1619] | RAM | flipper states |
 

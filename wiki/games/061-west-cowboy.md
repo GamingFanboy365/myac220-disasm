@@ -72,6 +72,10 @@ Code entry points *(code, bank 1)*:
   (sfx 0x48; `westcowboy_outlaw_fire` 0x020BD6), and a bullet only hits if the player is still in
   that lane when it arrives (`westcowboy_check_player_hit` 0x02417F), so dodging out of the lane
   avoids it.
+- *(Tenth pass, code.)* On levels 5–8, outlaw 3 does not shoot while a living partner (outlaw 1
+  or 2) stands in the next lane; another shooter is picked instead (`westcowboy_outlaw3_blocked`
+  0x023C6E). The player cannot fire while an outlaw shows the first frames of its fall, frames 5–7
+  (`westcowboy_outlaw_falling` 0x0243DD).
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives Left/Right to move and A to shoot, and describes the aim of each level as
 defeating all the enemies.

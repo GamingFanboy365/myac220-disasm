@@ -37,7 +37,30 @@ Code entry points *(code, bank 5)*: case 443 of the program's main switch, at 0x
   "OK"/"NO" style text appeared over the girl.
 - When the Time bar ran out: **GAME OVER** on the silver oval, then the main menu. In the scripted
   run this came at about frame 1 250 (log exit at 1 368); with no input the bar lasted until about
-  frame 3 000, so wrong actions seem to cost time *(inferred)*.
+  frame 3 000, so wrong actions seem to cost time *(inferred; confirmed by the code below)*.
+
+### Rules
+
+*(code, bank 5, ninth pass)*
+
+- **Tools.** A few frames after A, the tool under the cursor [0x160C] is compared with the one the
+  current food needs (table 0xEF09). The right tool starts the container's cooking animation and
+  gives **+20**; a wrong one shows the "no" message, **adds 30 to the elapsed time** and plays sfx
+  0x63 (`gigicooking_use_tool` 0x06B309). This matches the +20 per step seen.
+- **Time.** The Time bar is the elapsed time [0x1609], 0 to 0x151 (337). It goes up by one every
+  table-0xEF64[level] ticks; past 0x118 a warning sound plays every 5 steps; past 0x150 time is up:
+  sfx 0x67, the sad chef and the GAME OVER path (state 3) (`gigicooking_update_clock` 0x06B1BD).
+  *(Observed with `MYAC_WATCH=1609` and no input: one step about every 8 frames from frame 171,
+  which takes the bar to its end near frame 3 000, as seen.)*
+- **Missions.** Each level has a number of missions (table 0xEF82) and each mission 1–4 dishes
+  (table 0xEFA0 by the mission's running number); the food of each dish is picked at random from
+  table entries unless the table fixes it (`gigicooking_setup_dishes` 0x06A493,
+  `gigicooking_pick_food` 0x06A440). On screen, LEVEL is [0x1603] + 1 and MISSION n/m is
+  [0x1604] + 1 / [0x1605] (`gigicooking_draw_hud` 0x06AA8A; observed: [0x1605] = 2 at the start,
+  shown as MISSION 01/02).
+- **Level end.** After the level's last mission the remaining time gives a bonus of
+  (0x152 − time) / 3 points, with the happy chef and sfx 0x65; otherwise the next dishes slide in
+  (`gigicooking_next_mission` 0x06B923).
 
 ## Controls
 
@@ -58,8 +81,9 @@ data from tables 0xEF82/0xEFA0 by the round [0x1603], sound 0x68), 1 play (input
 round end, 3 exit after a failure. At a round end the game either returns to the menu or keeps
 the best value [0x1607] = max([0x1607], [0x1606]), plays sound 0x69 and goes on to the next round;
 the round number wraps after 0x1D, so there are **30 rounds** in the table, played in a loop
-*(code, `gigicooking_round_end` 0x0928C1)*. How rounds map to the LEVEL and MISSION numbers on
-screen was not traced.
+*(code, `gigicooking_round_end` 0x0928C1)*. The "round" [0x1603] is the LEVEL on screen (shown
++1), and the MISSION n/m count lives in [0x1604]/[0x1605] (see Rules); the value kept as best
+([0x1607]) is the score [0x1606] *(code, ninth pass)*.
 
 ## Graphics
 
@@ -100,9 +124,18 @@ None found.
 | 0x162D–0x1668 | RAM | six container records of 10 words: pan, pan 2, bowl, bowl 2, plate, plate 2 |
 | [0x1600] | RAM | frame counter |
 | [0x1602] | RAM | state 0–3 |
-| [0x1603] | RAM | round 0–29 |
-| [0x1606] / [0x1607] | RAM | value of this round / best value |
+| `gigicooking_use_tool` | 0x06B309 | right tool +20; wrong tool +30 time, sfx 0x63 |
+| `gigicooking_update_clock` | 0x06B1BD | elapsed time, warning, time up |
+| `gigicooking_next_mission` | 0x06B923 | next mission, or level end with the time bonus |
+| `gigicooking_setup_dishes` / `gigicooking_pick_food` | 0x06A493 / 0x06A440 | 1–4 dishes, food random or fixed |
+| `gigicooking_draw_hud` | 0x06AA8A | LEVEL, MISSION n/m, SCORE |
+| [0x1603] | RAM | level, 0-based (0–29, shown +1) |
+| [0x1604] / [0x1605] | RAM | mission (0-based) / missions in the level |
+| [0x1606] / [0x1607] | RAM | score / best score |
+| [0x1609] | RAM | elapsed time (Time bar), up to 0x151 |
+| [0x160B] / [0x160C] / [0x160D] | RAM | dishes in the mission / tool under the cursor / cooking step |
 
 ## Open questions
 
-- The recipe for each mission, how many missions per level, and what a wrong tool does.
+- The recipes (the right tool per food, table 0xEF09) and the mission counts per level (table
+  0xEF82) were not read out. (Answered: a wrong tool adds 30 to the elapsed time *(code)*.)

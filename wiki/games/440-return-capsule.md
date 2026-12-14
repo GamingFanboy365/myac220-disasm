@@ -53,6 +53,23 @@ Code entry points *(code, bank 5)*:
 - The level is cleared ([0x160A] = 1) when the capsule stands on the goal pad, or when no object
   of kind 4 is left (`returncapsule_check_clear` 0x072622; the role of kind 4 is *inferred* to be
   a second goal type, not seen on screen).
+- **Objects** *(ninth pass)*: the board has the capsule, the goal pad, two kinds of block,
+  numbered blocks (sprite 0x20 with a digit) and a pair of warps (`returncapsule_draw_board`
+  0x088DBF).
+  - A numbered block, once set off, counts down from 6, one step every 15 frames, then bursts (sfx
+    0x1B) and is gone (`returncapsule_count_down_block` 0x072515,
+    `returncapsule_draw_block_burst` 0x0726D4). The naming pass saw pink blocks showing 6 on level
+    12 *(observed)*. What sets one off was not followed.
+  - The goal pad starts animating once no kind-4 object is left (`returncapsule_animate_goal`
+    0x0724C6, started from `returncapsule_draw_board`). The naming pass reads kind 4 as the
+    numbered blocks, so the pad would come alive once they have all burst *(code; the kind-4 =
+    numbered block match is the naming pass's)*.
+  - Stepping on one warp moves the capsule to the other, both ways, while both are active
+    (`returncapsule_check_warp` 0x072783, after each step of `returncapsule_control`).
+  - Some blocks turn the sliding capsule by a right angle, depending on their orientation (sfx
+    0x54) (`returncapsule_deflect` 0x072988).
+- The clock counts 30 ticks a second (`returncapsule_tick_clock` 0x072A29); at the 2-frame wait
+  that is real time, as observed.
 - On a clear the message sprite 0x4C is shown (0x4D after the last level), sfx 0x14 plays at frame
   30 and the next level starts at frame 60; after level 18 the game exits (catalog + 100). A lost
   capsule restarts the level, and B restarts it at any time (`returncapsule_play` 0x089070).
@@ -121,6 +138,11 @@ nothing else.
 | `returncapsule_draw_clock` | 0x08927C | the mm:ss clock |
 | `returncapsule_control` | 0x071596 | D-pad: slide the capsule (sfx 0x52) |
 | `returncapsule_check_clear` | 0x072622 | clear test |
+| `returncapsule_animate_goal` | 0x0724C6 | goal pad animation once no kind-4 object is left |
+| `returncapsule_count_down_block` / `returncapsule_draw_block_burst` | 0x072515 / 0x0726D4 | numbered block 6 → 0, burst |
+| `returncapsule_check_warp` | 0x072783 | warp pair |
+| `returncapsule_deflect` | 0x072988 | right-angle turn by a block's orientation |
+| `returncapsule_tick_clock` | 0x072A29 | 30 ticks a second |
 | [0x1600] | RAM | frame counter of the screen (−1 restarts it) |
 | [0x1601] | RAM | level 1–18 |
 | [0x1603] | RAM | mode: 1 level select, else play |
@@ -129,5 +151,7 @@ nothing else.
 
 ## Open questions
 
-- Whether landing on the pad is enough or the capsule must also be stopped there by a block; what
-  object kind 4 is. (Answered: 18 levels.)
+- Whether landing on the pad is enough or the capsule must also be stopped there by a block; how
+  the "no kind-4 object left" test in `returncapsule_check_clear` fits with the goal pad coming
+  alive at the same point; what sets a numbered block off. (Answered: 18 levels; kind 4 is read as
+  the numbered blocks *(code)*.)

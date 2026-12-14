@@ -26,17 +26,43 @@ Code entry points *(code, bank 5)*: case 420 of the program's main switch, at 0x
 
 *(observed)*
 
-- HUD: a row of four red diamonds in a blue frame at top left (lives or shield *(inferred)*) and
-  **Score 0000** at top right.
+- HUD: a row of four red diamonds in a blue frame at top left and **Score 0000** at top right.
+  An earlier reading took the diamonds for lives or a shield; they are the **queue of the next
+  four shell colours** (below).
 - The scene is a dark street at dusk: purple sky, a chain-link fence, a pile of bricks, a
   graveyard silhouette and smoke behind, a road with yellow lane marks at the bottom.
 - Red creatures with skull faces float down from the top, some carried by parachute-like
   canopies; small red figures were also seen landing on the road and walking (frames 1 500 and
   2 000), and a red bomb or capsule falling.
-- Hits scored about 20 points each (0 → 20 → 40 → 61 → 82 → 103 ...; the odd values suggest
-  some hits are worth 21 *(observed values; the rule not determined)*). SCORE reached 182 in
-  3 000 frames.
-- The four diamonds did not change in 3 000 frames, so what costs a life was not seen.
+- Hits scored about 20 points each (0 → 20 → 40 → 61 → 82 → 103 ...). SCORE reached 182 in
+  3 000 frames. *(code, ninth pass)* A hit scores 20 − (enemy y / 32), so an enemy still above
+  the top edge (negative y) gives 21 and lower ones fewer (`airdefense_add_score` 0x064F1B, called
+  at 0x065C27 and from `airdefense_update_strike` 0x0668EA).
+- The four diamonds did not change in 3 000 frames of wave 1.
+
+### Shells, waves and power-ups
+
+*(code, bank 5, ninth pass, unless marked)*
+
+- **The shell-colour queue.** Each time the cannon reloads it takes the next colour from a queue
+  of four ([0x1608]–[0x160B]), and a new colour is drawn at random with per-colour weights
+  [0x161B]–[0x161E]; the four diamonds (sprite 0x8F) show the queue
+  (`airdefense_next_shell_colour` 0x065D39, `airdefense_update_cannon` 0x065541). *(observed)* On
+  wave 1 the weights are 4, 0, 0, 0, so every queued colour is 0 and the diamonds stay red. With
+  the four weights poked to 0x19 (`MYAC_POKE="161B=19@250-900;161C=19@250-900;161D=19@250-900;161E=19@250-900"`,
+  `-c 420`, A tapped every 30 frames from 300), the queue took colours 0–3 and the diamonds showed
+  red, blue and cyan.
+- **Colours in play:** 1 on wave 1, 2 on waves 2–4, 3 on waves 5–7, 4 from wave 8. Waves 1–16 use
+  fixed formations (16 layouts) of up to 30 enemies, 5 columns × 6 rows; later waves get random
+  colours (`airdefense_setup_wave` 0x064CA2).
+- **The formation** sways left and right between random limits and creeps down at a per-wave
+  speed (`airdefense_move_formation` 0x06513D).
+- **Capsules** drop from wave 2 on, every few seconds, bouncing between the sides. Caught with the
+  cannon they give a power-up: fast shells (5 shots), three shells spreading, a colour-4 shell,
+  or a strike that hits every enemy in a column above the cannon (`airdefense_update_capsules`
+  0x0662E9, `airdefense_update_cannon` 0x065541, `airdefense_update_strike` 0x066788).
+- **The cannon** moves 5 pixels a frame with Left/Right, within x 0x14–0x12C
+  (`airdefense_play_input` 0x0650DE, 0x065541).
 - A run without any A press (only Right and Left holds) kept SCORE at 0000 for 700 frames, while
   the run whose only input was six A taps at the start had 0040 by frame 500. So A fires, by hand
   *(observed)*.
@@ -67,7 +93,7 @@ WAVE 01 → play *(observed)*. No game-over screen was seen in play. From the co
   session (digits at 0x1623–0x1626 and 0x1627–0x162A, `airdefense_score_digits` 0x064AC9, sixth
   pass). The best [0x1604] is replaced when the score beats it, and [0x1631] then marks a new
   record (`airdefense_update_best` 0x064A9E); it is kept in RAM only *(inferred)*. The score is
-  at most 9999 (`airdefense_draw_score` 0x064F1B);
+  at most 9999 (`airdefense_add_score` 0x064F1B, formerly named `airdefense_draw_score`);
   then A starts a new game and B returns to the menu (`airdefense_draw_results` 0x066024,
   `airdefense_results_input` 0x066217).
 
@@ -99,6 +125,11 @@ None found.
 | `airdefense_main` | 0x09558B | per-frame handler |
 | `airdefense_set_state` | 0x0649D7 | state change with fades |
 | `airdefense_game_setup` | 0x064B5C | state 0: screen, four diamonds (sprite 0x8F), variables |
+| `airdefense_setup_wave` / `airdefense_move_formation` | 0x064CA2 / 0x06513D | colours and formation per wave / sway and descent |
+| `airdefense_next_shell_colour` / `airdefense_update_cannon` | 0x065D39 / 0x065541 | shell-colour queue (the four diamonds) / cannon, reload, power-up firing |
+| `airdefense_update_capsules` / `airdefense_update_strike` | 0x0662E9 / 0x066788 | power-up capsules / column strike |
+| `airdefense_add_score` | 0x064F1B | score + n, 0–9999, drawn |
+| [0x1608]–[0x160B] / [0x161B]–[0x161E] | RAM | shell-colour queue / colour weights |
 | `airdefense_wave_banner` | 0x065018 | state 1 |
 | `airdefense_play_input` | 0x0650DE | state 2: Left/Right move, A fire |
 | `airdefense_check_wave_end` | 0x065F77 | wave end and lose test |
@@ -116,5 +147,7 @@ None found.
 
 ## Open questions
 
-- What the diamonds count and what [0x1610] and [0x1615] measure (the lose test above); the
-  enemies that land on the road. A wave lasts until its three enemy counts are 0 *(code)*.
+- What [0x1615] measures in the lose test; the enemies that land on the road. ([0x1610] is the
+  formation's y, which creeps down (`airdefense_move_formation` 0x06513D), so the game is lost
+  when the formation gets low enough *(inferred)*. The diamonds are the shell-colour queue; a
+  wave lasts until its three enemy counts are 0 *(code)*.)

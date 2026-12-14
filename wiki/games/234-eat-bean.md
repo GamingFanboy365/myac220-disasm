@@ -45,6 +45,16 @@ Code entry points *(code, bank 2)*:
   0x4A, gift-box animation, and palette set 0x54 for 300 logic ticks (10 s), after which palette set
   0x42 returns *(code, bank 2, 0x058405–0x058459)*. What the gift does to the creature or the bugs
   beyond the colour change was not traced.
+- *(code, bank 2)* A bean is worth 10 points (sfx 0x0B) and a fruit 50. An eaten fruit's spot grows
+  a new random fruit (one of five kinds, sprites 0x67–0x73) after 300 logic ticks
+  (`eatbean_bean_cell` 0x057B46, `eatbean_fruit_cell` 0x057C02). This fits the observed score steps
+  of 10.
+- *(code)* Every 5 000 points of a bonus counter (0x1617/0x1618) earn one more gift (sfx 0x3B)
+  (`eatbean_check_gift_bonus` 0x05781F).
+- *(code)* Hazard cells (sprite 0x66) stun the creature and turn it back, with sfx 0x46; the hazard
+  is then cleared. The stun sets [0x1958] = 1 (`eatbean_hazard_cell` 0x057DCF).
+- *(code)* On some stages the creature can leave by the left or right edge (fixed rows per stage)
+  and come back at the other side (`eatbean_edge_warp` 0x058226).
 - Six stages: when no maze cell holds a bean, the stage is cleared; after stage 6 a final message
   is shown and the game exits *(code, `eatbean_update_maze` 0x0580E3, `eatbean_phase_messages`
   0x05898C)*.
@@ -97,6 +107,9 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `eatbean_read_input` | 0x0582C4 | D-pad steering, B gift |
 | `eatbean_update_maze` | 0x0580E3 | walks the maze, detects stage clear |
 | `eatbean_tick_timer` | 0x0588F3 | one-second clock |
+| `eatbean_bean_cell` / `eatbean_fruit_cell` / `eatbean_hazard_cell` | 0x057B46 / 0x057C02 / 0x057DCF | bean +10; fruit +50 and regrowth after 300 ticks; hazard stun |
+| `eatbean_check_gift_bonus` | 0x05781F | one gift per 5 000 bonus points |
+| `eatbean_edge_warp` | 0x058226 | side exits wrap round |
 | `eatbean_phase_messages` | 0x05898C | banners and end messages |
 | [0x1601] | RAM | 0 playing, 1 exit |
 | [0x1602] / [0x1603] | RAM | clock in seconds (120 at start) / tick counter |
@@ -111,4 +124,4 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 ## Open questions
 
 - What a gift does besides the palette change, and what POWER UP does (the 300-tick timer at
-  0x1958 is read by the input routine). Time-out at 00:00 ends the game *(code; answered above)*.
+  0x1958 is read by the input routine; a hazard sets the same word to 1 *(code, 0x057DCF)*). Time-out at 00:00 ends the game *(code; answered above)*.

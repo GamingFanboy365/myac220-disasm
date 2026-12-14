@@ -110,6 +110,15 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 ## Notes for ports
 
 - Logic every second frame (wait argument 2).
+- **Movement physics** *(code, ninth pass)*: positions move by speed / 200 per game frame (divides
+  by 0xC8 at 0x079F1D and 0x079F3B in `fullmoonnight_update_player` 0x079EBD); gravity adds 200 to
+  the y speed each frame; the x speed is limited to 800, or 600 in one case (index 1 while
+  [0x168C] is set) (`fullmoonnight_clamp_x_speed` 0x07A183); with no key held, friction takes 200
+  a frame off the x speed (`fullmoonnight_friction` 0x08B71C). With Left/Right adding 400 a press
+  and the jump starting at −2400 (see Rules), a jump rises for 12 frames *(inferred from these
+  numbers)*.
+- The player's form decides the size of its collision box: forms 0 and 1 share one size (index 1
+  into the tables 0xD746/0xD747), the others the other (`fullmoonnight_form_box_index` 0x07A168).
 
 ### Code map
 
@@ -137,6 +146,9 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | [0x168A] | RAM | 1/2 = lost |
 | `fullmoonnight_update_player` | 0x079EBD | form, movement, potion, teleport, key and door, spikes, enemies |
 | `fullmoonnight_drink_potion` | 0x07A970 | B on a potion: new form |
+| `fullmoonnight_move_player` | 0x07A1D0 | speeds against platforms and springboards |
+| `fullmoonnight_friction` / `fullmoonnight_clamp_x_speed` | 0x08B71C / 0x07A183 | x friction 200; limit 800 (600) |
+| `fullmoonnight_form_box_index` | 0x07A168 | collision box size by form |
 | `fullmoonnight_check_key_and_door` / `fullmoonnight_check_teleport` | 0x07AA91 / 0x07ABBF | key (sfx 0x31), door (sfx 0x0B); capsule → pad |
 | `fullmoonnight_check_spikes` / `fullmoonnight_check_enemy_contact` | 0x07AB1B / 0x07AC8B | losses |
 | `fullmoonnight_update_zombies` / `_update_beast` / `_beast_act` / `_beast_fire` | 0x078085 / 0x078B22 / 0x0762C7 / 0x0767A0 | enemies |

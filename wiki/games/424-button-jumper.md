@@ -44,6 +44,26 @@ Code entry points *(code, bank 5)*:
   were ignored. B (or a failure) made the pads fly in again and the stage restart with TIME
   00:00.
 
+### Rules
+
+*(code, bank 5)*
+
+- **Layout.** Each stage is a 7 × 9 grid read from the table at 0x9F1C (0x7E words a stage) into
+  0x160C. Pad types 1–3 are counted as the pads to clear ([0x160A]); 4–8 are special pads; 9 is the
+  start pad, where the girl is placed ([0x1749]/[0x174A]); 10 is the goal pad ([0x174B]/[0x174C])
+  (`buttonjumper_load_stage` 0x07E245, compares at 0x07E3E7, 0x07E408, 0x07E42E). The dark **A**
+  pad and the white **Z** pad seen on stage 1 are presumably the start and goal *(inferred)*.
+- **Items.** From stage 11 on some pads carry an item. It bobs with the girl's hops; when she lands
+  on its pad it is thrown in the direction she hopped, otherwise its timer runs out and the cell
+  under it is rewritten (`buttonjumper_draw_item_hopping` 0x0560D7,
+  `buttonjumper_draw_item_thrown` 0x056356).
+- **Stage change.** Between stages the old and new pond layouts slide past each other for 0x7E
+  frames before play resumes; a cleared stage steps the stage [0x1604] and loads the next layout
+  (`buttonjumper_draw_stage_change` 0x055337).
+- **20 stages.** After the 20th the screen phase becomes 2: an all-clear message (sprite 0x22
+  frame 3) with the total TIME as minutes:seconds ([0x1602]/[0x1603]) below it (0x055337,
+  `buttonjumper_draw_all_clear` 0x0570FA, `buttonjumper_draw_clear_time` 0x056DBC).
+
 ## Controls
 
 | Button | Action |
@@ -57,7 +77,8 @@ Code entry points *(code, bank 5)*:
 ## Screens and modes
 
 STAGE nn → play *(observed)*. Reaching Z, a fall into the water, and stage 2 were not seen
-clearly.
+clearly. In code: stage change (phase 0) → play (phase 1) → after stage 20, all clear with the
+total time (phase 2) *(code, see Rules)*.
 
 ## Graphics
 
@@ -87,6 +108,15 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `buttonjumper_init` | 0x07E6D5 | on entry: video, RAM clear, start values 0x174D/0x174E, music 1 |
 | `buttonjumper_read_input` | 0x07F06C | D-pad and B into the key bits [0x173C] |
 | `buttonjumper_draw` | 0x057155 | six drawing routines; sprite count in [0x1606] |
+| `buttonjumper_load_stage` | 0x07E245 | 7 × 9 layout from 0x9F1C; counts pads, start and goal |
+| `buttonjumper_draw_stage_change` | 0x055337 | layouts slide past; next stage; all clear after 20 |
+| `buttonjumper_draw_all_clear` / `buttonjumper_draw_clear_time` | 0x0570FA / 0x056DBC | phase 2 message and time |
+| `buttonjumper_draw_item_hopping` / `buttonjumper_draw_item_thrown` | 0x0560D7 / 0x056356 | items from stage 11 |
+| 0x160C | RAM | stage grid, 7 × 9 |
+| [0x160A] | RAM | pads to clear (types 1–3) |
+| [0x1602]/[0x1603] | RAM | total time kept for the all-clear screen (minutes:seconds) |
+| [0x1604] | RAM | stage, 0-based (20 stages) |
+| [0x1749]/[0x174A] / [0x174B]/[0x174C] | RAM | start / goal cell |
 | [0x173C] | RAM | key bits of the frame (masked to the low byte by the handler) |
 
 ## Open questions

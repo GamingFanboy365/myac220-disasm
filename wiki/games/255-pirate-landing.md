@@ -73,6 +73,14 @@ ending follows: an end scene, a blinking message for 180 frames, then back to th
 (`piratelanding_update_objects` 0x0525F8, `piratelanding_ending_init` 0x053BB4,
 `piratelanding_end_msg_then_exit` 0x06A54F). So there is no fixed number of days: the voyage ends
 when a flight reaches the goal *(code; that the goal object is the X on the map is inferred)*.
+The goal object is placed only once the map marker [0x1671] has passed 0x4D: an off-screen object
+becomes type 12 at x 0x7D00, and the other far-away objects except types 12–14 are cleared
+(`piratelanding_place_goal` 0x052D5E) *(code)*.
+
+*(code)* The boat hits a sea object when it comes within 0x13 pixels of it on both axes, and each
+object can be hit only once (flag +0x18) (`piratelanding_check_object_hits` 0x052A57). The effect
+depends on the object type (switch table 0x9BEF): the boat bounces, is pushed or is stopped, the
+object may change type, and sfx 6 or 7 plays (`piratelanding_hit_object` 0x052910).
 
 ## Graphics
 
@@ -120,6 +128,8 @@ None found.
 | `piratelanding_launch_boat` | 0x053545 | launch velocity |
 | `piratelanding_update_flight` | 0x052F85 | state 1 physics, distance and gold |
 | `piratelanding_update_objects` | 0x0525F8 | sea objects; goal → ending |
+| `piratelanding_place_goal` | 0x052D5E | goal object once the map marker passes 0x4D |
+| `piratelanding_check_object_hits` / `piratelanding_hit_object` | 0x052A57 / 0x052910 | boat against sea objects (0x13 px), effect by type |
 | `piratelanding_shop_input` / `piratelanding_shop_buy_item` | 0x053901 / 0x06AA6D | state 5 |
 | [0x1600] / [0x1601] | RAM | state 0–7 / message sub-state |
 | [0x1606]/[0x1607] | RAM | gold |
@@ -132,5 +142,6 @@ None found.
 ## Open questions
 
 - The upgrade prices (table values not read) and the exact effect of the ship upgrade [0x1668].
-- How far the goal is (the map marker steps at progress thresholds 4, 8, 13, 19, 28, … in
-  [0x1671]; `piratelanding_draw_map_marker` 0x06A39D).
+- How far the goal is in flights or days: it appears once [0x1671] passes 0x4D *(code, 0x052D5E)*,
+  and the map marker steps at progress thresholds 4, 8, 13, 19, 28, … (`piratelanding_draw_map_marker`
+  0x06A39D); how [0x1671] grows per flight was not followed.

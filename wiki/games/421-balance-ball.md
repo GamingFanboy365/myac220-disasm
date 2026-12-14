@@ -40,6 +40,17 @@ Code entry points *(code, bank 5)*:
 - The ball never reached the hole in the scripted run, so whether the hole is the goal or a trap
   was not seen. Its position at the end of the walled corridor suggests it is the goal
   *(inferred)*.
+- *(code, bank 5)* The D-pad pushes the ball: Left/Right add −0x200 / +0x200 to the x speed for
+  each frame held, Up/Down the same to the y speed (`balanceball_read_dpad` 0x03BFD2).
+- *(code)* Each level also has a fixed slope (angles [0x1629]/[0x162A], capped at 45 degrees) that
+  pulls the ball, at most 0x200 per step on each axis (`balanceball_x_slope_pull` 0x03CD14,
+  `balanceball_y_slope_pull` 0x03CDBA).
+- *(code)* The board is built from segments of three types (`balanceball_check_segments`
+  0x03C64E): walls, off which the ball bounces with its speed across the wall reversed and cut
+  (sfx 0x0D) (`balanceball_wall_bounce` 0x03CF37); edges, past which the ball falls (state 2)
+  (`balanceball_ball_over_edge` 0x03C77D); and switch segments which, when touched, turn into
+  edges or swap which group of segments is active (`balanceball_toggle_group` 0x03C86E). So a
+  fall (state 2) comes from passing an edge segment as well as from the hole test.
 - **Near silence**: 0–12 sample starts per 300 frames in 2 700 frames (wave 0x0B43FD 29 times).
   The game never starts music (see Sound).
 
@@ -103,6 +114,11 @@ screen mentions it: probably a developer shortcut *(inferred)*. See [Games: unus
 | `balanceball_level_setup` | 0x03B0C4 | state 0: board, walls |
 | `balanceball_level_banner` | 0x03AB85 | state 100; ending after level 18 |
 | `balanceball_update_ball` | 0x03C044 | state 1: movement and walls |
+| `balanceball_read_dpad` | 0x03BFD2 | D-pad: ±0x200 speed per frame |
+| `balanceball_x_slope_pull` / `balanceball_y_slope_pull` | 0x03CD14 / 0x03CDBA | the level's slope |
+| `balanceball_check_segments` | 0x03C64E | walls, edges and switches |
+| `balanceball_wall_bounce` / `balanceball_ball_over_edge` / `balanceball_toggle_group` | 0x03CF37 / 0x03C77D / 0x03C86E | bounce / fall past an edge / swap segment groups |
+| [0x1629]/[0x162A] | RAM | slope angles x/y |
 | `balanceball_ball_fall` | 0x03AE33 | state 2: trap hole |
 | `balanceball_ball_goal` | 0x03D3B3 | state 101: goal hole |
 | [0x1600] | RAM | state (0, 1, 2, 100, 101, 1000) |

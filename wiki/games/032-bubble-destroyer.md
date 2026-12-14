@@ -40,6 +40,18 @@ Code entry points *(code, bank 2)*:
   girl. When it hit the red ball, the ball became two small yellow balls and the score went 0 → 100
   (scripted run, about frame 500); a second hit gave 200.
 - A ball touching the girl costs a life: LIVES 5 → 4 (about frame 840) → 3 (about frame 1 700).
+- *(code, bank 2)* Balls come in sizes 1 (largest) to 4 (smallest). A hit ball of size 1–3 splits
+  into two of the next size, which fly apart left and right (dx −0x40 / +0x40); a size-4 ball pops
+  (sfx 0x12) (`bubbledestroyer_split_bubble` 0x066315). Level 1 starts with one size-3 ball, so it
+  splits once into two size-4 balls, which matches the two small yellow balls seen.
+- *(code)* Each rope hit scores 100, and every 3 000 points gives an extra life, up to 9 lives (sfx
+  0x17) (`bubbledestroyer_rope_hits_bubbles` 0x0663F2; the 100 per hit matches the observed
+  0 → 100 → 200).
+- *(code)* A ball touching the girl costs a life only when she is not already knocked down or
+  blinking after a respawn (`bubbledestroyer_bubbles_hit_player` 0x066190).
+- *(code)* The eight levels start with these balls (`bubbledestroyer_spawn_level_bubbles`
+  0x065E4E, switch table 0x8B0E): 1: one size 3; 2: two size 3; 3: size 3 + size 2; 4: two size 3
+  + one size 2; 5: two size 2; 6: two size 2 + one size 3; 7: size 1 + size 2; 8: two size 1.
 - The [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) describes the same: burst all the bubbles with the rope; big bubbles leave more small ones.
 
 ## Controls
@@ -102,6 +114,10 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `bubbledestroyer_update_rope` | 0x0654D8 | rope movement and drawing |
 | `bubbledestroyer_check_level_clear` | 0x0655EF | level clear; final after level 8 |
 | `bubbledestroyer_message_state` | 0x076A52 | state 2 messages |
+| `bubbledestroyer_spawn_level_bubbles` | 0x065E4E | the level's starting balls (table 0x8B0E) |
+| `bubbledestroyer_split_bubble` | 0x066315 | split into two of the next size, or pop |
+| `bubbledestroyer_rope_hits_bubbles` | 0x0663F2 | rope hit: split, +100, extra life every 3 000 |
+| `bubbledestroyer_bubbles_hit_player` | 0x066190 | ball touches the girl: life lost |
 | `bubbledestroyer_draw_hud` | 0x0766BC | LEVEL, score, LIVES |
 | `bubbledestroyer_player_init` / `bubbledestroyer_player_anim_end` | 0x0654B9 / 0x06613D | new player, 120-frame blink / respawn or game over |
 | `bubbledestroyer_player_fire_key` / `bubbledestroyer_move_player` | 0x06663D / 0x0657D1 | A fires / movement |
@@ -115,6 +131,4 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 
 ## Open questions
 
-- How many splits a ball has, and how many balls each level starts with (built by sub_065E4E,
-  not traced).
 - Are there items (none seen)?

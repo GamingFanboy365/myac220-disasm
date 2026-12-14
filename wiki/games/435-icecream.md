@@ -56,6 +56,9 @@ Code entry points *(code, bank 5)*: case 435 of the program's main switch, at 0x
   combo. A served customer pays with a combo popup (sprite 0xA6, combo [0x1669] up to 3) and sfx
   0x40 (`icecream_update_customers`). Twenty game frames after a popup its value is added to the
   takings, which **never go below 0** (`icecream_update_takings` 0x07E050).
+- **Dishes:** a serve puts a dish on the seller's counter, and it slides along it. A dish that
+  reaches the far end without meeting a customer falls off: **−100** (popup sprite 0xAA), the combo
+  is reset and sfx 0x41 plays as it drops (`icecream_update_dishes` 0x07DA57).
 - **Clock:** 30 game frames per second; sfx 0x42 each second of the last 9 seconds; at 0:00 the
   state is 4 (time up) with sfx 0x43 (`icecream_update_clock` 0x07DDEB).
 - **Goal:** when the takings reach the level's goal the state is 3 (level clear, sfx 0x14). The
@@ -116,6 +119,7 @@ screen set-up (only while [0x1600] is 0), input, update and drawing run.
 | `icecream_level_setup` | 0x07D230 | takings 0, clock, counters, first customer timer |
 | `icecream_move_seller` | 0x07D526 | one counter every 5 frames towards the target |
 | `icecream_update_customers` | 0x07D75D | arrivals, waiting, leaving, paying |
+| `icecream_update_dishes` | 0x07DA57 | served dishes slide; one that meets nobody falls, −100 |
 | `icecream_update_clock` | 0x07DDEB | 30 frames per second, warning sfx, time up |
 | `icecream_update_takings` | 0x07E050 | popup value → takings; goal test |
 | `icecream_state_timer` | 0x07E165 | banner, clear and time-up timing |

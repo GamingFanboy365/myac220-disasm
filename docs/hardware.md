@@ -174,14 +174,19 @@ Unreached part of the driver (the "serial-bus driver, rest" family in
 | 0x08E719 | `sbus_run_script(port, sda, scl, out, in, ...)` | Interprets a list of (opcode, argument) words: 0x64 START (0x08E758), 0x65 write the argument byte (0x08E75C), 0x66 write `in[arg]` (0x08E76D), 0x67 send ACK (0x08E787), 0x68 (0x08E7BD, presumably NACK/no-ACK), 0x69 wait ACK into `out[arg]` (0x08E78B), 0x6A read a byte into `out[arg]` (0x08E7A4), 0x6B end (STOP and delay). Jump table at 0x8B30 | code |
 | 0x08E90E | `sbus_write3` | Runs the script at 0x8B37: START, 0xF4, write 3 bytes, ACK checks; retries up to 0x14 times | code (script words) |
 | 0x08E9DB | `sbus_read3` | Script at 0x8B4D: START, 0xF5, read 3 bytes (ACK, ACK, last without ACK) | code |
-| 0x08EA84 | `sbus_compare3` | Compares two 3-byte buffers | code (*inferred* from use) |
-| 0x08EAC9 | `sbus_selftest` | Writes `00 01 02`, reads 3 bytes back, compares; result in 0x216B (1 = pass), tries counted in 0x216C (gives up after 99) | code |
+| 0x08EA84 | `sbus_compare3(challenge, reply)` | Computes the expected reply for the challenge with `sbus_expected_reply` (call at 0x08EA8F) and returns non-zero when the 3 bytes read match it | code |
+| 0x08EAC9 | `sbus_selftest` | Writes the challenge `00 01 02` (`sbus_write3`, call at 0x08EB1C), reads 3 bytes (`sbus_read3`, 0x08EB22) and checks them with `sbus_compare3` (0x08EB2B); result in 0x216B (1 = pass), tries counted in 0x216C (gives up after 99) | code |
 | 0x08EB4F | `sbus_read3_dev72` | Script at 0x8B61: START, **0xE5** (address 0x72, read), read 3 bytes; up to 21 tries; returns them. A second device address that no reached code uses | code |
-| 0x08E524, 0x08E7DD, 0x08E8AD | — | Bit and byte helpers of the script engine (0x08E524 clocks and samples SDA in a loop of 8; 0x08E7DD/0x08E8AD pack and split bytes with `& 0xFF`) | code |
+| 0x08E7DD | `sbus_mix_byte(b)` | 8-bit scrambler: (b & 0x0F) + 1 rounds of b = (b + 1) ^ 0x12, then b ^= b >> 7; then b = 0xAA − b if b & 3, else b + 0xBB; returns b + 1. Only caller `sbus_expected_reply` | code |
+| 0x08E8AD | `sbus_expected_reply(in[3], out[3])` | out0 = mix(in0); out1 = in1 − mix(out0 + 2); out2 = 2 × mix(in2 − 1) + out1 (all bytes). Calls `sbus_mix_byte` at 0x08E8B9, 0x08E8CF and 0x08E8F0 | code |
+| 0x08E524 | — | Bit helper of the script engine: clocks and samples SDA in a loop of 8 | code |
 
-The script engine and the self-test suggest the library was written for a device that can be
-written and read back freely (the self-test would overwrite the configuration record of the
-device used here) *(inferred)*.
+**The self-test is a challenge-response check, not a read-back** *(code)*. `sbus_selftest` does
+not expect the device to return the bytes it was sent: `sbus_compare3` passes only when the reply
+equals `sbus_expected_reply(00 01 02)`, a value scrambled from the challenge by `sbus_mix_byte`.
+An earlier version of this section read 0x08E7DD/0x08E8AD as byte pack/split helpers and the test
+as a write and read-back of three bytes; both readings were wrong. Like the rest of this table,
+the self-test is never called, so the firmware never performs the check.
 
 ### What the emulator does
 

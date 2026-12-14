@@ -5920,7 +5920,7 @@
 #     tracer does not follow them, so the rest of each routine was untraced and its later blocks 0x06DF82, 0x06F0F7
 #     and 0x06F663 were listed as routines of their own (eighth pass) ---
 06DEFF @code
-06DEFF ; return point of the far callback call at 0x06DEFE in text_draw_map (code)
+06DEFF ; return point of the far callback call at 0x06DEFE in text_draw_map_cb_ex (code; tenth pass, said text_draw_map)
 06F068 @code
 06F068 ; return point of the far callback call at 0x06F067 in map_view_cb_step_y (code)
 06F5B4 @code
@@ -6674,3 +6674,680 @@
 0857C7 ; clears sprites 0-0x14 and sets the sprite slot bases [0x1681]/[0x1687]/[0x16CE]/[0x16A8] by the ball depth
 0857C7 ; 0x16B9/0x16BA (bands below 0xFFFF9B80, below 0xFFFFA600, else): whether the ball is drawn behind or in front of
 0857C7 ; the hoop (code; the purpose is inferred)
+
+# ==== tenth pass (bank 0) ====
+# --- Basketball (catalog 28), tenth pass. Ball position 0x16B5/0x16B7/0x16B9 (x, height, depth; 32-bit, 1/128 pixel),
+#     velocity 0x16BB/0x16BD/0x16BF, acceleration 0x16C1/0x16C3/0x16C5 (gravity [0x16C3] = 0x4B); hoop x [0x1677];
+#     hands x 0x1630, y 0x1632 (32-bit), hand speeds [0x1636]/[0x1637], hand gravity [0x1639]; throw frame [0x162B],
+#     throw step [0x162D]; [0x169D] scored this throw, [0x1692] baskets in a row (points), [0x1694] baskets and
+#     [0x1695] misses toward the next praise message, [0x1693] misses in a row; floor bounces [0x16D6].
+#     Baskets forced for the observations with MYAC_POKE=1677=0;167A=0 (hoop held at the centre) and A held 25 frames
+#     every 100 frames in a `-c 28` run: a basket every other throw, +100, +100, +200, +200, +400 (code; observed) ---
+09F643 basketball_reset_play
+09F643 ; from basketball_main for each level or player: clears sprites, hoop at x 0 with speed 0x32, hands, ball and
+09F643 ; flight state, streak and praise counters; one player: goal [0x169B], minutes and seconds from the level tables
+09F643 ; 0xE7B8/0xE7C2/0xE7CC by [0x16AA], score 0; two players: clock 0:40 (code)
+09F25D basketball_release_ball
+09F25D ; throw frame 4 (basketball_throw_anim): sets the ball's speeds so it reaches the hoop's depth (z 0xFFFFA380) and
+09F25D ; height 0xFFFFD080 in 0x28 frames under gravity 0x4B with no sideways speed; a power below 16 (strength [0x16B0]
+09F25D ; * 5) would aim 0x1400 short and below 32 0x780 short, but the strength is always 9 (basketball_shot_strength),
+09F25D ; so every throw reaches the hoop's depth and only the hoop's sideways position decides a basket (code)
+09F4B7 basketball_move_hands
+09F4B7 ; from basketball_main unless the throw pause [0x163E] runs: hands x 0x1630 += [0x1636] (Left/Right: -0x200 / 0x200
+09F4B7 ; from basketball_shot_control), y 0x1632 += speed [0x1637], speed += [0x1639]; when y passes 0x2CFF the hands are
+09F4B7 ; back at rest (y 0x500, throw frame 5, ready [0x16B4] = 1); x is held within -0x4100..0x4100 (code)
+085570 basketball_ball_frame
+085570 ; (depth z: 32-bit): the ball sprite frame: while the ball has depth speed (0x16BF) -z / 0x2DA, at most 0x28 (smaller
+085570 ; as it flies away); with no depth speed and z / 128 in -0xCB..-0xB9 (at the hoop) it steps [0x16C8] through
+085570 ; 0x20-0x22 every 5 frames, otherwise keeps [0x16C8] (code; called by basketball_draw_ball)
+0855F6 basketball_project
+0855F6 ; (x, y, z: 32-bit, zdiv, x0, y0, &sx, &sy): screen x = x / 128 + x0, screen y = y / 128 + (z / 128) / zdiv + y0:
+0855F6 ; an oblique projection (zdiv 2 for the ball and its shadow) (code)
+08589D basketball_clamp_camera
+08589D ; (w 0x140, h 0x124): keeps the camera offsets [0x168A]/[0x168B] within w x h of [0x168C]/[0x168D] and sets
+08589D ; [0x1688]/[0x1689] when it had to clamp; [0x1689] also when the ball's screen y is above 0x46 or off the screen
+08589D ; (basketball_draw_ball only scrolls after the ball while [0x1689] = 0) (code)
+085A38 basketball_rim_bounce
+085A38 ; from basketball_ball_update when the falling ball passes the rim height 0.8 to 2.4 units off the hoop centre
+085A38 ; (squared distance 0x8D..0x2BC): bounce count [0x16B3] + 1, depth speed 0, height speed reversed and cut to 8/10,
+085A38 ; sideways speed random (rand(0x81)) away from the hoop centre, after the second bounce random in the hoop's direction;
+085A38 ; sfx 0xB5 (code)
+085F8E basketball_score_basket
+085F8E ; from basketball_ball_update when the falling ball passes the rim height within squared distance 0x8C of the hoop
+085F8E ; centre (and the clock has not run out, [0x1690] = 0): damps the fall to 9/10 (32-bit), steers the ball to the hoop
+085F8E ; x (0x16D4, basketball_ball_follow_hoop), baskets in a row [0x1692] + 1, basketball_pick_praise, adds
+085F8E ; basketball_points_for_streak to the score of the player [0x169C], one player: basketball_set_hoop_speed, then the
+085F8E ; points popup, basketball_start_basket_effect, sfx 0xB4 and a random 0x71 or 0x3B (half each), 35% also 0x8A (code)
+085F46 basketball_pick_praise
+085F46 ; [0x1696] = praise message: 1 for the first basket of a streak, after more than two further baskets ([0x1694])
+085F46 ; 2 or 3 at random, after more than two misses in a row ([0x1695]) 4; any message sets [0x1697] = 1 to show it (code)
+08AADF basketball_draw_praise
+08AADF ; while [0x1697] > 0: shows the praise in the clock panel, sprite 0x38 at (0xA3, 0xDB), frame 4 for message 1, 2,
+08AADF ; 3, else 6, blinking (10 frames on, 10 off) for 0x45 frames, then the clock again (code; observed: "Not bad!" after the
+08AADF ; first basket and "Perfect!" after the third in a row; patched to RETF, the clock panel stays on the clock)
+085B2E basketball_start_basket_effect
+085B2E ; the effect at the hoop (x [0x167F], y 0x3B) that basketball_update_score draws: one basket in a row sprite 0xFA
+085B2E ; (5 frames, a frame every 4), 2-6 in a row sprite 0x61 (0x14 frames) with palette set 0x47, 0x3B, 0x3E, 0x41 or 0x44,
+085B2E ; more sprite 0x4D (0x10 frames, blended) (code; observed: sparkles after the first basket, a coloured ring pattern on
+085B2E ; the backboard after the third; patched, the sparkles are missing)
+0860AD basketball_ball_follow_hoop
+0860AD ; from basketball_main after a basket ([0x16D3] = 1): when the ball's x passes the hoop x stored in 0x16D4 it is set
+0860AD ; to it and the sideways speed and [0x16D3] are cleared, so the ball drops straight through the net (code)
+08611E basketball_play_miss_sfx
+08611E ; from basketball_ball_update while no basket was scored this throw ([0x169D] = 0) and the ball is below the rim:
+08611E ; once per throw ([0x16B1]) sfx 0x6F or 0x3C at random (code)
+086526 basketball_reset_ball
+086526 ; next throw: throw frame 0, hands at rest, camera and ball state cleared, scored flag [0x169D] = 0; in two-player
+086526 ; mode every 5th throw ([0x1698]) the hoop speed becomes 50 * ((throws / 5) % 6 + 1), keeping its direction (code)
+0865BC basketball_next_throw_wait
+0865BC ; from basketball_main: counts the delay [0x163F] (0x1E after the ball lands) down, flashing the sprites
+0865BC ; (sprite_set_global_blend 2 at 8 and 4, 0 at 0); at 0 ready [0x16B4] = 1 and basketball_time_up at 0:00, else
+0865BC ; basketball_reset_ball (code)
+08A949 basketball_power_meter_update
+08A949 ; while [0x16AD] (set by basketball_shot_control on a release): steps [0x16AC] by [0x16AE] (3) up to the strength
+08A949 ; [0x16B0] * 5, then holds 0x0A frames ([0x16AF]) and ends; it only clears sprites 0x64-0x6F and computes a position
+08A949 ; beside the hands, but draws nothing: the remains of a power meter (code)
+
+# --- Baseball (catalog 11), tenth pass. Player records (0x3D words; team 0x1B2A fields, team 0x1905 bats; see the
+#     eighth-pass header): +1/+3 velocity, +0x10/+0x14 32-bit x/z, +0x1E run timer, +0x29 facing (0-7), +0x33 action,
+#     +0x20/+0x21 sprite ids; batting-side record +0x2D = base 0-4 or a leg from*100+to (102 = first to second, 401 =
+#     home to first, 505/506 leaving the field), +0x2E target base, +0x32 base to stop at; fielding-side record +0x30 =
+#     task (0x1F4 + base: cover that base, 0x1FD, 0x25F back to the mound). Call banner [0x186E] (1 strike, 2 ball,
+#     3 foul, 4 walk, 6 home run), strikes [0x186F], balls [0x1870], outs [0x1872], batter [0x185A], batting side
+#     [0x1859] (0 = the player's side), ball holder [0x186B], ball fielded [0x185C], bounce count [0x186A], difficulty
+#     [0x1858] (code; banners seen with MYAC_WATCH=186E in a `-c 11` run with A every 30 frames: 1 at frames 1130,
+#     1550, 1970, 4329, 8193, 6 at frame 6467 with "HOME" on screen; patch tests from savestates at frames 1090 (batting
+#     view), 2470 (field view) and 6270) ---
+062D22 baseball_clear_ram
+062D22 ; a wrapper that only calls clear_ram_1600; called by baseball_init (code)
+06566B baseball_nop_sum
+06566B ; adds four constants into a local and returns; nothing is stored; called by baseball_main in state 0 (code)
+0385B6 baseball_draw_batting_view
+0385B6 ; batting view (states -1, 1, 2, 3): three distant fielder sprites (0x331 or 0x25F by the ballpark [0x1831]), the
+0385B6 ; pitcher and the batter (record sprites +0x20/+0x21 at their positions plus the camera), team palettes [0x188D];
+0385B6 ; after a strike-out ([0x189C] low byte 1) fades the batter out with the sprite blend ([0x189D]) (code; observed:
+0385B6 ; patched out, the batter's sprites are not updated)
+03880F baseball_draw_pitching_view
+03880F ; the same for the pitching view (states -7, 8, 9) (code)
+075737 baseball_draw_strike_zone
+075737 ; the four corner brackets of the strike zone, sprite 0x7FD frames 1-3 (view 0) or 5-7 (view 1), cycling every 5
+075737 ; frames (code; observed: patched out, the brackets around the plate are missing)
+075560 baseball_draw_runner_dots
+075560 ; every 8 frames: a dot (sprite 0x80D frame 2) on the base diamond of the count panel for each batting-side
+075560 ; player on a base (record +0x2D mod 10 = 1-4), placed between the bases while running (code)
+03945E baseball_draw_ball
+03945E ; projects the ball 0x1807-0x180C to the screen [0x1825]/[0x1826] by the view's camera values, picks the size
+03945E ; (baseball_ball_size_class) and sprite, the spin frame, a blur sprite 0x7EB and the shadow 0x7E2; in the field
+03945E ; view moves the camera with it (baseball_camera_clamp) (code; observed: patched out, the pitched ball is missing)
+0391B9 baseball_ball_size_class
+0391B9 ; (depth): ball size 0-5 by depth steps of 0xB4 (reversed in view 1; 4-7 in view 2) (code)
+039282 baseball_ball_blur_frame
+039282 ; (size): min(size, 5) * 3, the first frame of the blur sprite (code)
+0392A0 baseball_ball_sprite_for_size
+0392A0 ; (size): [0x182C] = ball sprite id from the table at 0xC20C by size and [0x182B] (code)
+0392BA baseball_ball_spin_frame
+0392BA ; every 4 frames advances the spin frame [0x182D] (0-7) and [0x1890] (0-2); while the ball is almost still the
+0392BA ; spin frame stays 0 (code)
+039338 baseball_camera_clamp
+039338 ; (width, height): field view only: keeps the camera [0x183F]/[0x1840] inside the map and sets the hold flags
+039338 ; [0x1847]/[0x1848] while the ball is inside the middle of the screen or moving back (code)
+0304BA baseball_sort_sprite_slots
+0304BA ; field view, every 4 frames: sorts the ball and all eighteen players by depth (bubble sort of keys 0x1D4F, ids
+0304BA ; 0x1D63) and hands out sprite slots from 0x48 down (4 per player, 2 for the ball in [0x182A]) (code; observed:
+0304BA ; patched out, small overlap changes)
+0765F9 baseball_draw_landing_marker
+0765F9 ; while [0x1894] is set: the marker sprite 0x86E (frames [0x1892] + 0-2) at [0x1895]/[0x1896] plus the camera
+0765F9 ; (code; observed: patched out, the yellow star marker on the field is missing)
+0764A7 baseball_set_landing_marker
+0764A7 ; puts the landing marker at the predicted landing point 0x185D-0x1860 projected to the field view, frame set
+0764A7 ; [0x1892] 0/3/6 by its depth, [0x1894] = 1 (code)
+076642 baseball_start_hit_effect
+076642 ; the hit effect at the ball's screen position ([0x1898]/[0x1899]), frame [0x1897] = 0, on (code)
+076657 baseball_draw_hit_effect
+076657 ; four frames of sprite 0x805 (or 0x809 for the team [0x1856] 0/1) at the hit point, slot 0x11 (code)
+0751E9 baseball_draw_pitch_banner
+0751E9 ; batting and pitching views: slides the call banner (sprite 0x84B: frame 0 strike, 7 strike-out with sfx 0x7D,
+0751E9 ; 1 ball) in from the right, holds it, slides it out, then baseball_pitch_banner_done (code; observed "STRIKE !")
+0752DD baseball_draw_field_banner
+0752DD ; field view: the same for banners 3 (frame 5), 4 and 5 (frame 6) and 6 (frame 4, slower, sfx 0x8A every 0x5A
+0752DD ; frames), then [0x186E] = 0 (code; observed: banner 6 shows "HOME")
+038B90 baseball_pitch_banner_done
+038B90 ; after a strike: back to choosing (state -1, or -7 with the pitch column), and after the third strike the
+038B90 ; count is cleared and baseball_next_batter; after a ball: state -1, and after the fourth ball the walk banner
+038B90 ; (baseball_start_walk_banner), runners forced on (baseball_walk_advance) and state 4 (code)
+038A40 baseball_next_batter
+038A40 ; state 0 (player bats, [0x1873] = 0) or 7; with three outs sfx 0x3A and baseball_enter_change_sides (code)
+0750E6 baseball_call_strike
+0750E6 ; strike: banner 1, strikes [0x186F] + 1 (the third adds an out to [0x1872]), sfx 0x7A/0x7B/0x7C for strike
+0750E6 ; 1/2/3, batting and pitch types back to 0 (code)
+0751A3 baseball_call_ball
+0751A3 ; ball: banner 2, balls [0x1870] + 1, sfx 0x79, the batter back to the stance (code)
+074FEA baseball_call_foul
+074FEA ; foul: banner 3, fielders stop facing the ball, sfx 0x7E, strikes + 1 unless already two (code; called by
+074FEA ; baseball_ball_update when the ball lands outside the lines in the field view)
+07501C baseball_start_walk_banner
+07501C ; banner 4, fielders stop facing the ball (code)
+07504E baseball_start_home_run_banner
+07504E ; banner 6, landing marker off, home-run flag [0x18A0] and the hit counter (high byte of [0x189C]) cleared,
+07504E ; sfx 0x86 (code; observed: "HOME" banner; called by baseball_ball_update when the ball flies past the
+07504E ; home-run distance before bouncing)
+038A67 baseball_home_run_runners
+038A67 ; every runner on base gets stop base +0x32 = 4 (home), then baseball_runners_advance (code)
+038B84 baseball_walk_advance
+038B84 ; baseball_runners_advance (code; called after the fourth ball)
+038C0D baseball_judge_pitch
+038C0D ; when the pitch passes the batter: a strike if the ball's screen position is inside the zone (view 0: x 0x80-0xBF,
+038C0D ; y over 0x92; view 1: x 0x8D-0xB3, y over 0x64) or the batter swung; outside the zone without a swing a ball,
+038C0D ; but only in view 0 (code)
+038C8F baseball_fielders_face_ball
+038C8F ; every fielder stops (action 6), faces the ball (baseball_direction8) and clears its run timer (code)
+064971 baseball_batter_swing
+064971 ; states 2 and 3: on the swing key ([0x1881] > 0) the batter swings (action 9, 0x0A or 1 by its pose), [0x185B] =
+064971 ; 1, sfx 0x89 (MAGIC), 0x74 or 0x75 by the swing kind and a voice 0x18-0x1B by the team [0x1856] (code;
+064971 ; observed: patched out, the batter does not swing)
+035D33 baseball_ball_in_hit_zone
+035D33 ; returns 1 while the ball is above height -0x5A, at depth -0xF to 0x77 and coming toward the batter (code)
+03592C baseball_hit_ball
+03592C ; bat meets ball: hit counter +1 (up to 5), hit result (baseball_pick_hit_result), speed and angle
+03592C ; (baseball_hit_speed_angle), MAGIC and breaking-pitch overrides, the side: when the player bats Left (key 2) or
+03592C ; Right (key 3) held picks the sign of x, else random; ball velocity from the landing point (baseball_vy_for_time)
+03592C ; (code)
+0354D2 baseball_hit_table
+0354D2 ; the hit-result threshold table: 0xC1F3 when the player bats, else 0xC1F8/0xC1FD/0xC202 by the difficulty (code)
+035503 baseball_pick_hit_result
+035503 ; result 0-4 from rand(100) against the four thresholds; 4 (home-run flag [0x18A0] = 1) only after five hits
+035503 ; since the last home run and, for the player, with the POWER type; [0x188F] = 1 forces 1 (code)
+0355D4 baseball_hit_speed_angle
+0355D4 ; (result): random speed [0x1883]/[0x1884] and angle [0x1882] in the range of the result (switch table 0xC128)
+0355D4 ; (code)
+0390C0 baseball_hit_sector
+0390C0 ; returns 0-5 from the ratio of [0x1806] to the argument and its sign; its only caller (baseball_hit_ball) ignores
+0390C0 ; the result (code)
+035094 baseball_pitch_release
+035094 ; the pitch leaves the hand: the computer picks the pitch type [0x187F] by rand and difficulty; start position,
+035094 ; gravity [0x1823] and sideways curve [0x1822] by type; when the player pitches, Left/Right held move the aim
+035094 ; to one side (else one pitch in ten goes to the other side) and give the curve its direction;
+035094 ; when the computer bats it swings on time (timer [0x186C]) with rand(100) below 75 (EASY) or 85, takes a called
+035094 ; strike (timer [0x186D]) below 85/90, else swings late (code)
+064C33 baseball_cpu_swing_timer
+064C33 ; pitching view: counts [0x186C] down; at 0 the computer batter swings (baseball_cpu_batter_swing,
+064C33 ; baseball_cpu_choose_swing) (code)
+064A74 baseball_cpu_batter_swing
+064A74 ; (kind): the batter (team 0x1905, [0x185A]) swings: action 2 for kind 1, else 1 (code)
+064ACF baseball_cpu_choose_swing
+064ACF ; the computer's batting type [0x187E] 0-2 by rand(100) and difficulty (POWER after a home-run result), the swing
+064ACF ; kind in [0x18A2] (2 when rand(100) is below 0x35/0x3C/0x41, and at least every third swing), sfx and voice
+064ACF ; (code)
+064C5E baseball_cpu_take_strike
+064C5E ; pitching view: counts [0x186D] down; at 0 the catcher catches (baseball_catcher_catch), the ball stops and
+064C5E ; baseball_call_strike, sfx 0x73 (code)
+064AB1 baseball_catcher_catch
+064AB1 ; the catcher (player 0 of 0x1B2A) gets action 1, then 4 (code)
+064CA4 baseball_player_pitch
+064CA4 ; state 8: on the swing key the pitcher (player 8 of 0x1B2A) starts the pitch (action 3, then 4, 5 or 1 by its
+064CA4 ; pose); once per pitch ([0x185B]) (code)
+064E2B baseball_play_over
+064E2B ; state 6: stops the ball on the first frames; after 0x1E frames, once the ball is fielded ([0x185C] = 1), fades
+064E2B ; out and baseball_next_batter (code)
+096F77 baseball_play_end_timer
+096F77 ; state 5: counts [0x184A] down (HUD redraw at 0x14); at 0 state 6 once the ball is fielded, else waits 2 more (code)
+096F4E baseball_check_play_dead
+096F4E ; every 8 frames while the ball is fielded and the timer is 0: when no player is moving (baseball_players_moving),
+096F4E ; starts the end timer (baseball_start_play_end_timer) (code)
+096F44 baseball_start_play_end_timer
+096F44 ; [0x184A] = 0x3C (code)
+096E94 baseball_players_moving
+096E94 ; returns 1 while a runner is on a leg (record +0x2D over 100) or a fielder has a velocity (code)
+064D8B baseball_field_stopped_ball
+064D8B ; when the ball has (almost) stopped and is not fielded: the fielder nearest to it runs to it and [0x185C] = 1
+064D8B ; (code)
+0655E6 baseball_field_input
+0655E6 ; field view input: when the player's side bats, A sends the runners on (baseball_runners_turn(0),
+0655E6 ; baseball_runners_advance) and B sends them back (baseball_runners_turn(1), baseball_runners_return), then the
+0655E6 ; computer's holder replans; when the player fields, A makes the holder play (baseball_holder_play_lead_runner)
+0655E6 ; and B makes him chase a runner or go back (baseball_holder_chase_runner) (code; observed: patched out, small
+0655E6 ; changes in the field play)
+0653CB baseball_runners_turn
+0653CB ; (dir): baseball_runner_turn_request for every runner on the field (code)
+0652FE baseball_runner_turn_request
+0652FE ; (runner, dir): dir 0: a runner going back (legs 201, 302, 403), dir 1: a runner going on (legs 102, 203, 304)
+0652FE ; gets its turn counter +0x37 + 1 (up to 10) (code)
+064EC3 baseball_runners_advance
+064EC3 ; from the lead runner back: every runner standing on a base whose next base is free runs on (new leg code,
+064EC3 ; velocity from the base table 0xC185/0xC199) (code)
+065064 baseball_runners_return
+065064 ; (mode): the same toward the previous base (baseball_runner_set_prev_base) (code; called after a foul and a
+065064 ; fly-out)
+064E6C baseball_base_free
+064E6C ; (runner, base): 0 when another runner stands on or runs to the base, else 1 (code)
+063AB7 baseball_runner_leg_code
+063AB7 ; (runner): leg code from the runner's base (or the end of its leg) to its target base +0x2E (code)
+063A21 baseball_runner_leg_code_b
+063A21 ; the same code as baseball_runner_leg_code without its last no-op test (compared word by word) (code)
+063B53 baseball_runner_run_anim
+063B53 ; (runner): running animation 8-0x0B and facing by the leg (code)
+063EBC baseball_runner_start_run
+063EBC ; (runner, leg, target): run action and animation, velocity toward the leg's end (baseball_player_run_to) (code)
+0966B4 baseball_runner_set_next_base
+0966B4 ; (runner): target base +0x2E = the base ahead of its base or leg (code)
+096754 baseball_runner_set_prev_base
+096754 ; (runner): target base +0x2E = the base behind (code)
+0964E5 baseball_runner_set_target
+0964E5 ; (runner, base): record +0x2E = base (code)
+096501 baseball_runner_set_base
+096501 ; (runner, code): record +0x2D = base or leg code (code)
+09651D baseball_runner_set_2f
+09651D ; (runner, value): record +0x2F = value (code)
+096552 baseball_fielder_set_task
+096552 ; (fielder, task): record +0x30 = task (code)
+09656E baseball_fielder_set_base
+09656E ; (fielder, base): record +0x2D = base (-1 none) (code)
+096EF6 baseball_runner_on_leg
+096EF6 ; returns 1 when a runner is between bases (leg codes 101-499) (code)
+0967DE baseball_find_runner
+0967DE ; (code): index of the runner with record +0x2D = code, else 9 (code)
+09681C baseball_forced_runner
+09681C ; (base 1-4): the runner forced to that base (switch table 0xC778: runners behind it on legs or bases) or -1 (code)
+096BED baseball_force_out
+096BED ; (base): a forced runner to the base is out (baseball_runner_out, baseball_record_out) (code)
+096B99 baseball_record_out
+096B99 ; (runner): sfx 0x7D, outs [0x1872] + 1, count panel; on the third out sfx 0x3A and every other runner leaves
+096B99 ; (code)
+0969EB baseball_runner_out
+0969EB ; (runner, quiet): count cleared, leg 505 (leaving), unless quiet a mark (+0x38 = 0x3C frames, kind 2), runs off
+0969EB ; the field (code)
+096938 baseball_runner_scored_leaves
+096938 ; (runner): leg 506, mark kind 3, runs off the field (code)
+0368FA baseball_runner_reached_base
+0368FA ; runner arrived: leg 304 scores a run for the batting side ([0x184C] or [0x184D] and the inning table 0x18A3 /
+0368FA ; 0x18D4), sfx 0x3D and 0x71; leg 401 brings the next batter up ([0x185A] + 1); safe sfx 0x7F on reaching a base;
+0368FA ; then stops (stop base +0x32) or runs on (code)
+096C10 baseball_runner_at_base
+096C10 ; (base, runner): 1 when the runner is within 0x0E of the base (code)
+096CE9 baseball_tag_out_check
+096CE9 ; (runner): a runner on a leg touched by the ball holder away from a base is out (fielder stops, baseball_runner_out,
+096CE9 ; baseball_record_out) (code)
+034D38 baseball_player_at_ball
+034D38 ; (team, index): 1 when the player is within 0x1E of the ball in x and z and [0x1885] is over 0x12 (code)
+0371DA baseball_move_field_players
+0371DA ; field view: moves every player by its velocity, depth class (baseball_depth_class), arrival
+0371DA ; (baseball_player_arrival), tag-outs; the holder carries the ball; a fielder sent back to the mound stops there
+0371DA ; (code; observed: patched out, the batter does not run)
+0368A5 baseball_depth_class
+0368A5 ; (z): 0-4 by depth thresholds 0xB3, 0x12B, 0x2BB, 0x513 (code)
+036F88 baseball_player_arrival
+036F88 ; (team, index): counts the run timer +0x1E down; at 0 stops the player and, for action 7, baseball_fielder_arrived,
+036F88 ; for action 5 baseball_runner_reached_base (code)
+036E0C baseball_fielder_arrived
+036E0C ; (team, fielder): stands facing the ball; a fielder covering a base takes it, forcing out a runner there when he
+036E0C ; holds the ball (code)
+036C4E baseball_fielder_face_ball
+036C4E ; (team, fielder): an idle fielder turns toward the ball (or the plate) (code)
+037198 baseball_fielder_stop
+037198 ; (fielder): action 6 facing its direction, velocity 0 (code)
+09658A baseball_player_turn_step
+09658A ; (team, index, target, facing): turns the facing +0x29 one step toward the target the short way round (code)
+035D72 baseball_player_turn_done
+035D72 ; (team, index): once turned, starts the planned run or walk to the target +0x0A/+0x0E (code)
+030026 baseball_direction8
+030026 ; (x1, z1, x2, z2): compass direction 0-7 from the first point to the second (code)
+030880 baseball_player_run_to
+030880 ; (team, index, x, z): velocity toward the point by the player's speed (difficulty [0x1858], rand) and the run
+030880 ; timer +0x1E (code)
+0312FA baseball_player_set_sprites
+0312FA ; (team, index, action 0-7): sprite ids +0x20/+0x21 for the action and the player's look +0x36 (switch table
+0312FA ; 0xC11C) (code)
+031C73 baseball_player_random_pose
+031C73 ; (team, index, pose): one in twenty an alternative pose (+0x18 or +0x20), one in twenty a turn to a random
+031C73 ; direction (code)
+031EDA baseball_ball_time_to_land
+031EDA ; (vy, y): flight time until the ground from the speed, height and gravity [0x1823] (isqrt) (code)
+032000 baseball_vy_for_time
+032000 ; (y0, y1, t, g): the vertical speed that takes the ball from y0 to y1 in time t (code)
+032094 baseball_predict_landing
+032094 ; landing point 0x185D-0x1860 = velocity times the flight time (code)
+0320CF baseball_predict_bounce
+0320CF ; the point after the first bounce, 0x1861-0x1864 (code)
+03255D baseball_predict_peak
+03255D ; the top height of the flight in 0x1865/0x1866 (code)
+0325BA baseball_dist_to_landing
+0325BA ; (team): record +0x16 = squared distance of each player to the landing point (code)
+0326D7 baseball_nearest_to_landing
+0326D7 ; (team): the player with the smallest +0x16 (code)
+032763 baseball_dist_to_bounce
+032763 ; (team): record +0x18 = squared distance to the bounce point (code)
+032880 baseball_nearest_to_bounce
+032880 ; (team): the player with the smallest +0x18 (code)
+034F8B baseball_dist_to_ball
+034F8B ; (team): record +0x1A = distance to the ball (code)
+03290C baseball_nearest_to_ball
+03290C ; (team): the player with the smallest +0x1A (code)
+03298A baseball_fielder_nearest_base
+03298A ; (base): the fielder nearest to the base (base table 0xC185/0xC199) (code)
+032B8F baseball_fielder_second_base
+032B8F ; (base): the second nearest (code)
+032FC3 baseball_dist2_to_base
+032FC3 ; (fielder, base): squared distance (code)
+03325D baseball_lead_runner_target
+03325D ; the highest base a running runner is heading for (code)
+03330E baseball_base_covered
+03330E ; (base): 1 when a fielder's task is to cover it (code)
+0345A1 baseball_runner_heading_to
+0345A1 ; (base): the runner running to it, or -1 (code)
+034BD4 baseball_cover_open_bases
+034BD4 ; for each base nobody covers, the nearest free fielder runs to it (code)
+063C4E baseball_fielder_cover_base
+063C4E ; (fielder): runs to its base's cover point (table 0xC135/0xC149), task 0x1F4 + base (code)
+063D14 baseball_fielder_run_to
+063D14 ; (fielder, x, z): turns toward the point and runs there (action 7) (code)
+063F26 baseball_fielder_chase_ball
+063F26 ; (fielder, mode): runs to the bounce point (code)
+0640C4 baseball_field_play_setup
+0640C4 ; state 4: places the fielders, puts the batter on the leg to first, turns the batted ball into field coordinates,
+0640C4 ; predicts landing, bounce and peak, sets the landing marker, sends the nearest fielders after the ball and the
+0640C4 ; others to cover bases; state 5 (code)
+034DA4 baseball_fielder_catch
+034DA4 ; (.., fielder): the ball reaches a fielder: catch animation, sfx 0x73, he holds it ([0x186B]), fly-out check,
+034DA4 ; then the computer's play when the player bats, bases covered (code)
+033D8C baseball_fly_out_check
+033D8C ; a ball caught before it bounced (or at its first bounce near the landing point) puts the batter out and sends the
+033D8C ; runners back; a holder on a base forces out (code)
+033D77 baseball_player_bats
+033D77 ; returns 1 when [0x1859] = 0 (the player's side bats), else 0 (code)
+034120 baseball_holder_play_lead_runner
+034120 ; (holder): with no runner running, the pitcher walks back or the ball goes to the pitcher; else a throw to the
+034120 ; fielder at the lead runner's base, or running to it (code)
+034625 baseball_holder_play_runners
+034625 ; (holder): the computer's version used while the player commands the runners: runner by runner, throw or run to
+034625 ; the base he heads for (code)
+0653F8 baseball_holder_chase_runner
+0653F8 ; the holder runs at the nearest runner on a leg, or back to the mound (task 0x25F) when none (code)
+033AC9 baseball_start_throw
+033AC9 ; (thrower, receiver): turns the thrower toward the receiver, then the throw animation; the receiver waits facing
+033AC9 ; him ([0x187C]) (code)
+03360A baseball_throw_ball
+03360A ; (x, z, thrower, receiver): the ball leaves the thrower's hand (height -0x780) with a velocity that brings it
+03360A ; to the receiver under gravity 0x10; [0x187C] = receiver, ball in flight, not fielded (code)
+
+# --- 100 Floor (catalog 15), tenth pass. Seven platform records of 0x5D words at 0x16D2 (+0/+1 sprite ids, +2 frame,
+#     +3 first sprite slot, +5 y in 1/100 pixel, +6 kind 0-5, +7/+8 screen x/y, +0x51/+0x57 sprite frame tables);
+#     player x [0x16CC], y [0x16CD] (1/100 pixel), fall speed [0x16CE] (gravity [0x16CF] = 0x0C), animation
+#     [0x16C9]-[0x16CB], [0x16D0] 1 standing / 2 in the air, [0x16D1] direction (0 none, 1 left, 2 right);
+#     [0x163B] contact (0 landing, 1 standing, 2/3 in the air), [0x163D] platform stood on; health [0x1625]
+#     (0x0A at the start, two per heart), scroll speed [0x1629], floor [0x1622], stage [0x1631] (code) ---
+093306 floor100_new_game
+093306 ; floor100_state_play's first frame: sprite slot bases, the play variables (health 0x0A, speed [0x1629] = 0x32,
+093306 ; floor 1, stage 0, all effect slots -1), four background sprites 0xE0 at random x (rand(5) * 0x38 + 0x14), y
+093306 ; i * 0xA0 + 0x50 and frame rand(4) (0x160B/0x160F/0x1613), then floor100_init_platforms and floor100_init_player;
+093306 ; sub-state 0 (code)
+093170 floor100_init_player
+093170 ; [0x16C7] = 0x31, animation cleared, standing still, position from 0x17ED/0x17EE, fall speed 0, gravity 0x0C (code)
+09310B floor100_init_platforms
+09310B ; seven platforms at y 0x10C - i * 0x2C (floor100_platform_setup): platform 3, under the player, is kind 0, the
+09310B ; others get floor100_pick_platform_kind and floor100_pick_platform_x (code)
+0928C8 floor100_pick_platform_kind
+0928C8 ; rand(12) picks kind 0-5 (switch table 0xBF29) and takes it only while that kind's count ([0x162A]-[0x162F])
+0928C8 ; is below its quota in the six-word row of table 0xBF00 for the stage [0x1631], else draws again (code)
+0929B1 floor100_pick_platform_x
+0929B1 ; (y): x = rand(18) * 10 + 0x46, but when y falls within one of the four background sprites (0x160B/0x160F) a
+0929B1 ; random x to its left (from 0x46) or right (up to 0xFA) (code)
+092ACA floor100_platform_setup
+092ACA ; (slot, kind, x, y): fills the platform record: sprite ids by kind (switch table 0xBF33) and by x (up to 0x81,
+092ACA ; up to 0xBD, beyond), their frames (metasprite_load), position and kind (code)
+093197 floor100_release_platform_kind
+093197 ; (slot): the count of the slot's kind ([0x162A]-[0x162F], switch table 0xBF39) - 1, before it is replaced (code)
+09322E floor100_recycle_platform
+09322E ; from floor100_state_play: when the oldest platform (slot 7 - [0x1630]) has scrolled above y -0xFA0 it gets a new
+09322E ; kind and x at y 0x10C below the screen; [0x1630] cycles 1-7 (code)
+093292 floor100_scroll_platforms
+093292 ; every platform's y - speed [0x1629] and screen y - [0x1606]; the player rises with them while standing
+093292 ; ([0x163B] <= 1) or on a spring ([0x1642]) (code)
+0931E5 floor100_next_floor
+0931E5 ; from floor100_scroll_tower for each floor passed: floor [0x1622] + 1 (at most 999) and redraw; up to floor 100
+0931E5 ; every 10th floor the scroll speed [0x1629] and [0x163C] + 5 and every 20th the stage [0x1631] + 1 (the platform
+0931E5 ; kind quotas) (code)
+093414 floor100_start_banner
+093414 ; sub-state 0: the START banner (sprite 0x4E, frames 0/1 bobbing at x 0xA0, y 0x77-0x79, a step every 6 frames),
+093414 ; fade_in on the first frame; after 0x4E frames sub-state 1 (play) (code; observed "START" in the wiki run)
+0A23A0 floor100_player_input
+0A23A0 ; while the health [0x1625] > 0: Left/Right move the player 0xC8 (2 pixels) a frame when standing and 0xDC in
+0A23A0 ; the air, with the walk or fall animation for the direction; no key: standing or falling still pose (code)
+0A26F8 floor100_player_contact
+0A26F8 ; above y 0x11F7 floor100_hit_ceiling; finds a platform within +-0x1004 of x and -0x2BC..+0x64 of y (+0x12C for the
+0A26F8 ; spring platform [0x163A]); steps the contact state [0x163B] (landing snaps y to the platform); standing:
+0A26F8 ; floor100_platform_effect; in the air (and not on a spring): floor100_player_fall (code)
+0A24BF floor100_player_fall
+0A24BF ; fall speed [0x16CE] + gravity [0x16CF], y + speed; below y 0x7D00 floor100_take_damage(0x0A): falling off the
+0A24BF ; bottom ends the game (code)
+0A26DD floor100_hit_ceiling
+0A26DD ; floor100_take_damage(3) and, while health is left, the player is pushed down 9 pixels (0x384) (code)
+0A2585 floor100_take_damage
+0A2585 ; (n): once per contact ([0x1628]): health [0x1625] - n with sfx 4, or at n or less health 0, sfx 7 and sub-state 2
+0A2585 ; (floor100_end_fade); clears the safe-landing count [0x1626] and sets [0x163F] (code)
+0A2518 floor100_landing_heal
+0A2518 ; (kind): once per landing ([0x1627]): every second landing without damage ([0x1626]) health + 1 while it is 9 or
+0A2518 ; less; landing sfx by kind (switch table 0xBF43): 0/1/2 sfx 3, 3 sfx 6, 5 sfx 5, 4 none (code)
+0A25CA floor100_platform_effect
+0A25CA ; (platform) while standing, by kind (switch table 0xBF49): 0 plain; 1 carries the player right and 2 left by 0x78
+0A25CA ; a frame; 3 starts the platform's flip in a free slot (0x1632-0x1634 or 0x1635-0x1637); 4 floor100_take_damage(3)
+0A25CA ; on landing (spikes); 5 floor100_spring_start; all but 4 call floor100_landing_heal on landing (code)
+0A24E1 floor100_spring_start
+0A24E1 ; (platform): when no spring is active ([0x1638] = -1): platform frame 1, [0x1638] = 1, spring platform [0x163A],
+0A24E1 ; counter [0x1639] + 1, player 2 pixels down and in the air, [0x1642] = 1 (code)
+07F0CC floor100_draw_spring_platform
+07F0CC ; (platform, x, y): draws the platform; while it is the active spring: frame 0 at step 5 and 2 at step 8, the
+07F0CC ; player 2 pixels up at step 6 and 6 at step 9, then up 1.8 pixels a frame (with floor100_player_fall) up to step
+07F0CC ; 0x17, at most to y 0x9C4; at step 0x18 the spring ends (code; called by floor100_draw_platforms for kind 5)
+07EEA5 floor100_draw_flip_platform
+07EEA5 ; (platform, x, y): draws the platform; while it is in a flip slot its frame steps every 15 frames 0, 1, 2 and back
+07EEA5 ; to 1, moving a player who has not just landed ([0x1641]) 1 pixel down each step, so he drops through; then the slot
+07EEA5 ; is freed (code; called by floor100_draw_platforms for kind 3; "flip" is inferred from the frames)
+07FCE9 floor100_show_ranking
+07FCE9 ; entering the end screen: floor100_load_end_screen, floor100_insert_ranking, floor100_draw_ranking (code; called by
+07FCE9 ; floor100_state_game_over)
+0A7033 floor100_load_end_screen
+0A7033 ; exit overlay off, sprites and both text maps cleared, palette set 6, the end screen tilemap (text_draw_map_w,
+0A7033 ; 0x200 x 0x100) (code)
+07FC50 floor100_insert_ranking
+07FC50 ; inserts the floor reached [0x1622] into the five-place table (scores 0x1648, names 0x1643: 0 COMPUTER, 1 the
+07FC50 ; player): above a score it takes that place and the rest move down; equal to a score it only takes over the name
+07FC50 ; (code; the start table is 100, 50, 30, 20, 10, observed on the RANKING screen)
+07FA79 floor100_draw_ranking
+07FA79 ; the RANKING title (sprite 0x2A at (0x61, 0x23)) and five rows 0x19 apart from y 0x46: place, name (sprite 0x5B
+07FA79 ; COMPUTER or 0x67 the player) and the three-digit score (code)
+06F835 map_view_wrap_y
+06F835 ; (view, n): view[3] (the y position) = view[3] mod n (mod_u16) (code; floor100_scroll_tower wraps the tower
+06F835 ; background at 0xA00 before scrolling it)
+
+# --- Sub Warfare (catalog 19), tenth pass. States [0x1600] (subwarfare_main, table 0xE97B): 0 load, 1 level banner,
+#     2 play, 4 round over (subwarfare_round_over), 5 end message, 6 exit, 7 respawn, 9/0x0A/0x0B waits; level [0x1601]
+#     1-16, score [0x1636] (shown times ten), level goal [0x1637] (per level in subwarfare_load_screen: 200, 400, 700,
+#     1000, 1400, 2000, 2600, 3400, 4200, 5200 ...), spare ships [0x1635], charges [0x1639] of [0x1638], frame counter
+#     [0x1607], ship x [0x1632] (1/16 pixel). Submarines: 30 records of 0x10 words at 0x163F (+0 sprite (0x66 for the
+#     small ones), +1 frame (0-3 one way, 4-7 the other), +2 x, +3 y (1/16 pixel), +4 speed, +5 item carried, +6 active,
+#     +7 fire interval, +8/+0x0C two boxes); shots, items and charges: 40 records of 0xC words at 0x181F (+0 sprite:
+#     0x60 sub shot, 0x4A item, 8/0x9A bursts; +1 frame, +2 x, +3 y, +4 state 1 moving / 2 bursting, +5/+6 motion,
+#     +8 box; records 0x1F-0x27 are the ship's charges); explosions: 30 records of 0xC words at 0x19FF (sprite 0x58 or
+#     0x9A, +4 active, +8 box) (code; states seen with MYAC_WATCH=1600 in a `-c 19` run: 0, 9, 1, 2, then 4, 7, 2 each
+#     time the ship was hit; patch tests from a play savestate at frame 250) ---
+039D61 subwarfare_spawn_wave
+039D61 ; from subwarfare_update_subs when the screen is clear: rand between [0x1602] and [0x1603] submarines (sprite
+039D61 ; 0x66), half entering from the left (x below -0x200, frames 4-7) and half from the right (x from 0x1600, frames
+039D61 ; 0-3), at depth 0x500-0xD1F, speed 0x10-0x3F, fire interval 0x400 / speed + 1, boxes cleared (code)
+03A091 subwarfare_spawn_boss
+03A091 ; boss stage ([0x160E] = 1): one large submarine, sprite 0x20, 0x14, 0x2C or 0x38 with speed 0x20-0x34 by the
+03A091 ; level group ([0x1601] / 4), from the left or right, at depth 0x7D0-0x95F or 0x6E0-0x7CF; the boss timer
+03A091 ; [0x1629] = 0xC00 / speed; first move by subwarfare_boss_pick_move (code)
+039FFD subwarfare_boss_pick_move
+039FFD ; (sub): [0x1621] = the boss's next move: 0/1 at random (one in seven) by its mode +5, else 2 or 3 by its
+039FFD ; direction (frame 0/1) (code; read by subwarfare_boss_fire_pattern)
+03A31D subwarfare_update_subs
+03A31D ; state 2 and 7: when no submarine, item or explosion is left, a new wave (subwarfare_spawn_wave), after the goal
+03A31D ; on every fourth level the boss warning (state 0x0B, [0x162B] = 0x5A) and then subwarfare_spawn_boss; draws,
+03A31D ; moves (not while time is stopped: [0x160F]/[0x1610]) and boxes (subwarfare_set_sub_boxes) every submarine,
+03A31D ; drops those that leave the screen; the boss (subwarfare_move_boss) blinks, explodes in bursts while its timer
+03A31D ; [0x1629] runs and sinks at 0 (sfx 0xC0, 0xC1) (code; observed: patched, no submarines are drawn)
+03A737 subwarfare_move_boss
+03A737 ; (sub): moves the boss sideways by its speed and in a dive or climb pattern by its mode +5 and [0x161B],
+03A737 ; then its boxes (subwarfare_set_boss_boxes) (code)
+03ACB0 subwarfare_subs_fire
+03ACB0 ; (not while time is stopped): each small submarine on screen fires every +7 frames with 25% chance a shot (0x60)
+03ACB0 ; up to [0x1619] at once; below depth 0x960 the frame and motion depend on the level and on the ship's x [0x1632]
+03ACB0 ; (aimed left or right when more than 0x140 away) (code; observed: patched, no shots rise)
+03B0A8 subwarfare_boss_fire
+03B0A8 ; the boss's shots: every +7 frames while its timer is 0 a shot with the motion from subwarfare_boss_shot_motion (code)
+03B1A8 subwarfare_boss_shot_motion
+03B1A8 ; (sub, shot): shot frame and sideways motion by the boss move [0x1621] (switch table 0xE869): straight up,
+03B1A8 ; toward the ship ((x - [0x1632]) / 16), or drifting (code)
+03B3F1 subwarfare_update_shots
+03B3F1 ; state 2: subwarfare_drop_charge, the submarines' or the boss's fire, then every record of 0x181F: bursts
+03B3F1 ; step their frames every third frame, items blink while their surface timer [0x1611] runs out, shots and items
+03B3F1 ; move (subwarfare_move_shot / subwarfare_move_boss_shot) and turn into a burst at the surface (y 0x3BF); then
+03B3F1 ; the ship's charges sink 0x14 a frame, animate (subwarfare_charge_frame) and give a charge back below y 0xF00
+03B3F1 ; (code; observed: patched, shots and charges are not drawn)
+03B7B7 subwarfare_move_shot
+03B7B7 ; (rec): motion of a submarine shot (0x60) or item (0x4A) below the surface by its motion kind +4 and speed +5
+03B7B7 ; (code; observed: patched, the rising shots stop)
+03BBD2 subwarfare_move_boss_shot
+03BBD2 ; (rec): motion of a boss shot by its kind +4 (switch table 0xE8BD): rising 0x18 + (level / 4) * 8 a frame,
+03BBD2 ; homing sideways up to 0x20 a frame, and other patterns (code)
+03BF68 subwarfare_charge_hits
+03BF68 ; state 2: the ship's box (0x163B-0x163E) against rising shots and items below y 0x460 (an item is collected: subwarfare_collect_item, sfx 0xBC;
+03BF68 ; a shot that hits makes the round end through [0x163A] = 2, sfx 0xC2) and each charge against the submarines: a
+03BF68 ; hit sinks the submarine (sfx 0xBB, subwarfare_spawn_explosion, charge back), counts [0x1624], may release an
+03BF68 ; item (subwarfare_pick_item, subwarfare_spawn_item) and against the boss bursts and sets its timer (code; observed:
+03BF68 ; patched, charges pass through the submarines)
+03A219 subwarfare_pick_item
+03A219 ; (sub): when no item is on screen or carried: item kind +5 = rand mod 6 + 1 (mod 5 + 1 when the charges are at
+03A219 ; their maximum 9, so no charge item); while a boss stage runs ([0x160E]) kind 6 (charges), or none at the
+03A219 ; maximum (code)
+03AF67 subwarfare_spawn_item
+03AF67 ; (x, y, kind): a rising item record (sprite 0x4A, frame kind - 1) in the first free shot slot (code)
+03C972 subwarfare_collect_item
+03C972 ; (frame): the item's effect (switch table 0xE8C1): 0 a bomb ([0x1610] = 1, after 0x1E frames
+03C972 ; subwarfare_item_bomb sinks every submarine on screen); 1 [0x1634] + 1 (at most 4); 2 time stop ([0x160F] = 0x1A4,
+03C972 ; counted down by 2, sfx 0xBE); 3 500 points (+0x32; may end the level); 4 palette 0x11B for 0x1C2 frames
+03C972 ; ([0x162F]); 5 three more charges (maximum [0x1638] + 3, while 8 or less); other values burst every sub shot (code)
+03CA8E subwarfare_item_bomb
+03CA8E ; when the item timer [0x1617] reaches 0 during a time stop or bomb: every rising sub shot bursts; with the bomb
+03CA8E ; ([0x1610] = 1) every submarine sinks (sfx 0xBB, explosion) and releases its item (code)
+03C5AC subwarfare_spawn_explosion
+03C5AC ; (x, y, kind): an explosion record (sprite 0x58 for kind 0, 0x9A for 1) in the first free slot of 0x19FF (code)
+03C646 subwarfare_explosion_chain
+03C646 ; state 2: each explosion's box against each small submarine's two boxes; a touched submarine sinks too (sfx
+03C646 ; 0xBB, a new explosion) (code)
+03CBA5 subwarfare_update_explosions
+03CBA5 ; every third frame steps each explosion's frame; a finished submarine explosion scores 10 (100 points; the boss
+03CBA5 ; 50) into [0x1636] and [0x1618], every 500 of [0x1618] a spare ship [0x1635] + 1 with sfx 0xBD; reaching the
+03CBA5 ; goal [0x1637] ends the level (state 4), on every fourth level the boss comes first ([0x160E] = 2) (code;
+03CBA5 ; observed: patched, the explosion sprites stay)
+03E60C subwarfare_round_over
+03E60C ; state 4: goal reached and no boss left -> level + 1, state 0x0A (end message, then the next level); a lost ship
+03E60C ; -> spare ships [0x1635] - 1 and state 7 (respawn), or with none left [0x1616] = 1 and state 5 (GAME OVER); the
+03E60C ; boss stage is cleared and the charges reset to 3 (code; the states seen in the watch run)
+03E34B subwarfare_end_message
+03E34B ; state 5: sprite 0x7E: frame 1 after a game over, frame 0 between levels, frames 2-4 after level 16; blinks in
+03E34B ; the last 0x1E frames of [0x1615]; then the music stops and state 0 (next level) or, after a game over or level
+03E34B ; 16, state 6 (exit to the catalog) (code)
+03E430 subwarfare_update_timers
+03E430 ; every frame: counts down the game timers ([0x162C], [0x162B] and the boss timer [0x1629] with sfx 0xBF every
+03E430 ; 30 frames, [0x1615], [0x1626], [0x1623], [0x1622], the item timer [0x1617] -> subwarfare_item_bomb, [0x1611]
+03E430 ; and the time stop [0x160F] by 2 with sfx 0xBE every 60); ends the time stop when no shot, item or explosion is
+03E430 ; left; [0x162F] at 0 restores palette 0x48; frame counter [0x1607] (code; observed: patched, the screen differs)
+0398F9 subwarfare_reset_ship
+0398F9 ; ship sprite 0x7B at x 0xA00, y 0x380, charges [0x1639] = [0x1638], ship alive [0x163A] = 1, the charge
+0398F9 ; records 0x1F-0x27 cleared (code; called by subwarfare_load_screen and on a respawn)
+039937 subwarfare_ship_to_centre
+039937 ; states 5 and 0x0A: unless the game is over ([0x1616]) the ship glides back to x 0xA00, 2 pixels a frame (code)
+03E03F subwarfare_clear_box
+03E03F ; (&box): all four box words = -1 (code; the reset twin of subwarfare_set_box)
+03E060 subwarfare_charge_frame
+03E060 ; frame 0, 1, 0, 2 by ([0x1607] / 5) mod 4 (switch table 0xE977): the charge animation, also used by
+03E060 ; subwarfare_draw_hud (code)
+03CF3C subwarfare_set_sub_boxes
+03CF3C ; (sub): by frame 0-7 (switch table 0xE8CD) the submarine's two boxes +8 and +0x0C (subwarfare_set_box) (code)
+03D44A subwarfare_set_boss_boxes
+03D44A ; (sub): the boss's boxes by its sprite and frame (subwarfare_set_box) (code; called by subwarfare_move_boss)
+03CF03 subwarfare_set_item_box
+03CF03 ; (rec): item box -0xA0, -0x70 .. 0xA0, 0x90 around its position (code)
+03D30C subwarfare_set_shot_box
+03D30C ; (rec): the sub shot's box by its frame (subwarfare_set_box) (code)
+03D799 subwarfare_set_boss_shot_box
+03D799 ; (rec): the boss shot's box by its sprite and frame (subwarfare_set_box) (code)
+03D253 subwarfare_set_charge_box
+03D253 ; (rec): the charge's box by its frame 0/1/2 (subwarfare_set_box, 0xC0 high) (code)
+03CDBA subwarfare_set_explosion_box
+03CDBA ; (rec): the explosion's box by its sprite and frame (subwarfare_set_box) (code; called by
+03CDBA ; subwarfare_update_explosions)
+
+# --- Golf (catalog 12), tenth pass ---
+05680E golf_view_draw_ball
+05680E ; from golf_view_build: clears the ball window ([0x1CE6] = -1), then golf_view_draw_ball_fixed when the lie
+05680E ; [0x1623] is 2, else golf_view_draw_ball_in_grid (code)
+056827 golf_view_draw_ball_fixed
+056827 ; ball window [0x1CE6]-[0x1CE8] = (0, 0xA0, 0xD0), golf_view_ball_edge_shift, then sprite 0x246 frame 0 there (code)
+05685A golf_view_draw_ball_in_grid
+05685A ; finds the view-grid cells (rows 2-9, columns 0-0x13) whose object kind (0x17D9) is 0x0A, places sprite 0x246 at
+05685A ; x = column * 16, y = 0x100 - (row + 1) * 16 with frame 1 (y clamped to 0xB0), 2 (y above 0x8F) or 3 (above 0x6F),
+05685A ; nothing higher, after golf_view_ball_edge_shift; the frame goes into the ball window [0x1CE6] (code)
+0566F5 golf_view_ball_edge_shift
+0566F5 ; (&x, &y): in the TEXT2 number array (text_num_array_ptr, 32 cells a row) looks at the rows y / 16 - 1 and y / 16:
+0566F5 ; while a column from the left has an empty cell (0) in them, x += 16 and the next column; when column 0 is already
+0566F5 ; filled it scans from column 0x13 leftwards with x -= 16 instead; keeps the ball sprite over the drawn ground
+0566F5 ; (code; the purpose is inferred)
+05E13E golf_meter_split
+05E13E ; (n, &a, &b): a = b = -1 when n <= 3; else with n held to 4..0x20 a = the largest power of two <= n and, when
+05E13E ; something is left, b = the smallest power of two >= the rest (at least 4): the two pieces golf_draw_power_meter
+05E13E ; draws the bar from (code)
+05E004 golf_meter_piece_frame
+05E004 ; (height 4/8/0x10/0x20/0x40): sprite 0x1B8 frame 2/3/4/5/6 for a meter piece of that height; other values are
+05E004 ; returned unchanged (code)
+05E253 golf_view_distance_kind
+05E253 ; returns the column (0-3) that golf_load_hole_palettes and golf_load_hole_view_params use in the hole's tables:
+05E253 ; 3 when the ball z [0x160E] is beyond the pin z [0x167A] (32-bit), 2 while the ball is not in the last course
+05E253 ; segment (golf_hole_points after [0x1727]), else 0 on the green (lie [0x1623] = 3), 1 within 0x348 of the pin
+05E253 ; [0x1759], 2 farther (code; called by golf_load_shot_view and golf_show_scorecard)
+07D29F golf_cup_set_circle_steps
+07D29F ; [0x1658] = 0x0F and [0x1659] = 2: the angle step (golf_cup_collide subtracts it from the angle [0x1657], which
+07D29F ; wraps to 0x167 = 359) and the radius step (subtracted from the distance [0x165B]) of the ball circling into the cup
+07D29F ; (code; called by golf_cup_collide; "circling" is inferred from the angle and radius steps)
+0A4B41 frame_time_ms
+0A4B41 ; returns 0x14 (20 ms, 50 Hz) when stub_empty_h returns non-zero, else 0x10 (16 ms); stub_empty_h returns a stack
+0A4B41 ; address, so always 20; golf_landing_result divides the announcement length (sfx_get_duration_ms) by it to wait
+0A4B41 ; that many frames (code; the 50/60 Hz meaning is inferred from the two values)
+# --- text library, tenth pass ---
+06DCFD text_draw_map_cb_ex
+06DCFD ; (layer, map, x, y, w, h, deferred, &cb): the same walk as text_draw_map over the cells of a w x h pixel rectangle
+06DCFD ; of a resource tilemap (wrap-around in the layer and the map, text_wrap_rect), but each cell is handed to the far
+06DCFD ; callback cb (return point 0x06DEFF) instead of being copied; then the scroll by text_set_scroll, or
+06DCFD ; text_set_scroll_deferred when deferred is set (code)
+06DCC1 text_draw_map_cb
+06DCC1 ; (layer, map, x, y, w, h, &cb): text_draw_map_cb_ex with an immediate scroll (code; golf_map_load passes the
+06DCC1 ; callback at 0xF303)
+# --- Bowling (catalog 21), tenth pass ---
+02451C bowling_state_set_pins
+02451C ; state 2 (bowling_update): step +0x21E 0 -> 1; then the pins' y offset +0x21A (32-bit, negative at the start) counts
+02451C ; up by 1 a frame and, in its last 7 frames, the offset +0x21C of the pinsetter sprite 0x164 frame 7 counts up too;
+02451C ; at 0 step 2 counts +0x21C back down and returns 1 (state 3, aim) (code; bowling_draw_lane_view adds +0x21A to the
+02451C ; pin sprites and +0x21C to sprite 0x164 at (0xA1, 0x30); observed: frames 3-47 of `-c 21` show the pins coming down)
+023AE4 bowling_set_ball_velocity
+023AE4 ; (aim, vy, vz): ball record (+0x1F0) speeds +9 = aim * vz / 400, +0x0B = vy, +0x0D = vz (32-bit); called by
+023AE4 ; bowling_step_swing with the direction from table 0xDAA0 (mirrored above 7) and vz by the gauge level +0x21 (code)
+020000 bowling_sqrt32
+020000 ; (n: 32-bit): square root through the table 0xDDB6 of 100 * sqrt(i), i = 0..1000: n scaled down by a power of
+020000 ; ten into the table and the result scaled back (ranges up to 999999999; above that 0x7D00) (code; table entries
+020000 ; 1-4 and 100 checked: 100, 141, 173, 200, 1000)
+020B73 bowling_elastic_collision
+020B73 ; (rec a, rec b, distance): unit normal from the x (+4) and z (+6) differences divided by the distance (<< 7),
+020B73 ; splits each record's x/z speed (+9/+0x0D, 32-bit) into normal and tangential parts and swaps the normal parts:
+020B73 ; an equal-mass elastic collision (code; called by bowling_pin_collisions with bowling_sqrt32 of the squared distance)
+# --- Tennis (catalog 10), tenth pass ---
+05ABDA tennis_log_key0a_states
+05ABDA ; from tennis_main: input_get_key(0x0A); from the first non-zero state on stores each frame's state in
+05ABDA ; 0x17E3-0x17E5 (index [0x17E6]) and clears all three after the third; nothing reads them (code; the same idea as
+05ABDA ; darts_count_key0a_states)
+05B887 tennis_court_set_cell
+05B887 ; (cell, row, column, code): one cell of the 16 x 16 court layer: word [0x160C] + cell = 0 for codes up to 0x2F,
+05B887 ; the RAM table 0x1628[code - 0x30] for codes up to 0x8F, else 0x1688[code - 0x90] with attribute 4; the cell's
+05B887 ; attribute byte (array [0x1600], two cells a word) is cleared first (code; tennis_load_court calls it for cells
+05B887 ; 0-255 with code = cell, after copying the two tables from the court's tilemap resources)

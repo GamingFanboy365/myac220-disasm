@@ -67,6 +67,22 @@ and the total is divided by 4 at the end. On the Summary A plays again and B lea
 frames at the 2-frame wait: real time, as observed. The emulator reached the results screen at
 frame 11 750 *(code and emulator)*.
 
+*(code, bank 1, tenth pass)* The three puzzle types:
+
+- **MATH:** a 3 × 3 grid; the route is one of 36 five-cell patterns (table 0xC40E, `brainchallenge_math_new_puzzle`
+  0x09C0A8), and the step can be negative. Four right steps solve it (a right mark for 30 frames,
+  Correct + 1, IQ points); a wrong step marks the wrong cell and shows a wrong mark for 30 frames,
+  counts as Incorrect and ends the puzzle (`brainchallenge_math_show_result` 0x09BB37). The
+  marks were not noticed in the observed run.
+- **MEMORY:** a row of 2 tiles at first, 3 after 4 answered puzzles, 4 after 8 and 5 after 13
+  (`brainchallenge_memory_new_puzzle` 0x09C50E). The row is shown for 30 frames, one tile is
+  taken out, and the missing one is picked from three choices with Left/Right and A
+  (`brainchallenge_memory_play` 0x09C18B).
+- **LOGIC:** two puzzle makers: a chain of six symbols, each the last + 7 (+ 8 when that is a
+  multiple of 6), the sixth to be chosen (`brainchallenge_logic_make_chain` 0x09C861); or two
+  columns of three, each a symbol followed by +1 and +6 (or +6 and +1), the last to be chosen
+  (`brainchallenge_logic_make_pairs` 0x09CA49).
+
 ## Graphics
 
 *(observed)* Glossy light-blue tiles with white digits on a blue abstract background (curves and
@@ -96,6 +112,9 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `brainchallenge_logic_puzzle` | 0x09CCE3 | state 1: LOGIC |
 | `brainchallenge_math_puzzle` | 0x09C122 | state 2: MATH |
 | `brainchallenge_memory_puzzle` | 0x09C58B | state 3: MEMORY |
+| `brainchallenge_math_new_puzzle` / `brainchallenge_math_show_result` | 0x09C0A8 / 0x09BB37 | route from 36 patterns / right or wrong step |
+| `brainchallenge_memory_new_puzzle` / `brainchallenge_memory_play` | 0x09C50E / 0x09C18B | 2–5 tiles / pick the missing tile |
+| `brainchallenge_logic_make_chain` / `brainchallenge_logic_make_pairs` | 0x09C861 / 0x09CA49 | +7 chain / +1, +6 pairs |
 | `brainchallenge_update_clock` | 0x09CFD4 | 1-minute clock; three rounds, then results |
 | `brainchallenge_add_iq_points` | 0x09CF79 | IQ +5 … +1 by solving time |
 | `brainchallenge_results` | 0x09D05D | state 4: Summary; A again, B leave |
