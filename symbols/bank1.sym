@@ -6253,6 +6253,683 @@
 0895BC followme_next_sfx_channel
 0895BC ; steps [0x16EB] 0, 1, 2 and returns it as the channel of the game's sound_play_sfx calls (code)
 
+# ==== seventh pass (bank 1) ====
+# --- library (seventh pass) ---
+0CA4F3 value_in_range
+0CA4F3 ; (lo, hi, v): returns 1 when lo <= v <= hi (signed), else 0 (code)
+0CA5AA point_add
+0CA5AA ; (p, dx, dy): p[0] += dx; p[1] += dy (code)
+# --- climbingexpert (seventh pass): the whole play state.  Climber record 0x160D: +0 sprite table (0x71 / 0x86 = facing), +1 action 0-8,
+#     +2 x, +3 screen y, +4 frame, +5 column [0x1612] 0-5 (two per vine: column >> 1 = vine 0-2, x from table 0xDED4 + level parity * 3),
+#     +6 climb speed [0x1613], +7 tick.  [0x1605] = height climbed (scroll), the top is at 0x1CB5; [0x1603] score, [0x1607] seconds left,
+#     [0x1609] = level & 1 (two building styles), [0x1604] next free sprite.  Objects come from a level script of 6-word entries (far
+#     pointer [0x17BD]/[0x17BE], count [0x160C]) whose first word is the sprite table, which also picks the pool (code) ---
+069676 climbingexpert_player_set
+069676 ; (table, action, x, y, frame, column, speed, tick): stores each argument into 0x160D-0x1614 unless it is the "keep" value (-1, or
+069676 ; 0xD499 for x and y) (code)
+069127 climbingexpert_player_input
+069127 ; Left (key 2) / Right (key 3) newly pressed: starts a sidestep (actions 2/3, same vine) or a jump to the next vine (actions 4/5) when
+069127 ; the climber is in action 0/1 and not at column 0/5; near the top (height > 0x1C0C) steers him to the middle vine by itself.  Up, A
+069127 ; and B are never read: the climber climbs on his own at speed [0x1613] (code)
+06946C climbingexpert_update_draw
+06946C ; per-frame draw/update list: start scenery, rooftop, window decor, coins, speed items, flower boxes, the four falling-object pools,
+06946C ; climber, warning arrows, HUD (code; climbingexpert_play and climbingexpert_setup_level)
+069490 climbingexpert_draw_hud
+069490 ; sprites from 0xCE on: score, time and level boxes (code)
+0694B9 climbingexpert_draw_score
+0694B9 ; box 0 of set 0x9D and four digits of [0x1603] (code; the SCORE box)
+069542 climbingexpert_draw_level
+069542 ; box 2 of set 0x9D and the two digits 0, [0x1602] + 1 (code; the LEVEL box)
+06958E climbingexpert_draw_timer
+06958E ; box 1 and mm:ss of [0x1607]; once a second in play [0x1607]--, sfx 0x10 from 9 s down, and at -1 state 6 (lost) (code: the time-out)
+0696FF climbingexpert_player_update
+0696FF ; switch on the action (jump table) to the nine action routines, then climbs: screen y -= speed and, while the climber is above
+0696FF ; y 0xC8 and below the top, the scroll [0x1605] += speed (TEXT 1, and TEXT 0 at half rate in even levels); at the top (y below
+0696FF ; 0xE3C0 / 0xE3DB) action 8 (code)
+0697FD climbingexpert_player_climb
+0697FD ; action 0: draws the climber and steps frames 1-6 at the speed's rate (table 0xDEF2) (code)
+06989A climbingexpert_player_action1
+06989A ; action 1: calls climbingexpert_player_climb (code)
+0698A6 climbingexpert_player_step_right
+0698A6 ; action 2: sidestep to the right side of the vine (frames to 9, x set at frames 8/9), then action 1 in column + 1 (code)
+0699AF climbingexpert_player_step_left
+0699AF ; action 3: the same to the left side, column - 1 (code)
+069AB8 climbingexpert_player_jump_right
+069AB8 ; action 4: jump to the next vine on the right (x moves in four steps), then action 1 in column + 1 (code)
+069C0B climbingexpert_player_jump_left
+069C0B ; action 5: the same to the left, column - 1 (code)
+069D5E climbingexpert_player_hit
+069D5E ; action 6: hit: frame 0x13, slides down 10 pixels a step, then action 0 at the start speed [0xDEF5] (code)
+069E44 climbingexpert_player_hit_b
+069E44 ; action 7 (hit while in action 1): calls climbingexpert_player_hit (code)
+069E50 climbingexpert_player_at_top
+069E50 ; action 8: draws the climber and set 0x23 frames [0x17C3] at the rooftop, then state 3 (level clear) (code)
+069F2B climbingexpert_draw_warning_arrows
+069F2B ; set 0xD arrows at the top edge (y 0x21/0x28) over the columns where the counters 0x17B7 run (code; (observed) orange arrows
+069F2B ; appear at the top before something drops)
+06A030 climbingexpert_coin_spawn
+06A030 ; (entry): first free record (+2 = -1) of the 20 coins at 0x1615 (4 words: x, y, frame, column) (code)
+06A093 climbingexpert_speed_item_spawn
+06A093 ; (entry): the same for the two set-0xE items at 0x1665 (code)
+06A0F6 climbingexpert_flowerbox_spawn
+06A0F6 ; (entry): first free record of the 20 set-0x67 objects at 0x166D (6 words: x, y, hit side, frame, column, tick) (code)
+06A18B climbingexpert_faller_a_spawn
+06A18B ; (entry): spawns a set-0x3C falling object into the 6 records at 0x16E5 (code)
+06A218 climbingexpert_faller_b_spawn
+06A218 ; (entry): spawns a set-0x12 falling object into the 6 records at 0x1715 (code)
+06A2A5 climbingexpert_bomb_spawn
+06A2A5 ; (entry): spawns a set-0x5D falling object into the 2 records at 0x1709 (code) (inferred: the bomb, see climbingexpert_bomb_hit)
+06A332 climbingexpert_faller_c_spawn
+06A332 ; (entry): spawns a set-0x1F falling object into the 6 records at 0x1739 (code)
+06A3BF climbingexpert_decor_spawn
+06A3BF ; (entry): first free of the 30 set-0x69 records at 0x175D (x, y, frame) (code)
+06A41F climbingexpert_draw_coins
+06A41F ; on-screen coins of set 0xF, spinning through frames 0-2; frees those below the screen (code)
+06A500 climbingexpert_coin_collect
+06A500 ; a coin in the climber's column within his y range: removed, score [0x1603] += 10, sfx 0x24 (code)
+06A566 climbingexpert_draw_speed_items
+06A566 ; the set-0xE items at 0x1665 (code)
+06A5F4 climbingexpert_speed_item_collect
+06A5F4 ; an item in the climber's column: removed, climb speed [0x1613] + 1 up to [0xDEF7] (6), sfx 0x89 (code)
+06A662 climbingexpert_flowerboxes_update
+06A662 ; per record: still (hit side 0) or knocked off to the left/right (hit side 1/2) (code)
+06A6EA climbingexpert_flowerbox_hit
+06A6EA ; a still flower box in the climber's column: knocked off to the vine's side, climber action 6/7, speed 0, sfx 0x75; returns 1 (code)
+06A7C1 climbingexpert_flowerbox_draw
+06A7C1 ; (i): draws a still flower box (code)
+06A836 climbingexpert_flowerbox_fly_left
+06A836 ; (i): moves the box by the arc table 0xDEDA (x mirrored) and draws it; frees it below the screen (code)
+06A8EA climbingexpert_flowerbox_fly_right
+06A8EA ; (i): the same without mirroring x (code)
+06A99E climbingexpert_faller_a_update
+06A99E ; per record: falling or blinking out after a hit (code)
+06AA15 climbingexpert_faller_a_hit
+06AA15 ; set-0x3C object in the climber's column: it blinks out, climber hit, speed 0, sfx 0x75; returns 1 (code)
+06AAC9 climbingexpert_faller_a_fall
+06AAC9 ; (i): y += 3, frames 0-3 (code)
+06AB91 climbingexpert_faller_a_blink
+06AB91 ; (i): blended every other 4 ticks, removed after 0x18 ticks (code)
+06AC49 climbingexpert_faller_b_update
+06AC49 ; per record: falling or breaking (palette 0xB for the drawn range) (code)
+06ACDF climbingexpert_faller_b_hit
+06ACDF ; set-0x12 object in the climber's column: starts its break animation, climber hit, speed 0, sfx 0x75 (code)
+06AD9D climbingexpert_faller_b_fall
+06AD9D ; (i): y += 3, frames 0-7 (code)
+06AE65 climbingexpert_faller_b_break
+06AE65 ; (i): frames up to 0x0C, then removed (code)
+06AF15 climbingexpert_bombs_update
+06AF15 ; per record: falling or exploding (code)
+06AFAB climbingexpert_bomb_hit
+06AFAB ; a set-0x5D object in the climber's column: explodes, palette set 0x3F (flash), climber hit, speed 0, sfx 0x2B (code)
+06B070 climbingexpert_bomb_fall
+06B070 ; (i): y += 3, frames 0-3 (code)
+06B139 climbingexpert_bomb_explode
+06B139 ; (i): six frames of set 0x61, then removed and the palette set 0x3C restored (code)
+06B20F climbingexpert_faller_c_update
+06B20F ; per record: falling or knocked off left/right (code)
+06B297 climbingexpert_faller_c_hit
+06B297 ; set-0x1F object in the climber's column: knocked off to the side, climber hit, speed 0, sfx 0x75 (code)
+06B365 climbingexpert_faller_c_fall
+06B365 ; (i): y += 3, frames 0-3 (code)
+06B42D climbingexpert_faller_c_fly_left
+06B42D ; (i): knocked off along the arc table 0xDEDA, x mirrored (code)
+06B4E0 climbingexpert_faller_c_fly_right
+06B4E0 ; (i): the same, x not mirrored (code)
+06B593 climbingexpert_draw_decor
+06B593 ; the set-0x69 records at 0x175D (code; (observed) hiding them removes the plants and furnishings in the windows)
+06B62C climbingexpert_objects_init
+06B62C ; warning counters 0x17B7 = 0x1E and every object pool emptied (frame/state -1) (code)
+06B71F climbingexpert_script_advance
+06B71F ; moves the end [0x160B] of the window of script entries whose y is near the screen (value_in_range -0x3C..0x104) (code)
+06B77A climbingexpert_script_spawn
+06B77A ; reads script entries [0x160A]..[0x160B] (far_read) and passes each to the spawn routine of its sprite table: 0xE, 0xF, 0x12,
+06B77A ; 0x1F, 0x3C, 0x5D, 0x67, 0x69 (code)
+06B91A climbingexpert_check_hazards
+06B91A ; in actions 0/1 only: flower boxes, then the three fallers and the bombs; returns 1 on the first hit (code)
+06B954 climbingexpert_check_pickups
+06B954 ; in actions 0/1 only: speed items, then coins (code)
+06B96A climbingexpert_start_scenery_init
+06B96A ; record 0x17BF: set 8 (even levels) or 0xA, at the bottom of the screen (code) (inferred: the street the climb starts from)
+06B994 climbingexpert_draw_start_scenery
+06B994 ; draws record 0x17BF and moves it down with the climb until it leaves the screen (code)
+06B9E7 climbingexpert_draw_rooftop
+06B9E7 ; near the top (height 0x1BF0+): the roof sprites (sets 8/0x85/0x3B or 0xA/0x3A, 0x9B) and the goal sprite 0x23, clears TEXT 1 and
+06B9E7 ; loads palette 0x42 (code)
+# --- seafight (seventh pass): the board and the ships.  Map 0x1618: 10 x 10 cells of 24 pixels (row * 10 + column; pixel x = column * 24 +
+#     0x0C, y = row * 24 + 0x5C), values 0 water, 1 whirlpool (the four corners), 3 player ship, 4-6 pirate kinds, 7/8/9 power-ups, 0xA
+#     (see seafight_end_pirate_turn).  Ships: 5 records of 0x42 words from 0x16CE (0 = player): +0 map value/kind, +1 action, +2 alive,
+#     +3/+4 first/last sprite, +5 done flag, +6 timer, +7 eight neighbour cells (3 words each), +0x1F heading 0-7, +0x20/+0x21 pixel x/y,
+#     +0x22/+0x23 column/row, +0x24 target heading, +0x25/+0x26 target pixel, +0x27/+0x28 target cell, +0x2B cannon range, and two
+#     cannonballs (+0x2C on, +0x2D/+0x2E position, +0x2F/+0x30 target; +0x33.. the same for the other side) (code) ---
+070000 seafight_scroll_water
+070000 ; every third frame scrolls TEXT 0 by (-1, -1) (code)
+07002A seafight_whirlpools_init
+07002A ; clears the map, puts the four whirlpools in the corners (map value 1, records 0x167C at x 0x5C/0x134, y 0x0C/0xE4) (code)
+070105 seafight_draw_whirlpools
+070105 ; animates and draws the four whirlpool records (code)
+0701DA seafight_islands_init
+0701DA ; rand(3) + 2 islands (records 0x1694, 10 words) at random free cells (code; three islands observed)
+0703C3 seafight_draw_islands
+0703C3 ; animates and draws the island records (code)
+0704E2 seafight_draw_level_dial
+0704E2 ; set 0x61 frame [0x16BD] (the level) at (0x22, 0xBE) (code; the LEVEL dial)
+07099F seafight_cell_to_xy
+07099F ; (column, row, &x, &y): x = column * 24 + 0x0C, y = row * 24 + 0x5C (code)
+0709CA seafight_xy_to_cell
+0709CA ; (x, y, &column, &row): the inverse, (x - 0x0C) / 24 and (y - 0x5C) / 24 (code)
+0709FE seafight_map_get
+0709FE ; (row, column): the map value of the cell (code)
+070A82 seafight_ship_neighbours
+070A82 ; (ship): the eight neighbouring cells of the ship with their map values into +7 (code)
+070C25 seafight_turn_toward
+070C25 ; (heading, target): one step (of eight) toward the target heading, the short way round (code)
+070CB2 seafight_ship_sail_step
+070CB2 ; (heading, x, y, &x, &y): moves the ship's pixel position one step toward the target cell along its heading (code) (inferred)
+070E5E seafight_cannonballs_start
+070E5E ; (ship): both cannonballs start at the ship's pixel position (code)
+070EDB seafight_ship_aim_broadside
+070EDB ; (ship): the two cells abeam of the ship (perpendicular to its heading), up to its range +0x2B cells and kept on the board, as the
+070EDB ; cannonball targets (code)
+0713AB seafight_step_toward
+0713AB ; (tx, ty, &x, &y): moves x and y 2 pixels toward the target (code)
+07148C seafight_cannonballs_update
+07148C ; (ship): flies both cannonballs (set 0x17 frame 0) with seafight_step_toward; where one lands seafight_shot_land; a hit ship is sunk
+07148C ; (seafight_wreck_add, seafight_ship_sunk, seafight_add_sink_score with 1); also updates the lives [0x16BF] (code; details inferred)
+0718BD seafight_hits_start
+0718BD ; (ship): the two hit-effect records 0x1818 (8 words) at the cannonball targets (code)
+0719FE seafight_draw_hits
+0719FE ; runs the hit records: sfx 0x58 and a 7-frame set-0x10 animation (code) (inferred: an explosion)
+071B3B seafight_splashes_start
+071B3B ; (ship): the two splash records 0x1868 at the cannonball targets (code)
+071C7C seafight_draw_splashes
+071C7C ; runs the splash records: set 0x19 animation (code; (observed) white splashes where the balls fall)
+071D87 seafight_shot_land
+071D87 ; (ball, x, y): in the player's turn a cell with a pirate (4-6), in the pirates' turn the player's cell (3), turns on the hit record,
+071D87 ; anything else the splash record (code)
+071E4F seafight_ship_at_cell
+071E4F ; (row, column): index 0-4 of the ship on that cell (code)
+071E9C seafight_draw_ship_flag
+071E9C ; (ship): set 0xAC frame heading * 2 + (0/1 every 30 frames) at the ship, sprite 0x49 + ship (code) (inferred: the flag)
+071F38 seafight_draw_ship_wake
+071F38 ; (ship): the same with set 0x9C while sailing (code; (observed) wakes behind moving ships)
+071FD8 seafight_wrecks_init
+071FD8 ; clears the wreck records 0x18B8 (7 words) and gives them sprites from 0x27 (code)
+07207F seafight_wreck_add
+07207F ; (pos): a free wreck record at the position (code; (observed) a wreck with a skull stays where ships sank)
+0721A9 seafight_draw_wrecks
+0721A9 ; animates and draws the wrecks (set 0x30) (code)
+07226C seafight_powerups_place
+07226C ; places power-ups on random free cells: map 9 (records 0x1915), 7 (0x1922), 8 (0x192F) (code; called by seafight_ship_sunk)
+0725D0 seafight_draw_powerup9
+0725D0 ; the two map-9 power-ups (set 0x6D) (code)
+07264E seafight_draw_powerup7
+07264E ; the two map-7 power-ups (set 0x6B) (code)
+0726CB seafight_draw_powerup8
+0726CB ; the two map-8 power-ups (set 0x74) (code)
+072748 seafight_add_sink_score
+072748 ; (by_cannon, kind): score [0x16BE] += 100/200/600 for pirate kinds 4/5/6 (200/400/800 when sunk by a cannonball, 1); each time the
+072748 ; score passes a multiple of 2000 one more life (up to 3), sfx 0x14 (code)
+072805 seafight_effects_done
+072805 ; 1 when no hit or splash record is running (code)
+0728AC seafight_sort_ship_sprites
+0728AC ; orders the ships by cell and gives them sprite ranges, so lower ships are drawn in front (code) (inferred)
+07D4B9 seafight_level_pirates_init
+07D4B9 ; per level: ships to sink [0x190D] (levels 1-8: 6, 8, 7, 8, 9, 9, 10, 11), the pirate kinds of the level, and the first pirates on the
+07D4B9 ; board (four of kind 4 in level 1) via seafight_pirate_spawn (code)
+07D703 seafight_pirate_spawn
+07D703 ; (ship, kind): record set-up (sprites, range) at a random free cell (code)
+07DB47 seafight_draw_pirates
+07DB47 ; the pirate ships (sprite_put_clipped from the pointer tables 0x1A93/0x1B0B/0x1B83 by heading) and their flags (code)
+07DC58 seafight_pirates_plan
+07DC58 ; (column, row of the player): picks each pirate's next cell toward the player (seafight_pirate_route_a / _b) (code)
+07E1B6 seafight_pirate_route_a
+07E1B6 ; (ship): one way of choosing the target cell toward the player (abs16 of the distances) (code)
+07E54F seafight_pirate_route_b
+07E54F ; (ship): the other way (code)
+07E8FA seafight_pirate_pick_step
+07E8FA ; (ship): a free neighbouring cell, chosen at random when the direct one is taken (code) (inferred)
+07EE71 seafight_pirate_turn
+07EE71 ; (ship): turns toward the target heading (seafight_turn_toward), then the sail action and sfx 0x56 (code)
+07EF42 seafight_pirate_sail
+07EF42 ; (ship): sails to the target cell; on arrival seafight_pirate_check_crash, then fires a broadside (sfx 0x57) (code)
+07F0B3 seafight_pirate_cannon
+07F0B3 ; (ship): seafight_cannonballs_update, next action when both balls have landed (code)
+07F13B seafight_pirate_wait_effects
+07F13B ; (ship): done flag +5 = 1 once its hit and splash records have ended (code)
+07F25A seafight_end_pirate_turn
+07F25A ; when every pirate is done: state 2 (player's turn), crash checks, power-ups back on the map, each power-up mode ends after 6 turns;
+07F25A ; when the map-8 mode ends with the player on a 0xA cell the ship is lost (lives - 1, seafight_player_respawn) (code)
+07F47A seafight_pirate_check_crash
+07F47A ; (ship): crash check after a pirate's move: seafight_wreck_add, seafight_ship_sunk, seafight_add_sink_score with 0 (code; which cells
+07F47A ; count as a crash is inferred; (observed) two pirates that met left a wreck and gave 300 points)
+07F939 seafight_pirates_update
+07F939 ; state 3: each live pirate not yet done runs its action (turn, sail, cannon, wait), then seafight_end_pirate_turn (code)
+07FE14 seafight_setup_layers
+07FE14 ; palette set 6, TEXT 0 (sea, 0x200 x 0x100) and TEXT 1 (frame and scroll) maps (code)
+0B5F84 seafight_player_place
+0B5F84 ; player ship record (kind 3, range 2, sprites 0x62-0x65) at a random free cell (code; the neighbour test is inferred)
+0B6133 seafight_draw_player_ship
+0B6133 ; the player ship: blinking in action 8, translucent while power-up 9 is on ([0x191F]), with the set-0x78 overlay while power-up 8 is on
+0B6133 ; ([0x1939]) (code)
+0B62B6 seafight_player_turn_ship
+0B62B6 ; action 1: turns toward the aimed heading every 6 frames, then action 2, sfx 0x56 (code)
+0B6312 seafight_player_sail
+0B6312 ; action 2: sails to the aimed cell; a whirlpool there: action 6 (sfx 0x5B); a power-up (sfx 0x59): 7 = range 3, 8 and 9 = their modes;
+0B6312 ; then action 3 (code)
+0B643E seafight_markers_from_ship
+0B643E ; both marker positions 0x16CA/0x16CC = the player's pixel position (code)
+0B6455 seafight_step_toward_b
+0B6455 ; the same code as seafight_step_toward (code)
+0B6536 seafight_draw_range_markers
+0B6536 ; set 0x17 frame 1 markers flying from the ship to the two broadside cells (code)
+0B6593 seafight_player_end_turn
+0B6593 ; action 3 (after a move, or A with no direction): the range markers fly out; when both arrive the pirates plan and state 3 (code)
+0B65D3 seafight_player_whirlpool
+0B65D3 ; action 6: the ship spins for 64 frames, then jumps to a random free cell (not a corner, no pirate next to it), sfx 0x5A, action 7 (code)
+0B6746 seafight_player_whirlpool_end
+0B6746 ; action 7: spins 64 more frames, then the pirates' turn (code)
+0B67B3 seafight_player_cannon
+0B67B3 ; action 4 (B): seafight_cannonballs_update, action 5 when both balls have landed (code)
+0B67E1 seafight_player_wait_effects
+0B67E1 ; action 5: when the hit and splash records have ended, the pirates plan and state 3 (code)
+0B6896 seafight_player_respawn
+0B6896 ; after the player's ship is lost: while lives are left, power-ups off, range 2, seafight_player_place and action 8 (code)
+0B68B7 seafight_player_respawn_wait
+0B68B7 ; action 8: 40 frames, then action 0 (code)
+# --- highwayracing (seventh pass).  4 courses ([0x1628] 1-4).  Player: x [0x162D] (Left/Right, limits [0x162F]/[0x1630]), y [0x162E],
+#     speed [0x1632] 0-300 (km/h), road scroll per frame [0x161E] = -((speed + 29) / 30) * 2, distance [0x1636] (course length [0x162A]),
+#     fuel/energy [0x1633] (15; inferred: fuel), TIME [0x1640]:[0x1641], race phase [0x162B] (0 driving, 1/2 crashed, 3 past the finish),
+#     shield [0x1634], gun [0x1635].  Traffic cars 0x16C3 (0x12 words), explosions 0x170B (7 words), shots 0x1720 (20 x 7 words: 0-11 from
+#     traffic cars 0-3 (three each), 12-19 the player's), road hazards 0x17AC (9 words), items 0x17FE (8 words), finish line 0x182F (code) ---
+098871 highwayracing_draw_hud_frame
+098871 ; the fixed HUD sprites (sprite_put_clipped 0x1ACD, 0x1AF9, 0x1AFB) (code)
+098AF3 highwayracing_draw_speed
+098AF3 ; the speed [0x1632] in digits (0x19B9 + digit * 2) (code; (observed) the km/h readout)
+098C0D highwayracing_draw_timer
+098C0D ; in play counts [0x1642] and takes one from TIME every 31 calls; at 0:00 state 3 (game over); draws mm:ss at (0x1D, 0xE0) (code)
+098D44 highwayracing_draw_speedometer
+098D44 ; the needle sprite 0x197B + speed / n (code)
+098D73 highwayracing_draw_fuel
+098D73 ; set 0x49 frame [0x1633] at (0x113, 0xCA); at 3 or less a blinking warning with sfx 0x10 every 45 frames (code) (inferred: fuel gauge)
+098DF9 highwayracing_draw_explosions
+098DF9 ; runs and draws the explosion records 0x170B (set 0x24, sfx 0x0F) (code; (observed) orange explosion when the car hits a vehicle)
+098F5E highwayracing_draw_hazards
+098F5E ; scrolls and draws the road hazard records 0x17AC (sprite table and frame per record); collision via highwayracing_hazard_hit (code)
+0991B0 highwayracing_shots_update
+0991B0 ; moves and draws the shot records 0x1720 (sprite 0x1D01); highwayracing_hazard_shot, highwayracing_traffic_shot_hit,
+0991B0 ; highwayracing_shot_hit_player (code)
+0992AA highwayracing_draw_items
+0992AA ; scrolls and draws the item records 0x17FE (code)
+099405 highwayracing_draw_finish_line
+099405 ; set 0x41 frames 0/1 for the finish line record 0x182F (code)
+0994A9 highwayracing_scenery_update
+0994A9 ; switch on the course 1-4 to its roadside scenery routine (code)
+0994D3 highwayracing_scenery_course1
+0994D3 ; course 1: roadside scenery records 0x1645 (7 words) scrolled with the road (code)
+09961A highwayracing_scenery_course2
+09961A ; course 2: the same (code)
+09983A highwayracing_scenery_course3
+09983A ; course 3: the same, with rand and depth changes (code)
+099BA0 highwayracing_scenery_course4
+099BA0 ; course 4: the same (code)
+0A0000 highwayracing_explosions_init
+0A0000 ; clears the explosion records 0x170B (code)
+0A007E highwayracing_explosion_start
+0A007E ; (x, y): first free explosion record at x, y (code)
+0A00E9 highwayracing_draw_all
+0A00E9 ; per frame: player car, traffic, progress marker, speed, timer, speedometer, fuel; in play also explosions, shots, hazards, items and
+0A00E9 ; the finish line (code)
+0A0111 highwayracing_load_resources
+0A0111 ; opens the tile maps and meta-sprites and fills the sprite pointer tables 0x197B-0x1D01 (code; highwayracing_init)
+0A04B3 highwayracing_set_course_length
+0A04B3 ; (course): [0x162A] = 0x40B0, 0x5370, 0x6630, 0x78F0 (code)
+0A056E highwayracing_setup_layers
+0A056E ; (course): palettes and TEXT 0 maps of the course, map views for the scrolling road (code)
+0A0733 highwayracing_scroll_road
+0A0733 ; scrolls the road by [0x161E] (course 4 also sideways), scenery, distance [0x1636] += speed and highwayracing_fuel_use(1) (code)
+0A0910 highwayracing_set_scroll_speed
+0A0910 ; [0x161E] = -((speed + 29) / 30) * 2 (code)
+0A0937 highwayracing_hazards_init
+0A0937 ; places the road hazards (sets 0x35, 0x37, 0x3F, random kind and lane) every 0xE10 pixels up the course (code)
+0A0AD9 highwayracing_shots_init
+0A0AD9 ; clears the shot records 0x1720 (code)
+0A0B45 highwayracing_items_init
+0A0B45 ; places the six items 0x17FE along the course (rand) (code)
+0A0D35 highwayracing_hazard_shot
+0A0D35 ; a shot on the current road hazard [0x17FD]: shot and hazard removed, next hazard (code)
+0A0E8F highwayracing_finish_line_init
+0A0E8F ; finish line record 0x182F at (0x50, 0x68) (code)
+0A0EAC highwayracing_scenery_init_course1
+0A0EAC ; course 1 roadside scenery records 0x1645 (code)
+0A0FB6 highwayracing_scenery_init_course2
+0A0FB6 ; course 2 (code)
+0A1129 highwayracing_scenery_init_course3
+0A1129 ; course 3 (rand) (code)
+0A13D1 highwayracing_scenery_init_course4
+0A13D1 ; course 4 (code)
+0A7120 highwayracing_draw_traffic
+0A7120 ; the traffic cars 0x16C3 (pointer table 0x1B65 by kind) and their set-0xF effect (code)
+0A72B0 highwayracing_traffic_init
+0A72B0 ; highwayracing_traffic_respawn for every car (code)
+0A72CE highwayracing_traffic_respawn
+0A72CE ; (car): random kind, lane and distance ahead of or behind the player (code)
+0A76CB highwayracing_traffic_collide
+0A76CB ; (car): two cars that touch both explode (highwayracing_explosion_start) and are respawned (code)
+0A7910 highwayracing_traffic_recycle
+0A7910 ; (car): counter +0xD; after 300 frames the car is respawned (code)
+0A7975 highwayracing_traffic_update
+0A7975 ; per car: y -= road scroll + own speed, then the steering, shot and recycle checks (code)
+0A7CB4 highwayracing_traffic_lane_change
+0A7CB4 ; (car): lane changes (code) (inferred)
+0A7F30 highwayracing_traffic_fire_shot
+0A7F30 ; (shot, car): sfx 0x5C, a shot from the car with an offset and speed by the car's kind (code)
+0A82E1 highwayracing_traffic_fire
+0A82E1 ; (car): fire timer +0xF; a volley of three shots (records car * 3 .. + 2) (code; some traffic shoots at the player)
+0A8448 highwayracing_traffic_shot_hit
+0A8448 ; a car hit by a shot explodes (highwayracing_explosion_start) and is respawned (code)
+0AD074 highwayracing_race_vars_init
+0AD074 ; player at (0xA0, 0xCA), speed 0, fuel 15, no shield or gun, TIME 0:40 / 0:50 / 1:00 / 1:10 for courses 1-4 (code)
+0AD0FF highwayracing_draw_player
+0AD0FF ; the player car (0x1B65) at [0x162D]/[0x162E], blinking (blend) after a hit, the gun flash set 0xF frame [0x1639] (code)
+0AD1CB highwayracing_check_traffic_crash
+0AD1CB ; the player's box against every car: crash (sfx 0x2C, explosion, sfx 8), speed 0, fuel - 1 (state 3 when none is left); the car is
+0AD1CB ; respawned (code)
+0AD3A5 highwayracing_traffic_vs_player
+0AD3A5 ; (car): how a car reacts to the player close by (positions, rand) (code) (inferred)
+0AD9E2 highwayracing_hazard_hit
+0AD9E2 ; the player's box against a road hazard: explosion, sfx 8, crash (code)
+0ADB0E highwayracing_shot_hit_player
+0ADB0E ; unless shielded: a traffic shot (records 0-11) on the player: removed, sfx 0x5D, fuel - 1, hit blink; state 3 at 0 (code)
+0ADBEC highwayracing_item_pickup
+0ADBEC ; the next item [0x182E] touched: sfx 0x13; kind 0 shield [0x1634], 1 gun [0x1635], 2-5 TIME + 5/10/15/20 seconds (code)
+0ADE12 highwayracing_player_fire
+0ADE12 ; a free player shot (records 12-19) from the car's nose, sfx 0x5C (code)
+0ADECB highwayracing_fire_repeat
+0ADECB ; while B is held: a shot every 10 calls (code)
+0ADF01 highwayracing_fuel_use
+0ADF01 ; (by_distance): counter [0x163B] += 1 (0) or += speed (1); every 1200 fuel [0x1633] - 1; at 0 state 3 (code) (inferred: fuel)
+0ADF47 highwayracing_draw_progress
+0ADF47 ; progress marker (0x1AFD) at x 0x65 + 0x6E * distance / (length - 0x168), y 0xE3 (code; the bar along the bottom)
+0ADF9F highwayracing_check_finish
+0ADF9F ; the player past the finish line y: phase 3 (code)
+0ADFB6 highwayracing_check_fuel_out
+0ADFB6 ; fuel [0x1633] at 0: state 3 (code)
+0ADFC6 highwayracing_crash_recover
+0ADFC6 ; after a crash: once no car overlaps the player, phase 0, driving allowed again, shield off (code)
+# --- followme (seventh pass): the round.  Objects (0x13 words, list [0x1702], free list [0x1701]): +2 kind (0 the girl, 1-3 and 6
+#     monsters that hurt, 4 a jump tile, 7/8 a hole open/closed, 0xA the boy), +3 path index, +4 path direction, +5 facing, +7 state, +8 phase,
+#     +9 path (corner cells), +0xA-+0xD animation, +0xE sprite table, +0x11/+0x12 x/y.  Boy [0x1704], girl's end cell [0x16F3]/[0x16F4],
+#     hearts [0x16F5] (3), lives [0x1607], level [0x1602], banner [0x16EC] (code) ---
+08752F followme_round_up32
+08752F ; (*value32, step32): *value = ceil(*value / step) * step (code; used to align the object pool)
+087573 followme_kind_sprite_table
+087573 ; (kind): sprite table of an object kind 0-8 (0x67 girl, 0x32/0x42/0x52 ..., 0xBF, 0xCB, 0xB4, 0xCC, 0xBB) (code)
+0876FD followme_path_find_cell
+0876FD ; (path, cell): index of the path leg (between two corner cells on one row or column) that contains the cell, or -1 (code)
+0878C2 followme_dir_from_delta
+0878C2 ; (x0, y0, x1, y1): 0 down, 1 up, 2 left, 3 right, 4 no move (code)
+087924 followme_path_get
+087924 ; (path, i): corner cell i of the path (code)
+08793A followme_boy_create
+08793A ; (girl): the boy object (kind 0xA, sprite table 0x22) at the girl's start, [0x1704] (code)
+08798B followme_level_build
+08798B ; (level): level entry 0xDFAF + level * 4 (object count, object list in 0xDFD7, map bits [0x1604]): each object gets its kind, sprite
+08798B ; table, start cell and one of its paths (rand) (code)
+087B3C followme_round_init
+087B3C ; object pool (0x14 records after the level data), followme_level_build, hearts 3, visited-cell bits 0x160A cleared, banner 0 (code)
+087C2F followme_draw_objects
+087C2F ; every object in list order (sprite table +0xE, frame +0x10 + animation step) (code)
+087CDB followme_draw_hearts
+087CDB ; (n, x, y, slot): n hearts (set 0x64), 0x13 pixels apart (code; the three red hearts)
+087D7F followme_draw_number
+087D7F ; (value, x, y, slot): four digits of set 0x97 (code; the score)
+088027 followme_draw_hud
+088027 ; LEVEL numeral (set 0xAB frame [0x1602]), SCORE [0x1606], lives (set 0xA1 frame [0x1607]), hearts [0x16F5] (code)
+088110 followme_draw_banner
+088110 ; banner [0x16EC] 1-7 (sets 0xAB / 0xD6) slides by table 0xE4EE for 38 frames; then (table 0xE51B): 1 -> 2 -> 3 -> play (count-down),
+088110 ; 4 = life lost (lives - 1, score - 50, round restarts), 5 and 7 = end ([0x1601] = 3), 6 = next level (code)
+08824C followme_draw_all
+08824C ; TEXT 0 map once, then objects, HUD and banner; clears the sprites no longer used (code)
+0882A2 followme_path_point_xy
+0882A2 ; (&pos, obj): pixel position of the object's current path corner (code)
+0882F6 followme_objects_unpause
+0882F6 ; while input is allowed, clears +6 of every object (code)
+088328 followme_drawlist_sink
+088328 ; (list, obj): moves the object later in the depth-sorted list while it is below the next one (code)
+0883F2 followme_drawlist_rise
+0883F2 ; (list, obj): moves it earlier while it is above the previous one (code)
+0884B9 followme_kind_in_4_7
+0884B9 ; (kind): 1 for kinds 4-7 (the objects that stand still) (code)
+0884E0 followme_state_is_1
+0884E0 ; (state): 1 when state is 1 (code)
+0884F3 followme_kind_hurts
+0884F3 ; (kind): 1 for kinds 1, 2, 3 and 6 (code; followme_monster_touch only checks these)
+08851A followme_drawlist_find_y
+08851A ; (y): last object of the list whose y is below y (code)
+08857A followme_afterimage_spawn
+08857A ; (girl): a copy of the girl in state 2 inserted in depth order (code; (observed) the fading after-images)
+0885EB followme_clamp_step
+0885EB ; (&dx, &dy): clamps both to -1..1 (code)
+088638 followme_hurt_amount
+088638 ; (kind): -1 (code; hearts lost per touch)
+088647 followme_monster_touch
+088647 ; (obj, boy): a monster within 16 pixels of the boy (and no 48-tick grace [0x16F8]) takes a heart, sfx 0x29; at 0 hearts the boy's
+088647 ; state 9 (code)
+0887BA followme_drawlist_resort
+0887BA ; (obj, &delta): followme_drawlist_rise or _sink by the sign of the y step (code)
+0887F6 followme_walkers_update
+0887F6 ; moves every object along its path one pixel a frame, back and forth; the girl drops after-images and, at her path's end, sets the goal
+0887F6 ; [0x16F3]/[0x16F4] and state 4 (code)
+088A8C followme_objects_reap
+088A8C ; when [0x16F9] is set, after-images in state 2/3 go back to the free list (code)
+088AF0 followme_girl_anim_start
+088AF0 ; (girl): animation for her state (tables 0x67, 0x77, 0x87, 0xC5) (code)
+088B87 followme_boy_anim_start
+088B87 ; (boy): animation by state: stand, walk (0x22), fall (set 8, sfx 5), caught (set 0xF, sfx 0x8A and 5), ... (code)
+088C85 followme_anim_start
+088C85 ; (obj): switch on the kind to the girl's or boy's animation, or the frame counts of the other kinds (code)
+088DB2 followme_anim_step
+088DB2 ; (obj): next frame every 4 ticks; returns 2 at the last (code)
+088E1C followme_girl_anim_end
+088E1C ; (obj): after-image state 2 -> 3 -> freed (code)
+088E63 followme_boy_anim_end
+088E63 ; (boy): after a fall or capture (states 5, 6, 9) banner 4 (FAILED) while lives are left, else 5 (code)
+088EA5 followme_objects_anim_update
+088EA5 ; per object: start, run and end its animation; holes switch between kinds 7 and 8 every 60 frames (code)
+088FDE followme_cell_blocked
+088FDE ; (cell): the cell's bit in the level's map bits [0x1604] (code; the boy cannot step there)
+089010 followme_cell_visited
+089010 ; (cell): its bit in 0x160A (code)
+089042 followme_cell_mark_visited
+089042 ; (cell): sets the bit (code)
+089071 followme_boy_off_path
+089071 ; (boy): 1 when the boy's cell is not on the girl's path (followme_path_find_cell < 0) (code)
+0890A1 followme_find_kind_at
+0890A1 ; (obj, kind): 1 when an object of that kind stands on the object's position (an open hole only while open) (code)
+089115 followme_boy_jump_tile
+089115 ; (boy, girl): on a kind-4 tile the boy is moved two corners along the girl's path, sfx 0x2A (code) (inferred: a jump tile)
+089237 followme_boy_update
+089237 ; the boy: at the goal banner 6/7 and sfx 4; off the girl's path state 5 (falls: FAILED), on an open hole state 6; each new cell
+089237 ; scores 10 (followme_add_score); D-pad moves one cell (16 pixels) unless the map bit blocks it (code)
+# --- rally / gtracing (seventh pass): the remaining helpers of the shared racing engine (rally first, then the gtracing copy found by code
+#     shape; same code with other RAM unless noted) (code) ---
+0907A9 rally_draw_player_car_sprite
+0907A9 ; the player's car: body frame by rally_player_steer_frame and scale (pointer table 0x1955), palette from +0x13, shadow set 0x15A, and
+0907A9 ; set 0x7E dust frames when sliding (code)
+090939 rally_car_size_index
+090939 ; (car): first of the 11 rows in 0x1B9D (rally_build_scale_rows) that the car's row +7 does not pass (code)
+090987 rally_draw_car_sprite
+090987 ; an opponent car: body frame by rally_car_steer_frame, size from rally_car_size_index, palette, dust (code)
+091475 rally_draw_leg_result
+091475 ; the leg result screen: leg number, place, times and best times as digits (sets 0x21, 0x118, 0x10E, 0x11C, 0xC2), blinking parts
+091475 ; (code; rally_leg_result)
+091AAF rally_draw_horizon
+091AAF ; the horizon/background sprite set [0x16EA] at the shift [0x16EB] (code) (inferred)
+0A8DCA rally_clear_21_words
+0A8DCA ; (ptr): 21 zero words (code; used on 0x16F0)
+0A8E09 rally_clear_16_words
+0A8E09 ; (ptr): 16 zero words (code; used on 0x16E0)
+0A8E48 rally_clear_13_words_a
+0A8E48 ; (ptr): 13 zero words (code; used on 0x1705)
+0A8E87 rally_clear_20_words
+0A8E87 ; (ptr): 20 zero words (code; used on 0x1600)
+0A8EC6 rally_clear_13_words_b
+0A8EC6 ; (ptr): 13 zero words, a second copy (code; used on 0x1712)
+0A904A rally_player_steer_frame
+0A904A ; car frame from the steering +4 of the player car (0 straight, up to 3 frames each way) (code)
+0A9209 rally_lean_offset
+0A9209 ; (side, amount): 0, +-8, +-0x10 or +-0x18 for amounts up to 1, 3, 7 and above (code)
+0A926D rally_car_steer_frame
+0A926D ; (car [0x1877]): frame 0, 1, 2, 4 or 5 from the car's steering +4 (code)
+0A9369 rally_clear_line_tables
+0A9369 ; clears the two 0x90-entry road line tables 0x172D and 0x17BD (code)
+0A979E rally_distance_to_row
+0A979E ; (distance, &row): row = table 0x8E65[distance] (0 at or behind the player, 0x8F beyond 0x28F); returns 1 when in range (code)
+0A97DF rally_build_scale_rows
+0A97DF ; fills 0x1B9D with the screen rows where the car size steps down (ten widths 0x4A..7 against the perspective table 0x8D45) (code)
+0C4253 rally_stub_empty
+0C4253 ; empty routine called by rally_start (code)
+0C425A rally_tables_init
+0C425A ; calls rally_build_scale_rows (code; rally_init, rally_start)
+0C55B3 rally_course_curve_lines
+0C55B3 ; per road line: curve shift 0x17BD = |curve| * table 0x8A75 / 128 (negated for the other direction); [0x184D] = 1 (code)
+0C5633 rally_course_shift_background
+0C5633 ; in a bend and moving: shifts the background rows and the horizon [0x16EB] one step (rate by speed), then rally_draw_horizon (code)
+0C5768 rally_course_apply_lines
+0C5768 ; writes the line scroll offsets ([0x1721] + 0xF0 - line) from the two line tables (code)
+0C57AD rally_course_curve_warning
+0C57AD ; 200 before the end of a segment reads the next bend: warning [0x171A] = 1 and its kind [0x171B] 1-4 (one direction) or 5-8 (the other)
+0C57AD ; by strength (code) (inferred: the bend warning sign)
+0C8D5A rally_roadside_clear_slot
+0C8D5A ; (slot): clears the 3-word roadside slot (code)
+0C8D87 rally_roadside_obj_move
+0C8D87 ; (obj): distance -= 2 * moved [0x16FC]; row from table 0x8E65 (code)
+0AB49C gtracing_draw_times
+0AB49C ; LAPTIME and TOTAL TIME digits ([0x1700]-[0x1717], pointer table 0x1B31) (code)
+0ABCC7 gtracing_draw_steering_wheel
+0ABCC7 ; eases [0x16E8] one step toward the steering [0x1604] and draws the wheel and hands (sets 0x35 / 0x3C, frames 0-6) when the frame
+0ABCC7 ; changes (code; (observed) the wheel turns with the steering)
+0B7A80 gtracing_clear_17_words
+0B7A80 ; (ptr): 17 zero words (code; used on 0x16EE)
+0B7ABF gtracing_clear_14_words
+0B7ABF ; (ptr): 14 zero words (code; used on 0x16E0)
+0B7AFE gtracing_clear_25_words
+0B7AFE ; (ptr): 25 zero words (code; used on 0x16FF)
+0B7B3D gtracing_clear_20_words
+0B7B3D ; (ptr): 20 zero words (code; used on 0x1600)
+0B7B7C gtracing_clear_13_words
+0B7B7C ; (ptr): 13 zero words (code; used on 0x1718)
+0B7D28 gtracing_car_size_index
+0B7D28 ; (car): as rally_car_size_index with the table 0x1B28 and row +5, clamped 0..10 (code)
+0B7ECC gtracing_lean_offset
+0B7ECC ; the same code as rally_lean_offset (code)
+0B7F30 gtracing_car_steer_frame
+0B7F30 ; as rally_car_steer_frame for [0x1875] (code)
+0B802C gtracing_clear_line_tables
+0B802C ; as rally_clear_line_tables for 0x1734 and 0x17C4 (code)
+0B8118 gtracing_distance_to_row
+0B8118 ; as rally_distance_to_row (code)
+0B8159 gtracing_build_scale_rows
+0B8159 ; as rally_build_scale_rows into 0x1B28 (code)
+0C5191 gtracing_course_curve_lines
+0C5191 ; as rally_course_curve_lines into 0x17C4 (code)
+0C5212 gtracing_course_shift_background
+0C5212 ; as rally_course_shift_background, with sprite_move_x_range for the background sprites (code)
+0C534B gtracing_course_apply_lines
+0C534B ; as rally_course_apply_lines (code)
+0C5390 gtracing_course_curve_warning
+0C5390 ; as rally_course_curve_warning (code)
+0C84F7 gtracing_roadside_clear_slot
+0C84F7 ; as rally_roadside_clear_slot (code)
+0C8524 gtracing_roadside_obj_move
+0C8524 ; (obj): as rally_roadside_obj_move; kind 8 is kept at the lap distance [0x16E1] - [0x1610] (code)
+0C86FD gtracing_roadside_add_finish
+0C86FD ; once per lap ([0x1724]), when the distance [0x1610] passes [0x1872], adds a kind-8 object to the roadside ring (code) (inferred: the
+0C86FD ; start/finish gantry)
+0CA0A7 gtracing_stub_empty
+0CA0A7 ; empty routine called by gtracing_start (code)
+0CA0AE gtracing_tables_init
+0CA0AE ; calls gtracing_load_tables (code; gtracing_init, gtracing_start)
+# --- trackracing (seventh pass): opponents, collisions, missiles and ranking.  Missiles: 6 records of 9 words at 0x16C4 (+0 heading,
+#     +1 speed, +2/+3 map x/y, +4/+5 screen x/y, +6 live, +7 target (a car, or a missile aimed at the player), +8 target is a car);
+#     explosions: 3 records of 4 words at 0x16FA (code) ---
+040C77 trackracing_select_draw_bars
+040C77 ; CHOOSE A CAR: six set-0x30 sprites in two rows at (0x78, 0xBC) and (0x78, 0xD3) (code) (inferred: the car's rating bars)
+040FFC trackracing_cars_init
+040FFC ; car palettes (sets 0x29-0x32), clears the four car records, sprite sets from the chosen car [0x1650] (table 0xB84B), start grid
+040FFC ; positions for the race [0x1602], heading 12 or 9 (code)
+042B37 trackracing_opponents_drive
+042B37 ; per opponent: speed (rand), moves by cos/sin of the heading (table 0xB84F), steering (trackracing_opponent_steer) and wall tests
+042B37 ; (code)
+043313 trackracing_wrong_way_check
+043313 ; per race and track sector: while the player's heading differs from the sector's (trackracing_heading_differs) [0x16C3] counts the
+043313 ; distance and [0x16C2] = 1 shows the centre sign (code) (inferred: a wrong-way warning)
+043D0C trackracing_car_wall_test
+043D0C ; (car): tests the track map under the car's points (x >> 3, y >> 3); on a hit sfx 8 and returns 1 (code)
+043FF6 trackracing_car_corners
+043FF6 ; (car): the four corner points 0x167F-0x1686 = position + offsets for its heading (table 0xB85B) (code)
+0440F7 trackracing_cars_collide
+0440F7 ; (a, b): point_in_polygon of each car's corners in the other; pushes the cars apart along their headings (code)
+044B7B trackracing_check_car_collisions
+044B7B ; every pair of the four cars that are close: trackracing_cars_collide, sfx 8 (code)
+044C60 trackracing_car_turn
+044C60 ; (car, dir): heading +1 or -1, wrapping 1..12 (code)
+044CBC trackracing_opponent_steer
+044CBC ; (car, ...): steers an opponent toward its next waypoint for the race, backing off a wall it touches (code) (inferred)
+044E88 trackracing_car_wall_stop
+044E88 ; (car): on a wall hit (trackracing_car_wall_test) back to the saved position, speed 0 (code)
+044EA9 trackracing_opponent_turn_toward
+044EA9 ; (car, dir): speed -= speed / 4 and the heading one step toward the direction (code)
+045C70 trackracing_apply_pickup
+045C70 ; (car, item, i): sets the car's state for the item (2, 3, 4, 5, 6), item 3 fires a missile (trackracing_missile_fire), palettes
+045C70 ; back to normal (code)
+04686F trackracing_line_guard
+04686F ; for each car: switch on the race to trackracing_line_guard_r1-r4 (code)
+0468DF trackracing_line_guard_r1
+0468DF ; (car): a car whose saved position is just left of x 0xCF within 50 of y 0x197 (by the finish line) and that moves on is put back
+0468DF ; and stopped (code) (inferred: no crossing the line from the wrong side)
+046964 trackracing_line_guard_r2
+046964 ; the same for race 2 (code)
+0469E7 trackracing_line_guard_r3
+0469E7 ; the same for race 3 (code)
+046A6C trackracing_line_guard_r4
+046A6C ; the same for race 4 (code)
+046D91 trackracing_missile_fire
+046D91 ; (shooter): a free missile record; the player's (3) aims at a missile coming for him (trackracing_missile_at_player) or a random
+046D91 ; opponent, an opponent's at a random other car (code)
+046ECF trackracing_missiles_screen_pos
+046ECF ; screen position of each live missile = map position - camera [0x167C]/[0x167D] (code)
+046F33 trackracing_missiles_steer
+046F33 ; turns each missile toward its target (atan2_deg, trackracing_angle_to_heading) and moves it by cos/sin (code)
+047177 trackracing_missiles_update
+047177 ; draws the missiles (set 0x108); a missile meeting a missile: both gone, explosion, sfx 0x0F; one reaching its car: state 7 (crash)
+047177 ; unless the car is in states 2-5 (code)
+0473C9 trackracing_angle_to_heading
+0473C9 ; (angle): heading 1-12 of the 30-degree sector (code)
+047516 trackracing_missile_at_player
+047516 ; the first live missile whose target is the player, or 0 (code)
+047566 trackracing_explosion_start
+047566 ; (pos): a free explosion record of the three at 0x16FA (code)
+0475C2 trackracing_draw_explosions
+0475C2 ; the explosion records (set 0x140), each frame one step, removed at the end (code)
+0476AE trackracing_cars_progress
+0476AE ; per car and race: distance along the track +0x11 from its position in the current sector (piecewise formulas) (code)
+047D62 trackracing_compute_ranks
+047D62 ; progress + trackracing_lap_weight(laps), sorted (trackracing_sort_desc): rank +0xF 1-4 of each car (code)
+047EA8 trackracing_lap_weight
+047EA8 ; (laps): laps * 8000 (code)
+047ED3 trackracing_sort_desc
+047ED3 ; (array, n): sorts n words, largest first (code)
+# --- polarslotmachine (seventh pass) ---
+0AEA3D polarslotmachine_draw_result_strip
+0AEA3D ; (t): unless the layout changed, clears sprites 0x96-0xA9 and draws a row of ten sprites (frames 9..0) at y [0x162A] from set
+0AEA3D ; 0x4F, 0x59, 0x63 or 0x6D chosen by (t >> 3) & 3, so the strip changes every 8 ticks; called by polarslotmachine_result_display
+0AEA3D ; (code) (inferred: the blinking win strip)
+0BE31C polarslotmachine_unused_timer_check
+0BE31C ; first call: [0x162C] = 0, [0x162D] = (credits [0x161D] / 10 + 14) * 8, capped at 0x640; later calls return 1 while [0x162C]
+0BE31C ; <= 0x40 and keep [0x162C] within 0x40 of [0x162D].  Only called from the unreachable case 0 of polarslotmachine_bet_state, so
+0BE31C ; its purpose is unknown (code; name a guess)
+
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
 # Names copied from other banks' hand-written names to routines with
 # the same normalised code.  Addresses in a copied comment are the
