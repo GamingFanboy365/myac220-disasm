@@ -22,9 +22,11 @@ Measured by `tools/progress.py --rom ROM`; nothing to tick here.
 
 The tracer does not follow switch jump tables by itself. Every compiler switch table in all
 eight banks has been marked by hand (`@data`/`@code` in `symbols/bankN.sym`), so each bank's
-count includes its games. Two naming passes have named about 37% of all routines (each name
-carries its evidence as a comment). Bank 7 (Education) is nearly done; the large play-loop
-routines of the action and sports games are the main gap. Library names are copied between
+count includes its games. Five naming passes have been made so far (each name carries its
+evidence as a comment). Bank 7 (Education) has every discovered entry named, but 9 of those
+entries are continuation labels (`*_partN`), not routines: the rest of a function reached by
+a `PC = 0xXXXX` jump over words the tracer did not follow. The large play-loop routines of the
+action and sports games are the main gap. Library names are copied between
 banks by `tools/propagate_syms.py`; game-specific names are only copied into the same game,
 because two games built on one template often use identical code for different things.
 
