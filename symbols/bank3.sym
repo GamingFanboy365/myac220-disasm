@@ -2861,7 +2861,7 @@
 09C941 ; clears the board cells marked 2 (code)
 
 # --- Jumping Ball (catalog 288). jumpingball_main switches on [0x162B]: 0 set-up, 1 START! banner, 2 play,
-#     3 RANKING, 4 crushed; [0x162A] frame counter (-1 = restart the state). RAM: [0x162C]/[0x162D] ball x/y,
+#     3 RANKING, 4 ending (the ball reaches the island at the top; eleventh pass); [0x162A] frame counter (-1 = restart the state). RAM: [0x162C]/[0x162D] ball x/y,
 #     [0x162E] x speed, [0x1635] height step (Height = 20 m per step), [0x17A8] score; ranking rows 0x1794[5]
 #     heights, 0x1799[5] scores, 0x179E[5] 1 = the player's row (preset CPU rows set by jumpingball_init) (code) ---
 084CEA jumpingball_state_setup
@@ -2894,8 +2894,11 @@
 0868D0 ; A: sfx 1, restart (state 0); B: sfx 1, music stop, exit_to_catalog (catalog + 100) (code)
 086BCF jumpingball_draw_number
 086BCF ; draws up to four digits with a given sprite table (code)
-086D74 jumpingball_state_crushed
-086D74 ; state 4: the crushed ball's animation, then fade_out and state 3 (code)
+086D74 jumpingball_state_ending
+086D74 ; state 4, the ending: the ball moves level with the goal island ([0x176E] + 0x14 / [0x176F] + 0x28), climbs
+086D74 ; to it ([0x1772] steps), shows sprite 8 frame 2, then fade_out and state 3 (RANKING) (code; observed with
+086D74 ; [0x1665] and the column heights poked: the ball rose beside the island and the ranking followed; eleventh
+086D74 ; pass: was jumpingball_state_crushed, but the crush is the [0x1632] branch of jumpingball_ball_crushed)
 
 # --- Crazy Tank (catalog 290). RAM: [0x1603] level 1-12, [0x1605] score, [0x1755] Life (set to 10 on level 1),
 #     [0x1763] the player tank's armour (1 = one hit destroys it), [0x174D] player state (1 driving, 3 spawning,
@@ -3871,8 +3874,9 @@
 0854E1 jumpingball_draw_items
 0854E1 ; draws the items and their pop-ups (sprites 0x16, 0x1C) from 0x1773 / 0x177D (code)
 085676 jumpingball_ball_crushed
-085676 ; the ball is crushed: crushed animation (sprites 0x08 / 0x12), fade_out, then state 3 (ranking) (code; called
-085676 ; from jumpingball_update_ball and jumpingball_state_crushed)
+085676 ; with [0x1632] = 1 the ball is crushed: crushed animation (sprites 0x08 / 0x12), fade_out, then state 3
+085676 ; (ranking); otherwise it draws and animates the ball (sprites 8 / 0x12 by its speed, sfx 0x23 / 0x3D) (code;
+085676 ; called from jumpingball_update_ball and jumpingball_state_ending; the name covers only the first branch)
 # --- Submarine (catalog 294), fifth pass: the menu screens (title, the two level grids, high scores) and the play
 #     clusters. [0x1608] is the state (0x258 = 600 set-up, 0x262 = 610 title menu), [0x162C] the menu cursor,
 #     [0x1609] the mode (0 / 1), [0x1636] the chosen level, the submarine at 0x1648 (x/y 32-bit, velocity
@@ -5620,9 +5624,11 @@
 084E35 jumpingball_new_game
 084E35 ; fade_in, srand from the frame count, ball and view values from the table 0xBC70, empty stacks with one
 084E35 ; base cell each, score 0, limits [0x17AC] = 7 / [0x17AD] = 4, then state 1 (START!) (code)
-085219 jumpingball_check_crushed
-085219 ; ends the run (state 4) when jumpingball_count_columns_at_max is 10 and the floor count [0x1665] is below
-085219 ; 0x32 - [0x17AC] (code)
+085219 jumpingball_check_reached_top
+085219 ; starts the ending (state 4) when jumpingball_count_columns_at_max is 10 and the dropped-row count [0x1665]
+085219 ; is at least 0x32 - [0x17AC] (43 rows, near the goal island) (code; eleventh pass: was
+085219 ; jumpingball_check_crushed, and the comment had the compare reversed; state_play calls it only from that
+085219 ; height on)
 085947 jumpingball_ball_rise
 085947 ; while the ball moves up (y speed < 0): adds the speed and, past the scroll line ([0x1638] = 1), scrolls
 085947 ; the world (jumpingball_scroll_world) instead of moving the ball (code)
@@ -6195,6 +6201,216 @@
 0B3883 ; by side); none returns -2 (code)
 0B38E6 waterrescue_resolve_landing
 0B38E6 ; after a bounce: a boat -> the catch, another edge -> bounce again (sfx 0x11), nothing -> the splash (code)
+# ==== eleventh pass (bank 3) ====
+# --- Puzzle Ball (eleventh pass): fitting a part, the board clean-up and the ball's route. Board 0x1645: 6 x 6
+#     cells per layer (cell x*6 + y, layer stride 0x24); layer 0 holds each column's height (-1 the floor hole,
+#     -2 / 0 restored from the level's floor table 0xB7EB), layers 1.. hold part + (kind << 4) + turn, with 0x100 /
+#     0xF00 marking the trial part written by the fit test (observed: two cubes put at (2,2) and (2,4) leave
+#     height 2 there and 0x50 in layer 2). Fit records: A (last fit) 0x1629 x, 0x162A y, 0x162B kind, 0x162C turn,
+#     0x162D layer; B (where a place request puts the part) 0x162E-0x1632 in the same order; the trial of the last
+#     frame 0x1633 x, 0x1634 y, 0x1635 kind, 0x1637 layer, [0x161F] its tool. Candidate cells under the glove:
+#     two lists of 0x13-word records at 0x17AD and 0x181F (seven outline points, then x, y, layer; +0x10 1 =
+#     valid). The ball's route: 5-word records at 0x1A76 (x, y, kind or end code, direction, layer), count
+#     [0x1A5C]; end codes 0x64 off the board, 0x69 the goal cell, 0x65 / 0x67 / 0x66 / 0x68 other stops (code) ---
+020F49 puzzleball_fit_part4_at
+020F49 ; (list, index): tries part 4 on one candidate cell: reads the four neighbours' kinds and turns at the cell's
+020F49 ; layer (board edges handled apart), keeps a ramp (kind 2) or slope (kind 6) only when it faces the cell,
+020F49 ; drops kind 3, looks kind 15 up in the level tables 0xBAD0 / 0xBACF / 0xBABB; when a kept neighbour's
+020F49 ; column is as high as the part's layer it writes the part there (both fit records, 0x100 mark) and returns 1
+020F49 ; (code; switch tables 0xBBF9 / 0xBC07; part 4 is a plate held up from the side, inferred from this)
+023D8A puzzleball_set_place_pos
+023D8A ; (record): copies the 5-word fit record (x, y, kind, turn, layer) into 0x162E-0x1632, the position
+023D8A ; puzzleball_place_tool and puzzleball_apply_tool use (code)
+023DCC puzzleball_set_last_fit
+023DCC ; (record): the same record into 0x1629-0x162D, the last fit that puzzleball_refit_last_spot tests first
+023DCC ; (code)
+023DFB puzzleball_clear_last_fit
+023DFB ; 0x1629-0x162C = -1: no last fit (code; called by puzzleball_check_fit and puzzleball_apply_tool)
+023E0E puzzleball_remove_trial_part
+023E0E ; per frame before puzzleball_apply_tool: takes last frame's trial part (0x1633-0x1637) off the board again:
+023E0E ; with the eraser only the 0x100 highlight goes (cell & 0xFF); else a cell marked 0xF00 is cleared (both
+023E0E ; cells for the two-layer parts 5 / 6), the column height drops, and an empty column gets the level's floor
+023E0E ; value back (code)
+0243A4 puzzleball_refit_last_spot
+0243A4 ; when the glove is still inside the 7-point outline of the last fit (record A, point_in_polygon): writes the
+0243A4 ; part (or, with the eraser, the 0x100 highlight) there again and returns 1, so puzzleball_check_fit skips the
+0243A4 ; search (code)
+02480C puzzleball_drop_unsupported_part
+02480C ; (x, y, layer) of a one-layer part (kinds 1-3): when the cell below is empty the part is taken off, the
+02480C ; column height is recomputed and an empty column gets the level's floor value; returns 1 when removed (code)
+024985 puzzleball_drop_unsupported_tall_part
+024985 ; the same for the two-layer parts (kinds 5 / 6): looks two layers down and clears both cells (code)
+024B1B puzzleball_read_neighbours
+024B1B ; (out, cell, layer): the kind and turn of the four side neighbours of a cell at a layer into out[8], with
+024B1B ; the cases for the board edges (x or y 0 / 5) (code; 5758 words of unoptimised compiler output)
+026BD5 puzzleball_drop_unsupported_part4
+026BD5 ; (x, y, layer) of a part 4: collects the part-4 plates joined to it (puzzleball_read_neighbours, switch
+026BD5 ; 0xBC19 / 0xBC27 on the neighbour kinds); when none of them has a facing support or a part below, all of
+026BD5 ; them are taken off; returns 1 when removed (code)
+0273BF puzzleball_drop_unsupported_parts
+0273BF ; after the eraser takes a part (puzzleball_place_tool): checks every placed part by kind (1-3
+0273BF ; puzzleball_drop_unsupported_part, 4 puzzleball_drop_unsupported_part4, 5 / 6
+0273BF ; puzzleball_drop_unsupported_tall_part) until nothing changes; each removed part goes back to its panel
+0273BF ; count 0x197B (code)
+0490F1 puzzleball_build_route
+0490F1 ; (route 0x1A76): builds the height map 0x1B2F (6 x 6 cells of 5 words: x, y, top kind, turn, height) from
+0490F1 ; the board, then follows the ball from its start [0x163E] direction / [0x163F] x / [0x1640] y / [0x1641] layer
+0490F1 ; cell by cell by the top part's kind (ramps, plates, holes, walls), writing a route record per cell until it
+0490F1 ; leaves the board (0x64), stops (0x65-0x68) or reaches the goal cell of the level (0x69, tables 0xBAD0 /
+0490F1 ; 0xBACF / 0xB7EB) (code; called by puzzleball_start_ball)
+04F560 puzzleball_route_step
+04F560 ; (&x, &y, &layer, &direction, route, n): moves one cell by the direction (0 y + 1, 1 x + 1, 2 y - 1,
+04F560 ; 3 x - 1, switch 0xBC4D); off the 6 x 6 board it writes route record n + 1 with end code 0x64 and returns 1
+04F560 ; (code)
+04FA00 puzzleball_calc_path_point
+04FA00 ; (x, y, layer, &point, direction, kind): the screen point of a cell by direction (switch 0xBC55), the same
+04FA00 ; formula as puzzleball_set_path_point but into the given point (kind 3: y offset 9) (code; 42 calls from
+04FA00 ; puzzleball_trace_ball_path)
+05BBD4 puzzleball_cells_in_glove_column
+05BBD4 ; (out, &n0, &n1): from the glove x ([0x1624] - 0x73) / 16, the screen column, lists the board cells lying in
+05BBD4 ; that column on its two diagonals (switch 0xBC2B / 0xBC31 by the column) with their counts; the candidates
+05BBD4 ; for puzzleball_fit_find_cell (code)
+05C800 puzzleball_pick_candidate
+05C800 ; (out, n0, n1): walks the two candidate lists (0x17BD / 0x182F valid flags) alternately, forwards or
+05C800 ; backwards by [0x1623] (0 after Right / Down, 2 after Left / Up), and takes the first whose outline holds
+05C800 ; the glove point and is not covered by a later one (for the eraser by height); out = {list, index},
+05C800 ; [0x1A73] = 1 (code; reached only from puzzleball_fit_find_cell_part3)
+05E5F9 puzzleball_part4_lift_outlines
+05E5F9 ; for part 4: raises each candidate's outline 8 px a layer (up to layer 8) until it holds the glove point
+05E5F9 ; and keeps that layer in +0x11; a candidate whose outline lies below the glove is dropped (code; from
+05E5F9 ; puzzleball_fit_find_cell_part4_c)
+05EA97 puzzleball_drop_hidden_candidates
+05EA97 ; clears the valid flag of a candidate whose outline is covered by a later candidate of the same list
+05EA97 ; (comparing the outline tops and bottoms, 0x17B6 / 0x17B0 / 0x1894) (code; from
+05EA97 ; puzzleball_fit_find_cell_part4_c)
+# --- Mini Fighter (eleventh pass): move-set tests. Moves (fighter record +0x12), read from
+#     minifighter_command_to_move: 0 stand, 5 crouch, 6 / 0x0C walk, 0x12 jump, 0x1A / 0x1B jumps by facing,
+#     0x18 / 0x0F the A / B attack standing, 3 / 0x19 crouching, 9 / 0x0A in the air, 0x1F-0x22 the four special
+#     moves, 0x24 the power move (uses one stock +0x02, flash, effect 0x0F), 0x16 guard, 0x13 knocked into the air,
+#     0x14 / 0x15 landed / getting up. Effect states of the record +0x44: 1, 6-9 the hit bursts per character, 5
+#     / 0x0B-0x0E / 0x11 / 0x12 attack effects, 0x0F the power flash, 0x10 cancelled (code) ---
+050848 minifighter_select_slot_pos
+050848 ; (slot): returns 0xE324 + 2 * slot, the x / y pair of a fighter on the select screen (copied into the
+050848 ; select record +5) (code; bank 5 has the same code as heroicprince_actor_size / item_size)
+051806 minifighter_move_lands
+051806 ; 1 for the moves whose path ends on the floor: 8, 9, 0x0A, 0x13, 0x14, 0x1C, and 0x1F for character 0 after
+051806 ; frame 8; minifighter_follow_move_path then sets y 0xF2 and the next move (0x13 -> 0x14 with a dust spark,
+051806 ; 0x14 -> 0x15, else 0) (code)
+051AFD minifighter_is_special_move
+051AFD ; 1 for moves 0x1F-0x22 (the four special moves); minifighter_player_moves turns a special into 0x18 / 0x0F
+051AFD ; while the counter +0x06 runs (code; same code as bank 1 followme_kind_in_4_7 / kind_hurts and bank 5
+051AFD ; heroicprince_is_boss_kind, with other numbers)
+05221B minifighter_effect_is_burst
+05221B ; 1 for effect states 1, 6, 7, 8, 9 (the per-character hit bursts of minifighter_character_hit_effect),
+05221B ; 0x11 and 0x12 (the move-0x1D effects); minifighter_cpu_control ignores the player's effect in these states
+05221B ; (code; "burst" inferred)
+052254 minifighter_is_attack_move
+052254 ; 1 for moves 3, 9, 0x0A, 0x0F, 0x18, 0x19, 0x1F-0x22 and 0x25 (the attacks); the CPU guards against them
+052254 ; within 0x40 px (code)
+052819 minifighter_can_start_power_move
+052819 ; 1 for moves 0, 3, 5, 6, 0x0C, 0x0F, 0x18, 0x19: the moves from which the power move 0x24 may start (command
+052819 ; 17, and the CPU's choice) (code; bank 5 has the same code as heroicprince_is_pickup_kind)
+0533E8 minifighter_attach_effect
+0533E8 ; while no projectile flies (+0x65 = 0) and the move is 0x25, 0x1D or (character 3) 0x21: keeps the effect
+0533E8 ; record at the fighter (x / y copied to +0x49 / +0x4A, +5 / +0x1C for move 0x1D of characters 3 / 4) and
+0533E8 ; its facing (code)
+0535AD minifighter_move_can_turn
+0535AD ; 1 for moves 0, 5, 6, 0x0C (stand, crouch, walk), the moves in which minifighter_face_each_other turns a
+0535AD ; fighter round (code; same code as 0x051AFD with other numbers)
+053AF7 minifighter_move_can_guard
+053AF7 ; 1 for the defender's moves 0, 1, 2, 5, 6, 8, 0x0B, 0x0C, 0x16; in any other move minifighter_apply_hit
+053AF7 ; clears the guard flag +0x07 (code)
+053C7D minifighter_cancel_own_effect
+053C7D ; on a hit: unless the effect record is off (+0x46 = 2), clears the defender's effect in states 5, 0x0A,
+053C7D ; 0x0B, 0x0D, 0x0E, 0x0F, 0x11, 0x12; always clears the timer +0x0E (code)
+0541B2 minifighter_is_power_effect
+0541B2 ; 1 for effect states 0x0B-0x0E, the effects of move 0x25 (by character); such an effect is not used up
+0541B2 ; when it hits a fighter, and when two projectiles meet only the others turn into their bursts (code; same
+0541B2 ; code as 0x051AFD with other numbers)
+# --- Piggy Golf (eleventh pass): the course physics. The course area [0x216F]: +0 / +1 / +3 buffers, +2 the piece
+#     list (3 words a piece: type, 32-bit offset; count at +4), +6 / +8 / +0x0A the far addresses of the edge
+#     table, the polygon records and the circle records (set per hole by piggygolf_load_hole_data). Type 1 pieces
+#     are convex polygons (0x13 words: box at +7, edge count +0x0F, edge offset +0x11; edges of 0x11 words: start
+#     x / y, end, normal at +0x0C / +0x0E, +0x10 skip); type 0 pieces are circles (0x11 words: centre +3 / +5, box
+#     +7, radius +0x0F). Positions and speeds are 32-bit, 8 fraction bits (code) ---
+0565EB piggygolf_load_polygon_edges
+0565EB ; (piece): far_read of the piece's edge records into buffer [[0x216F]]; returns the buffer (code)
+056645 piggygolf_ball_vs_circle
+056645 ; (probe {x, y, radius, piece, rim}): 1 when the ball's circle meets the circle piece (dx, dy within the
+056645 ; radius, then dx*dx + dy*dy against (r + R)^2 and (r + R + 1)^2; the one-unit rim counts only with rim set)
+056645 ; (code)
+05686D piggygolf_ball_vs_polygon
+05686D ; (probe, piece): the ball against each edge of a polygon piece (dot product with the edge normal): 0 when it
+05686D ; is outside any edge by more than its radius, else the edge it is nearest to leaving by (the contact edge)
+05686D ; (code)
+056AB1 piggygolf_point_on_edge_span
+056AB1 ; (point, edge): 1 when the point lies within the edge's x / y span, so the contact is with the edge's face
+056AB1 ; rather than a corner (code)
+056D22 piggygolf_read_polygon_piece
+056D22 ; (offset): far_read of a 0x13-word polygon record into buffer [[0x216F] + 1]; returns it (code)
+056D4E piggygolf_read_circle_piece
+056D4E ; (offset): far_read of a 0x11-word circle record into buffer [[0x216F] + 3]; returns it (code)
+056D7A piggygolf_move_ball_push_out
+056D7A ; (ball, speed, flags): moves the ball by speed >> 8, then up to 10 times pushes it out of every polygon edge
+056D7A ; (piggygolf_ball_vs_polygon) and circle (piggygolf_ball_vs_circle) whose box it overlaps, along the normal
+056D7A ; (code; first half of piggygolf_ball_physics)
+05761D piggygolf_add_contact_normal
+05761D ; (normal): adds a 32-bit unit normal to the contact list at [0x216F] + 0x0E unless it is already there;
+05761D ; returns 1 when added (code)
+0576FF piggygolf_nearest_edge_end
+0576FF ; (ball, edge): which end of an edge the ball lies beyond: -1 the start, 1 the end, 0 neither (code)
+0579E2 piggygolf_corner_in_reach
+0579E2 ; (ball): 1 when the corner point found by piggygolf_nearest_edge_end lies within the ball's radius (code)
+057B8B piggygolf_ball_bounce
+057B8B ; (ball, speed, flags): collects the contact normals (polygon faces, corners, circles) and sets the new speed
+057B8B ; from them (reflection with mul32 / div_s32); returns the bounce flag that makes piggygolf_move_ball play sfx
+057B8B ; 0x18 (code; second half of piggygolf_ball_physics; the exact bounce and friction not decoded)
+058A86 piggygolf_box_hits_course
+058A86 ; (centre, half sizes): 1 when the box meets any course piece (polygon or circle tests); piggygolf_draw_pig
+058A86 ; then draws the pig half-transparent, so it shows through the course (code)
+05B73C piggygolf_clear_card_area
+05B73C ; clears a 0x20 x 0x0F tile block of TEXT layer 0's map (row 7, column 4 on) before the scorecard is drawn
+05B73C ; (code; that this blanks the background behind the card is inferred)
+# --- Mad Ball and Jumping Ball (eleventh pass) ---
+0851C4 jumpingball_draw_goal_island
+0851C4 ; once the dropped-row count [0x1665] passes 0x28 - [0x17AC]: the goal at [0x176E] / [0x176F] (start y
+0851C4 ; -0x348, scrolled down with the view): a red ball (sprite 8, frames 0xBC64 every 20 frames) on a floating
+0851C4 ; island (sprite 0x41 frame 4) (code; observed with [0x1665] and [0x176F] poked; the Denver text's girlfriend,
+0851C4 ; inferred)
+088A2D madball_check_stage5_switch
+088A2D ; stage 5: [0x1869] = 1 while the boulder rests on the object at cell [0x186A] / [0x186B] (0x23, 0x25) or the
+088A2D ; ball stands on it (within 0x30 px); madball_update_platforms then starts platform 0 ([0x183F] = 1) and the
+088A2D ; boulder code moves the boulder away (code; "switch" inferred, not seen on screen)
+088C6D madball_slide_off_pole
+088C6D ; the ball 0x1F-0x2E px above the yellow pole of stage 1 ([0x17F7] / [0x17F8]): moves it sideways (view
+088C6D ; shift [0x168B]) until it is clear of a round top (squares table 0xBD2B), then falling state 1 (code)
+092D1E madball_draw_poles
+092D1E ; the yellow poles listed at 0x1DB1 (count per stage 0xC11D: one, on stage 1): sprite 0x75 frame 1, and their
+092D1E ; screen position in [0x17F7] / [0x17F8] (observed: patched out, the tall yellow block of stage 1 goes)
+092FB2 madball_draw_stage5_switch
+092FB2 ; stage 5: the [0x186A] object, sprite 0x67 frame 2, plus sprite 0x75 frame 2 while [0x1869] is set (code)
+098661 madball_boulder_off_ledge
+098661 ; stage 5: the boulder past the end block of a ledge (lists 0x1895 / 0x18B7) has its speeds [0x185C] /
+098661 ; [0x185D] stepped a unit a frame (to at most 8) and [0x1880] = 1, so it rolls off; the case of the platform
+098661 ; under it is handled apart (code)
+0990FA madball_ball_at_ledge_end
+0990FA ; 1 when the ball is within 0x1A px (x) / 0x16 px (y) of a ledge end block: the left ends 0x1895 (count
+0990FA ; [0x18D9]) or the right ends 0x18B7 ([0x18DA]) found by madball_place_blocks_kind1 (code)
+099982 madball_push_out_of_platforms
+099982 ; keeps the ball out of the platforms: on stage 5 platform 0 pushes it sideways (view shift [0x168B]), others
+099982 ; up or down ([0x168C]) (code)
+099B50 madball_platform_push_ball
+099B50 ; stage 5, platform 0 moving up or down with the ball on the ground: the ball inside the round end of the
+099B50 ; platform (squares 0xBD2B, at three heights) is pushed right a pixel at a time, and the boulder with it
+099B50 ; when they touch (code)
+0A3447 madball_mode7_wall_push
+0A3447 ; ball state 7 on stage 3: near the object [0x1843] / [0x1844] the ball's distance to sloped walls (line
+0A3447 ; tables 0xBE2C, 0xBE45, 0xBE57) sets its x speed [0x160E] and the view shift so it stays clear of them
+0A3447 ; (code; the object's shape is not seen, the name is not certain)
+0A7502 madball_roll_on_slopes
+0A7502 ; ball state 5 on the first three kind-2 blocks (0x1845) and state 6 on the kind-3 blocks (0x1848): the
+0A7502 ; ball follows the rising profile 0xBD12 across the block (speed and view shift); off the block it goes back
+0A7502 ; to state 0 (code; kind 2 / 3 as slopes the two ways inferred from the profile and madball_ball_drag)
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
