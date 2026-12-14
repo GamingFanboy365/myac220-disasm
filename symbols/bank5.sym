@@ -2647,7 +2647,7 @@
 079C2A earnstars_launch_comet
 079C2A ; rand(8) picks one of 8 screen edges/corners and a velocity from table 0xB150 (code)
 079A6B earnstars_update_bonus_fx
-079A6B ; the 8 effects at 0x1739 (spawned by earnstars_piece_removed) rise and fall over 7 steps, then vanish (code)
+079A6B ; the 8 effects at 0x1739 (spawned by earnstars_comet_hit and earnstars_check_clear) rise and fall over 7 steps, then vanish (code)
 079057 earnstars_level_clear
 079057 ; state 2: after 120 frames [0x1602]+1 and back to state 0; past level 20 (0x13) it stays and after
 079057 ; 9 x 40 frames exits to the catalog (code)
@@ -2676,12 +2676,16 @@
 058A18 earnstars_piece_action
 058A18 ; switch on the piece kind 1-4 to its handler (0x0593C6/0x0595CC/0x0597D9/0x0599E6, each sfx 0x2D) (code)
 058A54 earnstars_check_clear
-058A54 ; sfx 0x2C; when no piece is left with flag +2 of 0/1: sfx 0x14 and [0x1606] = 2 (level clear), the
-058A54 ; remaining pieces become kind 9 (code)
-058B8B earnstars_piece_done
-058B8B ; score +10, piece flag +2 = 2 and its particle offsets at 0x16F4 (code)
-058C02 earnstars_piece_removed
-058C02 ; score +100, the piece's first word = 0, a bonus effect at 0x1739 at its place (code)
+058A54 ; sfx 0x2C; when no star at 0x1645 is left with state +2 of 0/1 (all caught): sfx 0x14 and [0x1606] = 2
+058A54 ; (level clear), and one kind-9 bonus effect at 0x1739 is placed at each planet (0x160D) position (code; fifth
+058A54 ; pass: the earlier text said the pieces become kind 9, but the writes go to the effect records)
+058B8B earnstars_star_caught
+058B8B ; (star, x, y): score +10, star 0x1645[n] state +2 = 2 and its offset from the ring centre at 0x16F4 (code;
+058B8B ; renamed in the fifth pass from earnstars_piece_done: it acts on the 7-word star records at 0x1645, not the
+058B8B ; pieces at 0x160D)
+058C02 earnstars_comet_hit
+058C02 ; score +100, the comet's first word = 0, a bonus effect at 0x1739 at its place (code; renamed in the fifth
+058C02 ; pass from earnstars_piece_removed: its callers pass the comet records at 0x1727)
 059BF3 earnstars_check_overlap
 059BF3 ; tests the touched piece against every other piece; on a hit both get flag 1, [0x1606] = 3 (failed)
 059BF3 ; and sfx 0x2E (code)
@@ -3057,6 +3061,408 @@
 06FEDE ; LEVEL (sprite 0x60) and MOVES (0x62) panels with digits (sprites 0x48, 0x55) (code)
 06481B telescopepole_move_arrow
 06481B ; the D-pad moves the arrow [0x161F]/[0x1620] (code)
+
+# ==== fifth pass (banks 5/6) ====
+# --- Heroic Prince (catalog 257, hidden). An object engine: heroicprince_main runs heroicprince_stage_init when
+#     [0x1600] is 0, then each frame the spawner, input, hero, enemy, item, effect and projectile updates,
+#     the scroll and the drawing. Objects use one animation resource at 0x1681 (three far tables set by
+#     heroicprince_init_anim_resource; an animation context is 0x14 words: header 4 words, current frame
+#     11 words, [+0x11] frame timer, [+0x12] frame, [+0x13] loop count). Actors: the hero at 0x1689 (x
+#     [0x1692], y [0x1693], height [0x1691]) and 12 enemies of 0x36 words at 0x1777 ([+1] kind 1-10, [+6]/[+7]
+#     health / max, [+8] height, [+9]/[+0xA] x/y, [+0xD] animation, [+0x21] flags, [+0x2F] action, [+0x30]
+#     bit 0 in use); 10 items/props of 0x1C words at 0x19FF (kind 0x0B-0x14); 8 effects of 0x19 words at
+#     0x16AF; 10 projectiles of 0x1A words at 0x1B17. Stage 0-2 in [0x1602], camera x [0x160F] (limits
+#     [0x163C]/[0x163D]), ground band y [0x163E]-[0x163F] = 0x9E-0xEA, kills [0x1647], boss beaten [0x1648],
+#     message/event [0x1C87] (code) ---
+030311 heroicprince_anim_read_header
+030311 ; (res, offset32, dst): far_read of 4 words from the header table (res[0..1] + offset) to dst; only caller
+030311 ; heroicprince_anim_start (code)
+030338 heroicprince_anim_read_frame
+030338 ; (res, offset32, dst): far_read of an 11-word frame record from the frame table res[2..3] + offset (code)
+030361 heroicprince_read_hitbox
+030361 ; (res, offset32, dst): far_read of a 5-word box from the third table res[4..5] + offset; only caller
+030361 ; heroicprince_hitboxes_overlap (code)
+03038A heroicprince_anim_start
+03038A ; (res, anim, index32): clears the 0x14-word context, reads header `index` and its frame 0, [+0x13] = 0, timer
+03038A ; [+0x11] = frame word 8 (the frame's duration); 7 callers (code)
+03041E heroicprince_anim_set_frame
+03041E ; (res, anim, frame): 0 if frame < 0 or >= header word 2 (frame count); else reads that frame record, [+0x12] =
+03041E ; frame, timer = its duration, returns 1 (code)
+0304BA heroicprince_anim_advance
+0304BA ; (res, anim, step): timer -= step; returns 1 while the frame lasts, 2 on the next frame, 0 when the loop count
+0304BA ; (header word 3) is used up, 3 when held on the last frame (header word 3 = -2) (code)
+0305F2 heroicprince_init_anim_resource
+0305F2 ; (res): three make_u32 far pointers (header, frame and box tables) into res[0..5]; called with 0x1681 by
+0305F2 ; heroicprince_stage_init (code)
+03064E heroicprince_mem_zero
+03064E ; (ptr, count32): writes count zero words from ptr; 11 callers (code)
+030691 heroicprince_is_playing
+030691 ; 1 when [0x1601] == 1 and no message is up ([0x1C87] == 0), else 0; guards the per-frame updates (code)
+0306AA heroicprince_box_mirror_x
+0306AA ; (box): x0, x1 = -x1, -x0 (a hit box for an actor facing left); only caller heroicprince_hitboxes_overlap
+0306AA ; (code)
+0306CB heroicprince_rects_overlap
+0306CB ; (a, b): 1 when rectangles {x0, y0, x1, y1} a and b overlap (signed compares), else 0 (code)
+0307F8 heroicprince_init_stage_layers
+0307F8 ; (stage): TEXT layer 0 map 0/2/4 and layer 1 map 1/3/5 for stage 0/1/2, each drawn and bound with
+0307F8 ; map_view_init (views at 0x1627 and 0x1612) (code)
+0308F8 heroicprince_advance_scroll_lock
+0308F8 ; (force): unless all spawn entries are used ([0x1641] >= [0x1642]), steps the lock list [0x1643] when force or
+0308F8 ; the kills [0x1647] reach its count; the new camera right limit [0x163D] = its first word (code; the camera
+0308F8 ; stops while enemies are fought, wiki)
+030965 heroicprince_init_stage_spawns
+030965 ; (stage): clears 0x160F (0x3C words), heroicprince_init_stage_layers, ground band [0x163E]/[0x163F] =
+030965 ; 0x9E/0xEA, the stage's spawn table [0x1640] (25/47/66 entries of 7 words) and lock list [0x1643] (4/6/6
+030965 ; steps) (code; ground band = the hero's y range in the wiki)
+030A00 heroicprince_spawn_kind_is_enemy
+030A00 ; (kind): switch on kind 1-20: 1 for enemy kinds (spawned with heroicprince_spawn_enemy), 0 for item kinds
+030A00 ; (heroicprince_spawn_item); only caller heroicprince_spawn_scheduled (code)
+030A27 heroicprince_enemy_walk_in
+030A27 ; (enemy, side): sets a scripted walk (action 7) to 120 px inside the screen from side 1 (left) or 2 (right)
+030A27 ; (code)
+030AA6 heroicprince_spawn_scheduled
+030AA6 ; every frame: walks the stage's spawn table [0x1640] (7-word entries: lock step, x, y, kind, sub-kind, mode,
+030AA6 ; kill count); spawns each entry whose step is reached and whose x is within 0x160 px of the camera (modes 7/8
+030AA6 ; enter from the left/right edge, 3/4 wait for a kill count, 5/6 wait for an enemy) (code)
+030E03 heroicprince_stage_init
+030E03 ; heroicprince_main when [0x1600] == 0: clears 0x160C (0x67F words), keeps 0x1605/0x1606, animation resource
+030E03 ; 0x1681, heroicprince_hero_init and heroicprince_init_stage_spawns for stage [0x1602] (code)
+030E31 heroicprince_show_enemy_hud
+030E31 ; (enemy, defeated): enemy portrait HUD record 0x1C81: kind, health, max health, health-bar style, shown for
+030E31 ; 0x28 frames (0x14 when defeated); drawn by heroicprince_draw_enemy_hud (code; wiki: enemy portrait at bottom
+030E31 ; left)
+030E97 heroicprince_spawn_effect
+030E97 ; (kind 0-3, flags, x, y, height): first free effect slot at 0x16AF (8 x 0x19 words), animation
+030E97 ; 0x124/0x120/0x128/0x130 by kind; nothing if all 8 are in use (code)
+030F7E heroicprince_spawn_step_dust
+030F7E ; (actor, force): effect 1 at the actor's feet when forced or at given frames of some actions (frame 4 of
+030F7E ; animations 0x60/0x84/0xB4/0xDC, frame 1 of 0x150/0x188/0x1A4/0x1D4) (code; "dust" inferred)
+031134 heroicprince_update_effects
+031134 ; heroicprince_main each frame: advances the 8 effects at 0x16AF, frees each finished one (code)
+03118C heroicprince_item_set_broken_anim
+03118C ; (item): kinds 0x0B-0x11 change to a second animation (0xFC-0x110); called when an item's hit count runs out
+03118C ; (code)
+0311EA heroicprince_spawn_item
+0311EA ; (kind, drop kind, x, y): first free slot of 10 at 0x19FF (0x1C words), pick-up delay [+0x18] = 8, hits to
+0311EA ; break [+0x1B] = 2, animation 0xEC-0x12C by kind 0x0B-0x14; returns 0 when full (code)
+03131B heroicprince_update_items
+03131B ; heroicprince_main each frame: advances item animations; a breaking kind 0x11 drops by rand(1000): <100 a kind
+03131B ; 0x14 holding AT/DF item 0x12/0x13, <300 health 0x0F/0x10, >599 points 0x0B-0x0E, else nothing; a kind 0x14
+03131B ; drops its stored kind; finished 0x0B/0x0D/0x0F items leave four sparkles (code)
+031609 heroicprince_is_pickup_kind
+031609 ; (kind): 1 for 0x0B-0x10, 0x12, 0x13 (collected on touch), else 0 (code)
+031648 heroicprince_make_rect
+031648 ; (centre, half-size, out): out = {x - w, y - h, x + w, y + h} (code)
+0316BD heroicprince_actor_size
+0316BD ; (kind): pointer to the 2-word half size of actor kind in the table at 0xFC83 (code)
+0316CE heroicprince_actor_item_near
+0316CE ; (actor, item): heroicprince_rects_overlap of the actor's and the item's size boxes (code)
+031720 heroicprince_actors_near
+031720 ; (a, b): heroicprince_rects_overlap of the two actors' size boxes (code)
+031772 heroicprince_actor_init_health
+031772 ; (actor): health and max health by kind 0-10 (1000, 800, 1000, 1300, 1400, 1500, 1600, 4000, 5000, 6000, 8000)
+031772 ; and the health-bar style in flags bits 5-6 (code)
+031838 heroicprince_actor_add_health
+031838 ; (actor, delta): health [+6] += delta, kept within 0..max [+7] (code)
+031899 heroicprince_item_size
+031899 ; (kind): pointer to the 2-word half size of item kind in the table at 0xFCB6 (code)
+0318AA heroicprince_actor_set_move_xy
+0318AA ; (actor, x, y): flags bit 0 / bit 1 = the frame velocity moves x / y (see heroicprince_actor_move) (code)
+0318E4 heroicprince_actor_set_move_x
+0318E4 ; (actor, on): flags bit 0 only (code)
+031904 heroicprince_actor_set_move_height
+031904 ; (actor, on): flags bit 2: the vertical velocity goes to the height [+8] instead of y (jumps, falls) (code)
+031927 heroicprince_actor_queue_anim
+031927 ; (actor, id32, force): stores the animation id [+4..5] with [+3] = 0 (not started) unless it is already that
+031927 ; id (code)
+031972 heroicprince_dir_to_target
+031972 ; (from, to, margin): bit mask 1 target right, 2 left, 8 below, 4 above (beyond margin) (code; bit meaning
+031972 ; inferred from the sign tests)
+031A15 heroicprince_actor_set_dir_bits
+031A15 ; (actor, bits, mode): mode 1-4 replaces the horizontal (bits 0-1) or vertical (bits 2-3) direction bits [+2];
+031A15 ; otherwise [+2] = bits (code)
+031AB3 heroicprince_actor_set_anim
+031AB3 ; (actor, id32, force): unless the same id is running, [+4..5] = id, [+3] = 1, move flags off, sub-pixel
+031AB3 ; [+0xB..0xC] cleared, heroicprince_anim_start (code)
+031B33 heroicprince_actor_switch_anim
+031B33 ; (actor, id32): starts another animation at the same frame number (attack follow-ups) (code)
+031B8C heroicprince_hitboxes_overlap
+031B8C ; (boxes A, count A, mirror A, boxes B, count B, mirror B, dx, dy, out): tests every box pair read with
+031B8C ; heroicprince_read_hitbox; on a hit out = the middle of the overlap and returns 1 (code)
+031D33 heroicprince_attack_blocked
+031D33 ; (attacker dir, defender dir): 1 when the two face each other (bit 1 vs bit 0) (code; used for the guard
+031D33 ; action, inferred)
+031D6E heroicprince_actor_hits_actor
+031D6E ; (attacker, target, out): size boxes near, then the attacker frame's attack boxes against the target frame's
+031D6E ; body boxes (heroicprince_hitboxes_overlap) (code)
+031E41 heroicprince_actor_hits_item
+031E41 ; (actor, item, out): the same test against an item's body boxes (code)
+031EEF heroicprince_actor_touches_item
+031EEF ; (actor, item): only on the ground (height >= 0): size boxes overlap (code)
+031F4E heroicprince_clamp_to_ground
+031F4E ; (&y): keeps y within [0x163E]..[0x163F] (code)
+031F75 heroicprince_actor_move
+031F75 ; (actor): adds the frame's velocity (1/64 px) to x (mirrored when facing left) and to y or the height by the
+031F75 ; move flags (code)
+0320AB heroicprince_camera_follow
+0320AB ; (x, y): camera [0x160F] towards x - 160 within [0x163C]..[0x163D], at most 4 px per frame (code)
+03214B heroicprince_start_shake
+03214B ; [0x1611] = 8 (screen shake frames; heroicprince_scroll alternates +-2 px); big falls and the boss kind 9
+03214B ; stomp (code)
+032155 heroicprince_scroll
+032155 ; heroicprince_main each frame: drops items more than 0x1F px left of the camera, applies the shake and scrolls
+032155 ; both map views (the far layer at half speed) (code)
+0321F5 heroicprince_add_score
+0321F5 ; (points): 32-bit score 0x160A += points, within 0..99999; each new multiple of 5000 gives
+0321F5 ; heroicprince_add_hp(1) and sfx 0x7B (code)
+03228B heroicprince_add_defense
+03228B ; (n): DF [0x1608] += n, at most 3; the hero plays animation 0x18 (code; DF = 0x1608 from the HUD order)
+0322B2 heroicprince_add_attack
+0322B2 ; (n): AT [0x1607] += n (no cap); the hero plays animation 0x18 (code)
+0322D0 heroicprince_spawn_projectile
+0322D0 ; (x, y, side): free slot of 10 at 0x1B17 (0x1A words), delay -0x80, animation 0x1EC (code)
+032355 heroicprince_update_projectiles
+032355 ; heroicprince_main each frame: projectiles fly 8 px per frame towards the side, then animation 0x1F0; a hit on
+032355 ; the hero is heroicprince_hero_hit with damage 100 (code)
+0324E9 heroicprince_key_record
+0324E9 ; (history, key 0-5): pointer to that key's 8-word timing record (code)
+032514 heroicprince_key_record_update
+032514 ; (history, key, state): 0 clears it, 1 pressed (frame counter as press time), 2/3 held/released times (code)
+0325A6 heroicprince_update_key_history
+0325A6 ; (history 0x164B): heroicprince_key_record_update for the six buffered keys at 0x167B (code)
+03260A heroicprince_decode_command
+03260A ; (history): turns the key timing records into a hero command 1-0x12 (attacks, jump, guard, special, walks in 8
+03260A ; directions); presses within 20 frames count as combinations (code)
+032B20 heroicprince_hero_init
+032B20 ; (stage): hero at x 0, y 0xC8, kind 0, health by kind, animation 8, facing right; walk-in [0x1687] = 4 (Right)
+032B20 ; for [0x1688] = 45 game frames (code)
+032B64 heroicprince_check_stage_clear
+032B64 ; heroicprince_main each frame: once the stage boss is beaten ([0x1648]) the others flee, then after [0x1649]
+032B64 ; frames with the hero on the ground: animation 0x34 (victory), music stop, sfx 0x78 (code)
+032C27 heroicprince_clamp_hero
+032C27 ; (hero): x within [0x163C]..[0x163D] + 320 and y within the ground band (code; the right limit ignores the
+032C27 ; sprite width: the off-screen walk in the wiki)
+032C66 heroicprince_actor_play_anim
+032C66 ; (actor, id32, force): no queued follow-up ([+0x22] = -1, [+0x23] = 0), heroicprince_actor_set_anim; 9 callers
+032C66 ; (code)
+032CE6 heroicprince_update_hero
+032CE6 ; heroicprince_main each frame: moves and clamps the hero, advances the animation (sfx 0x6A/0x77 on swing
+032CE6 ; frames), at the end of 0x34 (victory) message 2 (stages 0-1) or 3 (stage 2), at the end of 0x40 (down)
+032CE6 ; heroicprince_add_hp(-1), else the queued follow-up or idle 8; camera follow (code)
+032EDD heroicprince_hero_attacks
+032EDD ; heroicprince_main each frame: the hero's attack boxes against each enemy (guarded: spark and sfx 0x6B; hit:
+032EDD ; heroicprince_enemy_take_hit) and each item (touch collects a pick-up, sfx 0x70: 0x0B-0x0E 300/ 100/200/50
+032EDD ; points, 0x0F/0x10 health +500/+150, 0x12 DF +1, 0x13 AT +1; two hits break kind 0x11, sfx 0x7C, others 0x6D)
+032EDD ; (code; switch table 0xFCE6)
+033210 heroicprince_update_input
+033210 ; heroicprince_main each frame: during the walk-in [0x1688] the keys are faked (Right), at its end message 1
+033210 ; (stage banner); else heroicprince_read_input to 0x167B; then heroicprince_update_key_history (code)
+03325A heroicprince_anim_can_act
+03325A ; (id32): 1 for the animations a new command may interrupt (8 idle, 0, 4 walk, 0x3C guard) (code; names of the
+03325A ; animations inferred)
+03328D heroicprince_anim_is_jump
+03328D ; (id32): 1 for 0x24 and 0x30 (code; jump inferred from heroicprince_actor_set_move_height uses)
+0332AE heroicprince_hero_landing
+0332AE ; heroicprince_main each frame: when the height is back to 0 after a jump or fall: dust, then idle, animation
+0332AE ; 0x38, or 0x40 (down, health 0) / 0x44 (get up) (code)
+033361 heroicprince_actor_face
+033361 ; (actor, bits, mode): heroicprince_actor_set_dir_bits, then flag bit 3 = facing left, bit 4 = bit 3 of the
+033361 ; direction (code)
+0333BD heroicprince_hero_can_special
+0333BD ; (hero): 1 when health > 125 and the animation is one of 0, 4, 8, 0xC, 0x10, 0x1C, 0x20, 0x28, 0x3C (code)
+033473 heroicprince_hero_command
+033473 ; heroicprince_main each frame: heroicprince_decode_command, then the matching animation: combos 0x0C -> 0x1C
+033473 ; -> 0x20, special 0x14 (costs 125 health, sfx 0x76), jump 0x24, guard 0x3C, walks (code)
+03389B heroicprince_actor_knock_back
+03389B ; (actor, dir, knock down): sfx 0x79 at 0 health else 0x6C; animation 0x28 (stagger) or 0x2C (thrown, moving
+03389B ; up), facing the hit (code)
+033955 heroicprince_hero_hit
+033955 ; (hero, point, dir, knock down, damage): guarding (0x3C) and facing the attacker blocks it (spark, sfx 0x6B,
+033955 ; animation 0x48); else damage - DF x damage / 10 off the health, knock back, effect 0 (code)
+033A56 heroicprince_hero_attack_damage
+033A56 ; damage of the hero's current attack animation (50, 80, 100 or 500 by a switch on the id), times AT + 1 except
+033A56 ; for the special 0x14; 0 while [0x1C89] (code)
+033AE7 heroicprince_enemy_anim_id
+033AE7 ; (kind, action): 32-bit animation id from the table at 0xFD3B (14 actions per kind) (code)
+033B12 heroicprince_enemy_set_action
+033B12 ; (enemy, action, force): boss kinds play sfx 0x7A on actions 9-0xC; the action's animation; [+0x2F] = action
+033B12 ; (code)
+033B91 heroicprince_is_stage_boss
+033B91 ; (kind): stage 0 kind 7, stage 1 kind 8, stage 2 kind 10 (code)
+033BC8 heroicprince_is_boss_kind
+033BC8 ; (kind): 1 for kinds 7-10 (code)
+033BEF heroicprince_boss_beaten
+033BEF ; returns [0x1648] != 0 (code)
+033BFF heroicprince_spawn_enemy
+033BFF ; (kind, x, y, mode): first free of 12 slots at 0x1777 (0x36 words), health by kind, AI chances [+0x32.. +0x35]
+033BFF ; by kind, action 0; the stage boss is kept in [0x164A]; palette set 0x42-0x51 / 0x2A-0x33 by kind (code)
+033E5B heroicprince_enemy_ai_ready
+033E5B ; (enemy, hero): the enemy wakes when the hero is within 120 px; 0 while in actions 2-6 or 0xD (hit, down, ...)
+033E5B ; (code; action meanings inferred)
+033ED9 heroicprince_enemies_flee
+033ED9 ; once the boss is beaten: every other enemy gets a walk to the camera's left edge - 64 (action 7) (code)
+033F9B heroicprince_score_enemy
+033F9B ; (enemy): heroicprince_add_score by kind 1-10: 50, 80, 100, 150, 225, 250, 600, 700, 850, 1000 (code)
+033FEF heroicprince_enemy_take_hit
+033FEF ; (enemy, hero): health -= heroicprince_hero_attack_damage; at 0 heroicprince_score_enemy and a death sfx
+033FEF ; (bosses 0x71-0x74, others 0x6E); reaction action 2 (stagger), 3 (knocked down) or 5 (thrown) (code)
+034210 heroicprince_ai_script_wait
+034210 ; picks the wait script (6-word entries of action/duration pairs) (code)
+03423C heroicprince_ai_script_near
+03423C ; (kind): rand of 2-3 attack scripts for the kind, used when the hero is close (code)
+0342BA heroicprince_ai_script_far
+0342BA ; (kind): rand of 2-4 scripts for the kind, used when the hero is away (code)
+034324 heroicprince_ai_script_approach
+034324 ; picks the walk-to-the-hero script (code)
+034350 heroicprince_enemy_choose_script
+034350 ; (enemy, ai, hero): by rand(100) against the kind's chances: near the hero guard (mode 2) / attack / wait,
+034350 ; away from it approach / far script / wait; copies the script's steps (code)
+0344B7 heroicprince_enemy_script_step
+0344B7 ; (enemy): pointer to the current script step (enemy + 0x24 + 2 x step) (code)
+0344CE heroicprince_enemy_script_reset
+0344CE ; (enemy): [+0x2A] = [+0x2B] = 0 (code)
+0344E7 heroicprince_enemy_script_next
+0344E7 ; (enemy): step [+0x2B] += 1, timer [+0x23] = 0 (code)
+03450B heroicprince_boss3_throw
+03450B ; (enemy): kind 10 in action 10 throws a projectile from the screen edge at a random height of the ground band
+03450B ; (code)
+034578 heroicprince_update_enemies
+034578 ; heroicprince_main each frame: per enemy the script, landing (shake for kind 9), death (kills [0x1647] +1; a
+034578 ; stage boss sets [0x1648] and drops an AT or DF item, whichever stat is lower), animations, AI (code)
+034CD8 heroicprince_enemy_attack_damage
+034CD8 ; (enemy): damage of its attack by kind: 50, 60, 70 (kinds 3-6), 80 or 100 for the bosses' actions (code)
+034D67 heroicprince_enemies_attack
+034D67 ; heroicprince_main each frame: the first enemy whose attack boxes touch the hero: heroicprince_hero_hit
+034D67 ; (bosses 9/10 knock down) (code)
+034E18 heroicprince_world_to_screen_x
+034E18 ; (x): x - camera [0x160F] (code)
+034E26 heroicprince_world_to_screen_y
+034E26 ; (y): y - [0x1610] (code)
+034E34 heroicprince_screen_to_world_x
+034E34 ; (x): x + [0x160F] (code)
+034E43 heroicprince_screen_to_world_y
+034E43 ; (y): y + [0x1610] (code)
+034E52 heroicprince_draw_item
+034E52 ; (item, slot): draw_sprite_pair at its screen position; returns the slots used (code)
+034EB1 heroicprince_draw_effect
+034EB1 ; (effect, slot): draw_sprite_pair_flipped at its position and height (code)
+034F22 heroicprince_draw_projectile
+034F22 ; (projectile, slot): draw_sprite_pair (code)
+034F87 heroicprince_draw_actor
+034F87 ; (actor, slot): the current frame's sprites with draw_sprite_pair_flipped, mirrored by flag bit 3 (code)
+035126 heroicprince_draw_stat
+035126 ; (value, x, y, slot): one or two digits (sprite 0xF3) centred on x; HUD HP, AT, DF (code)
+035201 heroicprince_draw_health_bar
+035201 ; (style 0-2, health, max, x, y, slot): bar sprite 0xFD/0x116/0x13E, frame = health scaled to the style's
+035201 ; length (div_s32) (code)
+035447 heroicprince_draw_enemy_hud
+035447 ; (slot): while [0x1C85] counts down: portrait (sprite 0x95, blinking when defeated) and health bar at (0x18,
+035447 ; 0xD7) (code; wiki: enemy portrait and bar at bottom left)
+035500 heroicprince_object_depth
+035500 ; (object): sort key by object type 0-3 (actor, item, effect, projectile) (code)
+03554C heroicprince_sort_partition
+03554C ; (list, lo, hi): one quicksort partition of the draw list by depth, pushes the sub-ranges on the stack 0x1C6B
+03554C ; ([0x1C7F] entries) (code)
+0357C2 heroicprince_sort_draw_list
+0357C2 ; (list, last): quicksort driven by the explicit stack 0x1C6B (code)
+035826 heroicprince_build_draw_list
+035826 ; collects items, effects, projectiles, enemies and the hero into 0x1C1B ([0x1C80] entries) and sorts it (code)
+035A4C heroicprince_draw_objects
+035A4C ; (slot): draws the sorted list by object type (actor, item, effect, projectile) (code)
+035B49 heroicprince_draw_message
+035B49 ; (slot): message [0x1C87], blinking every 12 frames: 1 STAGE banner (sprite 0x19A frame 0 and the stage
+035B49 ; number), 2/4/3 frames 1/2/3 of sprite 0x19A; after 58 frames 2 goes to the next stage ([0x1602] + 1, [0x1601]
+035B49 ; = 2), 3 and 4 to [0x1601] = 3 (exit to the menu) (code; frame texts not seen: 2 stage clear, 4 game over, 3
+035B49 ; all clear, inferred)
+
+# --- Earn Stars (catalog 427), the ring geometry. A piece at 0x160D is a planet whose ring (kind 1 circle,
+#     kinds 2-4 polygons from vertex tables, [+1] orientation, [+3] size step) grows with each A press;
+#     the 7-word records at 0x1645 are the stars to catch ([+2]: 0 idle, 1 twinkling, 2 caught), so the
+#     names earnstars_piece_done / earnstars_piece_removed of the third pass were renamed
+#     earnstars_star_caught / earnstars_comet_hit (they act on 0x1645 and 0x1727 entries). Points are
+#     32-bit x, y pairs (code) ---
+05721C earnstars_dist_sq
+05721C ; (p, q): dx * dx + dy * dy with mul32 on 32-bit points (code)
+0572A6 earnstars_dot
+0572A6 ; (a, b, o): (a - o) . (b - o) (code)
+057338 earnstars_cross
+057338 ; (a, b, o): (a - o) x (b - o), the z of the cross product (code)
+0573CA earnstars_segments_cross
+0573CA ; (a, b, c, d): bounding-box rejection, then the signs of four earnstars_cross products: 1 when segment ab
+0573CA ; crosses cd (code)
+0575B9 earnstars_point_near_segment
+0575B9 ; (a, b, p, r): 1 when point p is within r of segment ab (end distances by earnstars_dist_sq when the
+0575B9 ; earnstars_dot shows p beyond an end, else cross^2 / length^2) (code)
+057705 earnstars_circles_touch
+057705 ; (c1, c2, r1, r2): earnstars_dist_sq < (r1 + r2)^2; 8 callers (code)
+0577D5 earnstars_polygon_touches_circle
+0577D5 ; (shape, centre, r): bounding circle first (earnstars_circles_touch), then every edge with
+0577D5 ; earnstars_point_near_segment (code)
+057B1C earnstars_polygon_holds_circle
+057B1C ; (shape, centre, r): like earnstars_polygon_touches_circle, plus point_in_polygon32 for a centre inside the
+057B1C ; ring (code)
+057EE9 earnstars_rings_overlap
+057EE9 ; (pair): two pieces' rings: bounding circles, then edge pairs with earnstars_segments_cross; only caller
+057EE9 ; earnstars_check_overlap (code)
+058C75 earnstars_get_ring_polygon
+058C75 ; (out, piece): the vertex list of a kind 2-4 ring from the tables at 0xB181.. by orientation [+1] and size
+058C75 ; [+3] (-1 = the smallest) (code)
+0593C6 earnstars_ring_circle
+0593C6 ; piece kind 1 (earnstars_piece_action): every star within the circle ring (radius table 0xB1D1 by size, star
+0593C6 ; radius 11) is earnstars_star_caught, then earnstars_check_clear; a comet within 13 is earnstars_comet_hit
+0593C6 ; with sfx 0x2D (code; wiki: the pale ring drawn by A)
+0595CC earnstars_ring_kind2
+0595CC ; piece kind 2: the same with the polygon ring (earnstars_get_ring_polygon, earnstars_polygon_touches_circle
+0595CC ; for stars, earnstars_polygon_holds_circle for comets) (code)
+0597D9 earnstars_ring_kind3
+0597D9 ; piece kind 3: as earnstars_ring_kind2 (code)
+0599E6 earnstars_ring_kind4
+0599E6 ; piece kind 4: as earnstars_ring_kind2 (code)
+079E13 earnstars_twinkle_star
+079E13 ; from rand(star count) on, the first idle star gets state 1 (twinkle) with its timers cleared (code)
+08AA18 point_in_polygon32
+08AA18 ; (vertices, n, pt): crossing-number test on 32-bit points (4 words each; edge crossings found with
+08AA18 ; mul32/div_s32); only caller earnstars_polygon_holds_circle; also in bank 0 (0x027A26) (code)
+08A790 point_in_rect32
+08A790 ; (rect, pt): rect {x0, y0, x1, y1} of 32-bit values; 1 when x0 <= x <= x1 and y0 <= y <= y1 (code; only caller
+08A790 ; telescopepole_arrow_on_pole)
+0960EF ipow32
+0960EF ; (base32, n): base^n by repeated mul32 from 1; callers earnstars_cursor_on_piece (squares) and 0x04D641 (Fly
+0960EF ; Through Flowers) (code)
+
+# --- Polar Bear (catalog 439), holes and hits. Hole records 0x160B (4 x 0xB words: [+0] occupant kind 1-9,
+#     [+3] picture, [+8] timer, [+9] state), hammer / hit / effect sprites 0x164F, 0x1667, 0x167F (4 x 6
+#     words each), effect [0x1608] (5-9) on hole [0x1609] (code) ---
+066A9D polarbear_draw_holes
+066A9D ; the four hole sprites (0x3B frames 0-3 at fixed places) (code)
+066CD5 polarbear_draw_play
+066CD5 ; polarbear_draw state 1: empty (code)
+0670C2 polarbear_set_occupant
+0670C2 ; (hole, kind 1-9): copies the kind's 11-word template into the hole record (code)
+0671AF polarbear_draw_occupants
+0671AF ; draws each used hole's occupant, the hit picture in states 3/5 and the blinking 0xDB/0xDF markers (code)
+0673FA polarbear_update_holes
+0673FA ; polarbear_play each frame: per hole the pop-up timers (by level from 0xE4A6), a new occupant by rand from the
+0673FA ; level's list of 10 at 0xE2B1 (bonus kinds 5-9 by rand(5)), states 0-7 (code)
+067A94 polarbear_start_hammer
+067A94 ; (hole): from polarbear_strike: the hammer sprite, and by the hole's state the hit pictures (state 3 costs 30
+067A94 ; timer frames) (code)
+067C5F polarbear_draw_hammers
+067C5F ; the D-pad cursor hammer on hole [0x160A] and the hammer / hit / effect sprites, fading with
+067C5F ; sprite_set_global_blend (code)
+067EE2 polarbear_update_hits
+067EE2 ; polarbear_play each frame: steps the hammers; a hit bear scores +100 or +150 and at the level's target (table
+067EE2 ; 0xE2A9) the level is clear ([0x1605] = 3, sfx 0x0C); a wrong hit costs 100 (only with 100 or more); bonus
+067EE2 ; kinds call polarbear_start_effect; sfx 0x4E-0x51 (code)
+0683E7 polarbear_effect_stun_all
+0683E7 ; effect 8: every bear not being hit gets state 3 or 4 (hit picture) (code; "stun" inferred)
+0684A1 polarbear_start_effect
+0684A1 ; (kind 5-9): 5 one random waiting bear gets state 6, 6 every bear in state 0/1 gets state 2, 7 stops the
+0684A1 ; clock, 8 polarbear_effect_stun_all, 9 the hammer hits all four holes; [0x1608] = effect (code; 7 and 9 from
+0684A1 ; polarbear_update_clock and polarbear_strike)
+0685E6 polarbear_draw_effect
+0685E6 ; the running effect's picture on its hole (sprites 0xAC/0xAF/0xB4/0xB9) or, for effect 9, a hammer on every
+0685E6 ; other hole (code)
 
 # --- end of game-internal routines ---
 
