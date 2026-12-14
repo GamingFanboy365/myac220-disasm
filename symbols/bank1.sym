@@ -3450,7 +3450,7 @@
 0B232E colorbeadloops_init
 0B232E ; called by colorbeadloops_main on screen entry: system_init, clear_ram_1600, a game set-up routine sub_0B201A, load_palette_set, draw_sprite_pair, div_s16; initial values in 23 RAM words (code)
 0BCF44 spinmatch_init
-0BCF44 ; called by spinmatch_main on screen entry: ppu_init, resource_init, a game set-up routine sub_0BCF38, sound_play_music(0x1D,0x01), load_palette_set; initial values in 7 RAM words (code)
+0BCF44 ; called by spinmatch_main on screen entry: ppu_init, resource_init, spinmatch_clear_ram, sound_play_music(0x1D,0x01), load_palette_set; initial values in 7 RAM words (code)
 0BF46B shapeswitcher_init
 0BF46B ; called by shapeswitcher_main on screen entry: ppu_init, resource_init, sound_play_music(0x1A,0x01), a game set-up routine sub_0BF45F, load_palette_set, text_layer_init, text_draw_map_w, text_set_scroll_deferred; initial values in 2 RAM words (code)
 0C6E48 bumperballs_init
@@ -3462,7 +3462,7 @@
 0CB5B7 highwayracing_init
 0CB5B7 ; called by highwayracing_main on screen entry: clear_ram_1600, system_init, a game set-up routine sub_0A0111 (code)
 0CB6AF polarslotmachine_init
-0CB6AF ; called by polarslotmachine_main on screen entry: system_init, rand, a game set-up routine sub_0C9A25, exit_overlay_allow; initial values in 2 RAM words (code)
+0CB6AF ; called by polarslotmachine_main on screen entry: system_init, rand, polarslotmachine_account_init, exit_overlay_allow; initial values in 2 RAM words (code)
 0CB8FC elvishboy_init
 0CB8FC ; called by elvishboy_main on screen entry: system_init, clear_ram_1600; initial values in 3 RAM words (code)
 0CB9EB forestadventure_init
@@ -3787,7 +3787,7 @@
 0A45BE ; player record for a new level or life: action 0, sprite set 0x215, map X [0x19D7] = 0x14, screen X = map X - [0x18F1], ...;
 0A45BE ; on the first level ([0x1602] = 0) lives/hearts set up; then elvishboy_draw_player (code)
 0A46D9 elvishboy_player_update
-0A46D9 ; state 2: the player's movement, jump and fall (sub_0A4726 ... sub_0A4AD9 with map_view_scroll_x/y), elvishboy_player_dying,
+0A46D9 ; state 2: the player's movement, jump and fall (elvishboy_player_stand ... elvishboy_player_respawn with map_view_scroll_x/y), elvishboy_player_dying,
 0A46D9 ; elvishboy_player_hit, elvishboy_pickup_items, elvishboy_check_fall (code)
 0A4617 elvishboy_draw_player
 0A4617 ; draws the player (set [0x19D9] frame [0x19DA] at [0x19D5],[0x19D6], sprites 0xD2-0xD5), blinking with sprite_set_blend_range while
@@ -3820,8 +3820,8 @@
 # --- forestadventure: same platform engine as elvishboy, player record 0x19AF-0x19C1 (0x1E below elvishboy's): [0x19AF] action,
 #     [0x19B4] lives, [0x19B5] hearts, [0x19B6] score, [0x19B7]/[0x19B8] screen X/Y; keys 0x19A8-0x19AD (forestadventure_read_keys) ---
 0A5CE9 forestadventure_player_update
-0A5CE9 ; state 2: the player's movement routines (sub_0A5D36 ... sub_0A6066), forestadventure_player_land, forestadventure_player_dying,
-0A5CE9 ; sub_0A6FA1, forestadventure_pickup_items, forestadventure_check_fall (code; same call layout as elvishboy_player_update)
+0A5CE9 ; state 2: the player's movement routines (forestadventure_player_stand ... forestadventure_player_respawn), forestadventure_player_land, forestadventure_player_dying,
+0A5CE9 ; forestadventure_player_hit, forestadventure_pickup_items, forestadventure_check_fall (code; same call layout as elvishboy_player_update)
 0A5C09 forestadventure_draw_player
 0A5C09 ; draws the player (sprites 0xD2-0xD5), blinking with sprite_set_blend_range, plus the power-up effect (code; 0.89 similar to elvishboy_draw_player)
 0A5FC1 forestadventure_player_land
@@ -4591,9 +4591,9 @@
 0C5488 ; counts the segment length [0x1716] down by the distance moved [0x16FC]; at 0 reads the next segment from the course data [0x16E3] +
 0C5488 ; [0x1717]: bend direction [0x1713] (0/1/2), strength [0x1712] (code)
 0C5517 rally_course_ease_curve
-0C5517 ; moves the current curve [0x1715] step by step toward the segment's target [0x1714] (+-0x8F) (code; same code as gtracing's 0x0C50F5)
+0C5517 ; moves the current curve [0x1715] step by step toward the segment's target [0x1714] (+-0x8F) (code; same code as gtracing_course_ease_curve)
 0C8FFE rally_update_roadside_objects
-0C8FFE ; per race frame: rally_roadside_move, then 0x0C8FE4 (drop passed objects, spawn new ones) on the ring of 8 objects at 0x16C8
+0C8FFE ; per race frame: rally_roadside_move, then rally_roadside_refill (drop passed objects, spawn new ones) on the ring of 8 objects at 0x16C8
 0C8FFE ; (3 words each; first [0x172A], count [0x172B]) (code)
 0C8DE7 rally_roadside_move
 0C8DE7 ; moves each live roadside object toward the player by the distance moved [0x16FC] (code)
@@ -4854,6 +4854,708 @@
 0B5F5A ; sprite_clear_range(0xE5, 0xE8); while [0x16C6] = 1 the marker (set 0x08 frame = direction [0x16C7]) at [0x16C8]/[0x16C9] (code)
 0B68CF seafight_player_ship_update
 0B68CF ; switch on the player ship action [0x16CF] (0..8): game over check on lives [0x16BF], then the action handlers (code)
+
+# ==== fifth pass (bank 1) ====
+# --- library (fifth pass): map views that call a per-row callback, and point-in-polygon.  These propagate to the other banks ---
+083EE9 map_view_cb_init
+083EE9 ; (view, layer, w, h, x, y, a6, a7, a8): as map_view_init, but view[1] = 0 and no gfx_get_map_info call: view[0] = layer,
+083EE9 ; [9]/[0xA] = w/h, [2]-[6] = args 4-8, [7]/[8] = text_get_char_width/height, [0xD]/[0xE] = 0 (code; bank 1 caller 0x0A0656
+083EE9 ; passes (0x1609, 0, 0xE0, 0x78, 0, 0, 0, 1, 1); bank 0 copy 0x06EB05)
+0842F8 map_view_cb_step_y
+0842F8 ; (view, dy, cb): as map_view_step_y, but for each newly exposed row calls a far callback through the 2-word {SR, PC}
+0842F8 ; descriptor at cb with 6 arguments (R3 = cb - 1; POP SR, PC FROM [R3] at 0x08444B, which the disassembler prints as RETF)
+0842F8 ; (code; bank 0 copy 0x06EF14)
+084596 map_view_cb_scroll_y
+084596 ; (view, dy, cb): calls map_view_cb_step_y in steps, as map_view_scroll_y (code; strict match with bank 0 0x06F1B2; caller
+084596 ; 0x0A0764 passes cb = 0xF1B8, a descriptor for 0x0A069D)
+0BE444 point_in_polygon
+0BE444 ; (verts, n, pt): ray casting over n 2-word vertices, i % n with mod_s16, crossing x with div_s32; returns the crossing count & 1
+0BE444 ; (code; copies bank 0 0x027825, bank 3 0x0AEF32, bank 4 0x08874A, bank 5 0x08A817)
+# --- elvishboy (fifth pass): level objects.  Five object pools, each a singly linked list (free head, active head, active tail):
+#     platforms 0x16FD (4 x 0xF words, link +0xE; heads 0x1739-0x173B), scenery 0x1614 (16 x 6, link +5; 0x1674-0x1676),
+#     animated scenery 0x1677 (5 x 8, link +7; 0x169F-0x16A1), items 0x16A2 (8 x 0xB, link +0xA; 0x16FA-0x16FC) and enemies 0x173C
+#     (16 x 0x1B, link +0x1A; 0x18EC-0x18EE).  Enemy record: +1 kind 0-9, +2/+3 sprite set/frame, +5/+6/+7 trapped set/frame/last frame,
+#     +8 tick, +9/+0xA map x/y, +0xB state (0 new, 2 active, 3 trapped by the player's ring, > 3 removed), +0xE variant, +0x10 facing.
+#     Camera: [0x1612] x, [0x1613] y; map view record 0x18EF (x [0x18F1], y [0x18F2]); [0x160D] sprites used this frame (code) ---
+0C24CD elvishboy_objects_update
+0C24CD ; per frame (state 2 and set-up): sprite_clear_range from [0x160C], then elvishboy_spawn_objects, elvishboy_scenery_update,
+0C24CD ; elvishboy_items_update, elvishboy_platforms_update, elvishboy_enemies_update; leaves the sprite count in [0x160D] (code)
+0C1DD4 elvishboy_spawn_objects
+0C1DD4 ; reads the level's object list (far pointer [0x160E]/[0x160F], cursor [0x1610], 3-word entries via far_read) while the next entry's x is
+0C1DD4 ; within the camera [0x1612] + 0x140; switch on kind / 10 (table 0xA0C8): 0 scenery, 1 animated scenery, 5 platform, 10 item,
+0C1DD4 ; else enemy (kinds 20+); [0x1611] = 1 at the end of the list (code)
+0C1F28 elvishboy_spawn_scenery
+0C1F28 ; level entry -> scenery record (elvishboy_scenery_alloc): sprite set 0x270 (levels 1-2) or 0x27E, frame/x/y/depth from the entry, and a
+0C1F28 ; palette set by frame (load_palette_set); returns 4 (code)
+0C202D elvishboy_spawn_anim_scenery
+0C202D ; level entry -> animated scenery record (elvishboy_anim_scenery_alloc) with its sprite set and palette set (code) (inferred: animated decoration)
+0C2106 elvishboy_spawn_platform
+0C2106 ; level entry -> platform record (elvishboy_platform_alloc): kind (entry & 0x3F), x/y and parameters by kind (code)
+0C22C3 elvishboy_spawn_item
+0C22C3 ; level entry -> item record (elvishboy_item_alloc), sprite set by item kind, palette set (code)
+0C2419 elvishboy_spawn_enemy
+0C2419 ; level entry -> enemy record (elvishboy_enemy_alloc): kind = (entry[1] >> 6) - 20, variant +0xE = entry & 0x3F, map x/y, parameters
+0C2419 ; +0x10/+0x11/+0x12/+0x17 from the entry; returns 6 (code)
+05C086 elvishboy_enemy_pool_clear
+05C086 ; elvishboy_enemy_clear for the 16 records of 0x1B words at 0x173C (code)
+05C0BE elvishboy_enemy_clear
+05C0BE ; elvishboy_enemy_clear(rec): memset16(rec, 0, 0x1B) unless rec is 0 (code)
+05C0DA elvishboy_enemy_pool_init
+05C0DA ; clears the pool, chains the records through +0x1A into the free list [0x18EC] = 0x173C, empties the active list [0x18ED]/[0x18EE] (code)
+05C11C elvishboy_enemy_alloc
+05C11C ; takes a record from the free list [0x18EC], clears it and appends it to the active list ([0x18ED] head, [0x18EE] tail);
+05C11C ; returns it, or 0 when the pool is full (code)
+05C160 elvishboy_enemies_update
+05C160 ; walks the active enemy list: elvishboy_enemy_run_kind, frees a record whose x is 40 pixels left of the camera or whose state +0xB
+05C160 ; is above 3, and draws the rest with draw_sprite_pair at (+9 - [0x1612], +0xA + 0xB0 - [0x1613]) (set +5/+6 while trapped, else +2/+3;
+05C160 ; kinds 2 and 7 also their ring sprite while +0x11 = 1) (code)
+05C2C4 elvishboy_enemy_run_kind
+05C2C4 ; switch on the enemy kind +1 (0-9, table 0xA0E6) to the ten elvishboy_enemyN_update routines (code)
+05F358 elvishboy_enemy_trapped_tick
+05F358 ; state 3 (trapped): advances the trapped animation (+6 every 12 ticks of +8); after the last frame +7 the enemy is free again (state 2),
+05F358 ; and if the player stood on it ([0x19DF]) the player starts falling (action 2, [0x19DB] = 0x15) (code; called by every kind's act
+05F358 ; routine; not for kinds 2/7 while their ring flag +0x11 is set)
+05F3F1 elvishboy_enemy_check_ring
+05F3F1 ; while the player's ring [0x19E0] is out and the enemy is active: box test of ring (screen [0x19E1]/[0x19E2]) against the enemy; on a
+05F3F1 ; hit sound_play_sfx(0x28, 3), removes the ring (sprite 0xCF), sets the trapped sprite set +5 by kind (table 0xA0F0; two sets by the ring's
+05F3F1 ; direction [0x19E8]) and state 3 (code) (inferred: the B-button ring traps enemies instead of killing them)
+05EB8F elvishboy_enemy7_ground_test
+05EB8F ; terrain test for enemy kind 7 (variant 1 move): looks up the terrain segments from [0x1904] and the platform list [0x173A] (code)
+05EDDB elvishboy_enemy8_ground_test
+05EDDB ; terrain test for enemy kind 8 (variants 1 and 2): terrain segments from [0x1904] and the platform list [0x173A] (code)
+05D2B4 elvishboy_spawn_enemy_shot
+05D2B4 ; elvishboy_spawn_enemy_shot(pos): elvishboy_enemy_alloc, kind 8 variant 2, facing pos[2], map x/y pos[0]/pos[1] (code; called by
+05D2B4 ; kind 2's move routines: kind 2 throws kind-8 objects)
+05C331 elvishboy_enemy0_update
+05C331 ; kind 0: elvishboy_enemy0_init, elvishboy_enemy0_act, elvishboy_enemy_check_ring (code)
+05C34D elvishboy_enemy0_init
+05C34D ; kind 0, state 0: sprite set by facing +0x10, parameters (rand), palette set, state 2 (code)
+05C4A1 elvishboy_enemy0_act
+05C4A1 ; kind 0: trapped -> elvishboy_enemy_trapped_tick; else the move routine of variant +0xE (0 or 1), then the frame +3 steps every 6 ticks (code)
+05C520 elvishboy_enemy0_move_v0
+05C520 ; kind 0 variant 0 movement (code)
+05C6BB elvishboy_enemy0_move_v1
+05C6BB ; kind 0 variant 1 movement (code)
+05C8B6 elvishboy_enemy1_update
+05C8B6 ; kind 1: elvishboy_enemy1_init, elvishboy_enemy1_act, elvishboy_enemy_check_ring (code)
+05C8D2 elvishboy_enemy1_init
+05C8D2 ; kind 1, state 0: state 2, palette set 0x29, then the set-up of variant +0xE (code)
+05C92C elvishboy_enemy1_init_v0
+05C92C ; kind 1 variant 0 set-up (code)
+05C9E8 elvishboy_enemy1_init_v1
+05C9E8 ; kind 1 variant 1 set-up (code)
+05CA75 elvishboy_enemy1_act
+05CA75 ; kind 1: trapped -> elvishboy_enemy_trapped_tick; else the move routine of variant +0xE (code)
+05CAB3 elvishboy_enemy1_move_v0
+05CAB3 ; kind 1 variant 0 movement (code)
+05CBDE elvishboy_enemy1_move_v1
+05CBDE ; kind 1 variant 1 movement; changes palette sets as it goes (code)
+05CD08 elvishboy_enemy2_update
+05CD08 ; kind 2: elvishboy_enemy2_init, elvishboy_enemy2_act, elvishboy_enemy_check_ring (code)
+05CD24 elvishboy_enemy2_init
+05CD24 ; kind 2, state 0: palette set, then the set-up of variant +0xE (code)
+05CDA2 elvishboy_enemy2_init_v0
+05CDA2 ; kind 2 variant 0 set-up (code)
+05CE3D elvishboy_enemy2_init_v1
+05CE3D ; kind 2 variant 1 set-up (uses rand) (code)
+05CEF5 elvishboy_enemy2_act
+05CEF5 ; kind 2: steps the ring animation while +0x11 is set, then the move routine of variant +0xE (code)
+05CF76 elvishboy_enemy2_move_v0
+05CF76 ; kind 2 variant 0 movement; throws with elvishboy_spawn_enemy_shot (code)
+05D035 elvishboy_enemy2_move_v1
+05D035 ; kind 2 variant 1 movement: aims at the player (map x [0x19D7], abs16), throws with elvishboy_spawn_enemy_shot (code)
+05D2F1 elvishboy_enemy3_update
+05D2F1 ; kind 3: elvishboy_enemy3_init, elvishboy_enemy3_act, elvishboy_enemy_check_ring (code)
+05D30D elvishboy_enemy3_init
+05D30D ; kind 3, state 0: sprite set 0xD0/0xD4 by facing +0x10, hit box +0x15/+0x16 = 0x0E/0x1C, range from +0x11/+0x12, speed +0x17
+05D30D ; 0x0C/0x10/0x12 by parameter, palette set 0x44, state 2 (code; kinds 3-6 share this layout)
+05D3E8 elvishboy_enemy3_act
+05D3E8 ; kind 3 movement within its range; trapped -> elvishboy_enemy_trapped_tick (code)
+05D571 elvishboy_enemy4_update
+05D571 ; kind 4: elvishboy_enemy4_init, elvishboy_enemy4_act, elvishboy_enemy_check_ring (code)
+05D58D elvishboy_enemy4_init
+05D58D ; kind 4, state 0: same layout as elvishboy_enemy3_init with its own sprite sets (code)
+05D668 elvishboy_enemy4_act
+05D668 ; kind 4 movement; trapped -> elvishboy_enemy_trapped_tick (code)
+05D78E elvishboy_enemy5_update
+05D78E ; kind 5: elvishboy_enemy5_init, elvishboy_enemy5_act, elvishboy_enemy_check_ring (code)
+05D7AA elvishboy_enemy5_init
+05D7AA ; kind 5, state 0: same layout as elvishboy_enemy3_init with its own sprite sets (code)
+05D885 elvishboy_enemy5_act
+05D885 ; kind 5 movement; trapped -> elvishboy_enemy_trapped_tick (code)
+05D9CE elvishboy_enemy6_update
+05D9CE ; kind 6: elvishboy_enemy6_init, elvishboy_enemy6_act, elvishboy_enemy_check_ring (code)
+05D9EA elvishboy_enemy6_init
+05D9EA ; kind 6, state 0: same layout as elvishboy_enemy3_init with its own sprite sets (code)
+05DAC5 elvishboy_enemy6_act
+05DAC5 ; kind 6 movement; trapped -> elvishboy_enemy_trapped_tick (code; same code as elvishboy_enemy4_act)
+05DBEB elvishboy_enemy7_update
+05DBEB ; kind 7: elvishboy_enemy7_init, elvishboy_enemy7_act, elvishboy_enemy_check_ring (code)
+05DC07 elvishboy_enemy7_init
+05DC07 ; kind 7, state 0: sprite set 0x291/0x296 by facing, hit box 8 x 6, speed by parameter, palette set 0x82, variant set-up (code)
+05DCD8 elvishboy_enemy7_init_v0
+05DCD8 ; kind 7 variant 0 set-up (code)
+05DD33 elvishboy_enemy7_init_v1
+05DD33 ; kind 7 variant 1 set-up (code)
+05DD80 elvishboy_enemy7_act
+05DD80 ; kind 7: waits until the player (map x [0x19D7]) is within 0x77 (facing left) or past 0x50 (facing right), then moves by variant (code)
+05DE63 elvishboy_enemy7_move_v0
+05DE63 ; kind 7 variant 0 movement (code)
+05DF82 elvishboy_enemy7_move_v1
+05DF82 ; kind 7 variant 1 movement, with elvishboy_enemy7_ground_test (code)
+05E0C5 elvishboy_enemy8_update
+05E0C5 ; kind 8: elvishboy_enemy8_init, elvishboy_enemy8_act, elvishboy_enemy_check_ring (code)
+05E0E1 elvishboy_enemy8_init
+05E0E1 ; kind 8, state 0: sprite set by facing, then the set-up of variant 0/1/2 (2 = thrown by kind 2) (code)
+05E1A0 elvishboy_enemy8_init_v0
+05E1A0 ; kind 8 variant 0 set-up (code)
+05E238 elvishboy_enemy8_init_v1
+05E238 ; kind 8 variant 1 set-up (code)
+05E2AF elvishboy_enemy8_init_v2
+05E2AF ; kind 8 variant 2 set-up (the thrown object) (code)
+05E34F elvishboy_enemy8_act
+05E34F ; kind 8: trapped -> elvishboy_enemy_trapped_tick; else the move routine of variant 0/1/2 (code)
+05E39F elvishboy_enemy8_move_v0
+05E39F ; kind 8 variant 0 movement (code)
+05E4F8 elvishboy_enemy8_move_v1
+05E4F8 ; kind 8 variant 1 movement, with elvishboy_enemy8_ground_test (code)
+05E652 elvishboy_enemy8_move_v2
+05E652 ; kind 8 variant 2 movement (thrown), with elvishboy_enemy8_ground_test (code)
+05E7D1 elvishboy_enemy9_update
+05E7D1 ; kind 9: elvishboy_enemy9_init, elvishboy_enemy9_act, elvishboy_enemy_check_ring (code)
+05E7ED elvishboy_enemy9_init
+05E7ED ; kind 9, state 0: sprite set by facing, parameters, state 2 (code)
+05E960 elvishboy_enemy9_act
+05E960 ; kind 9 movement; trapped -> elvishboy_enemy_trapped_tick (code)
+0C4C4C elvishboy_platform_pool_clear
+0C4C4C ; clears the 4 platform records of 0xF words at 0x16FD (code)
+0C4C84 elvishboy_platform_clear
+0C4C84 ; memset16(rec, 0, 0xF) unless rec is 0 (code)
+0C4CA0 elvishboy_platform_pool_init
+0C4CA0 ; chains the platform records through +0xE into the free list [0x1739] = 0x16FD, empties the active list [0x173A]/[0x173B] (code)
+0C4CE2 elvishboy_platform_alloc
+0C4CE2 ; free list [0x1739] -> active list [0x173A]/[0x173B]; returns the record or 0 (code)
+0C4D26 elvishboy_platform_free_head
+0C4D26 ; moves the first active platform [0x173A] back to the free list (code)
+0C4D52 elvishboy_platforms_update
+0C4D52 ; moves the platforms by kind, carries the player standing on one ([0x19DE]: moves [0x19D5]-[0x19D8] and scrolls the map view and camera
+0C4D52 ; with map_view_scroll_x/y), frees platforms left of the camera, draws them (draw_sprite_pair) (code) (inferred: moving platforms)
+0C63BE elvishboy_scenery_pools_init
+0C63BE ; elvishboy_scenery_pool_init and elvishboy_anim_scenery_pool_init (code)
+0C63CC elvishboy_scenery_pool_clear
+0C63CC ; clears the 16 scenery records of 6 words at 0x1614 (code)
+0C6404 elvishboy_scenery_clear
+0C6404 ; memset16(rec, 0, 6) unless rec is 0 (code)
+0C6420 elvishboy_scenery_pool_init
+0C6420 ; free list [0x1674] = 0x1614 (link +5), active list [0x1675]/[0x1676] empty (code)
+0C6462 elvishboy_scenery_alloc
+0C6462 ; free list [0x1674] -> active list [0x1675]/[0x1676]; returns the record or 0 (code)
+0C64A6 elvishboy_scenery_free_head
+0C64A6 ; moves the first active scenery record back to the free list (code)
+0C64D2 elvishboy_anim_scenery_pool_clear
+0C64D2 ; clears the 5 records of 8 words at 0x1677 (code)
+0C650A elvishboy_anim_scenery_clear
+0C650A ; memset16(rec, 0, 8) unless rec is 0 (code)
+0C6526 elvishboy_anim_scenery_pool_init
+0C6526 ; free list [0x169F] = 0x1677 (link +7), active list [0x16A0]/[0x16A1] empty (code)
+0C6566 elvishboy_anim_scenery_alloc
+0C6566 ; free list [0x169F] -> active list [0x16A0]/[0x16A1]; returns the record or 0 (code)
+0C65AA elvishboy_anim_scenery_free_head
+0C65AA ; moves the first active animated-scenery record back to the free list (code)
+0C65D6 elvishboy_scenery_update
+0C65D6 ; elvishboy_scenery_draw and elvishboy_anim_scenery_draw (code)
+0C65E4 elvishboy_scenery_draw
+0C65E4 ; draws every active scenery record (set +0, frame +1, x +2, y +3) with draw_sprite_pair and sprite_set_depth_range(depth +4); frees those
+0C65E4 ; 60 pixels left of the camera; nothing else reads this list (code) (inferred: background decoration)
+0C6678 elvishboy_anim_scenery_draw
+0C6678 ; as elvishboy_scenery_draw for the animated list [0x16A0], stepping the frame with a tick counter (code)
+0C820E elvishboy_item_pool_clear
+0C820E ; clears the 8 item records of 0xB words at 0x16A2 (code)
+0C8246 elvishboy_item_clear
+0C8246 ; memset16(rec, 0, 0xB) unless rec is 0 (code)
+0C8262 elvishboy_item_pool_init
+0C8262 ; free list [0x16FA] = 0x16A2 (link +0xA), active list [0x16FB]/[0x16FC] empty (code)
+0C82A4 elvishboy_item_alloc
+0C82A4 ; free list [0x16FA] -> active list [0x16FB]/[0x16FC]; returns the record or 0 (code)
+0C82E8 elvishboy_items_update
+0C82E8 ; walks the item list [0x16FB]: elvishboy_item_animate, unlinks finished records, draws the rest (draw_sprite_pair) (code;
+0C82E8 ; elvishboy_pickup_items reads the same list)
+0C8493 elvishboy_item_animate
+0C8493 ; item record: tick +4 up to +5, then the frame steps; wraps (code)
+# --- elvishboy (fifth pass): player, ring shot, terrain ---
+0A4726 elvishboy_player_stand
+0A4726 ; action 0: sprite set 0x215, frame 0/1 by facing [0x19CE], tick [0x19DB] = 0 (code)
+0A4749 elvishboy_player_walk
+0A4749 ; action 1, elvishboy_player_walk(left, right): sprite set 0x218, frame +2 every 5 ticks (0..0xC, odd frames facing right) (code)
+0A47CF elvishboy_player_jump
+0A47CF ; action 2: sprite set 0x210; rises 4 per frame for 0x17 ticks of [0x19DB] (scrolling the view up with map_view_scroll_y above Y 0x77),
+0A47CF ; then falls 4 per frame until elvishboy_terrain_test's floor [0x19DC]; then action 0 (code)
+0A48BD elvishboy_player_shoot
+0A48BD ; action 3: sprite set 0x1E0, a short hop (up 1 per frame for 4 ticks), elvishboy_fire_ring on tick 6, then falls to the floor and
+0A48BD ; goes back to action 0 (code)
+0A4AD9 elvishboy_player_respawn
+0A4AD9 ; action 6: counts [0x19DB] down, then action 0 with 0xB4 frames of power-up glow ([0x19CF] = 1, [0x19D1] = 0xB4), hearts back to 3
+0A4AD9 ; (elvishboy_draw_hearts), then walks the terrain segments and moves the player and view (code) (inferred: back onto solid ground)
+0A4EA8 elvishboy_terrain_test
+0A4EA8 ; floor under the player: walks the terrain segments ([0x1904]...[0x1906]), the platform list [0x173A] and the enemy list [0x18ED]
+0A4EA8 ; (trapped enemies) and writes the floor Y [0x19DC] and what the player stands on ([0x19DE] platform, [0x19DF] enemy) (code)
+0A55DA elvishboy_blocked_left
+0A55DA ; returns non-zero when the current terrain segment [0x1904] blocks a step left at the player's map x/y [0x19D7]/[0x19D8] (code)
+0A56DD elvishboy_blocked_right
+0A56DD ; the same test for a step right (code)
+0A57E0 elvishboy_fire_ring
+0A57E0 ; if no ring is out ([0x19E0] = 0): ring record 0x19E0-0x19E8 at the player's map position + offset by facing, direction [0x19E8] =
+0A57E0 ; facing; checks the terrain segments (code)
+0C2D38 elvishboy_ring_update
+0C2D38 ; state 2: while [0x19E0] = 1 moves the ring (speed [0x19E5]) in direction [0x19E8], draws it (set 0x217, sprite 0xCF) and removes it at
+0C2D38 ; the end of its range (code; also reads the terrain segments and the platform list [0x173A])
+0C928E elvishboy_ring_reset
+0C928E ; ring record: [0x19E0] = 0, position = player map x + 0x14, y - 0x2D, screen position from the view, direction = facing (code)
+0C6147 elvishboy_handle_keys
+0C6147 ; elvishboy_handle_keys(keys): Left/Right walk 2 pixels (elvishboy_blocked_left/right), scroll the view and camera ([0x1612] up to
+0C6147 ; 0x1E00, layer 0 at half speed on levels 1-2) and load the next terrain segment (elvishboy_load_segment); map x > 0x1EDB -> state 4
+0C6147 ; (level clear); A: jump (action 2, sound_play_sfx(0x25, 1)); B: ring (action 3, sound_play_sfx(0x24, 0)) when none is out (code)
+0C90D7 elvishboy_terrain_init
+0C90D7 ; elvishboy_segments_init; segment count [0x19C5] = 0x37 / 0x41 / 0x27 / 0x36 for levels 1-4 (switch table 0xA0FE); loads the first
+0C90D7 ; ten segments with elvishboy_load_segment (code)
+0C9122 elvishboy_load_segment
+0C9122 ; elvishboy_load_segment(rec, i): reads terrain segment i of the level (tables 0x1FAA44 / 0x1FABFC / 0x1FAE04 / 0x1FAF3C for levels
+0C9122 ; 1-4, 8 words each, far_read) into the ring record (code)
+0C9230 elvishboy_segments_init
+0C9230 ; links the ten 0x13-word terrain segment records at 0x1907 into a ring (+1 previous, +2 next); [0x1904] = first, [0x1905] = last (code)
+0C2BCF elvishboy_setup_graphics
+0C2BCF ; level graphics: palettes cleared, TEXT layers 0/1 (text_layer_init, text_draw_map_w), the map view 0x18EF (map_view_init), the two
+0C2BCF ; draw_sprite_pair_wrap calls and palette sets by level [0x1602]; [0x1613] = 0xB0 (code)
+# --- forestadventure (fifth pass): the elvishboy engine with other pool sizes.  Pools: platforms 0x16E2 (4 x 0xE words; heads
+#     0x171A-0x171C), scenery 0x1613 (12 x 6; 0x165B-0x165D), animated scenery 0x165E (2 x 8; 0x166E-0x1670), items 0x1671 (10 x 0xB;
+#     0x16DF-0x16E1), enemies 0x171D (16 x 0x1B, the elvishboy layout; 0x18CD-0x18CF).  Map view record 0x18D0 (x [0x18D2], y [0x18D3]),
+#     terrain segment ring 0x18E9 ([0x18E6] first, [0x18E7] last, count [0x19A7]), ring shot 0x19C2-0x19CB (code) ---
+00F7BE forestadventure_objects_update
+00F7BE ; per frame: sprite_clear_range from [0x160C], then forestadventure_spawn_objects, forestadventure_scenery_update,
+00F7BE ; forestadventure_items_update, forestadventure_platforms_update, forestadventure_enemies_update (code; same code as
+00F7BE ; elvishboy_objects_update)
+00F1BA forestadventure_spawn_objects
+00F1BA ; reads the level's object list (far pointer [0x160F]/[0x1610], cursor [0x1611]) ahead of the view x [0x18D2]; switch on kind / 10
+00F1BA ; (table 0xA11D) to the five spawners; [0x1612] = 1 at the end of the list (code; 0.996 similar to elvishboy_spawn_objects)
+00F30E forestadventure_spawn_scenery
+00F30E ; level entry -> scenery record (forestadventure_scenery_alloc), sprite set by level, palette set by frame (code)
+00F3F4 forestadventure_spawn_anim_scenery
+00F3F4 ; level entry -> animated scenery record (forestadventure_anim_scenery_alloc) (code)
+00F471 forestadventure_spawn_platform
+00F471 ; level entry -> platform record (forestadventure_platform_alloc), parameters by kind, palette set (code; 0.92 similar to
+00F471 ; elvishboy_spawn_platform)
+00F606 forestadventure_spawn_item
+00F606 ; level entry -> item record (forestadventure_item_alloc), sprite set by item kind (code)
+00F70A forestadventure_spawn_enemy
+00F70A ; level entry -> enemy record (forestadventure_enemy_alloc): kind = (entry[1] >> 6) - 20, variant = entry & 0x3F (code; same code as
+00F70A ; elvishboy_spawn_enemy)
+072C5D forestadventure_enemy_pool_clear
+072C5D ; clears the 16 enemy records of 0x1B words at 0x171D (code)
+072C95 forestadventure_enemy_clear
+072C95 ; memset16(rec, 0, 0x1B) unless rec is 0 (code)
+072CB1 forestadventure_enemy_pool_init
+072CB1 ; free list [0x18CD] = 0x171D (link +0x1A), active list [0x18CE]/[0x18CF] empty (code)
+072CF3 forestadventure_enemy_alloc
+072CF3 ; free list [0x18CD] -> active list [0x18CE]/[0x18CF]; returns the record or 0 (code; also called by kind 3 and 5 to spawn enemies)
+072D37 forestadventure_enemies_update
+072D37 ; walks the active enemy list [0x18CE]: forestadventure_enemy_run_kind, frees records 60 pixels left of the view or with state +0xB
+072D37 ; above 3, draws the rest (draw_sprite_pair, sprite_set_blend_range) (code; 0.75 similar to elvishboy_enemies_update)
+072EC8 forestadventure_enemy_run_kind
+072EC8 ; switch on kind +1 minus 1 (table 0xA176): kinds 1-7, 10 and 11 (8 and 9 do nothing) (code)
+0754CF forestadventure_enemy_trapped_tick
+0754CF ; state 3 (trapped): the trapped animation; afterwards active again, and the player standing on it ([0x19C1]) starts falling (code;
+0754CF ; the role of elvishboy_enemy_trapped_tick)
+07557F forestadventure_enemy_check_ring
+07557F ; while the ring [0x19C2] is out: box test against the enemy; on a hit sound_play_sfx, removes the ring (sprite 0xCF), trapped
+07557F ; sprite set by kind, state 3 (code; the role of elvishboy_enemy_check_ring; called by kinds 1-5)
+072F2E forestadventure_enemy1_update
+072F2E ; kind 1: forestadventure_enemy1_init, forestadventure_enemy1_act, forestadventure_enemy_check_ring (code)
+072F4A forestadventure_enemy1_init
+072F4A ; kind 1, state 0: sprite set by facing, parameters (rand), state 2 (code; 0.92 similar to elvishboy_enemy0_init)
+073096 forestadventure_enemy1_act
+073096 ; kind 1: trapped -> forestadventure_enemy_trapped_tick; else the move routine of variant +0xE (code; same code as elvishboy_enemy0_act)
+073115 forestadventure_enemy1_move_v0
+073115 ; kind 1 variant 0 movement (code; same code as elvishboy_enemy0_move_v0)
+0732B0 forestadventure_enemy1_move_v1
+0732B0 ; kind 1 variant 1 movement (code; same code as elvishboy_enemy0_move_v1)
+0734AB forestadventure_enemy2_update
+0734AB ; kind 2: forestadventure_enemy2_init, forestadventure_enemy2_act, forestadventure_enemy_check_ring (code)
+0734C7 forestadventure_enemy2_init
+0734C7 ; kind 2, state 0 set-up (code)
+0735A9 forestadventure_enemy2_act
+0735A9 ; kind 2 movement; trapped -> forestadventure_enemy_trapped_tick (code; same code as elvishboy_enemy4_act)
+0736CF forestadventure_enemy3_update
+0736CF ; kind 3: init, act, forestadventure_enemy_check_ring, then counts the timer +0 down (code)
+0736FF forestadventure_enemy3_init
+0736FF ; kind 3, state 0 set-up (code)
+0737F0 forestadventure_enemy3_act
+0737F0 ; kind 3 movement; spawns enemies with forestadventure_enemy_alloc; trapped -> forestadventure_enemy_trapped_tick (code)
+073C89 forestadventure_enemy4_update
+073C89 ; kind 4: init, act, forestadventure_enemy_check_ring, timer +0 down (code)
+073CB9 forestadventure_enemy4_init
+073CB9 ; kind 4, state 0 set-up (code)
+073D9E forestadventure_enemy4_act
+073D9E ; kind 4 movement; trapped -> forestadventure_enemy_trapped_tick (code)
+0740AB forestadventure_enemy5_update
+0740AB ; kind 5: init, act, forestadventure_enemy_check_ring, timer +0 down (code)
+0740DB forestadventure_enemy5_init
+0740DB ; kind 5, state 0 set-up (code)
+0741C9 forestadventure_enemy5_act
+0741C9 ; kind 5: a long movement routine (rand, aims at the player's map x/y [0x19B9]/[0x19BA]) that spawns enemies and calls
+0741C9 ; forestadventure_enemy5_attack (code) (inferred: a boss-like enemy)
+0747A6 forestadventure_enemy5_attack
+0747A6 ; kind 5's attack patterns: spawns up to four enemies (forestadventure_enemy_alloc), sound_play_sfx, palette sets, rand (code)
+074CAE forestadventure_enemy6_update
+074CAE ; kind 6: init and act, no ring test; timer +0 down (code)
+074CD8 forestadventure_enemy6_init
+074CD8 ; kind 6, state 0 set-up (code)
+074D52 forestadventure_enemy6_act
+074D52 ; kind 6 movement (state 1 only; rand) (code)
+074E99 forestadventure_enemy7_update
+074E99 ; kind 7: init and act, no ring test; timer +0 down (code)
+074EC3 forestadventure_enemy7_init
+074EC3 ; kind 7, state 0 set-up (code)
+074F3E forestadventure_enemy7_act
+074F3E ; kind 7 movement (state 1 only; rand) (code)
+075013 forestadventure_enemy10_update
+075013 ; kind 10: forestadventure_enemy10_act only (code)
+075023 forestadventure_enemy10_act
+075023 ; kind 10, state 2: movement relative to the view [0x18D2]/[0x18D3], forestadventure_enemy10_ground_test (code)
+075183 forestadventure_enemy10_ground_test
+075183 ; terrain test for kind 10: terrain segments [0x18E6] and platforms [0x171B] (code)
+075119 forestadventure_enemy11_update
+075119 ; kind 11: forestadventure_enemy11_act only (code)
+075129 forestadventure_enemy11_act
+075129 ; kind 11, state 3 only: an animation (code)
+0C5C76 forestadventure_platform_pool_clear
+0C5C76 ; clears the 4 platform records of 0xE words at 0x16E2 (code)
+0C5CAE forestadventure_platform_clear
+0C5CAE ; memset16(rec, 0, 0xE) unless rec is 0 (code)
+0C5CCA forestadventure_platform_pool_init
+0C5CCA ; free list [0x171A], active list [0x171B]/[0x171C] (code; same code as elvishboy_platform_pool_init)
+0C5D0C forestadventure_platform_alloc
+0C5D0C ; free list [0x171A] -> active list [0x171B]/[0x171C] (code)
+0C5D50 forestadventure_platform_free_head
+0C5D50 ; first active platform back to the free list (code)
+0C5D7C forestadventure_platforms_update
+0C5D7C ; moves the platforms, carries the player standing on one ([0x19C0]: [0x19B7]-[0x19BA] and the view), frees and draws them (code;
+0C5D7C ; 0.85 similar to elvishboy_platforms_update)
+0C6744 forestadventure_scenery_pools_init
+0C6744 ; forestadventure_scenery_pool_init and forestadventure_anim_scenery_pool_init (code)
+0C6752 forestadventure_scenery_pool_clear
+0C6752 ; clears the 12 scenery records of 6 words at 0x1613 (code)
+0C678A forestadventure_scenery_clear
+0C678A ; memset16(rec, 0, 6) unless rec is 0 (code)
+0C67A6 forestadventure_scenery_pool_init
+0C67A6 ; free list [0x165B], active list [0x165C]/[0x165D] (code)
+0C67E8 forestadventure_scenery_alloc
+0C67E8 ; free list [0x165B] -> active list [0x165C]/[0x165D] (code)
+0C682C forestadventure_scenery_free_head
+0C682C ; first active scenery record back to the free list (code)
+0C6858 forestadventure_anim_scenery_pool_clear
+0C6858 ; clears the 2 records of 8 words at 0x165E (code)
+0C6890 forestadventure_anim_scenery_clear
+0C6890 ; memset16(rec, 0, 8) unless rec is 0 (code)
+0C68AC forestadventure_anim_scenery_pool_init
+0C68AC ; free list [0x166E], active list [0x166F]/[0x1670] (code)
+0C68EC forestadventure_anim_scenery_alloc
+0C68EC ; free list [0x166E] -> active list [0x166F]/[0x1670] (code)
+0C6930 forestadventure_anim_scenery_free_head
+0C6930 ; first active animated-scenery record back to the free list (code)
+0C695C forestadventure_scenery_update
+0C695C ; forestadventure_scenery_draw and forestadventure_anim_scenery_draw (code)
+0C696A forestadventure_scenery_draw
+0C696A ; draws the scenery list [0x165C] relative to the view [0x18D2]/[0x18D3] with sprite_set_depth_range, frees passed records (code)
+0C69FC forestadventure_anim_scenery_draw
+0C69FC ; the same for the animated list [0x166F], stepping the frames (code)
+0C97BE forestadventure_item_pool_clear
+0C97BE ; clears the 10 item records of 0xB words at 0x1671 (code)
+0C97F6 forestadventure_item_clear
+0C97F6 ; memset16(rec, 0, 0xB) unless rec is 0 (code)
+0C9812 forestadventure_item_pool_init
+0C9812 ; free list [0x16DF], active list [0x16E0]/[0x16E1] (code)
+0C9854 forestadventure_item_alloc
+0C9854 ; free list [0x16DF] -> active list [0x16E0]/[0x16E1] (code)
+0C9898 forestadventure_items_update
+0C9898 ; walks the item list [0x16E0]: forestadventure_item_animate, unlinks finished records, draws the rest (code)
+0C99C1 forestadventure_item_animate
+0C99C1 ; item frame tick (code; same code as elvishboy_item_animate)
+# --- forestadventure (fifth pass): player, ring, terrain ---
+0A5BB0 forestadventure_player_reset
+0A5BB0 ; player record 0x19AF-0x19C1 for a new level or life: action 0, sprite set [0x19BB] = 0x12C, map x 0x14, y on the first terrain
+0A5BB0 ; segment; on level 1 lives [0x19B4] = 3, hearts [0x19B5] = 3, score 0; forestadventure_draw_player (code)
+05F93F forestadventure_draw_hud
+05F93F ; HUD labels, then forestadventure_draw_lives / _hearts / _score from [0x19B4]-[0x19B6] (code; same code as elvishboy_draw_hud)
+027DFB forestadventure_clear_keys
+027DFB ; zeroes the key words 0x19A8-0x19AE (code; same code as elvishboy_clear_keys)
+0A5D36 forestadventure_player_stand
+0A5D36 ; action 0 (code; same code as elvishboy_player_stand)
+0A5D59 forestadventure_player_walk
+0A5D59 ; action 1 walk animation (code; same code as elvishboy_player_walk)
+0A5DDF forestadventure_player_jump
+0A5DDF ; action 2: rises 4 per frame for 0x17 ticks, then falls to forestadventure_terrain_test's floor (code; 0.75 similar to elvishboy_player_jump)
+0A5E95 forestadventure_player_shoot
+0A5E95 ; action 3: short hop, forestadventure_fire_ring, falls back (code; 0.77 similar to elvishboy_player_shoot)
+0A6066 forestadventure_player_respawn
+0A6066 ; action 6: after the countdown action 0 with lives/hearts redrawn and the player put back on the terrain, scrolling the view (code)
+0A6FA1 forestadventure_player_hit
+0A6FA1 ; contact with an active enemy: sound_play_sfx, hearts [0x19B5]--, forestadventure_draw_hearts, invulnerability [0x19BF], knock-back
+0A6FA1 ; (code; the role of elvishboy_player_hit)
+0A63CF forestadventure_terrain_test
+0A63CF ; floor under the player from the terrain segments [0x18E6]/[0x18E7]/[0x18E8], platforms [0x171B] and enemies [0x18CE]: floor Y [0x19BE],
+0A63CF ; platform [0x19C0], enemy [0x19C1] stood on (code; 0.75 similar to elvishboy_terrain_test)
+0A6ADD forestadventure_blocked_left
+0A6ADD ; non-zero when the current terrain segment blocks a step left (code)
+0A6BDB forestadventure_blocked_right
+0A6BDB ; the same for a step right (code)
+0A6CD9 forestadventure_fire_ring
+0A6CD9 ; starts the ring record 0x19C2-0x19CA at the player (code; same code as elvishboy_fire_ring)
+05FC23 forestadventure_ring_update
+05FC23 ; moves and draws the ring (sprite 0xCF) while [0x19C2] is set (code; the role of elvishboy_ring_update)
+027FCF forestadventure_ring_reset
+027FCF ; ring record 0x19C2-0x19CB reset at the player position (code; same code as elvishboy_ring_reset)
+0C7635 forestadventure_handle_keys
+0C7635 ; Left/Right walk (forestadventure_blocked_left/right) and scroll, loads terrain segments (forestadventure_load_segment); map x [0x19B9]
+0C7635 ; > 0x1E77 -> state 4 on levels 1-3, state 5 on level 4; A jump (sound_play_sfx(0x25, 1)), B ring (sound_play_sfx(0x24, 0)) (code)
+027E17 forestadventure_terrain_init
+027E17 ; forestadventure_segments_init; segment count [0x19A7] = 0x28 / 0x2C / 0x49 / 0x4B for levels 1-4 (table 0xA1B4); loads ten segments (code)
+027E63 forestadventure_load_segment
+027E63 ; (rec, i): terrain segment i of the level (tables 0x1FBA0A / 0x1FBB4A / 0x1FBCAA / 0x1FBEF2, far_read) (code; same code as
+027E63 ; elvishboy_load_segment)
+027F71 forestadventure_segments_init
+027F71 ; links the ten 0x13-word segment records at 0x18E9 into a ring; [0x18E6] first, [0x18E7] last (code)
+05F686 forestadventure_setup_graphics
+05F686 ; level graphics: palettes, TEXT layers, map view 0x18D0 (map_view_init), draw_sprite_pair_wrap, palette sets by level,
+05F686 ; forestadventure_load_palette_patched (code)
+05FEC7 forestadventure_load_palette_patched
+05FEC7 ; (desc): palette_load(desc[0], desc[3]), then copies desc[4] words from desc[2] into the palette buffer (palette_buffer_ptr) at
+05FEC7 ; offset desc[1] (code)
+# --- polarslotmachine (fifth pass): main state [0x1600] (table 0xC351): 0 new round, 1 bet, 10 spin start, 11 reels spinning,
+#     20 evaluate lines, 21 result display.  Buttons: highlight [0x1615] 0..3, pressed button [0x1619] (1-3 = bet 1-3 coins,
+#     4 = SPIN), bet [0x161A], total win [0x161B].  Credits: 32-bit account at 0x1634 in half-dollar units (start 1000 = $500).
+#     Reel positions [0x1602+r], per-reel phase [0x1605+r], stop times [0x1608+r]; strips 0xC286/0xC297/0xC2A8 (16 symbols)
+#     (code).  [0x162A] is a layout/redraw selector read by every draw routine; its writers are outside the slot code (open) ---
+0BD9EF polarslotmachine_new_round
+0BD9EF ; state 0: clears [0x1611+r], restores the highlight [0x1615] from [0x1616] (the last button pressed), clears the
+0BD9EF ; blink frame [0x1630], keeps the credits in [0x161D], redraws the counters and buttons, then state 1 (code)
+0BDA2B polarslotmachine_bet_state
+0BDA2B ; state 1: switch on the pressed button [0x1619] (table 0xC331): 1/2/3 set the bet [0x161A] to 1/2/3 if
+0BDA2B ; polarslotmachine_credits_get allows it; 4 (SPIN) goes to state 10 if the bet is > 0.  Case 0 calls sub_0BE31C but a
+0BDA2B ; `> 0` guard before the switch makes it unreachable (code)
+0BDABA polarslotmachine_spin_start
+0BDABA ; state 10: debits the bet (x5 if [0x161C], never set by the slot code) with polarslotmachine_credits_debit, sets each
+0BDABA ; reel's stop time [0x1608+r] = rand(5) + 1 + 10r, sfx 0x64, state 11 (code)
+0BDB31 polarslotmachine_reels_spin
+0BDB31 ; state 11: per-reel phase machine [0x1605+r] (phases 0-4, table 0xC336) advancing the reel positions; rand sets
+0BDB31 ; per-reel timers [0x160B+r]/[0x160E+r]; when all three reels stop goes to state 20 (code)
+0BDE78 polarslotmachine_line_payout
+0BDE78 ; (line): reads the symbol on each reel at ([0x1602+r] + line) & 15 from the strips 0xC286/0xC297/0xC2A8 and returns the
+0BDE78 ; payout for the bet [0x161A]: three 5s pay 1000/2000/5000 for 1/2/3 coins, three 4s 100, three 0s 50, three 2s 25,
+0BDE78 ; three 1s or 3s 10, some mixed lines 5 or 2; sets [0x1625] and the line bits [0x1626] (code)
+0BE1BF polarslotmachine_evaluate_lines
+0BE1BF ; state 20: bet >= 1 scores the middle line (polarslotmachine_line_payout(1)), >= 2 adds line 2, 3 adds line 0;
+0BE1BF ; total [0x161B]; sfx 0x67 if the win > 24 else 0x66; no win -> state 0, else state 21 (code)
+0BE244 polarslotmachine_credit_win
+0BE244 ; starts the count-up ([0x1627] = (win - 1) * 5, max 0xB4; [0x1628] = shown credits; [0x1629] = win - 1) and adds
+0BE244 ; the win to the account (polarslotmachine_credits_add) (code)
+0BE289 polarslotmachine_result_display
+0BE289 ; state 21: result timeline [0x1601] up to 0x4AF drawing the winning lines and blinking sprite, then
+0BE289 ; polarslotmachine_credit_win and state 0 (code)
+0BE308 polarslotmachine_layout_changed
+0BE308 ; returns 1 if [0x162A] != [0x162B] (the layout drawn last), else 0 (code)
+0C9A25 polarslotmachine_account_init
+0C9A25 ; clears the 12-word account at 0x1634 and sets the credits to 1000 (shown as $500), then draws the buttons (code)
+0C9A69 polarslotmachine_credits_get
+0C9A69 ; (acct): returns the 32-bit credits / 2, capped at 30000 (code)
+0C9B38 polarslotmachine_credits_debit
+0C9B38 ; (acct, n): subtracts 2n from the credits; returns 1 (and changes nothing) if there are not enough (code)
+0C9BF0 polarslotmachine_credits_add
+0C9BF0 ; (acct, n): adds 2n to the 32-bit credits (code)
+0CB441 polarslotmachine_handle_input
+0CB441 ; switch on the state [0x1600] (table 0xC33B): states 0/1 -> polarslotmachine_input_buttons, 10/11 ->
+0CB441 ; polarslotmachine_input_spin, 20/21 -> polarslotmachine_input_result (code)
+0CB32B polarslotmachine_input_buttons
+0CB32B ; Left/Right move the highlight [0x1615] 0..3 with wrap (sfx 0x61); A sets [0x1616] and [0x1619] = highlight + 1
+0CB32B ; (sfx 0x62, 0x63 for SPIN) (code)
+0CB3C0 polarslotmachine_input_spin
+0CB3C0 ; while the reels spin, A changes per-reel timers [0x160B]/[0x1605]/[0x160E] (inferred: stops a reel early; guess)
+0CB409 polarslotmachine_input_result
+0CB409 ; during the result display A skips to the end of the timeline [0x1601] once 0x77 frames have passed (sfx 0x68) (code)
+0AE1B1 polarslotmachine_draw_frame
+0AE1B1 ; draws the cabinet sprites (three draw_sprite_pair calls, chosen by [0x162A]) and the reels
+0AE1B1 ; (polarslotmachine_draw_reels) (code; name inferred)
+0AE228 polarslotmachine_screen_setup
+0AE228 ; clears sprites 0x41-0x46, loads palette set 6, draws the frame, fade_in (code)
+0AE2D8 polarslotmachine_draw_reels
+0AE2D8 ; draws three visible symbols per reel from the strips 0xC286/0xC297/0xC2A8 at the positions [0x1602+r] (code)
+0AE43A polarslotmachine_draw_counters
+0AE43A ; draws the win [0x161B], bet [0x161A] and credits (polarslotmachine_credits_get, or the count-up [0x1628]) as digits
+0AE43A ; (div_s16/mod_s16 by 10) (code)
+0AE67C polarslotmachine_draw_buttons
+0AE67C ; draws the bet 1/2/3 and SPIN buttons with the highlight [0x1615] (code)
+0AEB66 polarslotmachine_draw_line_wins
+0AEB66 ; draws the per-line results [0x161E]-[0x1624] and line bits [0x1626] with digits (code; name inferred)
+0AEE62 polarslotmachine_clear_result_sprites
+0AEE62 ; sprite_clear_range 0x96-0xF0 and 0x41-0x4F (code)
+0AEE7E polarslotmachine_draw_line_symbols
+0AEE7E ; (line): draws marks over the three symbols of one line from the reel positions [0x1602]-[0x1604] (code; name inferred)
+0AF0F6 polarslotmachine_draw_win_lines
+0AF0F6 ; clears sprites 0x41-0x4F and calls polarslotmachine_draw_line_symbols for each line flagged in [0x161F]-[0x1621] (code)
+0AF144 polarslotmachine_count_up_tick
+0AF144 ; per frame: steps the credit count-up [0x1627]/[0x1628]/[0x1629] with sfx 0x68 every 5 ticks; [0x162C]/[0x162D]
+0AF144 ; effect with sfx 0x69 (code)
+0AF1AC polarslotmachine_redraw_if_changed
+0AF1AC ; redraws the frame (polarslotmachine_draw_frame) when [0x162A] differs from [0x162B], then copies it (code)
+0AF1C5 polarslotmachine_draw_anim_sprite
+0AF1C5 ; draws sprite set 0x25 frame [0x1630] at (0, 0x6E); every 8 frames ([0x214E] & 7) steps the frame 0..8 (code)
+# --- gtracing / rally (fifth pass): GT Racing runs a copy of the rally engine with its own RAM layout (car pointer [0x1875],
+#     driver type +0x0B, on screen +0x08, place [0x16F1], frame dividers [0x1729]-[0x172E], roadside ring 0x16C8 with first
+#     [0x1731] and count [0x1732]).  Matches are by code shape against the third-pass rally names (ratio from the scratch tools) ---
+06E930 gtracing_car_speed_type1
+06E930 ; driver type 1: timer +0x0C; every 0x40 + rand(100) frames target +3 = [0x186F] - 0x10 (rand < 0x50), - 8 (< 0x5A) or + 2
+06E930 ; (code; as rally_car_speed_type1 with other offsets)
+06E99C gtracing_car_speed_type2
+06E99C ; driver type 2: target speed 0x190 / 0x12C / 0xC8 for car field +0x0A = 0 / 1 / more (code)
+06E9D3 gtracing_car_speed_type3
+06E9D3 ; driver type 3: target speed 0x1A4 / 0x118 / 0xC8 for car field +0x0A = 0 / 1 / more (code)
+06EA0A gtracing_car_speed_type4
+06EA0A ; driver type 4: target speed 0x170 (code; same code as rally_car_speed_type4)
+06EA19 gtracing_car_speed_type_n
+06EA19 ; other driver types, clamped to 6..9: target speed = type * 32 (code)
+0AABC4 gtracing_draw_speed
+0AABC4 ; speed readout: digits [0x16F4]-[0x16F7] step toward the speed and are drawn with sprite_put_clipped (code; 0.73 similar shape
+0AABC4 ; to rally_draw_speed)
+0AAD00 gtracing_draw_rev_counter
+0AAD00 ; (speed): needle frame speed / 32 (0..12, flickering frames 9-11 above 0x17C / 0x184 / 0x18A) and a gear frame speed / 64 * 2,
+0AAD00 ; sprite set 0xBC at x 0x43 / 0x63, y 0xD3; called with 0 at set-up like rally_draw_rev_counter (code; name inferred from rally)
+0AADCC gtracing_draw_position
+0AADCC ; draws the player's place [0x16F1] + 1 (1-10, set 0xC9) with the ST/ND/RD/TH suffix (set 0x9D frames 0-3) unless [0x1856]
+0AADCC ; (code; 0.82 similar to rally_draw_position)
+0AAE77 gtracing_draw_hud
+0AAE77 ; static HUD sprites of the race screen (draw_sprite_pair_wrap, 11 draw_sprite_pair, 9 sprite_put_clipped) (code; name inferred
+0AAE77 ; from its place in gtracing_race_screen_setup, which matches rally's draw_hud call)
+0AB18C gtracing_draw_player_car
+0AB18C ; [0x1875] = 0x1600 (player record); if on screen (+0x08) calls gtracing_player_car_stub, which does nothing (code; same shape
+0AB18C ; as rally_draw_player_car, whose callee draws the car)
+0AB185 gtracing_player_car_stub
+0AB185 ; empty routine (only RETF) in the place of rally's player-car drawing (code)
+0AB1A8 gtracing_draw_car
+0AB1A8 ; (car): if on screen (+0x08) draws its sprite pair at (gtracing_car_screen_x, gtracing_row_to_screen_y(+0x05)) with the next
+0AB1A8 ; free sprite [0x172F] and sets its palette from +0x11 (code)
+0AB22A gtracing_draw_list_entry
+0AB22A ; one draw-list entry: +1 != 0 -> gtracing_draw_car, else gtracing_draw_player_car (code; same shape as rally_draw_list_entry)
+0AB24F gtracing_draw_start_sprites
+0AB24F ; gtracing_sort_cars, every car of the list, speed readout and rev counter, clears the unused sprites (code; same shape as
+0AB24F ; rally_draw_start_sprites)
+0AB792 gtracing_draw_race_sprites
+0AB792 ; per race frame: speed, rev counter, sorted cars and roadside objects back to front, clears unused sprites (code; 0.90 similar to
+0AB792 ; rally_draw_race_sprites)
+0AB8D0 gtracing_draw_roadside_object
+0AB8D0 ; one roadside object: two sprite pairs scaled by gtracing_object_scale (code; 0.57 similar to rally_draw_roadside_object)
+0AB9B2 gtracing_draw_cars_from
+0AB9B2 ; walks the sorted car list (links 0x185A + i) from a car, drawing each (gtracing_draw_list_entry) (code; same code as bank 4
+0AB9B2 ; racing_draw_karts_from)
+0AB9E1 gtracing_draw_roadside_from
+0AB9E1 ; (index, count): draws roadside objects of the ring 0x16C8 (3 words each, index mod 8) backwards (code; same shape as
+0AB9E1 ; rally_draw_roadside_from)
+0ABAB4 gtracing_draw_course_map_init
+0ABAB4 ; course map dots of every car (sprite_put_clipped, sets 0x1B73 / 0x1B75) placed from the distance and [0x16E4] (code; 0.84 similar
+0ABAB4 ; to rally_draw_course_map_init)
+0ABB44 gtracing_draw_course_map
+0ABB44 ; per frame: the course map dots, distance scaled by [0x16E4] (code; 0.83 similar to rally_draw_course_map)
+0ABD5C gtracing_finish_banner
+0ABD5C ; finish banner timeline [0x16E9]/[0x16EA]: two halves slide in, then blink (code; same shape as rally_finish_banner)
+0B7661 gtracing_load_course_tables
+0B7661 ; copies the course's tables from ROM (gtracing_rom_read x8) into 0x1876 / 0x18DA (code; inferred: as rally_load_leg_course)
+0B77C3 gtracing_load_tables
+0B77C3 ; copies ROM tables into RAM (0x193E, 0x1947, 0x196F, 0x1979, 0x19B5, 0x19DD-0x19F6) with gtracing_rom_read, loads two metasprites
+0B77C3 ; (code; 0.73 similar to rally_load_tables)
+0B7C75 gtracing_car_screen_x
+0B7C75 ; (car): 0xA0 + (+1 lateral x) * table 0x94F0[+5] / 64 minus the road shift of that line (via [0x1727]) (code; 0.88 similar to
+0B7C75 ; rally_car_screen_x)
+0B7CC7 gtracing_row_to_screen_y
+0B7CC7 ; returns 0xEF - row (code; as bank 4 racing_row_to_screen_y)
+0B7D92 gtracing_sort_cars
+0B7D92 ; rebuilds the list of cars ordered by distance (head [0x186E], links 0x185A + i / 0x1864 + i) (code; same code as bank 4
+0B7D92 ; racing_sort_karts_by_depth, 0.89 similar to rally_sort_cars)
+0B7F85 gtracing_object_scale
+0B7F85 ; scale step from a distance: thresholds 0x1C8, 0x100, 0x80, 0x40 (code; same code as rally_object_scale)
+0B7FB7 gtracing_tick_dividers
+0B7FB7 ; frame-divider counters [0x1729]-[0x172E] (code; same shape as rally_tick_dividers)
+0B8013 gtracing_reset_dividers
+0B8013 ; zeroes the frame-divider counters [0x1729]-[0x172E] (code)
+0C506D gtracing_course_next_segment
+0C506D ; counts the segment length down by the distance moved [0x16FA]; at 0 reads the next segment from the course data [0x16E3]
+0C506D ; (code; 0.84 similar to rally_course_next_segment)
+0C50F5 gtracing_course_ease_curve
+0C50F5 ; moves the current curve [0x171B] toward the segment's target [0x171A] (code; same code as rally_course_ease_curve)
+0C85C3 gtracing_roadside_move
+0C85C3 ; moves each live roadside object of the ring 0x16C8 toward the player (code; same shape as rally_roadside_move)
+0C8615 gtracing_roadside_drop_passed
+0C8615 ; removes the first roadside object once passed: [0x1731] + 1 (mod 8), [0x1732] - 1 (code; same shape as rally_roadside_drop_passed)
+0C865B gtracing_roadside_spawn
+0C865B ; adds the next roadside object when its distance comes up (ring of 8 at 0x16C8) (code; 0.84 similar to rally_roadside_spawn)
+0C87AA gtracing_roadside_refill
+0C87AA ; gtracing_roadside_drop_passed if the ring is not empty, gtracing_roadside_spawn if it holds fewer than 8 (code)
+0C9ED8 gtracing_course_setup
+0C9ED8 ; race set-up: course constants ([0x16E1]-[0x16E5], [0x186F], [0x1872]-[0x1874]), gtracing_load_course_tables, text layers and
+0C9ED8 ; line scroll, gtracing_load_background, the road map (code; name inferred)
+0CA092 gtracing_race_screen_setup
+0CA092 ; gtracing_course_setup, gtracing_draw_hud, gtracing_draw_position, gtracing_draw_rev_counter(0) (code; same order as
+0CA092 ; rally_race_screen_setup)
+0A9350 rally_reset_dividers
+0A9350 ; zeroes the frame-divider counters [0x1722]-[0x1727] ticked by rally_tick_dividers (code)
+0C8FE4 rally_roadside_refill
+0C8FE4 ; rally_roadside_drop_passed if the ring is not empty ([0x172B] > 0), rally_roadside_spawn if it holds fewer than 8 (code)
+0C423E rally_race_screen_setup
+0C423E ; rally_leg_params, rally_draw_hud, rally_draw_position, rally_draw_rev_counter(0) (code)
+0911B9 rally_draw_roadside_from
+0911B9 ; (index, count): draws roadside objects of the ring 0x16C8 (3 words each, index wrapped mod 8) backwards with
+0911B9 ; rally_draw_roadside_object (code)
+09118A rally_draw_cars_from
+09118A ; walks the sorted car list (links 0x1853 + i) from a car, setting [0x1877] and drawing each (rally_draw_list_entry) (code)
+0A902E rally_row_to_screen_y
+0A902E ; returns 0xF0 - row, at least 0x66 (code)
+# --- spinmatch (fifth pass): level [0x1604] (1-20), level loaded flag [0x1605], sprite counter [0x1606], time left [0x1602] (seconds)
+#     with tick [0x1603], banner state [0x1608] (100 level start, 101 level clear, 102 all levels clear, 103 time up), score [0x1610].
+#     Level table 0xDB43, 10 words per level: +1/+2 grid width/height ([0x1616]/[0x1617]), +3..+6 grid positions, +9 time limit (code) ---
+0BCF38 spinmatch_clear_ram
+0BCF38 ; calls clear_ram_1600 only (code; called by spinmatch_init)
+0BD00C spinmatch_level_start
+0BD00C ; first frame of a level ([0x1605] == 0): sets the flag, [0x1600] = 0x5A, banner 100 (level start), clears the banner and
+0BD00C ; board counters, spinmatch_level_load; every frame scrolls the background (x only on levels 1-5 and 11-15) (code)
+0BC82D spinmatch_level_load
+0BC82D ; loads the level's palettes (load_palette_set x20), text layers and maps, then spinmatch_board_setup (code)
+0BC69E spinmatch_board_setup
+0BC69E ; reads the level's row of table 0xDB43: grid size [0x1616] x [0x1617] (cells [0x1615]), positions [0x1618]/[0x1619]/
+0BC69E ; [0x1A08]/[0x1A09], time limit [0x1602]; fills the two grids 0x161A / 0x167E (code)
+0B0275 spinmatch_draw_hud
+0B0275 ; HUD panel sprite, then spinmatch_draw_level, spinmatch_draw_time, spinmatch_draw_score (code)
+0B005B spinmatch_draw_level
+0B005B ; "LEVEL" and the level number [0x1604] (one or two digits, sprite set 0x22) (code)
+0B00C8 spinmatch_draw_score
+0B00C8 ; score [0x1610] as four digits (div/mod by 1000, 100, 10; digits kept in [0x1611]-[0x1614]) (code)
+0B01E6 spinmatch_draw_time
+0B01E6 ; time left [0x1602] as minutes:seconds (div/mod 60, then by 10) (code; wiki: TIME 00:30)
+0B0298 spinmatch_timer_tick
+0B0298 ; unless a banner is up: every 30 calls (one second at 30 Hz logic) [0x1602] - 1; at 0 banner 103 (time up, sfx 0x11 and 5);
+0B0298 ; a warning sfx 0x10 each second below 10 (code)
+0B02EA spinmatch_rotate_group
+0B02EA ; turns the 2 x 2 group under the selector (sin_deg / cos_deg positions, grids 0x161A / 0x167E) (code; inferred from the
+0B02EA ; trig calls and the wiki's "A turns the four balls")
+0B0C03 spinmatch_draw_board
+0B0C03 ; draws the balls of both grids and the selector marks (grid size [0x1616]/[0x1617], positions [0x1A08]/[0x1A09]) (code)
+0B0F7D spinmatch_banner_update
+0B0F7D ; switch on the banner state [0x1608] - 100 (table 0xDED0): 100 spinmatch_banner_level_start, 101 spinmatch_banner_message(0x0C),
+0B0F7D ; 102 spinmatch_banner_message(0x15), 103 spinmatch_banner_time_up(0x0F) (code)
+0B0D93 spinmatch_banner_level_start
+0B0D93 ; "LEVEL n" / START banner (sprite sets 0x47 and 0x39) sliding in and out; ends with banner 0 (play) (code)
+0B0E33 spinmatch_banner_message
+0B0E33 ; (sprite set): panel and message; at the end banner 101 starts the next level ([0x1604] + 1, [0x1605] = 0), any other
+0B0E33 ; banner sets [0x1601] = 1 (leave to the menu) (code)
+0B0EB7 spinmatch_banner_time_up
+0B0EB7 ; (sprite set): time-up sequence in five steps [0x160B] (FAILED!, then GAME OVER as seen), then [0x1601] = 1 (code; wiki
+0B0EB7 ; observed FAILED! / GAME OVER)
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
 # Names copied from other banks' hand-written names to routines with
