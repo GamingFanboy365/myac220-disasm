@@ -3547,6 +3547,365 @@
 0A2274 ; same code as archery_clear_unused_sprites (bank 1): clears sprite slots [0x1602]..[0x1603]-1 when fewer
 0A2274 ; were drawn this frame, then [0x1603] = [0x1602], [0x1602] = 0 (code)
 
+# ==== fifth pass (banks 3/4) ====
+# --- Block Squad (catalog 278), fifth pass: level set-up, the walker's arrow logic, the HUD buttons and the drawing
+#     routines. Records: walker 0x160D, cursor 0x1626, HUD arrow buttons 0x1634, board objects in the lists
+#     0x164B (active) / 0x164C, level [0x1603] (code) ---
+07D411 blocksquad_load_level_data
+07D411 ; (level): jump table at 0xABA2 (8 entries) to the eight per-level loaders below; each clears the 7-word level
+07D411 ; header 0x164D and fills it with that level's table pointers (code)
+07D259 blocksquad_level1_data
+07D259 ; level 1 entry of blocksquad_load_level_data: header 0x164D <- tables 0xAA26/0xAA35 (code)
+07D290 blocksquad_level2_data
+07D290 ; level 2 entry: tables 0xAA58/0xAA67 (code)
+07D2C7 blocksquad_level3_data
+07D2C7 ; level 3 entry: tables 0xAA7B/0xAA8A (code)
+07D2FE blocksquad_level4_data
+07D2FE ; level 4 entry: tables 0xAA9E/0xAAAD (code)
+07D335 blocksquad_level5_data
+07D335 ; level 5 entry: tables 0xAAC1/0xAAD0 (code)
+07D36C blocksquad_level6_data
+07D36C ; level 6 entry: tables 0xAAF3/0xAB02 (code)
+07D3A3 blocksquad_level7_data
+07D3A3 ; level 7 entry: tables 0xAB25/0xAB34 (code)
+07D3DA blocksquad_level8_data
+07D3DA ; level 8 entry: tables 0xAB66/0xAB75 (code)
+07D948 blocksquad_draw_board_map
+07D948 ; builds the board's TEXT map for the level (text_layer_init, text_draw_map_w) and sets its scroll; called from
+07D948 ; blocksquad_level_setup (code)
+07D6DE blocksquad_build_objects
+07D6DE ; creates the level's board objects (blocks, arrows, goal) and links them into the list 0x164B
+07D6DE ; (blocksquad_list_push) (code)
+07D827 blocksquad_init_walker
+07D827 ; clears the 0x19-word walker record 0x160D and sets its start values (code)
+07D86E blocksquad_init_cursor
+07D86E ; clears the cursor record 0x1626 and places it at (0xA0, 0x78), the screen centre (code)
+07D895 blocksquad_init_buttons
+07D895 ; clears the HUD arrow-button records 0x1634 and sets their x positions (0x7E-0x11A; table 0xAC0B) (code)
+07E872 blocksquad_update_buttons
+07E872 ; per-frame pass over the HUD arrow-button records 0x1634 (0x07E82F for each) (code; what changes per frame
+07E872 ; not decoded)
+07DDF3 blocksquad_update_objects
+07DDF3 ; per-frame pass over the board objects in the list 0x164B (0x07DD15 for each) (code)
+07DCF9 blocksquad_retire_object
+07DCF9 ; moves an object from the active list 0x164B to the list 0x164C (blocksquad_list_unlink / blocksquad_list_push)
+07DCF9 ; (code)
+07E5D9 blocksquad_walker_follow_arrows
+07E5D9 ; moves the walker one step and turns it at arrows (via 0x07E1DA); called from blocksquad_update_walker (code)
+07DF8E blocksquad_walker_check_cell
+07DF8E ; looks at the cell the walker reached: a hazard kind (2-3) shows message 3 (retry); the goal (kind 4) shows
+07DF8E ; message 2 (next level) while level [0x1603] <= 6, else message 5 (last level done) (code)
+07E17A blocksquad_step_sfx
+07E17A ; plays sfx 0x1B on the next free sfx channel (called from the walker routines; "step" inferred) (code)
+07EF72 blocksquad_draw_objects
+07EF72 ; draws the board objects of the list 0x164B (0x07EDBF, 0x07EF03) (code)
+07EFE5 blocksquad_draw_walker
+07EFE5 ; draws the walker record 0x160D with draw_sprite_pair (code)
+07F23B blocksquad_draw_buttons
+07F23B ; draws the HUD arrow buttons 0x1634 (sprite set 0x34) and their counts (code)
+07F12A blocksquad_draw_cursor
+07F12A ; draws the hand cursor 0x1626 (sprites 0x34 / 0x51) and the highlight of the cell under it (code)
+# --- City Battle (catalog 292), fifth pass: the play-state routines. The player's ship is the record 0x1612
+#     ([0x1612] its state); player shots are 22 records of 8 words at 0x1621, enemies 10 records from 0x16EF,
+#     enemy shots the list 0x1767, the boss the block 0x1B01-0x1B0B; [0x1609] SCORE, [0x160C] lives, [0x160D] power
+#     capsules held, [0x160A] next free sprite slot while drawing (code). Kind numbers of the per-kind handlers
+#     below are read from their dispatchers' jump tables (code) ---
+0308B5 citybattle_handle_input
+0308B5 ; reads Up/Down/Left/Right (key_read_vk 0x26/0x28/0x25/0x27) to move the ship record 0x1612 and A (0x41) to
+0308B5 ; fire with citybattle_fire (code)
+0316D3 citybattle_fire
+0316D3 ; takes free records in the player-shot list 0x1621 for the current weapon and plays sfx 0x4B/0x47/0x4C
+0316D3 ; (code)
+0316B1 citybattle_clear_shots
+0316B1 ; marks the 22 player-shot records at 0x1621 (8 words each) free (-1); called from citybattle_load_level
+0316B1 ; (code)
+03127C citybattle_reset_player
+03127C ; sets the ship record 0x1612: state 3 (entry), x 0x22, entry timer +0x0D = 0x5A (90 frames, the white entry
+03127C ; blink, inferred) and clears the power capsules [0x160D]; called from citybattle_init and after a life is
+03127C ; lost (code)
+0312DF citybattle_update_player
+0312DF ; per-frame ship pass: state machine of the record 0x1612, draws the ship (sprite 0x171) and its flame; in the
+0312DF ; end-of-level flight the ship leaves at x > 0x158 and sets state 3 (level clear) (code)
+031829 citybattle_update_shots
+031829 ; runs the 22 player-shot records at 0x1621 through the seven per-kind handlers (code)
+0318E7 citybattle_shot_kind0
+0318E7 ; moves and draws one player shot (sprite_put_clipped 0x1865) and tests it with citybattle_shot_hit_test
+0318E7 ; (code)
+031957 citybattle_shot_kind1
+031957 ; moves and draws one player shot (sprite 0x16D) and tests it with citybattle_shot_hit_test (code)
+0319E8 citybattle_shot_kind2
+0319E8 ; moves and draws one player shot (sprite_put_clipped) and tests it with citybattle_shot_hit_test (code)
+031A70 citybattle_shot_kind4
+031A70 ; player shot drawn with sprite 0x156; can start an explosion (citybattle_spawn_explosion) (code)
+031BA9 citybattle_shot_kind5
+031BA9 ; player shot drawn with sprite 0x164; can start an explosion (citybattle_spawn_explosion) (code)
+031C55 citybattle_shot_kind6
+031C55 ; player shot drawn with sprite 0x154 and tested with citybattle_shot_hit_test (code)
+031E71 citybattle_shot_hit_test
+031E71 ; tests a player shot against the enemies, ground enemy and boss with point_in_rect; on a kill adds to SCORE
+031E71 ; [0x1609], counts kills in [0x16D3], starts explosions and capsules (code)
+03327C citybattle_spawn_enemies
+03327C ; starts enemy waves in the list 0x16EF from the wave counters [0x17DF]-[0x17E6] that citybattle_state_play
+03327C ; sets up (inferred from the RAM it reads and writes) (code)
+0333F5 citybattle_update_enemies
+0333F5 ; runs the 10 enemy records from 0x16EF: collision with the ship 0x1612, then the per-kind movers (code)
+034DC1 citybattle_aim_at_player
+034DC1 ; works out a direction from an enemy toward the ship position [0x161B]/[0x161C] with div_s16 (inferred);
+034DC1 ; used by enemy kinds and the bosses before they fire (code)
+03512D citybattle_spawn_enemy_shot
+03512D ; puts a shot of a given kind into the enemy-shot list 0x1767 (code)
+03527D citybattle_update_enemy_shots
+03527D ; runs the enemy-shot list 0x1767 through six per-kind handlers, each moving and drawing the shot and testing
+03527D ; it against the ship with citybattle_enemy_shot_hits (code)
+035755 citybattle_enemy_shot_hits
+035755 ; point_in_rect of an enemy shot against the ship; on a hit plays sfx 0x49 on channel 4 and starts an explosion
+035755 ; (code)
+035932 citybattle_spawn_ground_enemy
+035932 ; every 0x1D frames (frame counter [0x1600]) copies a 6-word record from a level table into the ground-enemy
+035932 ; slot 0x182F (memcpy16) (code; "ground" inferred from the road enemies seen in play)
+0359A4 citybattle_update_ground_enemy
+0359A4 ; moves and draws the ground enemy 0x182F (sprites 0x150, 0x14C, 0x19A), fires with citybattle_aim_at_player /
+0359A4 ; citybattle_spawn_enemy_shot, adds its score to [0x1609] when destroyed (code)
+035EC8 citybattle_spawn_explosion
+035EC8 ; takes a free one of the 18 explosion records from 0x17E7 and plays sfx 0x4E (channel 5) or 0x4D (channel 2)
+035EC8 ; (code)
+035F51 citybattle_update_explosions
+035F51 ; draws the explosion records 0x17E7 (sprite_put_clipped); when the ship's explosion ends, lives [0x160C] = 0
+035F51 ; sets state 5 (game over), else lives - 1 and citybattle_reset_player (code)
+036271 citybattle_spawn_capsule
+036271 ; called on kills: counts toward the next power capsule ([0x16D9]) and starts the capsule record 0x1849
+036271 ; (inferred from the RAM shared with citybattle_update_capsule) (code)
+036364 citybattle_update_capsule
+036364 ; moves and draws the power capsule 0x1849 (sprite 0x117); when the ship touches it, [0x160D] += 1 and sfx 0x22
+036364 ; (code)
+036706 citybattle_power_bar
+036706 ; draws the five-box power bar (sprite 0x1A4) and highlights the boxes whose cost (ROM table 0xC5D5-0xC5D9)
+036706 ; is covered by [0x160D]; B (key_read_vk 0x42 newly pressed) buys the weapon, subtracting its cost, sfx 0x2F
+036706 ; (code)
+036995 citybattle_draw_lives
+036995 ; draws the ship icon and lives [0x160C] (and [0x1618]) at the top of the screen (code)
+036AA8 citybattle_draw_score
+036AA8 ; draws SCORE [0x1609] as four decimal_digit digits plus a fixed trailing 0 (code)
+0310A5 citybattle_draw_hud
+0310A5 ; draws the whole HUD at level start: 0x0310B7, citybattle_draw_lives, citybattle_power_bar,
+0310A5 ; citybattle_draw_score (code)
+037033 citybattle_init_boss
+037033 ; sets up the boss block 0x1B01-0x1B0B for level [0x1608]: energy [0x1B04] = 100, kind [0x1B07] = level (code)
+037087 citybattle_update_boss
+037087 ; dispatches on level [0x1608] (0-3) to the four boss routines (code)
+0370BF citybattle_boss_level1
+0370BF ; boss of level 1 (case 0 of citybattle_update_boss's jump table): sprites 0xF6/0x6C, random attacks rand(0x2D)/rand(0x32)
+0370BF ; (code)
+03790A citybattle_boss_level2
+03790A ; boss of level 2 (case 1): sprites 0x73/0xF6 (code)
+038131 citybattle_boss_level3
+038131 ; boss of level 3 (case 2): sprite 0x75 (code)
+03885D citybattle_boss_level4
+03885D ; boss of level 4 (case 3): sprites 0xF6/0x7A (code)
+0369F1 citybattle_draw_boss_energy
+0369F1 ; draws a bar (sprite 0xAD) scaled with div_s32 from the boss block 0x1B03/0x1B04 (inferred: boss energy) (code)
+036B46 citybattle_spawn_boss_shot
+036B46 ; takes a free record in the list 0x1AD9 (called only from the four boss routines) (code)
+036C03 citybattle_update_boss_shots
+036C03 ; runs the list 0x1AD9 through three per-kind handlers (0x036C9A, 0x036D4B, 0x036E3F) that move them toward the
+036C03 ; ship and can hit it (they write the ship record 0x1612) (code)
+07F640 citybattle_in_range
+07F640 ; same code as savethefallen_in_range (fingerprint, strict); used by the enemy-shot and boss-shot handlers
+07F640 ; (code)
+# --- Glide Object (catalog 291), fifth pass: the intro / crash states, collisions, object spawning and the HUD.
+#     glideobject_main's table 0xC4A7: states 0-1 LEVEL SELECT, 2 glideobject_level_setup, 3 glideobject_state_intro,
+#     4 glideobject_state_play, 5 glideobject_state_clear, 6 glideobject_state_crashed (code). The glider is at
+#     [0x1623]/[0x1624], its mode [0x1629] (0 flying, 1 hurt, 3 crashing) with timer [0x162A], health [0x162B] ---
+08D365 glideobject_state_intro
+08D365 ; state 3: scrolls the course map 0x18D8 up 2 lines, draws the glider, gauges and banner, then state 4 (play)
+08D365 ; with the time [0x1600] = 0 (code)
+08E356 glideobject_state_crashed
+08E356 ; state 6 (set when the crash of glider mode 3 ends): the course keeps moving, fade_out(3), then state 0, LEVEL
+08E356 ; SELECT (code)
+08D39D glideobject_draw_play
+08D39D ; draws the play screen: banner, time, health, both gauges, progress bar, glider and the course objects (code)
+080FA4 glideobject_draw_glider
+080FA4 ; draws the glider at [0x1623]/[0x1624] by its mode [0x1629]; mode 3 (crashing) moves it down for 0x14 frames
+080FA4 ; and then sets state 6 (code)
+08E21F glideobject_check_collisions
+08E21F ; runs the six per-kind collision tests of the course objects against the glider (code)
+08DB28 glideobject_glider_hit
+08DB28 ; while the glider is flying (mode 0): health [0x162B] - 1, a hit effect at the glider (0x162C-0x162F), mode 1
+08DB28 ; for 30 frames, or mode 3 (crash) when health reaches 0; sfx 0x45 (code)
+08DE50 glideobject_take_heart
+08DE50 ; the glider touches the heart record 0x1874: sfx 0x22 and the heart is removed (code; its effect on health
+08DE50 ; [0x162B] is written here too, inferred)
+08D9B8 glideobject_spawn_objects
+08D9B8 ; reads the level's object stream (far_read_u32) as the course advances ([0x1602]/[0x1603]) and starts the
+08D9B8 ; objects with six per-kind set-up routines (code)
+08D804 glideobject_spawn_heart
+08D804 ; sets up the heart record 0x1874-0x1879 at a random place (rand(0x64)) (code; heart from
+08D804 ; glideobject_take_heart)
+081668 glideobject_draw_heart
+081668 ; draws the heart record 0x1874 (sprite 0x86) (code)
+08159C glideobject_draw_time
+08159C ; draws the stopwatch from the level time [0x1600] with digit sprites 0x185 (code)
+08154C glideobject_draw_health
+08154C ; draws the heart gauge from health [0x162B] (sprite 0x80) (code)
+081403 glideobject_draw_progress
+081403 ; draws the progress bar from the course position [0x1602]/[0x1603] and level [0x1620] (sprite 0x135) (code;
+081403 ; "progress" inferred from the screen)
+# --- Crazy Tank (catalog 290), fifth pass: level loading and the enemy pass (code) ---
+09F575 crazytank_load_map
+09F575 ; reads the map of level [0x1603] from the far table 0x1EFD4E (far_read_word) into the 0x28-wide map buffer
+09F575 ; 0x188D; also adds to [0x1619] (code; what that counts not pinned)
+09F708 crazytank_load_level_data
+09F708 ; copies 0x118 words of level [0x1603]'s data from the far table 0x1F0A6E to 0x1622 (far_read) (code)
+08A513 crazytank_update_enemies
+08A513 ; per-frame enemy pass: the enemy movers (0x08A3AB, 0x089792, 0x089DFC, 0x089427), random choices (rand) and
+08A513 ; crazytank_enemy_spawner; counts the frames in [0x1617]/[0x1618] (code)
+# --- Ice Hockey (catalog 029), fifth pass: the sound queue (code) ---
+0611E0 icehockey_play_queued_sfx
+0611E0 ; every frame: for each of the 7 channels with a pending flag (record +0x1A3[n]) clears it and calls
+0611E0 ; sound_play_sfx (code; same shape as bowling_play_queued_sfx)
+061222 icehockey_sfx_timers
+061222 ; every frame: counts down the channels' busy times (record +0x1AA[n]) and clears the busy flags +0x19C[n] at 0 (code;
+061222 ; same shape as bowling_sfx_timers)
+# --- Water Rescue (catalog 273), fifth pass: boats, the catch and miss sequences, HUD. [0x1605] is the boat row's
+#     x, [0x1604] hearts, [0x1602] SCORE (code) ---
+0B0715 waterrescue_move_boats
+0B0715 ; Left/Right (input_get_key 2/3) move the boat row [0x1605], clamped to 0x1E..0x13F, and redraw it with
+0B0715 ; waterrescue_draw_boats (code)
+0AA7C0 waterrescue_draw_boats
+0AA7C0 ; draws the three lifeboats (sprite 0x35) at [0x1605] (code)
+0B0436 waterrescue_reset_objects
+0B0436 ; at the start of play clears the passenger, fire and splash records 0x1614-0x1695 and their sprites (code)
+0AAB9B waterrescue_jumper_missed
+0AAB9B ; a jumper fell into the sea: splash (sprite 0x0F, sfx 0x12), hearts [0x1604] - 1, at 0 state 4 (game over)
+0AAB9B ; (code)
+0AAC35 waterrescue_jumper_caught
+0AAC35 ; a jumper landed in a boat: sfx 0x08, SCORE and the level count + 1; the level is cleared when the count
+0AAC35 ; reaches the goal from table 0x9D1B (code)
+0AADF5 waterrescue_draw_hearts
+0AADF5 ; draws the heart and the count [0x1604] at the top left (code)
+0AAE60 waterrescue_draw_score
+0AAE60 ; draws SCORE [0x1602] as three digits at the top right (code)
+# --- Cafeteria (catalog 270), fifth pass: main's table 0x8BAA covers states 399-406: 399 cafeteria_setup_level,
+#     400 cafeteria_state_level_intro, 401 level clear, 402 last level cleared, 403 wrong dish, 404 game over,
+#     405 cafeteria_state_run, 406 leave to the menu. SCORE [0x160B], arrows [0x1624]-[0x1626] (code) ---
+0A320C cafeteria_state_run
+0A320C ; state 405, the per-frame play: cafeteria_handle_input, cafeteria_update_diners, 0x0A2C21, cafeteria_draw_scene
+0A320C ; (code)
+0A2F23 cafeteria_handle_input
+0A2F23 ; Up / Down (input_get_key 0/1) turn arrows 1 and 2 ([0x1625], [0x1626]) both up (0x3E8) or both down
+0A2F23 ; (0x3E9); Left / Right (2/3) turn arrow 0 ([0x1624]) left (0x3EA) or right (0x3EB); sfx 7 (code)
+0A2EDE cafeteria_set_arrow_tile
+0A2EDE ; (arrow, direction): writes the arrow's tile for the new direction (code)
+0A2A98 cafeteria_update_diners
+0A2A98 ; per-frame pass over the diner records 0x165D-0x16ED: new diners (cafeteria_spawn_diner), walking
+0A2A98 ; (cafeteria_move_diner) and 0x0A2785 (code)
+0A258E cafeteria_spawn_diner
+0A258E ; starts a diner at the door with a random dish (rand(0x64), rand(0x190) delay) (code)
+0A27EB cafeteria_move_diner
+0A27EB ; moves a diner along the walkways, turning at the arrows [0x1624]-[0x1626], sfx 6; at a table calls
+0A27EB ; cafeteria_diner_at_table (code)
+0A268F cafeteria_diner_at_table
+0A268F ; a diner reached one of the four tables: the wrong table plays sfx 4 and sets state 403 (one wrong delivery
+0A268F ; ends the game); the right one adds 1 to SCORE [0x160B], and when SCORE reaches the level's goal (table
+0A268F ; 0x8AB8) plays sfx 5 and sets state 401, or 402 after level 10 (code)
+0A2CA2 cafeteria_draw_scene
+0A2CA2 ; splits SCORE [0x160B] into digits [0x160C]-[0x160E] and draws them (sprite 0x8B), the diners, dishes and
+0A2CA2 ; arrows (code)
+0A30B4 cafeteria_state_level_clear
+0A30B4 ; state 401: banner (sprite 0x08) while a counter runs, then state 399 (next level) (code)
+0A310D cafeteria_state_all_clear
+0A310D ; state 402 (after level 10): banner (sprite 0x1F), then state 406 (leave) (code)
+0A315E cafeteria_state_wrong_dish
+0A315E ; state 403: banner (sprite 0x13) for a few steps, then state 404 (code)
+0A31B6 cafeteria_state_game_over
+0A31B6 ; state 404: GAME OVER banner (sprite 0x24), then state 406 (leave) (code)
+# --- Throw the Coins (catalog 285), fifth pass: the screen states and the play pass. SCORE [0x162C], MISSION
+#     [0x1603] (code) ---
+0738C8 throwthecoins_setup_screen
+0738C8 ; state [0x1601] = 0: blank palettes, TEXT map, sprite 0x7B, palette sets; then the music starts (code)
+0767E3 throwthecoins_level_banner
+0767E3 ; the LEVEL n banner (sprite 0xA5 frame 1, digits 0x51) before play; sets [0x1605] (code)
+07398B throwthecoins_update_play
+07398B ; per-frame play while [0x1605] = 1: aim, flight, landing, pop-ups, HUD (twelve routines) (code)
+073FA9 throwthecoins_handle_input
+073FA9 ; Left/Right (input_get_key 2/3, also held) and A (key 6) with sfx; the only keys read in play (code; what
+073FA9 ; Left/Right move, the cross or the type, not decoded)
+073AC4 throwthecoins_draw_hud
+073AC4 ; draws the labels (sprite 0xA5 frames 1/3/2 at x 0x28 / 0xA0 / 0x10E: LEVEL, MISSION, SCORE) and their numbers
+073AC4 ; (digit sprite 0x51) (code)
+0741D9 throwthecoins_draw_stock
+0741D9 ; draws the three throwable types (sprite 0x0A frames 0-2) with their counts (digits 0x51) (code)
+0742B1 throwthecoins_fly_throwable
+0742B1 ; moves the thrown coin in 3D (cos1000_deg / sin1000_deg through 0x07672C, mul32 / div_s32) (code; "flight"
+0742B1 ; inferred)
+0764A6 throwthecoins_level_result
+0764A6 ; end of a level ([0x160C] = 1): banner 0xA5 frame 4 when [0x1602] is set, else frame 0 when SCORE [0x162C] >=
+0764A6 ; MISSION [0x1603] (cleared) or frame 5 (failed), with sfx 0x1B / 0x05 (code)
+# --- Submarine (catalog 294), fifth pass: the menu screens (title, the two level grids, high scores) and the play
+#     clusters. [0x1608] is the state (0x258 = 600 set-up, 0x262 = 610 title menu), [0x162C] the menu cursor,
+#     [0x1609] the mode (0 / 1), [0x1636] the chosen level, the submarine at 0x1648 (x/y 32-bit, velocity
+#     0x164C-0x164F) (code) ---
+0B1DCC submarine_state_title_menu
+0B1DCC ; the SAILOR / CAPTAIN / SCORES / QUIT menu: submarine_menu_setup, submarine_title_menu_input,
+0B1DCC ; submarine_draw_title_menu (code; first menu case of submarine_main)
+0B1D19 submarine_title_menu_input
+0B1D19 ; Up/Down (input_get_key 0/1) move the cursor [0x162C] 0-3 with sfx 0x79; A (key 6) picks the entry (sfx 0x7A)
+0B1D19 ; and sets the next state with a fade ([0x1605] = 0x3DF); B (key 7) sfx 0x26 (code)
+0B1C7A submarine_draw_title_menu
+0B1C7A ; draws the four menu buttons (sprite 0x12D) with the one under [0x162C] highlighted (code)
+0B16F5 submarine_menu_setup
+0B16F5 ; once per menu screen ([0x162B] = 0): palettes 0x32/0x35, the menu TEXT map and the fade-in (code)
+0B1992 submarine_state_level_grid_a
+0B1992 ; one of the two 15-button level grids, limited by [0x1637] (highest open level, inferred): submarine_menu_setup,
+0B1992 ; submarine_level_grid_a_input, submarine_draw_level_grid (code; SAILOR or CAPTAIN not pinned)
+0B19A6 submarine_state_level_grid_b
+0B19A6 ; the other level grid, limited by [0x1638] (code)
+0B18EF submarine_level_grid_a_input
+0B18EF ; submarine_grid_cursor with limit [0x1637]; A on an open level: [0x1636] = cursor, mode [0x1609] = 0 or 1,
+0B18EF ; state 600 (play); B: back to state 610 (title menu) (code)
+0B1942 submarine_level_grid_b_input
+0B1942 ; the same for the grid limited by [0x1638] (code)
+0B1746 submarine_grid_cursor
+0B1746 ; (limit): moves the grid cursor [0x162C] in a 5-wide grid: Up/Down -5/+5, Left/Right -1/+1 (input_get_key 0-3),
+0B1746 ; sfx 0x79; A (key 6) is read as well (code)
+0B17F4 submarine_draw_level_grid
+0B17F4 ; draws the 15 level buttons, padlocks on the closed ones and the mode title (code)
+0B1C6A submarine_state_high_scores
+0B1C6A ; HIGH SCORES board: submarine_menu_setup, submarine_high_scores_input, submarine_draw_high_scores (code)
+0B1C45 submarine_high_scores_input
+0B1C45 ; B (key 7, sfx 0x26) returns to state 610 (title menu) with a fade (code)
+0B1AA6 submarine_draw_high_scores
+0B1AA6 ; draws the board (sprites 0x35, 0xFC) and the SAILOR / CAPTAIN columns with submarine_draw_number (code)
+0B19BA submarine_draw_number
+0B19BA ; draws a 32-bit number digit by digit (div_s32 / mod_s32); used by the board and the play HUD (code)
+06EB5C submarine_init_sub
+06EB5C ; sets the submarine block 0x1648-0x167B for a new run (position, velocity, counters); called from
+06EB5C ; submarine_setup_level (code)
+06F4BA submarine_handle_input
+06F4BA ; reads Up/Down/Left/Right (input_get_key 0-3) and changes the submarine's velocity 0x164C-0x164F (code)
+06F975 submarine_update_sub
+06F975 ; the submarine's per-frame pass: submarine_handle_input, movement, the sinking sequence (music stop) and the
+06F975 ; end of a run (code)
+0A13A0 submarine_scroll_view
+0A13A0 ; moves the view 0x1639-0x1644 with the submarine and scrolls TEXT layer 0 (text_set_scroll_deferred,
+0A13A0 ; text_scroll_x_by_deferred) (code)
+09B69E submarine_update_objects
+09B69E ; per-frame object pass: submarine_spawn_objects, 0x09A5D5, submarine_check_pickups and the two draw passes
+09B69E ; (code)
+09A8CD submarine_spawn_objects
+09A8CD ; places new objects ahead of the view at random (rand(0x64)) with 0x09A168 / 0x09A408 (code)
+09B389 submarine_check_pickups
+09B389 ; looks at the map objects under the submarine and calls the touch handler for each object kind (nine
+09B389 ; handlers, by object-number range) (code)
+09A98A submarine_touch_coin
+09A98A ; clears the object, plays sfx 0x22 and adds 0x19000 to the 32-bit SCORE [0x160D]/[0x160E] (100 points in the
+09A98A ; game's 10-bit fixed point, inferred from the asr32/lsl32 by 10 used throughout) (code)
+0A20BB submarine_draw_all
+0A20BB ; 0x0A1BEC (scenery), 0x06FD14 (submarine and torpedoes), submarine_draw_hud (code)
+0A1D85 submarine_draw_hud
+0A1D85 ; draws the play HUD and the result box (sprites 0x35, 0xFC, 0x111, numbers with submarine_draw_number)
+0A1D85 ; (code; which sprite is which part, from the screens seen, inferred)
+
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----

@@ -4069,6 +4069,450 @@
 07A34E crazyfighter_item_offscreen
 07A34E ; (item): ends it outside the screen (code)
 
+# ==== fifth pass (banks 3/4) ====
+# --- Balloon Boy (catalog 070), fifth pass: HUD, scoring and the per-frame object pass. The boy is the record 0x160E
+#     ([0x1611] 1 = in play, [0x1613] action 0-6); [0x1603] SCORE, [0x1606] lives, [0x160C]/[0x160D] coins taken /
+#     needed, [0x160A] extra lives given, [0x1605] scroll, [0x1604] next free sprite slot while drawing (code) ---
+04A4D0 balloonboy_handle_input
+04A4D0 ; Left/Right (input_get_key 2/3) steer the boy and A (key 4) lifts him; writes the boy record 0x160E-0x1615
+04A4D0 ; (code)
+04A7AC balloonboy_update_objects
+04A7AC ; the per-frame object pass: the boy, bears and their balloons, coins, hazards, pop-ups (twelve routines) (code)
+04A800 balloonboy_draw_effects
+04A800 ; clears sprites 0xA1-0xB4, then draws the effect lists 0x1910 and the score pop-ups (code)
+04A823 balloonboy_draw_hud
+04A823 ; clears sprites from 0xCA, then balloonboy_draw_score, balloonboy_draw_lives, balloonboy_draw_coins (code)
+04A84C balloonboy_draw_score
+04A84C ; "SCORE" and [0x1603] as five digits at y 0x14 (code; wiki: SCORE 00000)
+04A8F8 balloonboy_draw_lives
+04A8F8 ; the boy's head, "x" and lives [0x1606] as two digits at the top left (code; wiki: x03)
+04A95F balloonboy_draw_coins
+04A95F ; the coin icon, coins taken [0x160C] and needed [0x160D] as two 2-digit numbers (code; wiki: 00/30)
+04A9FD balloonboy_reset_boy
+04A9FD ; fills the boy record 0x160E-0x1615 for the level start (code; called by balloonboy_load_level)
+04AB0A balloonboy_update_boy
+04AB0A ; while [0x1611] = 1, switch on the boy's action [0x1613] (table 0xBC41, 0-6); action 6 is balloonboy_boy_lost (code)
+04AEC1 balloonboy_boy_lost
+04AEC1 ; the boy fell into the water: splash (0x04D2C4), lives [0x1606] -= 1, state 5 (game over) when none are left
+04AEC1 ; (code; the existing state-5 note points here)
+04AF9F balloonboy_scroll_background
+04AF9F ; scrolls TEXT layer 0 by +1 or -1 (text_scroll_x_by_deferred) as the boy nears the screen edges (x 0x75 / 0x7A),
+04AF9F ; within 0..0xC7F (code)
+04AFF1 balloonboy_build_level
+04AFF1 ; level set-up: places the platforms, coins and enemies for level [0x1602] from per-level tables, some positions
+04AFF1 ; by rand (code)
+04CFB1 balloonboy_add_score
+04CFB1 ; (position, points): a score pop-up in a free slot of 0x1920 (5 x 5 words), SCORE += points; every 400 points
+04CFB1 ; ([0x160A] * 400) one extra life (lives + 1, sfx 0x45) (code)
+04D03A balloonboy_draw_score_popups
+04D03A ; draws and ages the pop-ups 0x1920 (sprite sets 0xD8/0xDB) (code)
+04D163 balloonboy_respawn_boy
+04D163 ; a new boy floats down from the top at x 0xA0 (record 0x160E reset) (code; called by balloonboy_state_play)
+# --- Castle Smasher (catalog 073), fifth pass: aiming, the stone, HUD and scoring. RAM: [0x1626] aim angle in degrees
+#     (-65..25), [0x1627] power, [0x1623] STONES, [0x1603] SCORE / 100, the stone [0x1605:0x1606]/[0x1607:0x1608]
+#     x/y velocity and [0x1609]/[0x160A] x/y, [0x160B] 1 = a stone in flight, [0x160C] what it hit (1-3), [0x160D] view x;
+#     targets 0x162C (16 x 6 words, +0 1 = standing) (code) ---
+0503F9 castlesmasher_handle_input
+0503F9 ; Left/Right (input_get_key 2/3) turn the aim [0x1626] by 1 within -65..25 (sfx 0x5D on channel 0); A (key 6) held
+0503F9 ; raises the power, released throws (castlesmasher_launch_stone); only while no stone flies (code)
+05068F castlesmasher_draw_score
+05068F ; SCORE: [0x1603] as three digits followed by two fixed zeros (x 0x100-0x130, y 0x14) (code; so the score counts
+05068F ; hundreds: wiki "+200", "+300", 00600)
+050719 castlesmasher_draw_stones
+050719 ; STONES: [0x1623] as two digits at (0x4E / 0x5A, 0x14) (code)
+05075E castlesmasher_draw_catapult
+05075E ; the catapult and the power gauge; on release calls castlesmasher_launch_stone (code)
+050AB7 castlesmasher_launch_stone
+050AB7 ; sets the stone's velocity from the aim (cos1000_deg / sin1000_deg of castlesmasher_angle_360) times the power
+050AB7 ; [0x1627] / 1000, its position at the catapult, STONES [0x1623] -= 1 (code)
+05098A castlesmasher_draw_aim
+05098A ; the aiming dots along the launch direction (cos1000_deg / sin1000_deg, sprite set 0x3F frame 7) (code)
+050B3E castlesmasher_update_stone
+050B3E ; moves the flying stone (castlesmasher_apply_gravity, 32-bit positions >> 8), tests the castle pieces
+050B3E ; (0x05127F) and the ground (y 0xBA; sfx 0x58) (code)
+050C42 castlesmasher_draw_stone
+050C42 ; the stone (sprite set 0x48 frames 6/7) at its position minus the view [0x160D] (code)
+050CA8 castlesmasher_angle_360
+050CA8 ; returns the aim [0x1626] as 0..359 (adds 360 when negative) (code)
+050CC3 castlesmasher_apply_gravity
+050CC3 ; while the stone is above y 0xB9, its vertical velocity [0x1607:0x1608] += 0x1E (code)
+0530AD castlesmasher_draw_scene
+0530AD ; per frame: castle pieces, flags, catapult, aim, stone, score pop-ups, score and stones (code)
+052F57 castlesmasher_all_targets_down
+052F57 ; returns 0 while any of the 16 target records 0x162C has +0 = 1, else 1 (code)
+05225A castlesmasher_pieces_settled
+05225A ; returns 1 when no castle piece in the lists 0x1697, 0x16A6, 0x16C4, 0x16E5 is still moving (code; inferred from
+05225A ; its use in castlesmasher_check_level_end and castlesmasher_pan_camera)
+052F84 castlesmasher_add_hit_score
+052F84 ; by what the stone hit [0x160C]: SCORE + 1, 2 or 3 (100, 200 or 300 points) and a "+100/+200/+300" pop-up (0x0A-0x0C)
+052F84 ; at the stone's position in 0x16C4/0x16C7/0x16CA (code)
+052FD7 castlesmasher_draw_score_popups
+052FD7 ; draws the score pop-ups 0x16C4.. (sprite 0x1859, clipped), rising and timing out (code)
+# --- Dodgeball (catalog 228), fifth pass: template helpers, team poses and projection. Player records are 0x1E words
+#     inside the team records (+0x13 pose: 3/4 down or hit, 5 cheering, 6 dejected; +0x14 animation started) (code) ---
+042393 dodgeball_mem_zero
+042393 ; same code as crazypush_mem_zero (bank 1): zeroes n words at a pointer (code; dup fingerprint)
+042AFA dodgeball_set_event
+042AFA ; clears the two words at 0x1622 with dodgeball_mem_zero, then [0x1622] = arg (code; same code as jackadventure_set_event)
+042B14 dodgeball_no_event
+042B14 ; returns 1 while [0x1622] = 0 (no round result pending), else 0 (code; tested by both teams and dodgeball_player_hit)
+042B27 dodgeball_reset_counter
+042B27 ; clears 0x160B/0x160C and sets [0x160C] = 30, the frame count of one counter step (code; called by dodgeball_round_setup)
+042BE5 dodgeball_read_keys
+042BE5 ; same code as mazeofdoors_read_keys (bank 1): stores input_get_key 6, 7, 2, 3, 0, 1 into the key block 0x1624 (code)
+04367B dodgeball_screen_transitions
+04367B ; by [0x1601]: 0 palettes (dodgeball_load_palettes), fade_in, 1; 2 fade_out and clear; 3 music stop, exit_to_catalog
+04367B ; (catalog + 100) (code; same shape as crazypush_screen_transitions in bank 1)
+0424F0 dodgeball_load_palettes
+0424F0 ; load_palette_set 6, 0x0D and 0x14, [0x1FEF] = 1 (code)
+0404E2 dodgeball_animate_team
+0404E2 ; for each of the team's [+0x5A] players (0x1E-word records), dodgeball_animate_player (code; called for both teams by
+0404E2 ; dodgeball_main)
+0403F3 dodgeball_animate_player
+0403F3 ; starts the player's animation for his pose when +0x14 = 0 (0x040083 or 0x040016), else steps it (0x0402B6) (code)
+040624 dodgeball_player_can_act
+040624 ; returns 0 when the player's pose +0x13 is 3 or 4 (hit / down), else 1 (code)
+040F90 dodgeball_team_pose_lose
+040F90 ; sets every player of the team to pose 6 (+0x14 = 0, +3 = 0); the round's loser (dodgeball_player_wins_round passes the
+040F90 ; computer team 0x162A, dodgeball_cpu_wins_round the player's 0x1687) (code)
+040FDB dodgeball_team_pose_win
+040FDB ; the same with pose 5, for the round's winner (code)
+041CF5 dodgeball_project
+041CF5 ; perspective projection of a point record (+1 x, +2 y, +3 depth): subtracts the camera [0x160F]/[0x1610]/[0x1611] and
+041CF5 ; scales x and y by [0x1612] / depth (div_s32) (code)
+042180 dodgeball_update_ball
+042180 ; the ball: flight and hit tests against both teams (0x0411E3, 0x041F3A, which call dodgeball_player_hit), catching and
+042180 ; pick-up (code; inferred from the callees, not decoded in full)
+042F1C dodgeball_draw_number3
+042F1C ; draws the record's value (+2) as three digits (hundreds, tens, units) with draw_sprite_pair (code; called by
+042F1C ; dodgeball_draw_hud)
+# --- Fencing (catalog 020), fifth pass: settings hand-over, HUD digits, camera, the fencers' drawing and the action
+#     starters that fencing_control picks from the key fields (code) ---
+04881C fencing_read_handoff
+04881C ; with the settings marker 0x0378 in RAM 0x0001 (and 0x03E7 in RAM 0x0000) takes the settings words into
+04881C ; [0x169C], [0x171E], [0x173B], [0x173C], else defaults (code; same shape as curling_read_handoff; called from
+04881C ; fencing_clear_work_ram)
+048872 fencing_opponent
+048872 ; given one fencer record (0x162A or 0x16AC) returns the other one, else 0 (code)
+046EA8 fencing_draw_number
+046EA8 ; draws a small number with draw_sprite_pair digit by digit (div_s16 / mod_s16 by 10); called by
+046EA8 ; fencing_draw_touches and fencing_draw_clock (code)
+046FE8 fencing_draw_touches
+046FE8 ; draws the two fencers' touch counts [0x1683] (1P) and [0x1705] (2P) with fencing_draw_number (code)
+047020 fencing_draw_clock
+047020 ; draws the bout clock from [0x1737]/[0x1738] (minutes / seconds, inferred) with fencing_draw_number; called by
+047020 ; fencing_update_clock (code)
+048EF0 fencing_init_screen
+048EF0 ; clears the text maps, loads the palette sets, sets up the strip map view 0x1615 and draws the HUD
+048EF0 ; (fencing_draw_touches, fencing_draw_clock) (code)
+048BB1 fencing_update_camera
+048BB1 ; moves the camera [0x172F]/[0x1730] to follow the two fencers 0x162A / 0x16AC, clamped to the strip (code)
+048EB9 fencing_scroll_view
+048EB9 ; scrolls the strip map views 0x1615 and 0x1600 to the camera [0x172F] (code)
+048FC1 fencing_draw_fencers
+048FC1 ; clears sprites 0x00-0x13 and draws both fencers and their foils from the records 0x162A / 0x16AC at camera
+048FC1 ; position (code)
+04A0CC fencing_ambient_sfx
+04A0CC ; plays sfx 0x6C on channel 0 whenever that channel is idle (crowd loop, inferred) (code)
+047B18 fencing_play_sequence
+047B18 ; runs one of three scripted sequences by [0x1733] (0x04751D, 0x047681, 0x047A2C: palette fades, sfx
+047B18 ; 0x86-0x98, the referee sprite 0x17CD); the one at 0x047A2C reads the touch counts (code; their exact moments
+047B18 ; were not pinned)
+047F84 fencing_set_action
+047F84 ; (fencer, action): starts an action on a fencer record: action into +6, frame counter +3 = 0, animation from
+047F84 ; the action table (inferred from the stores; called by every action starter, fencing_cpu_control and
+047F84 ; fencing_touch_result) (code)
+049B2A fencing_start_a_action
+049B2A ; A held (key field +0x0A) in fencing_control: picks an attack action by the opponent's distance and starts it
+049B2A ; with fencing_set_action; also used by fencing_cpu_control (code)
+049BC5 fencing_start_b_action
+049BC5 ; B held (key field +0x0B) in fencing_control: same layout as fencing_start_a_action with the other action pair
+049BC5 ; (code)
+049CCC fencing_stand
+049CCC ; no key in fencing_control: returns the fencer to its standing action (code)
+049E5B fencing_start_command
+049E5B ; a key sequence matched by fencing_match_command: starts that special action with fencing_set_action (code)
+# --- Gas Station (catalog 226), fifth pass: HUD, pointer and car arrivals. Car records are 0x10 words from 0x1614
+#     (+5 car state 0-5, +7/+8 x/y, +0x0C target offset, +0x0D in use); 0x1654/0x1664/0x1674 are the three waiting
+#     places at the right; [0x1604] is the next free sprite slot while a frame is drawn; pointer x/y [0x16D2]/[0x16D3]
+#     (code) ---
+039048 gasstation_move_pointer
+039048 ; moves the glove pointer [0x16D2]/[0x16D3] with key_read_vk 0x25-0x28 (Left, Up, Right, Down; faster after
+039048 ; 30 frames held) and reads A (0x41) (code)
+0394C5 gasstation_draw_scene
+0394C5 ; per-frame drawing from sprite slot 5: the attendant group (by [0x160B]), cars in their states, then
+0394C5 ; gasstation_update_timer; clears the slots left over from the last frame (code)
+039547 gasstation_draw_hud
+039547 ; clears sprites from 0xC2, then gasstation_draw_money and gasstation_draw_level (code)
+03956A gasstation_draw_money
+03956A ; the banknote icon, money [0x1603] and target [0x1609] as two 4-digit numbers with "/" (gasstation_decimal_digit,
+03956A ; set 0xA9, y 0xDC) (code; wiki: 00000 / 01500)
+0396A9 gasstation_draw_level
+0396A9 ; "LEVEL" and the level [0x1602] at (0xE8 / 0x11F, 0xD5) (code)
+03B6EE gasstation_draw_pointer
+03B6EE ; the glove pointer at ([0x16D2], [0x16D3]) in sprites 0xB5-0xC1 (code)
+03C21C gasstation_car_timer
+03C21C ; calls gasstation_car_arrives when the frame counter [0x1600] mod the level's interval (table 0xA032 + level)
+03C21C ; equals a quarter of that interval (code)
+03ADEF gasstation_car_arrives
+03ADEF ; if one of the three waiting places (0x1654, 0x1664, 0x1674) is free, a car enters it from x 0x16D with a random
+03ADEF ; body (gasstation_random_car), in use, sound_play_sfx(0x31) (code)
+03AEC0 gasstation_random_car
+03AEC0 ; returns 0x25, 0x28 or 0x2B by rand(3): the car's sprite set (code; inferred from its use by gasstation_car_arrives)
+039E5D gasstation_draw_cars
+039E5D ; for the two records 0x1614/0x1624 in use, runs and draws the car's state (+5, table 0xA0D4: 0x039FB5, 0x03A0E0,
+039E5D ; 0x03A2CE, 0x03A585, 0x03A8BB, 0x03ABD4) (code; 0x039F09 is the same loop for a second group of records)
+# --- Motorboat (catalog 076), fifth pass: the race frame, both boats' update chains, clock and HUD. [0x1608] TIME,
+#     one step per [0x1611] frames ([0x1612] counts them); [0x1640] / [0x1666] the boats' finished flags (+0x20) (code) ---
+03CE25 motorboat_reset_anim_counters
+03CE25 ; zeroes [0x1600]-[0x1605] (code; same code as racing_counters_reset)
+03CE3E motorboat_tick_anim_counters
+03CE3E ; steps the cyclic counters [0x1601]-[0x1605] with periods 2, 3, 4, 6 and 10 (code; called first in the race state)
+03CD61 motorboat_update_time
+03CD61 ; while the player has not finished: [0x1612] counts to [0x1611], then TIME [0x1608] -= 1 (tick sfx 1 from 5);
+03CD61 ; at 0, unless the player came first, state 1 with message 4 (time up); redraws with motorboat_draw_time (code)
+03CDAE motorboat_scroll_course
+03CDAE ; streams the course tilemap as the water scrolls (tilemap_open_layer / tilemap_copy / tilemap_seek,
+03CDAE ; text_scroll_y_by_deferred) by the scroll position [0x1615]-[0x1617] (code)
+03D077 motorboat_update_boats
+03D077 ; motorboat_update_player, motorboat_update_cpu, motorboat_check_finish (code)
+03D12E motorboat_update_player
+03D12E ; the player's boat 0x1620: input (or motorboat_player_after_finish once [0x1640] = 1), steering, movement, speed,
+03D12E ; course objects, collisions (0x03DF88 -> motorboat_player_touch) and its animation state (code)
+03D442 motorboat_player_after_finish
+03D442 ; replaces motorboat_player_input once the player's boat has finished: steers it back toward the middle and slows it
+03D442 ; (code; inferred from the labs32 position tests)
+03E262 motorboat_update_cpu
+03E262 ; the same chain for the computer's boat 0x1646, with motorboat_cpu_steer in place of the keys and 0x03F6BF ->
+03E262 ; motorboat_cpu_touch (code)
+03E285 motorboat_cpu_steer
+03E285 ; the computer's driving: steering toward a lane position and the speed choice (0x03E3E9, 0x03E4B2, 0x03E55A)
+03E285 ; (code; inferred, not decoded)
+07BC5A motorboat_draw_player_points
+07BC5A ; the player's SCORE [0x1619] (capped 9999) as four digits in sprites 0xB0-0xB3 (code)
+07BCED motorboat_draw_cpu_points
+07BCED ; the computer's SCORE [0x161A] in sprites 0xBC-0xBF (code)
+07BD81 motorboat_draw_time
+07BD81 ; TIME [0x1608] as three digits in sprites 0xC2-0xC4 (code; wiki: TIME 080)
+07BE88 motorboat_draw_race
+07BE88 ; both boats, both speed gauges, the position markers and the course objects (code)
+07BE9E motorboat_draw_player_boat
+07BE9E ; the player's boat 0x1620 in sprites 0x82-0x8B, position from its 32-bit fields >> 6 (code)
+07BF89 motorboat_draw_cpu_boat
+07BF89 ; the computer's boat 0x1646 in sprites 0x8C-0x95 (code)
+07C106 motorboat_draw_objects
+07C106 ; the course objects of the two lists 0x1738 (sprites 0-0x13) and 0x180B (0x14-0x27) (code)
+# --- Panda Labyrinth (catalog 230), fifth pass ---
+020D11 pandalabyrinth_set_nibble
+020D11 ; (block: +0 pointer, +1 value, +2 nibble 0-3): replaces that nibble of the word (masks 0xFFF0 / 0xFF0F / 0xF0FF /
+020D11 ; 0x0FFF, switch table 0xB410); the store counterpart of get_nibble for the maze cells (code)
+020547 pandalabyrinth_update_objects
+020547 ; the per-frame object pass over the maze: seven object groups (0x022905, 0x023BE4, 0x023E29, 0x02405A, 0x02415D,
+020547 ; 0x022195 and the panda 0x0215FF) (code)
+# --- Run (catalog 023), fifth pass: hand-off, clock, helpers and the computer runners' pace kinds (runner record
+#     +2 target speed, +5 speed, +9 pace kind) (code) ---
+00FF61 run_write_handoff
+00FF61 ; writes the 999 / 888 marker and the event [0x1725] to RAM 0x0000-0x0002 (the words run_read_event reads), so the
+00FF61 ; menu's settings screen sees the event again (code; same code as run_settings_write_handoff in bank 0)
+00FF80 run_exit
+00FF80 ; run_write_handoff, then exit_to_catalog with [0x2150] = catalog + 100 (code; called by run_result on B)
+068E9C run_draw_clock
+068E9C ; draws the race clock digits [0x1676]-[0x167B] with sprite set 0x327 (code)
+06937D run_init_runner_anims
+06937D ; frame_anim_init(record, 0x178, 0x0A) and frame_anim_start for the three animation records 0x173D, 0x1747, 0x1751
+06937D ; (code; called by run_race_setup)
+081047 run_clear_screen
+081047 ; text_clear_map(0), text_clear_map(1), sprite_buffer_clear (code; same code as rally_clear_screen in bank 1)
+0815EB run_reset_anim_counters
+0815EB ; zeroes the cyclic counters [0x1691]-[0x1696] stepped by run_tick_anim_counters (code; same code as
+0815EB ; racing_counters_reset)
+080BE4 run_rom_read
+080BE4 ; same code as rally_rom_read / gtracing_rom_read (bank 1): reads words from a far ROM pointer with far_read (code)
+0816A5 run_record_time
+0816A5 ; turns the clock digits [0x1676]-[0x167B] into one time value and stores it in the results table 0x1732 at
+0816A5 ; [0x173C], which it advances (code; called by run_move_runner when a runner finishes)
+077BB3 run_cpu_pace
+077BB3 ; switch on the runner's pace kind [+9] (table 0xD98B, 0-5): sets the target speed [+2]; after distance 0xF0
+077BB3 ; ([0x1669]) it caps the speed [+5] (code; same shape as the rally/gtracing car-speed switches in bank 1)
+077559 run_cpu_pace_kind0
+077559 ; pace kind 0: a new random target speed every so often (rand(100)), raised when far behind the player (code; same
+077559 ; shape as rally_car_speed_type0; catch-up inferred from that)
+077644 run_cpu_pace_kind1
+077644 ; pace kind 1: random target speed (rand(100)) in a narrower band (code; detail not decoded)
+0776E2 run_cpu_pace_kind2
+0776E2 ; pace kind 2: target speed 0xB0 (code)
+0776F1 run_cpu_pace_kind3
+0776F1 ; pace kind 3: target speed 0xB0 + 4 * [0x1653], back to 0xB0 when [0x1653] > 4 (code)
+077711 run_cpu_pace_kind4
+077711 ; pace kind 4: target speed 0xB9 (code)
+077720 run_cpu_pace_other
+077720 ; pace kind 5 and above: kind clamped to 6-9, target speed [0x1722] - 2 * kind (code)
+077CBC run_cpu_approach_speed
+077CBC ; steps the runner's speed toward its target (code; same shape as rally_car_approach_speed; inferred)
+# --- Seize Jewelry (catalog 222), fifth pass. The hero is the record 0x160E: [0x1611] action (0 stand, 1 walk right,
+#     2 walk left, 3 fall, 4 ladder, 5 dying, 6 reached the goal, 7-0x0C others), [0x1612]/[0x1613] x/y, [0x1615] the
+#     ramp he is on (3-word ramp entries at [0x16BE]), [0x1616] 0 = the action's sound is still to play. [0x1603] SCORE,
+#     [0x1607] BONUS / 100, [0x1605] vertical scroll, [0x1604] next free sprite slot while drawing (code) ---
+043A02 seizejewelry_handle_input
+043A02 ; key_read_vk Left/Right (0x25/0x27), Up/Down (0x26/0x28, ladders via 0x046438) and A (0x41) set the hero's
+043A02 ; action (code)
+043DA0 seizejewelry_level_banner
+043DA0 ; state 1: fade_in(2), the level banner (sprite set 0x5B) slides in and blinks; then state 2 (code)
+043E85 seizejewelry_draw_scene
+043E85 ; per-frame drawing and object updates from sprite slot 0xED down: ramps, boulders, the hero, ladders, the villain,
+043E85 ; then seizejewelry_draw_hud (code)
+043EAB seizejewelry_draw_hud
+043EAB ; clears sprites from 0xD6, then score, lives, level and bonus (code)
+043EDA seizejewelry_draw_score
+043EDA ; "SCORE" and [0x1603] as five digits (div/mod by 1000, 100, 10) at y 0x0F (code; wiki: SCORE 00000)
+043F88 seizejewelry_draw_lives
+043F88 ; the hero's head and lives [0x1606] at the bottom left (code)
+043FD2 seizejewelry_draw_level
+043FD2 ; "L=" and the level [0x1602] as two digits at the bottom right (code; wiki: L=01)
+044021 seizejewelry_update_bonus
+044021 ; draws "BONUS" and [0x1607] followed by "00"; once every 60 frames of play bonus -= 1, and at 0 the hero dies
+044021 ; ([0x1611] = 5) (code)
+044AF4 seizejewelry_update_hero
+044AF4 ; switch on the hero's action [0x1611] (table 0x9A82, 0-0x0C), then seizejewelry_action_sfx; keeps x within
+044AF4 ; 0x0A-0x136 (code)
+044BC1 seizejewelry_action_sfx
+044BC1 ; plays the action's sound once while [0x1616] = 0: sfx 0x26 for actions 7/8, sfx 0x24 for a later one (code)
+044BFC seizejewelry_hero_stand
+044BFC ; action 0: standing frame (code)
+044C80 seizejewelry_hero_walk_right
+044C80 ; action 1: walks right while key_read_vk(0x27) is held, animation steps (code)
+044E2B seizejewelry_hero_walk_left
+044E2B ; action 2: the same for Left (0x25) (code)
+044FD6 seizejewelry_hero_fall
+044FD6 ; action 3 (set by seizejewelry_check_footing): drops to the ramp below (code; inferred from the setter)
+0450E8 seizejewelry_hero_ladder
+0450E8 ; action 4: climbs with Up/Down (0x26/0x28) (code)
+0454A3 seizejewelry_hero_goal
+0454A3 ; action 6: the goal animation; after 0x77 frames state 3 (level clear) with frame counter -1 (code)
+045ADD seizejewelry_check_footing
+045ADD ; when the hero is past the end of his ramp ([0x1612] beyond 0x18 or 0x120 by the ramp's direction) he falls:
+045ADD ; [0x1611] = 3 (code)
+045B48 seizejewelry_scroll_view
+045B48 ; scrolls the view [0x1605] by 2 a frame to follow the hero's height [0x1613] (bands 0x9F / 0xD2) (code)
+# --- Super Porter (catalog 225), fifth pass. superporter_main switches on [0x1600] (table 0x9FD5): 0 level set-up, 2 play,
+#     3 banner (superporter_banner_update on [0x1601]). Objects are 0x17-word records: the porter 0x166B (+0 animation,
+#     +5 sprite table, +6 frame, +8/+9 x/y, +0x11 in use), cranes 0x1699 (3), crates 0x16F5 (60; +0x12 1 settled,
+#     2 clearing). RAM: [0x1609] level 0-7, [0x160D:0x160E] score, [0x160F:0x1610] goal, [0x1617] TIME, [0x1618] its
+#     frame count, [0x161A] facing (0 left, 1 right), [0x1673]/[0x1674] porter x/y, [0x1677] walk step (-2/+2),
+#     [0x1678] vertical speed, [0x1679] 1 = jumping, [0x1614] crane timer, [0x1615] row-clear flash timer (code) ---
+055905 superporter_labs32
+055905 ; same code as the bank 0/1 labs32 copies: 32-bit absolute value (code; dup fingerprint)
+055CD5 superporter_draw_number
+055CD5 ; same code as baseball_draw_number / cupschanging_draw_number: draws a 32-bit value digit by digit (div_s32/mod_s32,
+055CD5 ; draw_sprite_pair) (code)
+055E8C superporter_update_time
+055E8C ; TIME: [0x1618] counts 30 game frames, then [0x1617]--; [0x161F] = 1 (alarm) below 10; at 0 banner state 8 (time
+055E8C ; up, [0x1600] = 2); draws the count at (0x125, 0xC4) with superporter_draw_number (code)
+055EEC superporter_draw_hud_numbers
+055EEC ; LEVEL [0x1609] + 1, GOAL [0x160F:0x1610] and SCORE [0x160D:0x160E] in the HUD panel via superporter_draw_number (code)
+055F53 superporter_banner_blink
+055F53 ; blinks banner [0x165F]/[0x1660] at ([0x1666], [0x1667]) for 60 frames (10 of 20 shown); returns 2 when done, else 0
+055F53 ; (code; same template as sodapop_banner_blink in bank 1)
+055FA8 superporter_banner_level_blink
+055FA8 ; as superporter_banner_blink, with the level number [0x1609] + 1 drawn beside the banner (code; same shape as
+055FA8 ; bombman_msg_stage_blink in bank 2)
+0561EF superporter_banner_update
+0561EF ; switch on the banner state [0x1601] (table 0x9FAB, 0-9); called by superporter_main in state 3 (code; same template as
+0561EF ; sodapop_banner_update)
+056016 superporter_banner_intro
+056016 ; banner state 0: level banner (set 0x46 index 0 at 0x91, 0x73), [0x1FEF] = 1, banner state 1 (code)
+05603B superporter_banner_intro_wait
+05603B ; banner state 1: superporter_banner_level_blink; when done [0x1600] = 1 (play), banner state 0 (code)
+056055 superporter_banner_level_clear
+056055 ; banner state 2 (set by superporter_check_goal): banner index 1, redraws the crates, sound_play_sfx(2, 4), state 3 (code)
+056083 superporter_banner_level_clear_wait
+056083 ; banner state 3: blink; when done [0x1609]++ and either next level ([0x1600] = 0, fade_out) or, after level 8
+056083 ; ([0x1609] > 7), banner state 6 (all clear) (code)
+0560B5 superporter_banner_time_up
+0560B5 ; banner state 8 (set by superporter_update_time at 0): banner index 3, banner state 9 (code)
+0560D4 superporter_banner_time_up_wait
+0560D4 ; banner state 9: blink; when done banner state 4 (game over) (code)
+0560EB superporter_banner_game_over
+0560EB ; banner state 4: banner index 2, sound_play_sfx(5, 4), banner state 5 (code)
+056117 superporter_banner_game_over_exit
+056117 ; banner state 5: blink; then sound_music_stop, fade_out(2), palette_fill_all(0), exit_to_catalog (catalog + 100) (code)
+056141 superporter_banner_all_clear
+056141 ; banner state 6: banner index 4, banner state 7 (code)
+056160 superporter_banner_all_clear_exit
+056160 ; banner state 7: blinks the all-clear banner, then the exit_to_catalog sequence (code; same shape as
+056160 ; minibee_msg_final_then_exit in bank 2)
+05623A superporter_stop_walking
+05623A ; zeroes [0x1677] and [0x1678]; called by superporter_handle_input when neither Left nor Right is held (code)
+05625A superporter_porter_sprite_base
+05625A ; returns the porter's sprite table base by facing: 0x14 when [0x161A] = 0 (left), else 0x50 (code)
+056274 superporter_set_animation
+056274 ; (record, animation 0-0xB): sets record +0 and its frame range (+3/+4) and sprite base (+6, superporter_porter_sprite_base
+056274 ; for the porter); animations 3 and 0xB also play sfx 0x2E (code)
+0563EB superporter_find_free_crate
+0563EB ; returns the first of the 60 crate records 0x16F5 with +0x11 = 0, or -1 (code)
+056427 superporter_spawn_crate
+056427 ; takes a free crate record (superporter_find_free_crate) and fills it from the argument block: x, y, +0x0C/+0x0D,
+056427 ; frame 8, settled flag; marks its cell in the column map 0x1621 (code)
+0564B0 superporter_animation_done
+0564B0 ; when an object's animation ends, picks the next one by switch on +0 (table 0x9FC1); a crane that has lowered its crate
+0564B0 ; spawns the crate (superporter_spawn_crate) and leaves to the left (+0x0C = -2) (code)
+056525 superporter_find_free_crane
+056525 ; returns the first of the 3 crane records 0x1699 not in use, or -1 (code)
+056561 superporter_cranes_animation_done
+056561 ; for each crane in use whose animation has finished, superporter_animation_done (code)
+056612 superporter_draw_cranes
+056612 ; draws the 3 crane records 0x1699 into sprite slots 0x3F-0x46 (code)
+056697 superporter_move_cranes
+056697 ; moves each crane toward its target x (+0x0A) by +0x0C; on arrival starts the lowering animation; frees cranes that left
+056697 ; the screen (code; inferred from the fields it writes)
+056743 superporter_crane_spawner
+056743 ; [0x1614] counts down; at 0 a free crane enters at x 0x104, y 0x0E moving left (-2) toward column rand(10) (x =
+056743 ; col * 0x18 + 0x14), animation 9; the timer restarts at 60 - 3 * level (code)
+0567C8 superporter_porter_animation_done
+0567C8 ; superporter_animation_done for the porter record 0x166B when its animation has finished (code)
+056879 superporter_draw_porter
+056879 ; draws the porter record 0x166B into sprite slots 0x3D-0x3E (code)
+05691D superporter_porter_vertical
+05691D ; the porter's jump and fall: applies [0x1678] to y, lands on crates, ends the jump ([0x1679] = 0); writes [0x1619]
+05691D ; (code; detail not decoded)
+056ACA superporter_porter_walk
+056ACA ; moves the porter x by [0x1677], blocked by crates beside him (superporter_labs32 distance tests) (code; inferred)
+056BFD superporter_update_porter
+056BFD ; per-frame porter update: superporter_porter_vertical, superporter_porter_walk, animation changes; [0x1619] = 1 when
+056BFD ; he is crushed (stops superporter_handle_input) (code; crushing inferred from [0x1619])
+056E1E superporter_crate_resting_below
+056E1E ; tests whether a crate has a crate under it (distance tests with superporter_labs32 over the crate list) (code; inferred)
+056E93 superporter_crate_blocked
+056E93 ; second support / collision test of the falling-crate code (code; inferred, not decoded)
+056F54 superporter_check_bottom_row
+056F54 ; counts settled crates on the bottom row (y > 0xC8); with 10 (a full row) marks them clearing (+0x12 = 2),
+056F54 ; [0x1615] = 30, SCORE + 100, sound_play_sfx(0x0B, 4), redraws the HUD numbers (code)
+057023 superporter_update_crates
+057023 ; per-frame crate update: falling, landing (superporter_crate_resting_below / _blocked), sfx 0x2F, then
+057023 ; superporter_check_bottom_row; can set [0x1600]/[0x1601] (code; detail not decoded)
+0573B4 superporter_draw_crates
+0573B4 ; draws the crates; while [0x1615] counts down the clearing row flashes, then is removed and superporter_check_goal runs
+0573B4 ; (code)
+057538 superporter_draw_background
+057538 ; text_layer_init and text_draw_map_w of the 320 x 240 backdrop (code)
+05755A superporter_place_porter
+05755A ; porter at (0xA0, 0xA8), animation 4 (code; called by superporter_setup_level)
+057574 superporter_crate_at
+057574 ; (x, y): returns the crate record within 0x13 of the point in both axes, or 0 (code)
+0575F4 superporter_build_piles
+0575F4 ; level set-up: builds the starting piles by level [0x165D] with rand(10) columns and superporter_spawn_crate (code)
+057990 superporter_animate_gear
+057990 ; HUD gear: every 3 frames frame [0x161E] 0-3 of sprite set 0x0D at (0x127, 0x3D) (code)
+057A7A superporter_check_goal
+057A7A ; SCORE [0x160D:0x160E] >= GOAL [0x160F:0x1610] -> [0x1600] = 2, banner state 2 (level clear) (code)
+057AA1 superporter_jump
+057AA1 ; B: when not already jumping, [0x1678] = -6, [0x1679] = 1, sound_play_sfx(0x24, 1) (code)
+057AE2 superporter_pick_up_or_drop
+057AE2 ; A: standing or walking, picks up the crate in front (superporter_crate_at at the next column, removed from the yard,
+057AE2 ; porter animation 4 = carrying, sfx 0x30); while carrying, puts it down again (superporter_spawn_crate) (code)
+057E78 superporter_draw_time_alarm
+057E78 ; while [0x161F] = 1 (TIME below 10) animates the alarm clock sprite (set 0x0A, frame [0x1620] mod 3) at (0x108, 0xD0) (code)
+
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
