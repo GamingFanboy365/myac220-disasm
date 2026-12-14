@@ -424,10 +424,13 @@ void unsp_format(const unsp_insn *d, char *buf, unsp_labeler lab, void *ctx)
 			if (d->kind == K_POP) { lo = d->rA + 1; hi = d->rA + d->count; } }
 		else if (d->kind == K_PUSH) { hi = d->rA; lo = d->rA - d->count + 1; }
 		else { lo = d->rA + 1; hi = d->rA + d->count; }
-		if (!d->ext && d->kind == K_POP && lo == R_SR && hi == R_PC) {
+		/* RETF/RETI pop from the stack; the same pops through another
+		   register (e.g. 0x9A93, POP SR, PC FROM [R3]) are far jumps
+		   through a {SR, PC} descriptor and print as plain POPs */
+		if (!d->ext && d->kind == K_POP && lo == R_SR && hi == R_PC && d->rB == R_SP) {
 			strcpy(buf, "RETF"); break;
 		}
-		if (!d->ext && d->kind == K_POP && d->rA == R_BP && d->count == 3) {
+		if (!d->ext && d->kind == K_POP && d->rA == R_BP && d->count == 3 && d->rB == R_SP) {
 			strcpy(buf, "RETI"); break;
 		}
 		if (lo < 0) lo = 0;

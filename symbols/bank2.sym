@@ -4478,6 +4478,11 @@
 06FDCD ; (propagated from bank 1 0C45A7)
 06FDCD ; dev_draw_number(v, x, y, ...): splits v into up to 5 decimal digits (div/mod 10000, 1000, 100, 10) and draws
 06FDCD ; each with draw_sprite_pair (code; 4 callers, all in the number list)
+06FEE0 dev_number_list_pick_input
+06FEE0 ; (propagated from bank 7 036036)
+06FEE0 ; bank 7's developer number list input (called by screen_dev_number_list): Up/Down pick the column 0x1606 (0/1),
+06FEE0 ; Left/Right change 0x1604 (0-3) or 0x1605 (0-2); A sets 0x1600 = 2, 0x1601 = -1, clears the map and the sprites and
+06FEE0 ; draws both numbers with dev_draw_number (code; what the two numbers select is not pinned down)
 06FFD9 lsr32_sticky
 06FFD9 ; (propagated from bank 0 0A795B)
 06FFD9 ; (guess) 32-bit logical shift right that ORs the lost bits into bit 0 (float rounding)

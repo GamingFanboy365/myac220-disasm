@@ -4725,6 +4725,11 @@
 05961B ; map_view_init(view, layer, map_index, x, y, ...): binds a resource tilemap to a TEXT layer as a scrolling view:
 05961B ; reads text_get_char_width/height (stored in view[7]/[8]), gfx_get_map_info, initial window via div_s16 by the screen
 05961B ; size 0x140 x 0xF0 and layer size 0x200 x 0x100 (code; 23 callers) (inferred: parameter order past y)
+0597D8 map_view_cb_init
+0597D8 ; (propagated from bank 1 083EE9)
+0597D8 ; (view, layer, w, h, x, y, a6, a7, a8): as map_view_init, but view[1] = 0 and no gfx_get_map_info call: view[0] = layer,
+0597D8 ; [9]/[0xA] = w/h, [2]-[6] = args 4-8, [7]/[8] = text_get_char_width/height, [0xD]/[0xE] = 0 (code; bank 1 caller 0x0A0656
+0597D8 ; passes (0x1609, 0, 0xE0, 0x78, 0, 0, 0, 1, 1); bank 0 copy 0x06EB05)
 05997A map_view_scroll
 05997A ; (propagated from bank 1 08408B)
 05997A ; map_view_scroll(view, dx, dy): map_view_scroll_x then map_view_scroll_y (code)
@@ -4741,6 +4746,10 @@
 05A371 map_view_scroll_x
 05A371 ; (propagated from bank 1 084A82)
 05A371 ; map_view_scroll_x(view, dx): calls map_view_step_x in steps of view[7] (char width) (code; 12 callers)
+05A3F1 map_view_cb_scroll_y
+05A3F1 ; (propagated from bank 1 084596)
+05A3F1 ; (view, dy, cb): calls map_view_cb_step_y in steps, as map_view_scroll_y (code; strict match with bank 0 0x06F1B2; caller
+05A3F1 ; 0x0A0764 passes cb = 0xF1B8, a descriptor for 0x0A069D)
 05A486 map_view_scroll_to
 05A486 ; (propagated from bank 1 084B97)
 05A486 ; map_view_scroll_to(view, x, y): map_view_scroll(view, x - view[2], y - view[3]) (code)
@@ -4927,6 +4936,10 @@
 088674 ; (propagated from bank 1 0BE36E)
 088674 ; point_in_rect(rect, pt): returns 1 if rect[0] <= pt[0] <= rect[2] and rect[1] <= pt[1] <= rect[3] (signed, inclusive), else 0
 088674 ; (code; 10 callers; shared copy in six banks)
+08874A point_in_polygon
+08874A ; (propagated from bank 1 0BE444)
+08874A ; (verts, n, pt): ray casting over n 2-word vertices, i % n with mod_s16, crossing x with div_s32; returns the crossing count & 1
+08874A ; (code; copies bank 0 0x027825, bank 3 0x0AEF32, bank 4 0x08874A, bank 5 0x08A817)
 089FFC resource_init
 089FFC ; (propagated from bank 0 09E09B)
 089FFC ; resource_init(sfx_lib32, music_lib32): reads both resource libraries' headers into 0x2007-0x201C and starts the SPU driver (spu_init)
@@ -4989,6 +5002,11 @@
 08D50C ; (propagated from bank 1 0C45A7)
 08D50C ; dev_draw_number(v, x, y, ...): splits v into up to 5 decimal digits (div/mod 10000, 1000, 100, 10) and draws
 08D50C ; each with draw_sprite_pair (code; 4 callers, all in the number list)
+08D61F dev_number_list_pick_input
+08D61F ; (propagated from bank 7 036036)
+08D61F ; bank 7's developer number list input (called by screen_dev_number_list): Up/Down pick the column 0x1606 (0/1),
+08D61F ; Left/Right change 0x1604 (0-3) or 0x1605 (0-2); A sets 0x1600 = 2, 0x1601 = -1, clears the map and the sprites and
+08D61F ; draws both numbers with dev_draw_number (code; what the two numbers select is not pinned down)
 08E062 lcd_detect_panel
 08E062 ; (propagated from bank 1 0C3871)
 08E062 ; (guess) reads port D bit 4 as input and calls lcd_set_timing_c with mode 1 or 4

@@ -1647,6 +1647,11 @@
 0344C5 ; (propagated from bank 1 0C45A7)
 0344C5 ; dev_draw_number(v, x, y, ...): splits v into up to 5 decimal digits (div/mod 10000, 1000, 100, 10) and draws
 0344C5 ; each with draw_sprite_pair (code; 4 callers, all in the number list)
+0345D8 dev_number_list_pick_input
+0345D8 ; (propagated from bank 7 036036)
+0345D8 ; bank 7's developer number list input (called by screen_dev_number_list): Up/Down pick the column 0x1606 (0/1),
+0345D8 ; Left/Right change 0x1604 (0-3) or 0x1605 (0-2); A sets 0x1600 = 2, 0x1601 = -1, clears the map and the sprites and
+0345D8 ; draws both numbers with dev_draw_number (code; what the two numbers select is not pinned down)
 0346D1 lcd_detect_panel
 0346D1 ; (propagated from bank 1 0C3871)
 0346D1 ; (guess) reads port D bit 4 as input and calls lcd_set_timing_c with mode 1 or 4

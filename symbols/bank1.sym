@@ -4863,7 +4863,7 @@
 083EE9 ; passes (0x1609, 0, 0xE0, 0x78, 0, 0, 0, 1, 1); bank 0 copy 0x06EB05)
 0842F8 map_view_cb_step_y
 0842F8 ; (view, dy, cb): as map_view_step_y, but for each newly exposed row calls a far callback through the 2-word {SR, PC}
-0842F8 ; descriptor at cb with 6 arguments (R3 = cb - 1; POP SR, PC FROM [R3] at 0x08444B, which the disassembler prints as RETF)
+0842F8 ; descriptor at cb with 6 arguments (R3 = cb - 1; POP SR, PC FROM [R3] at 0x08444B; printed as RETF before 2026-12-14)
 0842F8 ; (code; bank 0 copy 0x06EF14)
 084596 map_view_cb_scroll_y
 084596 ; (view, dy, cb): calls map_view_cb_step_y in steps, as map_view_scroll_y (code; strict match with bank 0 0x06F1B2; caller
@@ -5694,6 +5694,10 @@
 0B8A0F fade_in
 0B8A0F ; (propagated from bank 0 0955A5)
 0B8A0F ; fade_in(frames_per_step): 17 fade steps (mode 1) uploaded through 0x2049 at vblank; 0 = jump to the end
+0BE82A atan2_deg
+0BE82A ; (propagated from bank 2 079C51)
+0BE82A ; (dx, dy as 32-bit): angle 0-359 degrees from |dx|/|dy| scaled by 64 and the arctangent table at 0x8341,
+0BE82A ; by quadrant (labs32, lsl32, div_s32) (code; only Space Sword's missiles call it in bank 2)
 0BFFF0 asr32
 0BFFF0 ; (propagated from bank 0 0A79AC)
 0BFFF0 ; asr32(lo, hi, n): 32-bit arithmetic shift right
@@ -5703,6 +5707,11 @@
 0C0772 sound_channel_idle
 0C0772 ; (propagated from bank 0 09E80D)
 0C0772 ; wrapper of spu_channel_idle
+0C46BA dev_number_list_pick_input
+0C46BA ; (propagated from bank 7 036036)
+0C46BA ; bank 7's developer number list input (called by screen_dev_number_list): Up/Down pick the column 0x1606 (0/1),
+0C46BA ; Left/Right change 0x1604 (0-3) or 0x1605 (0-2); A sets 0x1600 = 2, 0x1601 = -1, clears the map and the sprites and
+0C46BA ; draws both numbers with dev_draw_number (code; what the two numbers select is not pinned down)
 0C7314 key_bit_state
 0C7314 ; (propagated from bank 0 08FDEA)
 0C7314 ; key_bit_state(bit): pressed/released/held state from the current and previous port C snapshots

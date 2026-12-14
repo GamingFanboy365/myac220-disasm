@@ -3751,6 +3751,14 @@
 08A741 ; (propagated from bank 1 0BE36E)
 08A741 ; point_in_rect(rect, pt): returns 1 if rect[0] <= pt[0] <= rect[2] and rect[1] <= pt[1] <= rect[3] (signed, inclusive), else 0
 08A741 ; (code; 10 callers; shared copy in six banks)
+08A817 point_in_polygon
+08A817 ; (propagated from bank 1 0BE444)
+08A817 ; (verts, n, pt): ray casting over n 2-word vertices, i % n with mod_s16, crossing x with div_s32; returns the crossing count & 1
+08A817 ; (code; copies bank 0 0x027825, bank 3 0x0AEF32, bank 4 0x08874A, bank 5 0x08A817)
+08ABFD atan2_deg
+08ABFD ; (propagated from bank 2 079C51)
+08ABFD ; (dx, dy as 32-bit): angle 0-359 degrees from |dx|/|dy| scaled by 64 and the arctangent table at 0x8341,
+08ABFD ; by quadrant (labs32, lsl32, div_s32) (code; only Space Sword's missiles call it in bank 2)
 08C7C9 resource_init
 08C7C9 ; (propagated from bank 0 09E09B)
 08C7C9 ; resource_init(sfx_lib32, music_lib32): reads both resource libraries' headers into 0x2007-0x201C and starts the SPU driver (spu_init)
@@ -3835,6 +3843,11 @@
 0907E3 ; (propagated from bank 1 0C45A7)
 0907E3 ; dev_draw_number(v, x, y, ...): splits v into up to 5 decimal digits (div/mod 10000, 1000, 100, 10) and draws
 0907E3 ; each with draw_sprite_pair (code; 4 callers, all in the number list)
+0908F6 dev_number_list_pick_input
+0908F6 ; (propagated from bank 7 036036)
+0908F6 ; bank 7's developer number list input (called by screen_dev_number_list): Up/Down pick the column 0x1606 (0/1),
+0908F6 ; Left/Right change 0x1604 (0-3) or 0x1605 (0-2); A sets 0x1600 = 2, 0x1601 = -1, clears the map and the sprites and
+0908F6 ; draws both numbers with dev_draw_number (code; what the two numbers select is not pinned down)
 091632 system_service
 091632 ; (propagated from bank 0 0A3829)
 091632 ; per-frame system work: volume keys, auto power-off, port C bit 12 poll (flags in 0x215D)
