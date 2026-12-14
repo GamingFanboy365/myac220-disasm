@@ -39,7 +39,11 @@ The same two pins also carry a bit-banged I2C bus: bit 5 is SCL and bit 6 is SDA
 Key state is kept per key at RAM 0x201D + index in the menu (0x2022 + index in the game
 banks; see [memory-map.md](memory-map.md)) (0 idle, 1 released, 2 held, 3 newly
 pressed), and read by the lookup at 0x0A4499. Indices *confirmed* with the test-mode check:
-Up 0, Left 2, A 4, B 5, Back 0x0C, volume keys 0x1C and 0x1D. Separately, the port scan
+Up 0, Left 2, A 4, B 5, Back 0x0C, volume keys 0x1C and 0x1D. Key index 0x0A (0x18 for
+player 2) has no known button: Golf's swing input counts its states while A is held
+(0x05DAC1), Darts counts it (0x072E30) and Tennis keeps a history of it (0x05ABDA), all in
+bank 0. That fits a swing sensor on a motion controller, which the menu's unused
+controller-grip and swing-warning screens also point to (*inferred*, unconfirmed). Separately, the port scan
 `input_scan` (0x0A432D) labels the buttons with numbers that follow the Windows virtual-key
 codes (0x25–0x28 arrows, 0x41 'A', 0x42 'B', 0x08 Back, 0x0D) (read from the code). The volume
 keys step the volume through 0, 0x1F, 0x3F, 0x5F and 0x7F (0x0A39AF, read from the code).

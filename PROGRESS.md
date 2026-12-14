@@ -20,9 +20,11 @@ Tick an item only when it works (emulator) or is written and committed (docs).
 
 Measured by `tools/progress.py --rom ROM`; nothing to tick here.
 
-The tracer does not follow switch jump tables by itself. Every compiler switch table in all
-eight banks has been marked by hand (`@data`/`@code` in `symbols/bankN.sym`), so each bank's
-count includes its games. Five naming passes have been made so far (each name carries its
+The tracer does not follow switch jump tables by itself, so they are marked by hand
+(`@data`/`@code` in `symbols/bankN.sym`) and each bank's count includes its games. A sweep
+marked all the tables then known; the bank-0 seventh pass found 18 more there (which removed
+18 false routine entries and uncovered 11 real routines), so a few may still be unmarked in
+other banks. Five naming passes have been made so far (each name carries its
 evidence as a comment). Bank 7 (Education) has every discovered entry named, but 9 of those
 entries are continuation labels (`*_partN`), not routines: the rest of a function reached by
 a `PC = 0xXXXX` jump over words the tracer did not follow. The large play-loop routines of the

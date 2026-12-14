@@ -2790,6 +2790,491 @@
 0A6EF8 ; game over: inserts the floor [0x161A] into a 5-entry ranking (floors 0x1631-0x1635, "new" markers
 0A6EF8 ; 0x162C-0x1630; the new entry is marked 1) (code)
 
+# ==== seventh pass (bank 0) ====
+# --- Tennis (catalog 10), seventh pass: shot maths. Ball 0x1748/0x174A/0x174C velocity x/y/z, 0x174E/0x1750/0x1752
+#     position x/y (height, negative is up)/z (depth), 0x1754/0x1756/0x1758 acceleration (0x1756 = gravity); all 32-bit,
+#     1 unit = 1/128 pixel (values are shifted by 7 before use) (code) ---
+080840 tennis_solve_launch_speed
+080840 ; (target, start, accel, frames; all 32-bit): returns (target - start) / frames - accel * frames / 2, worked in
+080840 ; tenths and rounded half away from zero; frames 0 is taken as 1. This is the start speed that brings a body
+080840 ; with constant acceleration from start to target in that many frames (code)
+080840 ; tennis_launch_player_shot/tennis_launch_opp_shot call it with target 0, start = height [0x1750], gravity
+080840 ; [0x1756] and the flight time [0x1766], so the ball lands exactly when it reaches the target depth (code)
+0809E2 tennis_set_ball_vx_to
+0809E2 ; (target x, frames): [0x1748] = (target - [0x174E]) / frames (frames 0 -> 1) (code)
+080A21 tennis_set_ball_vy_to
+080A21 ; (target height, frames): [0x174A] = (target - [0x1750]) / frames - [0x1756] * frames / 2 (rounded toward
+080A21 ; zero), the same formula as tennis_solve_launch_speed on the ball; used for the serve toss (code)
+081133 tennis_ball_heading
+081133 ; returns 0-5 from the signs of vx [0x1748] / vz [0x174C] and |vz / vx| > 22 (steep): vx > 0: steep 0 (vz > 0)
+081133 ; or 3, else 1 or 2; vx <= 0: steep 0 or 3, else 5 or 4. Stored in [0x1771] after every launch (code; which
+081133 ; sprite uses it not checked)
+081222 tennis_ball_stop
+081222 ; clears vx, vy, vz and the x/z accelerations (0x1748-0x174D, 0x1754/0x1755, 0x1758/0x1759); gravity stays (code)
+059D7E tennis_solve_net_clearing_speed
+059D7E ; (y0, h, z0, zt, d, g): all >> 7 first. Returns the depth speed vz = sqrt(g * D * d * (D - d) /
+059D7E ; (2 * (-y0 * d - D * (h - y0)))) (D = zt - z0) for which a ball launched from height y0 under gravity g passes
+059D7E ; height h at distance d (the net) and lands (height 0) at depth zt. Worked as 10x products, result << 7, then
+059D7E ; isqrt32 (code; derived from the code against y(z) = y0 + s*z + g*z*z/(2*vz*vz))
+059D7E ; the 16-bit g is widened without its sign (the sign-extension store is overwritten), harmless as gravity > 0 (code)
+080AC4 tennis_player_shot_depth
+080AC4 ; player's shot: net clearance [0x1762] (serve: by the press count [0x180A]; rally: by shot type [0x180F],
+080AC4 ; table 0xB7DB) and target depth [0x1764] (by [0x1810], rand), then vz [0x174C] =
+080AC4 ; tennis_solve_net_clearing_speed(.., net at z 0x15AC0) capped at 0x1194 (code)
+080C7C tennis_opp_shot_depth
+080C7C ; the same for the opponent's shot (switch table 0xB7E1) (code)
+080E64 tennis_player_shot_target_x
+080E64 ; returns the target x << 7: serve rand(70) + 0x6C/0x26/0xB2 by the aim [0x180C], minus 0x11F on serve side
+080E64 ; [0x17FD] = 1; rally by direction [0x180E] (switch table 0xB7E7) (code)
+080F65 tennis_opp_shot_target_x
+080F65 ; the same for the opponent: serve rand(0xD2) + 0x26, negated on side [0x1828] = 1; rally by [0x1839] (code)
+080000 tennis_player_shot_params
+080000 ; direction [0x180E] from the aim [0x180C]; shot type [0x180F] and depth class [0x1810] from the press count
+080000 ; [0x180A], rand(100) and the height difference [0x175F] - [0x175B]; gravity [0x1756] = 0x28 (code)
+0804A2 tennis_opp_shot_params
+0804A2 ; (inferred) the opponent's counterpart of tennis_player_shot_params: sets [0x1839] and [0x183A]/[0x183B]
+0804A2 ; with rand by the difficulty [0x177F], from its animation [0x1832], and the gravity [0x1756] (code; what
+0804A2 ; 0x1839-0x183B mean is not checked)
+03ED35 tennis_opp_predict_ball
+03ED35 ; steps a copy of the ball (velocity += acceleration, bounces scaled by tennis_court_factor_a/_b) until it
+03ED35 ; reaches the opponent's depth; the point goes to 0x1768/0x176A/0x176C (x/y/z) and the frame count to
+03ED35 ; [0x176E] (code)
+03EF79 tennis_opp_adjust_run_target
+03EF79 ; moves the predicted x [0x1768] by the reach of the chosen swing [0x1833] (per-swing table [0x17B1], through
+03EF79 ; tennis_reach_at_depth) toward the opponent, and for the lunges 0x0D/0x0E by animation length * 0x320 (code)
+03F1B2 tennis_opp_anim_length
+03F1B2 ; (anim): frame duration (first word of the animation's list from [0x17AE]/[0x17AD]) times its frame count
+03F1B2 ; (entries up to the > 1000 end mark) = the animation's length in frames (code)
+03F211 tennis_opp_pick_swing
+03F211 ; picks the swing animation [0x1833] from the predicted ball 0x1768-0x176E, the opponent's position, the
+03F211 ; camera and rand; difficulty [0x177F] (code)
+03F8CF tennis_opp_ball_in_reach
+03F8CF ; returns 1 when the ball is in flight ([0x1767] = 1), its depth is close to the opponent's [0x181D] and its
+03F8CF ; screen x/y [0x175A]/[0x175B] are within the reach of the animation [0x1832] (table [0x17B1]) (code)
+03FBEA tennis_reach_at_depth
+03FBEA ; (z, length): scales a length by the camera 0x1782-0x1787 for depth z and returns |result| << 7 (code;
+03FBEA ; reading as perspective scaling inferred)
+05A15D tennis_scroll_to_ball
+05A15D ; keeps the ball's screen position [0x175A]/[0x175B] inside a window by moving the scroll [0x1788]/[0x1789]
+05A15D ; (clamped) with the steps [0x178A]/[0x178B] (code)
+05BC5E tennis_ball_sprite_frame
+05BC5E ; picks the ball frame [0x1776] and 0x1772-0x1775 from the height, heading [0x1771] and speed (code;
+05BC5E ; reading of 0x1772-0x1775 not checked)
+05C8D4 tennis_game_screen
+05C8D4 ; state 0xCA: on its first frame clears the maps, loads the court, draws the players and score sprites,
+05C8D4 ; palettes and fade_in; later frames blink sprites and wait for a key (input_get_key state 3) (code; which key
+05C8D4 ; and what follows not checked)
+# --- Table Tennis (catalog 22), seventh pass: ball physics and player animation. Ball velocity 0x162A/0x162B/0x162C
+#     (x, y = height with negative up, z; 16-bit), position 0x162D/0x162F/0x1631 (32-bit, 1/64 pixel), acceleration
+#     0x163B/0x163C/0x163D (0x163C = gravity). Player records 0x16ED/0x18EB: +1/+2/+3 velocity, +4/+5/+6 acceleration, +7/+9/+0x0B position
+#     (32-bit), +0x0D move target, +0x1C/+0x1D sprite and frame, +0x1F frame index, +0x20/+0x21 frame timer and
+#     duration, +0x24 animation, +0x29 frame event, +0x2A side, +0x31/+0x32 animation tables (code) ---
+050151 tabletennis_solve_launch_speed
+050151 ; (target, start: 32-bit; accel: 16-bit; frames: 32-bit): returns (target - start) / frames - accel * frames / 2,
+050151 ; worked in hundredths and rounded half away from zero (frames 0 -> 1): the start speed that brings a body with
+050151 ; constant acceleration from start to target in that many frames. Same formula as tennis_solve_launch_speed
+050151 ; (bank 0 0x080840) with a 16-bit result (code)
+050260 tabletennis_solve_net_clearing_speed
+050260 ; (y0, h, z0, zt, d: 32-bit, each >> 6 rounded toward zero; g: 16-bit): the depth speed vz = sqrt(g * D * d *
+050260 ; (D - d) / (2 * (-y0 * d - D * (h - y0)))), D = zt - z0, that makes a ball from height y0 pass height h at
+050260 ; distance d (the net) and land (height 0) at depth zt; same maths as tennis_solve_net_clearing_speed. A result
+050260 ; <= 0 or > 0xFA0 is replaced by 0x190; the sign follows D (code)
+0506A0 tabletennis_predict_ball
+0506A0 ; steps a copy of the ball (0x162A-0x1632 with acceleration 0x163B-0x163D) frame by frame, re-solving the bounce
+0506A0 ; with tabletennis_solve_launch_speed, until it reaches the given point; returns the frame count and the point
+0506A0 ; through its pointer arguments (code; argument meaning partly inferred)
+050DC2 tabletennis_project_point
+050DC2 ; (ex, ey, ez: 32-bit; cx, cy: 16-bit; X, Y, Z: 32-bit, each >> 6; &sx, &sy): perspective projection onto the
+050DC2 ; plane z = 0 seen from the eye (ex, ey, ez): sx = (ex * Z - X * ez) / (Z - ez) + cx, sy likewise with ey/Y/cy
+050DC2 ; (Z - ez = 0 -> 1). The callers pass the camera block 0x16AF-0x16B6 or 0x16B7-0x16BE (code)
+050ABD tabletennis_set_anim
+050ABD ; (player, anim): +0x24 = anim, frame list from the table at +0x31, frame index, timer and event cleared (code)
+05355C tabletennis_animate_player
+05355C ; (player): steps the frame timer +0x20 against +0x21; at a new frame reads the list word: 10001 ends the
+05355C ; animation (tabletennis_anim_finished), else +0x1D = word mod 1000 and the event +0x29 = word / 1000:
+05355C ; 3 tabletennis_serve_toss, 2 tabletennis_serve_hit, 1 tabletennis_return_hit when tabletennis_ball_in_reach
+05355C ; says so; events 1/2 then become 0x64 (handled) (code)
+050D62 tabletennis_anim_finished
+050D62 ; (player): next animation after the current one +0x24 (switch table 0xD8BB, 1..22): 2, 7, 0x0A, 0x10, 0x0D, 0,
+050D62 ; the same one again, or a move (tabletennis_start_move / tabletennis_move_to_center) (code)
+050CBE tabletennis_start_move
+050CBE ; (player): run animation 4 with x speed +1 = 0x12C + 15 * [0x165A] when the target +0x0D is above +7, else
+050CBE ; animation 5 with -(0x12C + 20 * [0x165A]) (code; [0x165A] as a level bonus inferred)
+050D49 tabletennis_move_to_center
+050D49 ; (player): target +0x0D = 0, then tabletennis_start_move (code; "center" inferred from the 0)
+052052 tabletennis_swing_reach
+052052 ; (anim): reach of a swing animation 6..17 (switch table 0xD8D1): 0x0A00, 0x0780 or 0x0500. The case code tests
+052052 ; a local that is always 0, so each case gives its first value (code)
+053471 tabletennis_ball_in_reach
+053471 ; (player): 1 when the ball is within tabletennis_swing_reach of the player's swing animation +0x24 (code)
+05342F tabletennis_ball_hittable
+05342F ; 1 when [0x164E] = 1, the ball is higher than 0x140 (y [0x162F] < -0x140) and |z| [0x1631] < [0x16C8] +
+05342F ; [0x16D0]; tabletennis_rally_swings lets a human swing only then (code)
+05124F tabletennis_ball_over_table
+05124F ; 0 when the ball x [0x162D] is within [0x16CB]..[0x16CC] and z [0x1631] within [0x16C9]..[0x16C8]: the
+05124F ; bounce height [0x1633] = table top [0x16D3]; else 1 and [0x1633] = floor [0x16D4] (code)
+051EF9 tabletennis_serve_toss
+051EF9 ; (player): clears the ball, gravity [0x163C] = 0x22, vy [0x162B] = -isqrt(2 * g * (toss height - y)) (height
+051EF9 ; [0x16D1] or [0x16D2] by side +0x2A), so the ball peaks at that height; resets the rally flags (code)
+052445 tabletennis_serve_hit
+052445 ; (player): serve event: target x (tabletennis_pick_target_x), vz from tabletennis_solve_net_clearing_speed,
+052445 ; vy from tabletennis_solve_launch_speed and tabletennis_predict_ball, last hitter [0x16BF], sfx (code)
+052E15 tabletennis_return_hit
+052E15 ; rally hit of either side: the same solvers, the computer's choice (0x052628, 0x052926) and sfx 0x8C-0x8E (code)
+051D3A tabletennis_pick_target_x
+051D3A ; returns the target x: with Left (key 2) or Right (key 3) held a random x between the ball and the table edge
+051D3A ; [0x16CB]/[0x16CC] on that side, else a random one (rand(0x1F4)) (code)
+051CAE tabletennis_draw_bodies
+051CAE ; tabletennis_draw_body_side0, and tabletennis_draw_body_side1 in two-player games ([0x1658]) (code)
+051C06 tabletennis_draw_body_side0
+051C06 ; projects player 0x16ED's position (+7/+9/+0x0B) with the camera 0x16AF-0x16B6 into +0x19/+0x1A and draws its
+051C06 ; sprite +0x1C frame +0x1D 0x1B pixels higher (code)
+051C51 tabletennis_draw_body_side1
+051C51 ; the same for player 0x18EB with the camera 0x16B7-0x16BE (code)
+051BE2 tabletennis_move_players
+051BE2 ; tabletennis_move_player for player 0x16ED, and also for 0x18EB in two-player games ([0x1658]) (code)
+051AD6 tabletennis_move_player
+051AD6 ; (player): velocity +1..+3 += acceleration +4..+6, position +7/+9/+0x0B (32-bit) += velocity, then limits
+051AD6 ; (0x0519BD, 0x052213) (code)
+0523E8 tabletennis_flip_side_flags
+0523E8 ; after each serve or return in two-player games ([0x1658] = 1): [0x16C1] and [0x16C2] = (value + 1) mod 2
+0523E8 ; (code; these are the flags tabletennis_read_swing_inputs reads as "side is human", so their meaning in
+0523E8 ; two-player games is not clear)
+05241B tabletennis_toggle_serve_count
+05241B ; [0x168F] mod 10: 0 -> [0x168F] = 1, 1 -> 0 (code; meaning of 0x168F not checked)
+0525F9 tabletennis_cpu_pick_side
+0525F9 ; (player): +0x2B = 1 with rand(100) < 50, else 2 (code)
+0509EE tabletennis_init_geometry
+0509EE ; state_load: sets the camera blocks 0x16AF-0x16BE and the table/area limits 0x16C8-0x16D4 for one or two
+0509EE ; players ([0x1658]) (code)
+08B751 tabletennis_init_players
+08B751 ; state_load: puts the ball and both player records (0x16F4.., 0x18F2..) at their start positions and sets the
+08B751 ; human flags [0x16C1]/[0x16C2] and [0x168F] (code)
+08B5D7 tabletennis_draw_table
+08B5D7 ; text layer set-up and the table/room tile maps; palette by [0x1658] (code)
+08C0A7 tabletennis_blink_banner
+08C0A7 ; while [0x16EB] > 0: counts it up to 0x4E and shows sprite 0x08 (0x31 or 0x09 by [0x1658]) and 0xBB 10 of every 20
+08C0A7 ; frames (code; what the sprites show not checked)
+# --- Golf (catalog 12), seventh pass. Ball position 0x160C/0x160E/0x1610 (x, z, height; 32-bit), previous 0x1612-0x1617,
+#     fine copies (<< 10) 0x1618-0x161D, start of the shot 0x161F/0x1621; velocity 0x1627/0x1629/0x162B and acceleration
+#     0x162D/0x162F/0x1631 (32-bit); flight time [0x1652]; lie [0x1623] (lie under the ball after landing [0x1624]:
+#     3 green (putter), 4/5 penalty: back to the previous spot and one stroke added); strokes [0x1691]; aim direction
+#     [0x17D5] (degrees); club [0x171D] (0x0D putter); swing power [0x171E]; shot distance [0x1724]; wind direction
+#     [0x16AE] and speed [0x16AF] (code) ---
+05D1C7 golf_solve_launch_speed
+05D1C7 ; (dist: 32-bit; frames, accel: 16-bit): returns dist / frames - accel * frames / 2 (0 when dist and accel are
+05D1C7 ; 0; frames 0 -> 1): the start speed that covers dist in that many frames under constant acceleration, the same
+05D1C7 ; formula as tennis_solve_launch_speed (code)
+091E8A golf_launch_ball
+091E8A ; ball velocity for the shot: vx/vz = golf_solve_launch_speed(shot vector [0x1722]/[0x1723] << 10, [0x1652],
+091E8A ; acceleration), vy = golf_solve_launch_speed(0, ..): the ball lands back at height 0 after [0x1652] frames (code)
+091E31 golf_shot_vector
+091E31 ; (distance): [0x1722]/[0x1723] = distance * cos/sin(aim [0x17D5]) / 1000 plus the wind drift of
+091E31 ; golf_wind_drift (code)
+092869 golf_flight_frames
+092869 ; flight time [0x1652] from the shot distance [0x1724]: < 0x28 -> 0x1E frames, < 0x50 -> 0x32, < 0xA0 -> 0x64,
+092869 ; < 0xC8 -> 0x96, < 0x190 -> 0xC8, < 0x258 -> 0x10E, else 0x136 (code)
+05D0DB golf_set_gravity
+05D0DB ; (club): acceleration 0x162D/0x162F/0x1631 = (0, 0x50, 0), or (0, 0x32, 0) when the argument is 0x0C; the
+05D0DB ; three lie branches are identical (code)
+05D17F golf_ball_accelerate
+05D17F ; velocity 0x1627/0x1629/0x162B += acceleration 0x162D/0x162F/0x1631; with vy and ay both 0 calls 0x093DA4
+05D17F ; (rolling) (code)
+05D716 golf_ball_move_3d
+05D716 ; 0x1606/0x1608/0x160A (32-bit) += velocity, and 0x1600/0x1602/0x1604 = those >> 10 (code)
+05CFE4 golf_project_x
+05CFE4 ; (point *): screen x = (ex * Z - X * ez) / (Z - ez) + cx with the eye/centre 0x1694 (ex), 0x1698 (ez), 0x169A
+05CFE4 ; (cx): perspective projection onto the plane z = 0, as tabletennis_project_point (code)
+05D049 golf_project_y
+05D049 ; the same for y with 0x1696 (ey), 0x1698 (ez), 0x169B (cy) (code)
+05E405 golf_set_camera
+05E405 ; (state): for the shot and putt states 0x0D/0x10/0x11: centre (0xA0, 0xE4), eye (0, -0xC6, -0x173) in 0x1694-0x169B
+05E405 ; (code)
+05D6D8 golf_draw_ball_projected
+05D6D8 ; (sprite, frame): projects 0x1600/0x1602 over depth 0x1604 (golf_project_x/_y) into [0x1625]/[0x1626] and draws
+05D6D8 ; the sprite there (code)
+05D25C golf_cos_signed
+05D25C ; (angle): cos_deg(|angle|), so negative angles work (code)
+05D286 golf_sin_signed
+05D286 ; (angle): sin_deg(angle), or -sin_deg(-angle) for a negative angle (code)
+05F48C golf_roll_wind
+05F48C ; hole set-up: wind speed [0x16AF] = 3 + rand(7) (3-9) and direction [0x16AE] = 30 * rand(12) degrees (code)
+05F4A7 golf_wind_arrow_frame
+05F4A7 ; [0x16B0] = frame from table 0x9C45 for (wind direction - aim + 360) mod 360 / 30 (the raw direction in the
+05F4A7 ; overhead view, state 0x0B) (code)
+05F51A golf_wind_drift
+05F51A ; (&dx, &dy): wind speed * cos/sin(direction) / 1000; nothing on putts (state or previous state 0x11) (code)
+05D76E golf_auto_select_club
+05D76E ; club [0x171D] for the distance to the pin [0x1759] from the club table 0x9A3D (0x12 words per club): the
+05D76E ; club whose range holds the distance; on the green (lie 3) the putter 0x0D (code)
+05D7E5 golf_roll_shot_distance
+05D7E5 ; shot distance [0x1724]: putter 0x60 + rand(0x15); else from the club table 0x9A3D, the power [0x171E] and
+05D7E5 ; rand(100); above 100 minus 4 * (13 - club); from lie 2 a fifth of that (code; lie 2 as a bunker inferred
+05D7E5 ; from golf_play_hit_sfx's sfx 0x5A)
+05D8D3 golf_aim_input
+05D8D3 ; overhead view: Left/Right pressed or held (repeat every 6 frames) turn the aim [0x17D5] by 1 degree within
+05D8D3 ; +-0x3B of the start ([0x1721]), sfx 0x41; sfx 0x46 at the limit (code)
+05DA48 golf_club_input
+05DA48 ; Up/Down newly pressed step the club [0x171D] (0..0x0B), sfx 0x45, redraw (code)
+05DAC1 golf_swing_input
+05DAC1 ; shot and putt views: while A is held, counts the states of key 0x0A over a 0x2D-frame window
+05DAC1 ; (0x172D-0x172F, total 0x1732) and from that sets the power [0x171E] (code; key 0x0A as the swing sensor
+05DAC1 ; inferred)
+05DA98 golf_reset_swing_counters
+05DA98 ; 0x172D-0x172F, 0x1731, 0x1732 = 0 and sprites 0x72-0x7D cleared (code)
+05EABD golf_hole_par
+05EABD ; par of hole [0x1690] (switch table 0xB754): holes 0-5 par 4, 3, 5, 3, 4, 5 (code)
+05EAEF golf_score_vs_par
+05EAEF ; strokes [0x1691] minus golf_hole_par (code)
+05EB04 golf_check_stroke_limit
+05EB04 ; when the strokes [0x1691] reach 3 x par - 1 (8, 11, 14) they are set to 3 x par and 1 is returned: the hole
+05EB04 ; is given up at three times par (code)
+05EB53 golf_landing_give_up
+05EB53 ; landing sub-state 3 (stroke limit): shows the strokes (0x05EB8B), after 0x5A frames fades out, state 0x13
+05EB53 ; (scorecard) (code)
+0926CB golf_landing_result
+0926CB ; landing sub-state 2: lie under the ball [0x1624] (golf_lie_at); lies 4/5 put the ball back at the start
+0926CB ; 0x161F/0x1621 with one penalty stroke, else the start moves to the ball; message (0x0924EF), announcement
+0926CB ; sfx (0x0924C7) and a wait as long as the sample (0x09E77A); then golf_check_stroke_limit and the next shot (code)
+0924C7 golf_lie_voice_sfx
+0924C7 ; (lie): announcement sfx (switch table 0xB76C): lies 0/1 0x70, 3 0x71, 2/4/5 0x3C (code)
+0924EF golf_show_lie_message
+0924EF ; (lie): message sprites for the lie (switch table 0xB772) with the distance to the pin [0x1759] (code)
+092403 golf_ball_landing
+092403 ; landing view: when the ball comes down (height [0x161C] <= 0), finds the lie (golf_lie_at), sets the bounce
+092403 ; for it (golf_set_bounce) and plays sfx 0x4C/0x4D/0x4E/0x4C/0x46/0x46 for lies 0-5 (switch table 0xB766);
+092403 ; a slow ball is stopped (code)
+092359 golf_set_bounce
+092359 ; (lie): bounce and friction values by lie (switch table 0xB760) and the new velocity (code; meaning of the
+092359 ; constants inferred)
+043E7F golf_lie_at
+043E7F ; (x, z): the lie (terrain class) under a course point: tests the hole's shapes for each class (0x043F0B,
+043E7F ; 0x04403C, 0x044160, 0x0442E9) (code; order of the tests not checked)
+092494 golf_ball_velocity_zero
+092494 ; returns 1 when 0x1627/0x1629/0x162B are all 0 (32-bit tests; golf_ball_stopped tests the same words) (code)
+092161 golf_landing_draw_ball
+092161 ; landing view: ball sprite 0x08 and shadow 0x13 at [0x1625]/[0x1626], the ball raised by its height (0x092843)
+092161 ; (code)
+092843 golf_height_to_screen
+092843 ; returns the ball height [0x1610] / 0x96 / 2 for the landing view (code)
+0921EE golf_landing_scroll
+0921EE ; landing view: moves the ball's screen position with the map scroll [0x175D]/[0x175E]; a ball leaving the
+0921EE ; screen (x < -0x14 or > 0x153) is stopped with sfx 0x46 (code)
+0922F7 golf_reset_ball_position
+0922F7 ; ball position = shot start 0x161F/0x1621, height 0, previous and fine (<< 10) copies (code)
+091BCF golf_landing_setup
+091BCF ; landing sub-state 0: palettes, overhead map of the hole around the ball (0x044425, 0x040378), map sprites,
+091BCF ; then launches the ball (golf_shot_vector, golf_set_gravity, golf_flight_frames, golf_launch_ball) or, from a
+091BCF ; putt, rolls it (0x09392B) (code)
+09C901 golf_launch_ball_shot_view
+09C901 ; shot view: vx/vz = golf_solve_launch_speed([0x1722]/[0x1723] << 10, [0x1652], ax/az) and vy =
+09C901 ; golf_solve_launch_speed(0, ..) for the ball seen from behind the golfer (code)
+09392B golf_start_roll
+09392B ; rolling ball: speed and deceleration on x and z from golf_solve_roll([0x1722]/[0x1723] << 10, [0x1652]);
+09392B ; no vertical speed or acceleration (code)
+093D19 golf_solve_roll
+093D19 ; (dist: 32-bit, frames, &v, &a): v = 2 * dist / frames and a = -v / frames, a uniform deceleration that stops
+093D19 ; the ball after dist in that many frames (frames 0 -> 1); the 16-bit frames are widened without sign (code)
+093DA4 golf_roll_stop_check
+093DA4 ; on each of x and z: when |speed| < |deceleration| both are set to 0, so friction never reverses the ball
+093DA4 ; (code)
+093CB0 golf_putt_ball_update
+093CB0 ; putt state every frame: golf_ball_accelerate, golf_ball_move_3d, 0x093EAD, golf_draw_ball_projected
+093CB0 ; (sprite 0x08) (code)
+093A81 golf_putt_vector
+093A81 ; [0x1722] = 0, [0x1723] = the putt distance [0x1725]: the putt goes straight ahead in the green view (code)
+09CA40 golf_start_shot
+09CA40 ; swing released: state 0x0E, clears the shot flags, golf_roll_shot_distance, 0x09CF76, golf_set_gravity,
+09CA40 ; golf_launch_ball_shot_view, draws the ball and adds a stroke [0x1691] (code)
+093B8A golf_start_putt
+093B8A ; putt released: state 0x11, golf_roll_shot_distance, putt distance [0x1725] (limited by [0x1684]),
+093B8A ; [0x1652] = 0x4B frames, golf_putt_vector, golf_start_roll and a stroke added (code)
+09CDB8 golf_shot_swing_control
+09CDB8 ; shot view, sub-state [0x1715]: 0 address (golf_club_input; A newly pressed: sfx 0x3F, backswing
+09CDB8 ; animation, sub-state 1); 1 backswing (golf_swing_input, A-held count [0x1730]); on release with power > 0
+09CDB8 ; and more than 0x28 frames held: sfx 0x50-0x52 by power, golf_start_shot; else the swing is cancelled (code)
+05F57E golf_clamp_power
+05F57E ; [0x171E] = min([0x171E], 0x47), then jumps to its epilogue: the rest of its body (0x05F592-0x05F86B,
+05F57E ; 730 words) never runs (code; unused code)
+09CD20 golf_club_class
+09CD20 ; returns 0 for clubs 0-2, 1 for 3-8, 2 for 9-12, 3 for the putter (code)
+05E200 golf_load_hole_palettes
+05E200 ; two palette sets for hole [0x1690] from table 0x9C81 (0xFFFF = none) (code)
+05E1DA golf_load_hole_view_params
+05E1DA ; [0x1692]/[0x1693] from table 0x9C51 by hole [0x1690] (code; what the two values set not checked)
+093FCC golf_putt_swing_control
+093FCC ; putt view, the same sub-states [0x1715] as golf_shot_swing_control with the putt animation; ends in
+093FCC ; golf_start_putt (code)
+09C94F golf_flight_update
+09C94F ; shot view state 0x0F every frame until [0x1664] reaches the flight time: golf_ball_accelerate,
+09C94F ; golf_ball_move_3d, draws the ball and its shadow at the projected position; at the end starts the
+09C94F ; animation 0x173D at the ball's screen position (code)
+0402A0 golf_overhead_input
+0402A0 ; state 0x0B: A or B newly pressed leaves for the putt view (state 0x15) on the green (lie 3) or the shot view
+0402A0 ; (0x14); else golf_aim_input and, off the green, golf_club_input; a change redraws the golfer icon and the
+0402A0 ; target (code)
+040437 golf_map_scroll
+040437 ; overhead map: scrolls to [0x175D]/[0x175E] (map_view_cb_scroll, text layer 1 shown only when the y scroll is
+040437 ; not 0) and keeps the step in [0x1787]/[0x1788] (code)
+040D40 golf_overhead_golfer_frame
+040D40 ; (on green): golfer icon sprite [0x1791] by character [0x1712] (table 0x9CB9, or 0x9CBD for 1) and facing
+040D40 ; [0x1792] = aim [0x17D5] / 45 rounded, 0-7 (code)
+040D88 golf_draw_overhead_golfer
+040D88 ; draws the golfer icon [0x1791]/[0x1792] at the ball's map position 0x1755/0x1756 minus the scroll (code)
+040D1B golf_draw_overhead_ball
+040D1B ; [0x1625]/[0x1626] = ball map position 0x1755/0x1756 minus the scroll; draws sprite 0x04 there (code)
+05F86F golf_distance32
+05F86F ; (x1, y1, x2, y2: 32-bit): isqrt32((x2 - x1)^2 + (y2 - y1)^2) (code)
+05E2F5 golf_aim_at_pin
+05E2F5 ; new shot: ball map position 0x1755/0x1756 = view origin 0x1751/0x1752 + ball, distance to the pin [0x1759]
+05E2F5 ; (golf_distance32), aim [0x17D5] = atan2 toward the pin 0x1753/0x1754, golf_auto_select_club, then the target
+05E2F5 ; point 0x1757/0x1758 at the club's range (table 0x9A3D) along the aim (code)
+05E39D golf_update_aim_target
+05E39D ; target point 0x1757/0x1758 = ball + club range * cos/sin(aim) / 1000, [0x1784] = 1 (code)
+# --- Golf, seventh pass: the cup close-up (states 0x11 putt roll / 0x12 at the cup): fine ball position
+#     0x1639/0x163B/0x163D (32-bit, 1/1024), velocity 0x1643/0x1645/0x1647, acceleration 0x1649/0x164B/0x164D, whole
+#     position 0x1633/0x1635/0x1637, cup result [0x165D], timers [0x165E]/[0x165F] (code) ---
+05E5CE golf_min_decel
+05E5CE ; golf_min_decel(v32, a32): returns a, or -1 / +1 (against the sign of v) when v is not 0 but a is, so a
+05E5CE ; rolling ball always slows down (used by golf_solve_roll and golf_cup_update) (code)
+07CA86 golf_cup_ball_move
+07CA86 ; adds the velocity to the fine position and the acceleration to the velocity (32-bit, three axes) and stores
+07CA86 ; position >> 10 in 0x1633/0x1635/0x1637; runs every putt-roll frame (state 0x11) (code)
+07C36E golf_cup_ball_screen_pos
+07C36E ; [0x1625] = x + 0xA0, [0x1626] = z + y/2 + 0xC0: the ball's screen position in the cup close-up (code)
+07BB06 golf_cup_setup
+07BB06 ; entering state 0x12 (golf_main, after golf_ball_at_hole): sprite slots (05CEBB), palette set 0x22, then the
+07BB06 ; close-up set-up routines 07BB20, 07C768, 07C41A (code)
+07BD84 golf_cup_collide
+07BD84 ; (inferred) the ball against the cup in the close-up (isqrt32 distances, sfx 0x5F and 0x6E on hits); sets
+07BD84 ; the result [0x165D]: 1 or 3 in the hole, 2 out (code)
+07CFA3 golf_cup_update
+07CFA3 ; after the wait [0x165E]: result 1 plays sfx 0x5D (power [0x171E] <= 0x2F) or 0x5E, result 3 sfx 0x5E; a
+07CFA3 ; result of 0 or 2 (lipped out) plays sfx 0x6F, gives the ball a new position and rolling velocity
+07CFA3 ; (golf_min_decel) and returns to the landing view (state 0x0C); otherwise after the timer [0x165F] it fades out
+07CFA3 ; and goes to the scorecard (state 0x13) (code)
+# --- Golf, seventh pass: shot-view drawing and per-state set-up ---
+09CA73 golf_draw_golfer_shot
+09CA73 ; shot view: draws the golfer's three sprite pairs at ([0x1713], [0x1714]) (body [0x1718], [0x1733], club
+09CA73 ; [0x1728]) and steps the swing animation by the sub-state [0x1715] (switch table 0xB7CE) (code)
+093BE8 golf_draw_golfer_putt
+093BE8 ; putt view: the same for the putting golfer (switch table 0xB778 on [0x1715]) (code)
+05E043 golf_draw_power_meter
+05E043 ; draws the power meter (sprites 0x6A-0x6E, sprite 0x1B8 frames); the shown power [0x171F] steps toward the
+05E043 ; power [0x171E] (code)
+09CF76 golf_shot_flight_params
+09CF76 ; by the shot distance [0x1724]: <= 0x28 -> [0x1723] = 0xF0, flight time [0x1652] = 0x64; <= 0x50 -> 0x14A,
+09CF76 ; 0x6E; <= 0xA0 -> 0x1F4, 0x78; ... also [0x1720] and 0x1661-0x1663 (code; what 0x1723 is, is not known)
+09CD4D golf_set_club_sprite_address
+09CD4D ; (inferred) [0x1728] = club sprite for the address pose by golf_club_class and the character [0x1712]
+09CD4D ; (characters 0 and 2: 0x123/0x131/0x12A, the others 0x2A5/0x2B3/0x2AC) (code)
+09CCB5 golf_set_club_sprite_swing
+09CCB5 ; (inferred) the same for the swing (0x15E/0x184/0x171 or 0x2E0/0x306/0x2F3); from golf_start_shot and
+09CCB5 ; golf_shot_swing_control (code)
+05CEBB golf_assign_sprite_slots
+05CEBB ; switch on the golf state [0x1689] (0x0B-0x15, table 0xB736): sets the sprite slot numbers the state's
+05CEBB ; drawing routines use (0x1654/0x1656, 0x169C-0x16AC, 0x1719-0x172A) (code)
+# --- FreeCell (catalog 34), seventh pass: automatic moves, move limit, input helpers. Cards are rank*4+suit
+#     (card/4 = rank, card%4 = suit); move sources/targets are 0-7 columns, 8-11 free cells (code) ---
+070368 freecell_max_move_cards
+070368 ; freecell_max_move_cards(to_empty_column): (empty free cells + 1) * (empty columns + 1), one empty column
+070368 ; fewer when the move goes to an empty column; the largest run of cards one move may carry. Note the empty
+070368 ; columns add linearly, not the doubling of Microsoft FreeCell (code)
+070419 freecell_auto_home_safe
+070419 ; freecell_auto_home_safe(&card): switch on the suit (table 0xEA47); scans the free cells and every column
+070419 ; for a card of the other colour whose rank is lower by two or more and returns 0 if one is still out, else 1:
+070419 ; the "safe to send home automatically" test (code; the home-cell rank match is checked by the mover)
+070909 freecell_move_to_home
+070909 ; freecell_move_to_home(&src): takes the top card of column src (0-7) or free cell src-8, writes -1 in its
+070909 ; place, and puts it on the home cell (0x1790[4]) already holding its suit, else on the first empty one (code)
+0709CA freecell_auto_move_step
+0709CA ; for each free cell, then each column's top card: if freecell_auto_home_safe, freecell_move_to_home and
+0709CA ; return 1; returns 0 when nothing moved (code)
+070BFC freecell_auto_move
+070BFC ; returns 1 when freecell_auto_move_step moved a card to a home cell (called each step by freecell_update) (code)
+0891AC freecell_check_double_press
+0891AC ; (inferred) freecell_check_double_press(cmd, frames): latches the frame's command [0x1624] in [0x1629] and
+0891AC ; counts frames in [0x1628]; the same command again within `frames` clears the selection and returns 2
+0891AC ; ([0x162A] = 1), a timeout returns 1. freecell_update calls it with (9 = A, 0x10) (code)
+089210 freecell_cursor_on_column_card
+089210 ; (inferred) with the cursor below y 0x37: column = X / 0x25; returns whether the cursor Y is over that
+089210 ; column's last card (top card row at 0x5C + 0x0D * index), and 0 for an empty column (code)
+07104D freecell_desc_set_low7
+07104D ; freecell_desc_set_low7(&desc, v): word 4 of a sprite descriptor = (word & 0xFF80) | (v & 0x7F) (code)
+071816 freecell_edit_deal_number
+071816 ; deal-number entry: five digits at 0x177F, digit cursor [0x1784] 0..4; Left/Right move the cursor, Up/Down
+071816 ; change the digit (sfx), and the digits are turned back into the deal number 0x177D/0x177E with mul32 (code)
+07166B freecell_draw_deal_number_entry
+07166B ; (inferred) draws the deal-number entry sprites (descriptors 0x1600/0x1606/0x160C, digit cursor [0x1784]) (code)
+071119 freecell_move_cursor
+071119 ; moves the hand cursor [0x1614]/[0x1615] by the command [0x1624] (1-8, diagonals included), clamped to the
+071119 ; table; sets the cursor sprite frame (freecell_desc_set_low7) (code)
+071C30 freecell_handle_a_press
+071C30 ; (inferred) A on the board: picks up a card or run under the cursor (selection [0x1625]/[0x1626]) or puts the
+071C30 ; selection down on a free cell, home cell or column, using freecell_can_stack and freecell_max_move_cards;
+071C30 ; freecell_update follows it with sfx 0xB1 (code)
+070E0C freecell_draw_board
+070E0C ; (inferred) draws the card sprites of the free cells, home cells and columns (sprite_clear_range,
+070E0C ; draw_sprite_pair); called every display state that shows the table (code)
+070C2E freecell_layout_cards
+070C2E ; (inferred) walks the 8 columns x 21 cards from x 0x10, y 0x37, giving each card on the board its screen
+070C2E ; position for freecell_draw_board (code)
+070DB6 freecell_note_column_tops
+070DB6 ; for each column stores its top card index (freecell_column_top) in 0x18E8[8], -1 for an empty column (code)
+# --- Darts (catalog 27), seventh pass: input helpers and the results rating ---
+0740BD darts_result_rating
+0740BD ; (inferred) rating 0-3 from word 6 of the current player record (taken to be the rounds used): 301 game
+0740BD ; <= 8 -> 3, 9-10 -> 2, 11-12 -> 1, else 0; 501 game <= 11 -> 3, 12-13 -> 2, 14-15 -> 1, else 0 (code)
+0741FF darts_results_anim_1p
+0741FF ; results screen animation for one player ([0x1606] == 1, from darts_results_draw); uses darts_result_rating
+0741FF ; (code)
+074661 darts_results_anim_2p
+074661 ; results screen animation for two players ([0x1606] == 2, from darts_results_draw) (code)
+072E89 darts_a_pressed
+072E89 ; returns 1 when the current player's A is pressed: key 4 for player 1, key 0x12 for player 2 ([0x1607]) (code)
+072E1D darts_clear_key0a_counts
+072E1D ; clears the key-0x0A state counters 0x1622-0x1625 (code)
+072E30 darts_count_key0a_states
+072E30 ; input_get_key(0x0A) for player 1 or 0x18 for player 2; switch on the state (table 0xDA66): 1/2/3 count in
+072E30 ; [0x1622]/[0x1623]/[0x1624], 0 counts idle frames in [0x1625] and clears all four after 0x1E of them. The same
+072E30 ; undocumented key 0x0A that golf_swing_input counts (code; what the key is, is not known)
+# --- Super Memory (catalog 16), seventh pass: state helpers and the top-level parts named by supermemory_update ---
+04E4AF supermemory_set_flags
+04E4AF ; supermemory_set_flags(&bits): record +0x17E |= bits (code)
+04F157 supermemory_set_state
+04F157 ; supermemory_set_state(&s): record +7 (game state) = s (code)
+04C4DC supermemory_setup_cards
+04C4DC ; game state 0 (from supermemory_update): sets up the level's cards before the layout (code, per the
+04C4DC ; supermemory_update evidence)
+04C7E8 supermemory_layout_a
+04C7E8 ; first of the two card layout routines picked by supermemory_layout_cards (record +0xA); places cards with
+04C7E8 ; rand (code)
+04CBE5 supermemory_layout_b
+04CBE5 ; second card layout routine of supermemory_layout_cards (code)
+04DCFA supermemory_play
+04DCFA ; play logic run by supermemory_update every frame after state 0: input_get_key, card turning and matching
+04DCFA ; through 0x04D7F6/0x04DA44/0x04DBB3 with their sfx (code; the parts' roles are not pinned down)
+04F609 supermemory_show_message
+04F609 ; (inferred) runs the message [record +0x180] with its timer +0x17F: draws it (0x04F166, 0x04F570), starts the
+04F609 ; next message (supermemory_start_message 1 and 4), sets state 5, and at the end stops the music, fades out and
+04F609 ; exits to the catalog (code)
+# --- Move Box (catalog 14), seventh pass: level loading, stepping and the level-clear banner ---
+061C55 movebox_try_step
+061C55 ; from movebox_play_input: tries a step in the facing direction, pushing a crate when the cell beyond is free,
+061C55 ; with the step sfx; redraws the boy and crates (code; the crate rule is inferred)
+0622A7 movebox_load_level_map
+0622A7 ; from movebox_setup_level: reads the level's map from the ROM (movebox_read_level_word) and finds the boy and
+0622A7 ; the crates (movebox_set_boy_cell) (code)
+062200 movebox_read_level_word
+062200 ; movebox_read_level_word(&offset): far_read_word of the level data at the 32-bit address [0x17B9] + offset
+062200 ; (code)
+062241 movebox_set_boy_cell
+062241 ; (inferred) movebox_set_boy_cell(&index): with the map width in the low byte of [0x17BC], stores index / width
+062241 ; in the low byte and index % width in the high byte of [0x17BD], and the same in 0x17C9/0x17CA (code)
+061761 movebox_level_clear
+061761 ; (inferred) from movebox_main: banner sprite 0x55 (frames 0 and 1) for a timed spell, then the next level, or
+061761 ; after the last level ([0x17C7]) fade_out and exit to the catalog (code)
+
 # --- switch jump tables (compiler-generated; entries are PCs in the caller's segment) ---
 00F2BB @data 0x44
 00F2BB ; switch table of 04FEAF (index 1..0x44)
@@ -4699,3 +5184,131 @@
 0A039E @code
 0A049A @code
 0A0581 @code
+00C114 @data 0x8
+00C114 ; switch table of 0311C6 (case 0..7; seventh pass)
+0311C7 @code
+0311ED @code
+031213 @code
+031239 @code
+03125F @code
+031285 @code
+0312AB @code
+0312D1 @code
+00C11C @data 0x8
+00C11C ; switch table of 03130F (case 0..7; seventh pass)
+031310 @code
+031372 @code
+0313D4 @code
+031436 @code
+031498 @code
+0314FA @code
+031664 @code
+031826 @code
+00E869 @data 0x4
+00E869 ; switch table of 03B1DA (case 0..3; seventh pass)
+03B1DB @code
+03B1FF @code
+03B248 @code
+03B26C @code
+00E86D @data 0x25
+00E86D ; switch table of 03B2F9 (case 20..56; seventh pass)
+03B30B @code
+03B33E @code
+03B2FA @code
+03B31C @code
+03B32D @code
+00E892 @data 0x25
+00E892 ; switch table of 03B3A7 (case 20..56; seventh pass)
+03B3B9 @code
+03B3EC @code
+03B3A8 @code
+03B3CA @code
+03B3DB @code
+00E839 @data 0xA
+00E839 ; switch table of 04BF38 (case 8..17; seventh pass)
+04BF39 @code
+04BF81 @code
+04BF5D @code
+04BF4B @code
+04BF6F @code
+00D8AC @data 0x4
+00D8AC ; switch table of 050991 (case 0..3; seventh pass)
+050992 @code
+0509A4 @code
+0509B6 @code
+0509C8 @code
+00B741 @data 0x5
+00B741 ; switch table of 05DCB2 (case 13..17; seventh pass)
+05DCB3 @code
+05DCC0 @code
+05DCE7 @code
+05DCCD @code
+05DCDA @code
+00B746 @data 0x5
+00B746 ; switch table of 05DCF6 (case 13..17; seventh pass)
+05DCF7 @code
+05DD04 @code
+05DD2B @code
+05DD11 @code
+05DD1E @code
+00BDA5 @data 0x5
+00BDA5 ; switch table of 060336 (case 1..5; seventh pass)
+060337 @code
+060349 @code
+060358 @code
+00C756 @data 0x4
+00C756 ; switch table of 062C94 (case 0..3; seventh pass)
+062C95 @code
+062CA9 @code
+062CC2 @code
+062CDB @code
+0099AC @data 0x4
+0099AC ; switch table of 0671B1 (case 0..3; seventh pass)
+0671B2 @code
+0671B4 @code
+0671C6 @code
+0671CB @code
+0099B0 @data 0x4
+0099B0 ; switch table of 0671E5 (case 0..3; seventh pass)
+0671E6 @code
+0671EB @code
+0671F0 @code
+067202 @code
+009525 @data 0x11
+009525 ; switch table of 07AF3A (case 7..23; seventh pass)
+07AF3B @code
+07AF4B @code
+07AF5B @code
+07AF6B @code
+07AF7B @code
+07AF8B @code
+008B30 @data 0x7
+008B30 ; switch table of 08E757 (case 100..106; seventh pass)
+08E758 @code
+08E75C @code
+08E76D @code
+08E787 @code
+08E7BD @code
+08E78B @code
+08E7A4 @code
+00BF39 @data 0x6
+00BF39 ; switch table of 0931B5 (case 0..5; seventh pass)
+0931B6 @code
+0931BD @code
+0931C4 @code
+0931CB @code
+0931D2 @code
+0931D9 @code
+00B7D2 @data 0x9
+00B7D2 ; switch table of 09CF5F (case 0..8; seventh pass)
+09CF60 @code
+09CF65 @code
+09CF6A @code
+09CF6F @code
+008BC1 @data 0xC
+008BC1 ; switch table of 0A196F (case 0..11; seventh pass)
+0A1970 @code
+0A1974 @code
+0A1982 @code
+0A197A @code
+0A197E @code
