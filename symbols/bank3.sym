@@ -4278,6 +4278,68 @@
 092E77 ; the bottom bar at y 0xE6: STAGE [0x1606], coins [0x186D] / [0x17FB], SCORE (sprites 0x9E, 0xA1) (code)
 0918CB madball_draw_map_objects
 0918CB ; clears the object sprites and redraws the stage objects through seven per-kind drawing routines (code)
+# --- Tower Defense (catalog 293), sixth pass: the play loop and its helpers. The play state runs, in order,
+#     towerdefense_handle_pointer, towerdefense_spawn_waves, towerdefense_move_enemies, towerdefense_animate_enemies,
+#     towerdefense_aim_towers, towerdefense_update_towers, towerdefense_update_shots, towerdefense_update_effects (code,
+#     0x06EB41-0x06EB4F). Animation records are driven through the header at 0x164E: {+0 base, +1 period (0x32),
+#     +3/+4 current sprite words, +5 count, +6 frame} (code; field meanings inferred from the writes) ---
+06B961 towerdefense_spawn_waves
+06B961 ; by the level [0x1603]: allocates enemies (towerdefense_alloc_enemy), places them on the path and inserts them in
+06B961 ; the enemy list [0x1648] (towerdefense_insert_sorted); wave messages 2 and 3 and sfx 5 (code)
+06BEF6 towerdefense_animate_enemies
+06BEF6 ; for each enemy of [0x1648]: starts or steps its animation (towerdefense_anim_start / towerdefense_anim_step) (code)
+06D1BF towerdefense_aim_towers
+06D1BF ; for each tower of [0x1646] while play runs: towerdefense_find_target and the facing towerdefense_direction8 (code)
+06CEEC towerdefense_update_towers
+06CEEC ; for each tower of [0x1646]: animation, towerdefense_tower_fire, by its type (towerdefense_tower_type) (code)
+06C2F2 towerdefense_tower_fire
+06C2F2 ; (tower): when it has a target (+0x11 != -1) allocates a shot (towerdefense_alloc_shot), aims it
+06C2F2 ; (towerdefense_direction8) and pushes it on the shot list [0x164A]; behaviour by type +2 (0, 4, 6, 7) (code)
+06CA82 towerdefense_update_shots
+06CA82 ; for each shot of [0x164A]: moves it, tests the enemies, towerdefense_destroy_enemy, hit effect 0x131
+06CA82 ; (towerdefense_spawn_effect), then frees it (unlink from [0x164A], push on [0x164B]) (code)
+06CE6D towerdefense_update_effects
+06CE6D ; for each effect of [0x164C]: steps its animation and its splash damage (0x06CD64); frees finished ones to
+06CE6D ; [0x164D] (code)
+06CFEF towerdefense_find_target
+06CFEF ; (tower): looks through the enemy list [0x1648] for an enemy in reach of the tower (by its kind +0x0C) (code;
+06CFEF ; inferred from the reads)
+06D16B towerdefense_direction8
+06D16B ; (a, b): towerdefense_angle_deg(a, b) + 22, wrapped below 360, divided by 45: one of eight directions (code)
+06B4A4 towerdefense_angle_deg
+06B4A4 ; (x0, y0, x1, y1): the angle from the first point to the second in degrees (quadrant constants 90, 180, 270;
+06B4A4 ; div_s32 for the slope) (code)
+06A633 towerdefense_anim_start
+06A633 ; (header 0x164E, anim): +0 base, +1 period 0x32, +5 count, then towerdefense_anim_apply frame 0 (code)
+06A6A3 towerdefense_anim_step
+06A6A3 ; (header, anim, loop): advances the timer +4 / frame +6 and applies it (towerdefense_anim_apply) (code)
+06A5D9 towerdefense_anim_apply
+06A5D9 ; (header, anim, n): looks up frame n (0x06A591) and stores the sprite words +3/+4 and the frame +6 (code)
+06A79F towerdefense_round_up4
+06A79F ; same code as minifighter_round_up4 (code)
+06A747 towerdefense_palette_fill_all
+06A747 ; a game copy of palette_fill_all (code; same code)
+# --- sixth pass: game-internal copies (the same normalised code as the named routine in the evidence line, found
+#     with a whole-ROM shape index in the scratch tools; only the prefixed game calls them) ---
+053692 minifighter_rects_overlap
+053692 ; same code as heroicprince_rects_overlap (bank 5): 1 when rectangles {x0, y0, x1, y1} overlap (code)
+056527 piggygolf_round_up4
+056527 ; same code as minifighter_round_up4 (code)
+058F50 piggygolf_palette_fill_all
+058F50 ; same code as palette_fill_all (code)
+07D01E blocksquad_round_up4
+07D01E ; same code as minifighter_round_up4 (code)
+07D243 blocksquad_palette_fill_all
+07D243 ; same code as palette_fill_all (code)
+07F87F citybattle_make_box
+07F87F ; same code as spacesword_make_box (bank 2): (box, point*, l, t, r, b) = x - l, y - t, x + r, y + b (code)
+08388D curling_text_array_ptr
+08388D ; same code as text_num_array_ptr (bank 0): returns [0x1FE8] or [0x1FE9] by the argument (code)
+0A6E24 heroboy_get_sprite_pos
+0A6E24 ; same code as whichoneisredundant_get_sprite_pos (bank 7): reads words 1 and 2 of a sprite slot (code)
+0AE7E4 puzzleball_clear_screen
+0AE7E4 ; same code as missingletters_draw_background (bank 7): blank palette, both TEXT maps and the sprites cleared,
+0AE7E4 ; TEXT layer init, map 0x140 x 0xF0, palette set (code)
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----

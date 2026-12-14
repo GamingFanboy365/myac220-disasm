@@ -4766,6 +4766,56 @@
 069C6A ; run_draw_result_board)
 06A02D run_draw_result_board
 06A02D ; the results board: palette, blend, then the rows (run_draw_result_time) (code)
+# --- sixth pass: game-internal copies (the same normalised code as the named routine in the evidence line, found
+#     with a whole-ROM shape index in the scratch tools) ---
+05BC98 racing_kart_bump_ahead
+05BC98 ; same code as rally_car_bump_ahead (bank 1): when a kart touches the next one in the list the two swap speed
+05BC98 ; (code)
+06B4F0 rescuepets_draw_hud
+06B4F0 ; same code as seizejewelry_draw_hud: clears sprites from 0xBB, then the HUD parts, rescuepets_draw_level and
+06B4F0 ; rescuepets_update_timer (code)
+06B5AB rescuepets_draw_level
+06B5AB ; same code as seizejewelry_draw_level: the label and the level [0x1605] (code)
+061E5A cakeparty_draw_level
+061E5A ; same code as spinmatch_draw_level (bank 1): the label and the level [0x1604] (code)
+08D9EA superpizza_draw_score
+08D9EA ; same code as spinmatch_draw_score (bank 1): the score [0x1613] as digits (div/mod, digits in [0x1614]/[0x1615])
+08D9EA ; (code)
+07D1E9 jumpingboy_get_sprite_pos
+07D1E9 ; same code as whichoneisredundant_get_sprite_pos (bank 7): reads words 1 and 2 of a sprite slot (code)
+# --- Motorboat (catalog 076), sixth pass: course objects. Three object pools built like racing's scenery lists
+#     (16-word records, used list head / free list head pairs): [0x1738]/[0x1739] for the player's side,
+#     [0x180B]/[0x180C] and [0x18E0]/[0x18E1] run from motorboat_update_cpu (code) ---
+03DCF9 motorboat_boost_timer
+03DCF9 ; counts the boost time [0x163A] down; at 0 the boost flag [0x1639] = 0 and the player's top speed [0x162E] =
+03DCF9 ; 0x118 (280) again (code; 0.93 similar to racing_protect_update)
+03CF99 motorboat_player_objects_init
+03CF99 ; race set-up: the player's object pool 0x1737-0x173E (free list, used list empty, spawn counters) (code; 0.96
+03CF99 ; similar to racing_item_lists_init)
+03DD12 motorboat_update_player_objects
+03DD12 ; moves each object of [0x1738] and frees the ones past y 0x12B; the spawn countdown [0x173A] -= speed [0x1617];
+03DD12 ; then motorboat_spawn_player_object and motorboat_spawn_finish_object (code)
+03DDB4 motorboat_spawn_player_object
+03DDB4 ; when the countdown runs out and the race goes on: a new object (motorboat_alloc_player_object), its kind and
+03DDB4 ; place from motorboat_make_course_object and rand (code)
+03DF24 motorboat_spawn_finish_object
+03DF24 ; once ([0x160F] = 1), when the player's distance [0x1636] reaches [0x160B]: an object of kind 0x0A at x 0x55
+03DF24 ; (code; the finish line, inferred)
+03DEEA motorboat_alloc_player_object
+03DEEA ; takes a record from the free list [0x1739] and links it into [0x1738] (code; same code as racing_alloc_scenery)
+03EDFE motorboat_update_cpu_objects
+03EDFE ; motorboat_update_cpu's object step: the pools [0x180B] (0x03EE0C) and [0x18E0] (motorboat_update_cpu_lane) (code)
+03F06A motorboat_update_cpu_lane
+03F06A ; moves each object of [0x18E0], frees passed ones, countdown by the computer's speed [0x1618], then
+03F06A ; motorboat_spawn_cpu_object (code; 0.85 similar to racing_update_items)
+03F10A motorboat_spawn_cpu_object
+03F10A ; while the computer boat has not finished ([0x1666]): a new object for its side by its distance [0x165C]
+03F10A ; (motorboat_alloc_cpu_object, motorboat_make_course_object) (code)
+03F240 motorboat_alloc_cpu_object
+03F240 ; takes a record from the free list [0x18E1] and links it into [0x18E0] (code; same code as racing_alloc_scenery)
+03FA1F motorboat_make_course_object
+03FA1F ; (a, b, side, record): chooses the object kind and position from the course tables [0x1602]-[0x1605] and rand
+03FA1F ; (code; called by all three spawners; details not decoded)
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
