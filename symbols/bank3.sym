@@ -5029,6 +5029,55 @@
 07F099 blocksquad_cell_free
 07F099 ; returns 1 when the cell is on the board, not a wall and holds no object of kind 0..3 (code; caller
 07F099 ; blocksquad_draw_cursor)
+031D36 citybattle_enemy_box
+031D36 ; builds the hit box of an enemy record for citybattle_shot_hit_test from its kind (low byte of +0): four box
+031D36 ; sizes for kinds 0-3 and 15 (citybattle_make_box) (code)
+031DD3 citybattle_ground_enemy_box
+031DD3 ; hit box of the ground enemy by its kind: x +-0x18 (kinds 0-2) or +-0x1B (3, 4), y 0xBC / 0xBA down to 0xD0
+031DD3 ; (code)
+033777 citybattle_enemy_bob_move
+033777 ; moves an enemy by its velocity +5/+6, bobbing the y speed between -3 and 2 (not while [0x1602] is 1), draws
+033777 ; it with its flame, and frees the record once x is left of -0x28 (code; shared by enemy kinds 0 and 1)
+033732 citybattle_enemy_kind0
+033732 ; enemy kind 0 (case 0 of citybattle_update_enemies): citybattle_enemy_bob_move, age counter +7 (code)
+03388D citybattle_enemy_kind1
+03388D ; enemy kind 1: the same as kind 0 (code)
+0338D2 citybattle_enemy_kind2
+0338D2 ; enemy kind 2: moves and draws the enemy and fires enemy shots of kind 6 (code)
+033B4C citybattle_enemy_kind3
+033B4C ; enemy kind 3: the same pattern as kind 2 (code)
+033DC6 citybattle_enemy_kind4
+033DC6 ; enemy kind 4: aims at the ship (citybattle_aim_at_player) and fires a kind-3 shot (code)
+03404F citybattle_enemy_kind5
+03404F ; enemy kind 5: moves and draws, never fires (code)
+034281 citybattle_enemy_kind6
+034281 ; enemy kind 6: aims twice and fires two kind-3 shots (code)
+034589 citybattle_enemy_kind7
+034589 ; enemy kind 7: fires kind-3 shots, timed against the ship's y [0x161C] (code; timing inferred)
+03471A citybattle_enemy_kind8
+03471A ; enemy kind 8: a large enemy that fires kind-3 and kind-6 shots and ends in a chain of explosions (kinds 2-6)
+03471A ; (code)
+034AE7 citybattle_enemy_kind9
+034AE7 ; enemy kind 9: fires kind-3 shots and ends in a chain of explosions (kinds 2-6) (code)
+035330 citybattle_enemy_shot_kind1
+035330 ; enemy shot handler case 1: animated shot (sprite_put_clipped 0x1859 by frame [0x1606]), freed off screen
+035330 ; (code)
+0353C1 citybattle_enemy_shot_kind2
+0353C1 ; enemy shot case 2: sprite 0x1A0 (code)
+035447 citybattle_enemy_shot_kind3
+035447 ; enemy shot case 3: sprite 0x164 (code)
+0354D7 citybattle_enemy_shot_kind4
+0354D7 ; enemy shot case 4: sprite 0xF8 with a frame cycle (code)
+0355BC citybattle_enemy_shot_kind5
+0355BC ; enemy shot case 5: the same as case 4 with other motion (code)
+0356A2 citybattle_enemy_shot_kind0
+0356A2 ; enemy shot case 0: animated shot (0x1859 by [0x1606]) on a 5-step cycle (code)
+036C9A citybattle_boss_shot_kind0
+036C9A ; boss shot kind 0: sprite 0x7F; when it is near the ship's y [0x161C] it explodes and hits the ship (record 0x1612) (code)
+036D4B citybattle_boss_shot_kind1
+036D4B ; boss shot kind 1: sprite 0x90; two explosions on a hit (code)
+036E3F citybattle_boss_shot_kind2
+036E3F ; boss shot kind 2: sprite 0xA1, 10 motion cases, point_in_rect against the ship (code)
 # --- Curling (catalog 30), ninth pass: the number format, the stone physics, the computer thrower and the 3D views.
 #     World positions and speeds are 32-bit fixed point with 6 fraction bits (curling_project shifts them right by 6
 #     before the perspective divide). Stone record (0x25 words; 1P 0x16E8, COM 0x1810): +0 in play, +1/+3/+5 x / height (inferred)
