@@ -56,9 +56,17 @@ Code entry points *(code, bank 5)*: case 439 of the program's main switch, at 0x
   are 20, 20, 30, 30, 35, 40, 35, 30, so level 1 lasts about 185 × 20 = 3 700 game frames, about two
   minutes *(inferred from the frame wait)*. The time-up state 4 plays sfx 0x43 and leaves to the
   catalog after 7 banner frames (`polarbear_time_up` 0x06706A).
-- Timed effects [0x1608] from some pop-ups last 200 game frames: while effect 7 runs the clock
-  stops (sprite 0x8C is shown), and while effect 9 runs A strikes all four holes at once
-  (`polarbear_strike` 0x06737C). Which pop-up gives which effect was not followed.
+- **Pop-ups.** Each hole record (0x160B, 4 × 0xB words: +0 occupant kind 1–9, +3 picture, +8
+  timer, +9 state 0–7) gets a new occupant from the level's list of 10 at 0xE2B1, with the bonus
+  kinds 5–9 chosen by rand(5); the pop-up timers come from the table at 0xE4A6 by level
+  (`polarbear_update_holes` 0x0673FA) *(code)*.
+- **Bonus pop-ups.** Hitting one calls `polarbear_start_effect` (0x0684A1) with its kind and sets
+  [0x1608] to it: 5 gives one random waiting bear state 6, 6 gives every bear in state 0 or 1
+  state 2, **7 stops the clock**, **8 stuns every bear** not already being hit (they get the hit
+  picture, `polarbear_effect_stun_all` 0x0683E7; "stun" is *inferred* from the picture), and **9
+  makes A hit all four holes** (`polarbear_strike` 0x06737C). Effects 6, 7 and 9 end after 200 game frames
+  (`polarbear_update_clock` 0x066C7B); while 7 runs sprite 0x8C is shown *(code)*. What states 2 and 6 of a
+  hole mean on screen was not followed.
 - After level 8 the game loads palette set 0x27, hides the play field and exits to the catalog
   (`polarbear_level_clear` 0x066F1C) *(code; the ending was not reached in the emulator)*.
 
@@ -97,7 +105,12 @@ screen set-up (only while [0x1600] is 0), input, update and drawing run.
 | `polarbear_draw` | 0x066997 | sprite drawing |
 | [0x1600] | RAM | frame counter (0 = set up the screen) |
 | `polarbear_start_wait` | 0x066DCD | state 0: banner frames to 12, then play |
-| `polarbear_play` | 0x066CDC | state 1: clock, then the hole and hit updates (0x0673FA, 0x067EE2) |
+| `polarbear_play` | 0x066CDC | state 1: clock, then the hole and hit updates |
+| `polarbear_update_holes` | 0x0673FA | pop-up timers, new occupants from the level's list (0xE2B1) |
+| `polarbear_update_hits` | 0x067EE2 | hammers, +100/+150 or −100, level target, bonus effects (sfx 0x4E–0x51) |
+| `polarbear_start_effect` | 0x0684A1 | bonus kinds 5–9 |
+| `polarbear_effect_stun_all` | 0x0683E7 | effect 8 |
+| `polarbear_start_hammer` | 0x067A94 | hammer sprite and hit pictures for the struck hole |
 | `polarbear_update_clock` | 0x066C7B | level time and the end of the timed effects |
 | `polarbear_level_clear` | 0x066F1C | state 3: next level, or the ending after level 8 |
 | `polarbear_time_up` | 0x06706A | state 4: exit to the catalog |
@@ -108,10 +121,12 @@ screen set-up (only while [0x1600] is 0), input, update and drawing run.
 | [0x1603] | RAM | level − 1 (0–7) |
 | [0x1604] | RAM | score |
 | [0x1605] | RAM | play state |
-| [0x1608] / [0x1609] | RAM | timed effect and its timer |
+| [0x1608] / [0x1609] | RAM | running effect (5–9) and its hole (fifth-pass reading; earlier read as the effect's timer) |
 | [0x160A] | RAM | hole chosen with the D-pad (0–3) |
 
 ## Open questions
 
-- Which pop-up kinds give +100, +150, −100 and the timed effects 6, 7 and 9; what effect 6 does.
+- Which occupant kinds give +100, +150 and −100, and what the hole states 2 and 6 set by bonus kinds
+  5 and 6 look like. (Answered: kinds 5–9 are the bonus pop-ups; 7 stops the clock, 8 stuns every
+  bear, 9 hits all four holes.)
 - The ending after level 8 has not been seen in the emulator.
