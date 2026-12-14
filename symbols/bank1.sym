@@ -3238,9 +3238,9 @@
 0B9A2F pocketchange_init
 0B9A2F ; called once by pocketchange_main on screen entry: srand, clear_ram_1600, ppu_init, resource_init, exit_overlay_allow, sound_play_music(0x15, 1), initial variables 0x1601-0x165D (code)
 0CBC68 gtracing_init
-0CBC68 ; called once by gtracing_main on screen entry: ppu_init, resource_init, clear_ram_1600, then the game set-up routine sub_0CA0AE (code)
+0CBC68 ; called once by gtracing_main on screen entry: ppu_init, resource_init, clear_ram_1600, then the game set-up routine gtracing_tables_init (code)
 0CBD40 rally_init
-0CBD40 ; called once by rally_main on screen entry: ppu_init, resource_init, clear_ram_1600, then the game set-up routine sub_0C425A (code)
+0CBD40 ; called once by rally_main on screen entry: ppu_init, resource_init, clear_ram_1600, then the game set-up routine rally_tables_init (code)
 0B9ACB pocketchange_load_palettes
 0B9ACB ; load_palette_set 6, 0x18, 0x12, 0x15, 0x0F, 0x21, 0x1B, 0x1E, [0x1FEF] = 1; called with pocketchange_init on screen entry (code)
 0B9A03 pocketchange_do_pending_fade
@@ -3274,7 +3274,7 @@
 0BADB5 ; [0x1635]++; for 90 frames draws the banner sprite ([0x1632] table, [0x1633] index, at [0x1639],[0x163A]) 15 frames of every 30,
 0BADB5 ; clearing sprites 0x96-0x99 otherwise; returns 2 when the 90 frames are over, else 0 (code)
 0BAE0B brickblaster_banner_blink_stage
-0BAE0B ; like brickblaster_banner_blink but also draws the stage number [0x160D] + 1 with sub_0BA6BD; returns 2 when done (code)
+0BAE0B ; like brickblaster_banner_blink but also draws the stage number [0x160D] + 1 with brickblaster_draw_number; returns 2 when done (code)
 0BAE7F brickblaster_banner_stage_start
 0BAE7F ; banner state 0: banner index 2 at (0x87, 0x78), [0x1635] = 0, banner state 1 (code) (inferred: the stage-number intro, as state 1 draws the stage number)
 0BAEB0 brickblaster_banner_stage_start_wait
@@ -3304,7 +3304,8 @@
 06304E ; wrapper: clear_ram_1600 (code; called once by brickblaster_main on screen entry)
 06491B brickblaster_stage_reset
 06491B ; main state 0: paddle position [0x1642],[0x1643] = (0xA0, 0xD7), [0x161D] = 1, clears the flag bits of the 0x78 objects at 0x16BC
-06491B ; (14 words each), the 4 at 0x164C and the 3 at 0x1684 (code) (inferred: bricks, capsules and balls)
+06491B ; (14 words each), the 4 at 0x164C and the 3 at 0x1684 (bricks, capsules and balls), then a normal paddle (action 5), the
+06491B ; ball action, brickblaster_new_ball and brickblaster_build_wall (code; tenth pass: the three lists confirmed)
 0649C4 brickblaster_stage_show
 0649C4 ; main state 0: palette_fill_all(0), sprite_clear_range(0, 0xC8), load_palette_set(0x2A) and a per-stage set (table 0x9BC6, stage
 0649C4 ; [0x160D] & 7), draws the playfield and brickblaster_draw_hud, fade_in(2), then [0x1600] = 2 with banner state 0 (stage intro) (code)
@@ -3314,8 +3315,9 @@
 0BA6BD brickblaster_draw_number
 0BA6BD ; draws a 32-bit value digit by digit (div_s32/mod_s32 by powers of ten) with draw_sprite_pair (code; 4 callers)
 064B9E brickblaster_read_input
-064B9E ; per-frame input: input_get_key(6) == 3 -> sub_064AFA; Left/Right (keys 2/3) change the paddle sprite's palette bits
-064B9E ; in [0x163E] (0xA / 0x6); with no direction key held -> sub_06305A (code)
+064B9E ; per-frame input: A pressed (input_get_key(6) == 3) -> brickblaster_launch_balls; Left/Right (keys 2/3) set the paddle's dx
+064B9E ; (bits 8-11 of [0x163E]) to 0xA / 0x6, i.e. -6 / +6 px a frame (brickblaster_paddle_move); with no direction key held ->
+064B9E ; brickblaster_paddle_stop (code; tenth pass: was "change the paddle sprite's palette bits")
 
 # --- gathereggs: banner states (same template as brickblaster_banner_*; main state [0x1600]: 0 set-up, 1 play, 2 banner) ---
 0B99CC gathereggs_banner_update
@@ -3434,7 +3436,7 @@
 03DAFE onfire_init
 03DAFE ; called by onfire_main on screen entry: system_init, clear_ram_1600; initial values in 5 RAM words (code)
 03FF6F degree30_init
-03FF6F ; called by degree30_main on screen entry: system_init, clear_ram_1600, a game set-up routine sub_04FBE2; initial values in 1 RAM words (code)
+03FF6F ; called by degree30_main on screen entry: system_init, clear_ram_1600, a game set-up routine degree30_empty_hook; initial values in 1 RAM words (code)
 040086 trackracing_init
 040086 ; called by trackracing_main on screen entry: system_init, clear_ram_1600; initial values in 5 RAM words (code)
 02005C westcowboy_init
@@ -3451,11 +3453,11 @@
 09D67D japanesesumo_init
 09D67D ; called by japanesesumo_main on screen entry: ppu_init, resource_init (code)
 0B232E colorbeadloops_init
-0B232E ; called by colorbeadloops_main on screen entry: system_init, clear_ram_1600, a game set-up routine sub_0B201A, load_palette_set, draw_sprite_pair, div_s16; initial values in 23 RAM words (code)
+0B232E ; called by colorbeadloops_main on screen entry: system_init, clear_ram_1600, a game set-up routine colorbeadloops_load_aim_table, load_palette_set, draw_sprite_pair, div_s16; initial values in 23 RAM words (code)
 0BCF44 spinmatch_init
 0BCF44 ; called by spinmatch_main on screen entry: ppu_init, resource_init, spinmatch_clear_ram, sound_play_music(0x1D,0x01), load_palette_set; initial values in 7 RAM words (code)
 0BF46B shapeswitcher_init
-0BF46B ; called by shapeswitcher_main on screen entry: ppu_init, resource_init, sound_play_music(0x1A,0x01), a game set-up routine sub_0BF45F, load_palette_set, text_layer_init, text_draw_map_w, text_set_scroll_deferred; initial values in 2 RAM words (code)
+0BF46B ; called by shapeswitcher_main on screen entry: ppu_init, resource_init, sound_play_music(0x1A,0x01), a game set-up routine shapeswitcher_clear_ram, load_palette_set, text_layer_init, text_draw_map_w, text_set_scroll_deferred; initial values in 2 RAM words (code)
 0C6E48 bumperballs_init
 0C6E48 ; called by bumperballs_main on screen entry: system_init, clear_ram_1600, metasprite_load; initial values in 5 RAM words (code; ninth
 0C6E48 ; pass: the call was listed as sub_0B4A6A)
@@ -3465,7 +3467,7 @@
 0C9556 pairmatch_init
 0C9556 ; called by pairmatch_main on screen entry: system_init, clear_ram_1600, palette_fill_all, palette_upload, text_clear_map, sprite_buffer_clear, text_layer_init, text_draw_map_w, load_palette_set, ...; initial values in 11 RAM words (code)
 0CB5B7 highwayracing_init
-0CB5B7 ; called by highwayracing_main on screen entry: clear_ram_1600, system_init, a game set-up routine sub_0A0111 (code)
+0CB5B7 ; called by highwayracing_main on screen entry: clear_ram_1600, system_init, a game set-up routine highwayracing_load_resources (code)
 0CB6AF polarslotmachine_init
 0CB6AF ; called by polarslotmachine_main on screen entry: system_init, rand, polarslotmachine_account_init, exit_overlay_allow; initial values in 2 RAM words (code)
 0CB8FC elvishboy_init
@@ -3651,7 +3653,7 @@
 0BA47F ; and calls pocketchange_setup_tasks; every frame draws the background map, the coins and pocketchange_draw_hud, checks the
 0BA47F ; result, and while [0x1657] == 0 reads pocketchange_read_input (code)
 0B9D21 pocketchange_setup_tasks
-0B9D21 ; switch on the level [0x1603]: calls sub_0B9B3B (random task values, rand) for each task slot with 1..6 (code) (inferred: builds the
+0B9D21 ; switch on the level [0x1603]: calls pocketchange_make_task_values (random task values, rand) for each task slot with 1..6 (code) (inferred: builds the
 0B9D21 ; level's task list that the wiki saw, e.g. 1 x $50, 1 x $10, 2 x $11)
 0B9D8A pocketchange_read_input
 0B9D8A ; Left/Right (keys 2/3) move the hand [0x1607]; key 6 (A) drops the pointed coin (sound_play_sfx(1, 0)); key 7 (B) clears the board
@@ -3766,11 +3768,12 @@
 048F98 ; five homes [0x160A]-[0x160E] = 2 (empty), lives [0x1610] = 3, [0x160F] = 0, [0x1609] = 0, time [0x1607] = 99, [0x1608] = 0, message [0x1606] = 0x0B
 048F98 ; (code; matches the wiki's TIME 99, three frog icons and five stars)
 048FE5 crossing_frog_reset
-048FE5 ; puts the frog back at the start: position and state words 0x1611-0x1622 of the record, then sub_048654 (code; called by every set-up and by
-048FE5 ; sub_04B684) (inferred)
+048FE5 ; puts the frog back at the start (x 0xA0, y 0xF2, row 0): position and state words 0x1611-0x1622 of the record, clears the river
+048FE5 ; objects' +0x104/+0xAA words, and on level 5 ([R+3] = 5) resets the tiles with crossing_setup_tiles_l5 (code; called by every
+048FE5 ; set-up and by crossing_frog_reach_home; tenth pass: the level-5 condition was not stated)
 04B8A5 crossing_frog_update
-04B8A5 ; the frog: input_get_key on the D-pad (four keys) makes a hop (sound_play_sfx), with the hop/landing checks sub_04B7DD, sub_04B5D5,
-04B8A5 ; sub_04B841 and sub_04B684 (code; wiki: one hop per press)
+04B8A5 ; the frog: input_get_key on the D-pad (four keys) makes a hop (sound_play_sfx), with the hop/landing checks crossing_frog_block_up, crossing_frog_start_hop,
+04B8A5 ; crossing_frog_block_down and crossing_frog_reach_home (code; wiki: one hop per press)
 04B59D crossing_draw_backdrop
 04B59D ; draw_sprite_pair(8, table 0xC6EF[[0x1603] - 1], 0, 0, next sprite [0x1601]) (code) (inferred: the full-screen backdrop)
 04C24A crossing_update_timer
@@ -4084,7 +4087,7 @@
 # --- robotwar: all game variables live in the record at [0x218A] = 0x1600 (set by robotwar_init); offsets below are from 0x1600:
 #     +0x18 stage 1..4 (5 = leave; switch table 0xB2FA), +0x19 stage set up, +0x0B lives, +0x02 game-over flag, +0x1B/+0x1C sprite counts ---
 03D88F robotwar_stage1_frame
-03D88F ; [0x1618] = 1 (case 1 of robotwar_main's table 0xB2FA): robotwar_stage_setup, sub_03CD0B, then (while [0x1611] = 0 and
+03D88F ; [0x1618] = 1 (case 1 of robotwar_main's table 0xB2FA): robotwar_stage_setup, robotwar_draw_scenery, then (while [0x1611] = 0 and
 03D88F ; [0x1603] <= 0x81) robotwar_play_b when [0x1623] = 1 else robotwar_play_a; robotwar_player_update while no game over ([0x1602] = 0) (code;
 03D88F ; the four stage frames have identical code)
 03D8CE robotwar_stage2_frame
@@ -4123,21 +4126,24 @@
 03C8F3 ; sound_play_sfx(5, 2), else respawn ([0x1626] = 1) (code; emulator: [0x160B] 3 -> 2 -> 1 -> 0 -> -1 at frames 893, 1311, 1681, 1955
 03C8F3 ; from 0x03C99D, [0x1602] = 1 at 1955 from 0x03C9B5)
 03CA0C robotwar_player_update
-03CA0C ; the player's tank: robotwar_read_dpad and the movement routines, firing (robotwar_player_fire), sub_03C27D, and
+03CA0C ; the player's tank: robotwar_read_dpad and the movement routines, firing (robotwar_player_fire), robotwar_player_shells_update, and
 03CA0C ; robotwar_player_hit (code)
 03C536 robotwar_player_fire
-03C536 ; input_get_key(6) (A) starts a shell (record words +0x2E, +0x36, +0x3D) with sound_play_sfx(0x2D, 0), then sub_03C27D (code)
+03C536 ; input_get_key(6) (A) starts a shell (record words +0x2E, +0x36, +0x3D) with sound_play_sfx(0x2D, 0), then robotwar_player_shells_update (code)
 03C536 ; (wiki: A fires in the facing direction)
 03BF50 robotwar_read_dpad
-03BF50 ; 16 input_get_key calls (Up, Down, Left, Right) into the record words +0x30 and +0x38/+0x39 (code) (inferred: direction and facing)
+03BF50 ; 16 input_get_key calls (Up, Down, Left, Right and the four diagonals): direction +0x30 (0 up, 1 down, 2 left, 3 right, 4-7
+03BF50 ; up-left, up-right, down-left, down-right) and dx/dy +0x38/+0x39 of 2 px; with no D-pad key dx = dy = 0 (code; tenth pass: was
+03BF50 ; "(inferred: direction and facing)")
 03820B robotwar_play_a
-03820B ; play frame used when [0x1623] != 1: robotwar_play_a_init (palette), robotwar_enemies_update (enemies, rand), sub_033001 (drawing) (code; the only branch
+03820B ; play frame used when [0x1623] != 1: robotwar_play_a_init (palette), robotwar_enemies_update (enemies, rand), robotwar_enemy_shells_update (the
+03820B ; enemy shells; tenth pass: was "(drawing)") (code; the only branch
 03820B ; seen in the emulator)
 03BB4E robotwar_play_b
 03BB4E ; play frame used when [0x1623] = 1: robotwar_play_b_init and robotwar_play_b_frame (code) (not seen in the emulator)
 03B9A3 robotwar_play_b_dispatch
 03B9A3 ; overrides the propagated name supermemory_layout_cards (bank 0 04C7CE tests record word +0xA; this copy, in robotwar's code, tests
-03B9A3 ; [0x1608] == 0x0A): calls robotwar_play_b_attack_10 when [0x1608] = 10, else sub_03B033 (code; only caller robotwar_play_b_frame, the robotwar_play_b branch)
+03B9A3 ; [0x1608] == 0x0A): calls robotwar_play_b_attack_10 when [0x1608] = 10, else robotwar_play_b_attack_0 (code; only caller robotwar_play_b_frame, the robotwar_play_b branch)
 
 # --- seafight: state [0x1600] (table 0xB7A9): 0 set up level, 1 START, 2 player turn, 3 pirates, 4 game over, 5 level clear, 6 all clear ---
 07FE61 seafight_update_state
@@ -4228,7 +4234,7 @@
 09D9B3 japanesesumo_round_reset
 09D9B3 ; state 0: resets the round words 0x1615, 0x1625-0x1628, 0x1647, 0x164C, 0x166C, 0x1671 (code)
 09DAFA japanesesumo_round_show
-09DAFA ; state 0: palettes, the ring map (sub_09D6E1), both wrestlers (sub_09D3D8), the HUD, fade_in (code; japanesesumo_main then sets
+09DAFA ; state 0: palettes, the ring map (japanesesumo_draw_background), both wrestlers (japanesesumo_place_wrestlers), the HUD, fade_in (code; japanesesumo_main then sets
 09DAFA ; state 2 with [0x1601] = 8 for a stage's first round, else 0)
 
 # --- library copies linked into single game modules (found by comparing with named routines; instructions identical except addresses) ---
@@ -4249,7 +4255,7 @@
 0BD06D cupschanging_labs32
 0BD06D ; game-local copy of labs32 (code; same code as bank 2 03807F minibee_labs32)
 07AF2E colorbeadloops_draw_number
-07AF2E ; draws a 32-bit value digit by digit (div_s32/mod_s32) with draw_sprite_pair (code; same code as gathereggs_draw_number; caller sub_07B0E5)
+07AF2E ; draws a 32-bit value digit by digit (div_s32/mod_s32) with draw_sprite_pair (code; same code as gathereggs_draw_number; caller colorbeadloops_add_score)
 089828 sodapop_draw_number
 089828 ; draws a 32-bit value digit by digit (div_s32/mod_s32) with draw_sprite_pair (code; same code as gathereggs_draw_number; caller sodapop_draw_score)
 0899DF sodapop_draw_number_b
@@ -4326,12 +4332,12 @@
 
 # --- minisoccer banner states [0x1601] (minisoccer_banner_update, table 0xC6E5); points: player [0x1621], COM [0x1623] ---
 0BC4C5 minisoccer_banner_point_won
-0BC4C5 ; banner state 2 (set by sub_09F760 with [0x1621]++): banner index 2, sound_play_sfx(4, 2), banner state 3 (code)
+0BC4C5 ; banner state 2 (set by minisoccer_point_to_player with [0x1621]++): banner index 2, sound_play_sfx(4, 2), banner state 3 (code)
 0BC503 minisoccer_banner_point_won_wait
 0BC503 ; banner state 3: minisoccer_banner_blink; when done banner state 6 if [0x1621] > 2 and > [0x1623], else [0x1600] = 0 (next
 0BC503 ; kick-off) and fade_out (code)
 0BC534 minisoccer_banner_point_lost
-0BC534 ; banner state 4 (set by sub_09F749 with [0x1623]++): banner index 3, sound_play_sfx(5, 2), banner state 5 (code)
+0BC534 ; banner state 4 (set by minisoccer_point_to_com with [0x1623]++): banner index 3, sound_play_sfx(5, 2), banner state 5 (code)
 0BC572 minisoccer_banner_point_lost_wait
 0BC572 ; banner state 5: minisoccer_banner_blink; when done banner state 8 if [0x1623] > 2 and > [0x1621], else [0x1600] = 0 (code)
 0BC5A3 minisoccer_banner_match_won
@@ -4349,9 +4355,9 @@
 0BC3A5 ; [0x1621] + [0x1623] (the kick-off count); returns 2 when done (code; called by minisoccer_banner_intro_wait;
 0BC3A5 ; similar to japanesesumo_stage_banner_draw)
 09F749 minisoccer_point_to_com
-09F749 ; [0x1600] = 2, banner state 4, COM points [0x1623]++, sub_09FD91 (code; caller sub_09F7EA)
+09F749 ; [0x1600] = 2, banner state 4, COM points [0x1623]++, minisoccer_draw_com_score (code; caller minisoccer_ball_check_goal)
 09F760 minisoccer_point_to_player
-09F760 ; [0x1600] = 2, banner state 2, player points [0x1621]++, sub_09FCE2 (code; caller sub_09F7EA)
+09F760 ; [0x1600] = 2, banner state 2, player points [0x1621]++, minisoccer_draw_player_score (code; caller minisoccer_ball_check_goal)
 
 # --- trackracing: CHOOSE A CAR (state 6, the first state) and the start count (state 7) ---
 0409E3 trackracing_select_car
@@ -4722,12 +4728,17 @@
 09EC0F ; minisoccer_set_anim(record, anim 0..10): switch setting sprite set, frame range and speed of a record (code; used for the
 09EC0F ; objects, the two characters and the ball)
 09EE40 minisoccer_anim_end
-09EE40 ; switch on the record's animation when it ends: the next animation; two cases set [0x1626] / [0x1625] from 0x09EDF9 (code)
+09EE40 ; switch on the record's animation when it ends: the next animation; a broken slat (animation 7) is removed, and when no slat of
+09EE40 ; its side is left (minisoccer_find_live_object) that side's goal opens: [0x1626] = 1 (left) or [0x1625] = 1 (right) (code; tenth
+09EE40 ; pass: what the two flags mean)
 09F777 minisoccer_ball_move
 09F777 ; ball record 0x16FC: x/y += velocity +7/+8 (1/64 pixel), pixel position kept in +0x12/+0x13 (code)
 09F7EA minisoccer_ball_check_goal
-09F7EA ; ball at the right end (x >= 0x4700) with [0x1625] == 0: minisoccer_point_to_player; at the left end (<= 0x87F) with [0x1626] == 0:
-09F7EA ; minisoccer_point_to_com; otherwise rebounds (0x09EF6D, new COM delay 0x09F088) (code)
+09F7EA ; moves the ball; at the right end (x > 0x4700) a point for the player if that goal is open ([0x1625] != 0), at the left end
+09F7EA ; (<= 0x87F) a point for COM if [0x1626] != 0; otherwise it rebounds (minisoccer_predict_ball_y, minisoccer_com_new_delay); also off
+09F7EA ; the top and bottom (y 0xD00-0x3840). Within 9 pixels of a standing slat the slat breaks (animation 7, sfx 0x60) and its side
+09F7EA ; loses a heart ([0x1622] player, [0x1624] COM); then minisoccer_com_hit_ball (code; tenth pass: was "with [0x1625] == 0",
+09F7EA ; the test is the other way round)
 09FCE2 minisoccer_draw_player_score
 09FCE2 ; top row: five icons of set 0x15 at y 0x0A, frame 0 for each point in [0x1621] and frame 1 for the rest; then [0x1622] icons of
 09FCE2 ; frame 7 at y 0x1A (code; wiki: the 1P rows at the top left)
@@ -4784,8 +4795,10 @@
 0BBA72 ; Up/Down/Left/Right (keys 0-3) set the ball velocity [0x1621]/[0x1622] within the field (y 0x0F..0xD1) (code; wiki: the D-pad
 0BBA72 ; moves the ball)
 0BB80A shapeswitcher_check_tiles
-0BB80A ; finds the maze cell under the ball (11-pixel cells) and runs the five cell handlers 0x0BB0FF, 0x0BB33C, 0x0BB408, 0x0BB5A2,
-0BB80A ; 0x0BB1C2 on it (code)
+0BB80A ; for each of the 99 maze cells (11 per row, 0x17 pixels square from (0x11, 0x15)): its position and the ball's distance from it
+0BB80A ; go to the five cell handlers shapeswitcher_cell_goal, shapeswitcher_cell_colour, shapeswitcher_cell_shape,
+0BB80A ; shapeswitcher_cell_gate and shapeswitcher_cell_wall (code; tenth pass: was "finds the maze cell under the ball (11-pixel
+0BB80A ; cells)"; 11 is the number of cells in a row)
 0BB977 shapeswitcher_draw_ball
 0BB977 ; draws the ball (sprite sets 0xBB and 0xB3, frame [0x1614]) at [0x161B]/[0x161C] (code)
 0BF57B shapeswitcher_draw_level
@@ -4817,23 +4830,27 @@
 0209E5 ; "$" (set 0x20 frame 0x0A) at (0xD2, 0xDC), two digits of [0x1603] and three zeros (code; wiki: $00000 at the bottom right, i.e. the
 0209E5 ; money counts in thousands)
 
-# --- bigshotchecker (third pass): glove [0x16AE]/[0x16AF], board cell [0x16B2], counters [0x16FC] (human wins = CPU losses) and
-#     [0x16FD] (CPU wins = human losses), both capped at 999 ---
+# --- bigshotchecker (third pass): glove [0x16AE]/[0x16AF], board cell [0x16B2], counters [0x16FD] (human wins = CPU losses) and
+#     [0x16FC] (CPU wins = human losses), both capped at 999 (tenth pass: the two counters were given the other way round) ---
 04CB20 bigshotchecker_win_banner
 04CB20 ; state 3: sound_play_sfx(4, 5) on the first frame, banner set 0x40 frames 0/2 blinking at (0x84, 0x78) for 90 frames, then the next
 04CB20 ; state (code; inferred: the human won)
 04CBA8 bigshotchecker_lose_banner
 04CBA8 ; state 4: sound_play_sfx(5, 6), banner set 0x40 frames 0/1 at (0x7A, 0x78) for 90 frames (code; inferred: the human lost)
-04F587 bigshotchecker_check_cpu_stuck
-04F587 ; when none of the CPU's pieces can move (bigshotchecker_piece_can_move over the 24 pieces): [0x16FC] + 1 (max 999), state 3,
-04F587 ; bigshotchecker_draw_counters (code; the side that cannot move loses)
-04F55A bigshotchecker_check_human_stuck
-04F55A ; when the human has no legal move (0x04EF61(0) == 0): [0x16FD] + 1 (max 999), state 4, bigshotchecker_draw_counters (code)
+04F587 bigshotchecker_check_human_stuck
+04F587 ; at the start of the human's turn: when none of the human's pieces 12-23 can move (bigshotchecker_piece_can_move): [0x16FC]
+04F587 ; (CPU wins) + 1 (max 999), state 4 (lose banner), bigshotchecker_draw_counters (code; the side that cannot move loses; tenth pass:
+04F587 ; was bigshotchecker_check_cpu_stuck, "none of the CPU's pieces ... state 3")
+04F55A bigshotchecker_check_cpu_stuck
+04F55A ; at the start of the CPU's turn: when the CPU has no move (bigshotchecker_cpu_find_move(0) == 0, pieces 0-11): [0x16FD] (human
+04F55A ; wins) + 1 (max 999), state 3 (win banner), bigshotchecker_draw_counters (code; tenth pass: was bigshotchecker_check_human_stuck,
+04F55A ; "the human has no legal move ... state 4")
 04FA91 bigshotchecker_draw_counters
-04FA91 ; three-digit counters with set 0x36: [0x16FD] at y 0xA6 and 0x38, [0x16FC] at the two other places (code; wiki: CPU win/lose and
-04FA91 ; HUMAN win/lose panels, so CPU win = HUMAN lose)
+04FA91 ; three-digit counters with set 0x36 at x 0x122: [0x16FC] at y 0x28 (CPU win) and 0xB6 (HUMAN lose), [0x16FD] at y 0x38 (CPU
+04FA91 ; lose) and 0xA6 (HUMAN win) (code; wiki: CPU win/lose and HUMAN win/lose panels, so CPU win = HUMAN lose; which row is which inferred from win above lose; tenth pass: rows named)
 04EBE8 bigshotchecker_piece_can_move
-04EBE8 ; bigshotchecker_piece_can_move(piece): tests the diagonal neighbour squares (and jumps) of a piece on the 8x8 board (code; inferred)
+04EBE8 ; bigshotchecker_piece_can_move(piece): tests the diagonal neighbour squares (and jumps) of a piece on the 8x8 board; returns 0
+04EBE8 ; for the CPU's pieces 0-11, so it serves the human only (code; tenth pass: the human-only test added)
 04C65E bigshotchecker_read_input
 04C65E ; D-pad moves the glove one square per press, repeating while held (delay counter [0x16B3] 0x1E, then 0x19/0x14/0x0F) (code;
 04C65E ; wiki: holding repeats)
@@ -5345,7 +5362,7 @@
 0BD9EF ; blink frame [0x1630], keeps the credits in [0x161D], redraws the counters and buttons, then state 1 (code)
 0BDA2B polarslotmachine_bet_state
 0BDA2B ; state 1: switch on the pressed button [0x1619] (table 0xC331): 1/2/3 set the bet [0x161A] to 1/2/3 if
-0BDA2B ; polarslotmachine_credits_get allows it; 4 (SPIN) goes to state 10 if the bet is > 0.  Case 0 calls sub_0BE31C but a
+0BDA2B ; polarslotmachine_credits_get allows it; 4 (SPIN) goes to state 10 if the bet is > 0.  Case 0 calls polarslotmachine_unused_timer_check but a
 0BDA2B ; `> 0` guard before the switch makes it unreachable (code)
 0BDABA polarslotmachine_spin_start
 0BDABA ; state 10: debits the bet (x5 if [0x161C], never set by the slot code) with polarslotmachine_credits_debit, sets each
@@ -6072,15 +6089,19 @@
 02673D crazypush_draw_top_hud
 02673D ; set 8 frame 2 at (0x79, 9), clock [0x160E] at (0xA0, 0x22), round [0x1603] at (0xA0, 0x12) (code)
 0269A2 crazypush_draw_chars
-0269A2 ; for each character: marker sprite (+0x18) and body by action/direction (code)
+0269A2 ; for each entry of the y-sorted list 0x171A (crazypush_sort_draw_list): a character (+0 = 1) with set +0x18 frame +0x1A at
+0269A2 ; +0x1B/+0x1C, or an item with set +7, frame +9 + (+5 & 1) at +0x0A/+0x0B (code; tenth pass: was "for each character: marker sprite
+0269A2 ; (+0x18) and body by action/direction")
 026A94 crazypush_draw_round_banner
 026A94 ; (round, slot, blink): set 0xD3 at (0x6D, 0x6C) and the round digits (sets 0xE1, 0xD7) (code)
 026B5E crazypush_draw_message
 026B5E ; draws the running message (round banner and its sprite) (code)
-026BE1 crazypush_draw_items
-026BE1 ; draws the item records lying on the ice (code)
+026BE1 crazypush_draw_water_anims
+026BE1 ; draws the 7 water-animation records at 0x16DB that are not hidden (+2 = 0) (code; tenth pass: was crazypush_draw_items,
+026BE1 ; "draws the item records lying on the ice"; the items are drawn by crazypush_draw_chars)
 026C55 crazypush_draw_frame
-026C55 ; background by ice set, items, characters, message, top HUD, portraits; clears the sprites left from the last frame (code)
+026C55 ; background by ice set, water animations, characters and items in y order, message, top HUD, portraits; clears the sprites
+026C55 ; left from the last frame (code; tenth pass: "items" was the water animations)
 026CDF crazypush_point_in_rect
 026CDF ; (x, y, rect): 1 when inside (code; used with the ice rectangle 0x1606)
 026D31 crazypush_find_free_item
@@ -8501,6 +8522,691 @@
 0242FE ; 0x3F 60%, 0x08 90%, 0x2B 100%, others 20% (code)
 0243BA westcowboy_last_outlaw
 0243BA ; returns 1 on levels 1-4, or when only one outlaw is still alive (code)
+
+# ==== tenth pass (bank 1) ====
+# --- archery (tenth pass) ---
+0B4F3C archery_reset_arrows
+0B4F3C ; arrows shot [0x1605] = 0; the 10 arrow records (arrays 0x161B, 0x1625 flags, 0x1639 x, 0x1643 y, 0x164D frame): x 0xD2 +
+0B4F3C ; 10 * n, y 0xF0, flags and frame 0 (code; called by archery_init and archery_round_end)
+# --- brickblaster (tenth pass). Objects of 14 words: +0 bits 0-1 state (1 active), bits 2-7 action, bits 8-11 / 12-15 dx / dy
+#     (signed 4-bit), +1 frame (low byte) / first frame, +2 last frame (low byte) / frame timer / timer length, +3 sprite set,
+#     +4/+5 x/y, +6 bits 0-4 brick kind or ball held flag (0 on the paddle, 1 free) / bits 5-15 capsule sway timer, +7/+8 move
+#     timer / period, +9 hits left (bits 0-9), +0x0A/+0x0B ball x/y in 1/64 px, +0x0C/+0x0D ball velocity. Bricks 0x16BC (0x78),
+#     capsules 0x164C (4), paddle 0x163E (also [0x1642]/[0x1643] x/y), balls 0x1684 (3). Paddle actions: 4 long (half width
+#     [0x1618] 0x20), 5 normal (0x13), 6 short (0x0F), 7 catch (0x13, sprite set 0xF8), 8/9/10 the long/normal/short paddle
+#     breaking (set 0x100). Ball speed level [0x1619] 0-2. ---
+063081 brickblaster_obj_set_action
+063081 ; (obj, action 0-0x23): sets the action, frame range and sprite set through switch table 0x9FDE: 0 brick (set 0x6F, frame
+063081 ; kind * 3), 1 brick hit (frames kind * 3 + 1..2, sfx 0x1B, redraw flag), 4-7 paddles (set 0x15, [0x1618] half width), 8-10
+063081 ; paddle breaking, 0x11 ball (set 8), 0x1B-0x20 the six letter capsules (sets 0xAE, 0xCE), 0x21 capsule burst (set 0xA7),
+063081 ; 0x22/0x23 the two plain capsules (set 0xE6 frames 0/1) (code)
+06340A brickblaster_build_wall
+06340A ; reads the stage layout (brickblaster_stage_layout; -1 empty cell, 0x2710 end): cell n at x 0x40 + 16 * (n mod 12), y 0x1E + 8 *
+06340A ; (n / 12); the value's ones digit is the kind, hits from table 0x9BB0 (kinds 0 and 3: 3, 1 and 2: 2, others 1); values
+06340A ; past 1000 move: ten-thousands digit 1 horizontal / 2 vertical, tens digit the speed (sign from the value), hundreds the
+06340A ; period in frames (code)
+063720 brickblaster_brick_drop_capsule
+063720 ; (brick): rand(100) <= 30 and a free capsule slot: a plain capsule, action 0x22 or 0x23 (even odds), at the brick + (8, 4),
+063720 ; falling 2 px a frame (code; called when a brick is destroyed)
+0637EA brickblaster_add_score
+0637EA ; (n): score [0x1611]:[0x1612] += n * [0x161D] (always 1); every 10000 points ([0x1610]) one life more, up to 9, with
+0637EA ; sound_play_sfx(0x13, 4); redraws the HUD (code)
+063859 brickblaster_next_ball
+063859 ; end of the paddle-breaking animation: with lives left [0x160F] > 0 a normal paddle (action 5) and brickblaster_new_ball,
+063859 ; else GAME OVER ([0x1600] = 2, banner state 4) (code; this is the 0x0638B1 in the brickblaster_banner_game_over comment)
+0638BD brickblaster_obj_anim_end
+0638BD ; (obj, slot): an object's animation reached its last frame; switch table 0xA002 on the action: brick hit (1): 50 points
+0638BD ; (brickblaster_add_score(0x32)), hits - 1; at 0 brickblaster_brick_drop_capsule, the brick goes and, when none is left,
+0638BD ; brickblaster_stage_cleared; else back to action 0; paddle breaking (8-10): brickblaster_next_ball; others restart (code)
+063A7A brickblaster_animate_objects
+063A7A ; (list, n): steps the frame timer and frame of the active objects; brickblaster_obj_anim_end after the last frame (code)
+063B73 brickblaster_draw_bricks
+063B73 ; draws the active bricks (sprite slot = brick index) that have the redraw flag (+9 bits 10-15 = 1) or move (code)
+063C19 brickblaster_draw_objects
+063C19 ; (list, n, first_slot): draws the active objects of a list into consecutive sprite slots (capsules 0x79, balls 0x7F) (code)
+063CA0 brickblaster_draw_paddle
+063CA0 ; brickblaster_draw_objects for the paddle (slot 0x82); with the catch paddle (action 7) sprite 0x82 is drawn blended (code)
+063D3D brickblaster_paddle_move
+063D3D ; moves the paddle by its dx, kept between [0x1618] + 0x42 and 0xFE - [0x1618]; balls held on it (+6 = 0) follow at their
+063D3D ; offsets [0x161A + n] (code)
+063EA5 brickblaster_set_ball_speed
+063EA5 ; (old, new level): rescales the velocity of every ball: 0 -> 1 and 1 -> 2 times 2 and 1.5, 2 -> 1 and 1 -> 0 times 2/3 and 1/2;
+063EA5 ; each component at least 0x41 (code)
+06410D brickblaster_apply_capsule
+06410D ; (capsule): switch table 0xA026 on the action: 0x1B "A" catch paddle (action 7); 0x1C "F" ball speed + 1 (max 2); 0x1D "M"
+06410D ; paddle shorter (long -> normal -> short); 0x1E "G" paddle longer; 0x1F "D" three balls, copies of the first ball in play
+06410D ; with new random directions; 0x20 "S" ball speed - 1 (min 0); 0x22 / 0x23 (plain) 10 / 30 points. Leaving the catch paddle
+06410D ; releases held balls (code; letters observed by forcing each kind in brickblaster_spawn_special_capsule, catalog 50)
+064375 brickblaster_capsules_update
+064375 ; (list, n): falling capsules sway: dx flips every 40-69 frames and at x 0x45 / 0xFA; one that meets the paddle (within its
+064375 ; half width, y - 6 .. y + 12, not while it breaks) is applied (brickblaster_apply_capsule, sfx 0x13) and goes; gone below y
+064375 ; 0x100 (code)
+0645C1 brickblaster_bricks_move
+0645C1 ; (list, n): moving bricks step by dx/dy and reverse when their timer +7 runs out (reloaded from the period +8) (code)
+0646E4 brickblaster_balls_move
+0646E4 ; (list, n): ball position in 1/64 px += velocity; +4/+5 = position / 64 (code)
+06481F brickblaster_draw_background
+06481F ; text layer 0: background map from table 0x9BBE by stage & 7 (maps 0-3, so stages 5-8 repeat the backgrounds of 1-4) (code;
+06481F ; called by brickblaster_stage_show)
+06486E brickblaster_stage_layout
+06486E ; returns the brick layout of stage [0x160D]: 0x9CE4, 0x9C83, 0x9F59, 0x9D45, 0x9DA6, 0x9E2B, 0x9EBC, 0x9BCE for stages 1-8
+06486E ; (code)
+0648B5 brickblaster_new_ball
+0648B5 ; paddle active, one ball (slot 0) held on the paddle 6 px above it, ball speed level [0x1619] = 1 (code; callers
+0648B5 ; brickblaster_next_ball and brickblaster_stage_reset)
+064AAA brickblaster_wall_cleared
+064AAA ; 1 when no brick is active, else 0 (code)
+064AFA brickblaster_launch_balls
+064AFA ; every ball held on the paddle is set free with brickblaster_ball_launch_velocity, half of them to the left (code; A in
+064AFA ; brickblaster_read_input, and when a capsule ends the catch paddle)
+064C18 brickblaster_segments_intersect
+064C18 ; (two segments as 32-bit end points, out x, out y): cross-product test; 1 and the crossing point when they cross, else 0 (code)
+064FBE brickblaster_point_in_brick
+064FBE ; (x, y): 1 when the point is inside an active brick (16 x 8 px), else 0 (code)
+065046 brickblaster_ball_in_play
+065046 ; 1 when any ball is active, else 0 (code)
+065095 brickblaster_balls_update
+065095 ; per ball: the path of this frame is tested against the four edges of every brick (brickblaster_segments_intersect, edges
+065095 ; that face another brick skipped); the nearest hit bounces it and starts the brick's hit action; a letter capsule within 11 px is
+065095 ; hit (random bounce, brickblaster_apply_capsule, burst action 0x21, sfx 0x1A); walls at x 0x42 / 0xFF and y 0x0D (sfx 0x1C);
+065095 ; the paddle sends it off again (brickblaster_ball_launch_velocity) or holds it when it is the catch paddle; below y 0x100 the
+065095 ; ball is lost, and with none left the paddle breaks and [0x160F] - 1. Returns 1 when a brick was hit; brickblaster_main then
+065095 ; runs it a second time (code)
+065B37 brickblaster_ball_launch_velocity
+065B37 ; (ball): random upward velocity whose length is 160, 230 or 300 / 64 px a frame for speed level 0, 1, 2 (isqrt32), each
+065B37 ; component at least 0x41 (code)
+065C41 brickblaster_capsule_timer
+065C41 ; frame counter [0x1615] (wraps at 30000); every 600 counts starts the capsule hatch ([0x1617] = 1) (code)
+065C6A brickblaster_capsule_start
+065C6A ; (capsule, x, y): active at (x, y), falling 1 or 2 px a frame, sway timer 40-49 (code)
+065D05 brickblaster_spawn_special_capsule
+065D05 ; a free capsule slot gets a letter capsule from rand(100): 0-31 A, 32-47 F, 48-59 M, 60-71 G, 72-87 D, 88-99 S (redrawn
+065D05 ; from 0-87 when two or more balls are in play); at speed level 0, 60% F, else from 0-85; it starts at (100, -10) (code)
+065E78 brickblaster_hatch_update
+065E78 ; once started: the hatch in the top pipe (sprite set 0xE8, slot 0x7C, at x 0x55) opens, at count 45 drops a letter capsule
+065E78 ; (brickblaster_spawn_special_capsule) and closes (code; observed: catalog 50, an "F" capsule falls from the top at frame 105)
+# --- brainchallenge (tenth pass).  Shared puzzle words: [0x160E] puzzle set up, [0x1610] answer (-1 none yet, 1 right, 0 wrong),
+#     [0x1612] result timer, [0x1615]/[0x1616]/[0x1617] correct / incorrect / answered, [0x160C] IQ, [0x1657] chosen answer 0-2,
+#     [0x1653] slot of the right answer.  MATH: grid 0x163C of 9 numbers (3 x 3, cell = row * 3 + column), tens digit [0x163A],
+#     step [0x163B] (+1..+9 or -1..-9), current cell [0x1639], correct steps [0x1645] (code) ---
+09CDED brainchallenge_load_puzzle_palettes
+09CDED ; by the puzzle kind [0x1607] (1 LOGIC, 2 MATH, 3 MEMORY): its four palette sets and the background sprite set / positions
+09CDED ; [0x1608]-[0x160A] (code; called by brainchallenge_init and brainchallenge_title)
+09CF72 brainchallenge_puzzle_stub
+09CF72 ; empty function, called by all three puzzles (code)
+09C0A8 brainchallenge_math_new_puzzle
+09C0A8 ; when no puzzle is set up: route pattern rand(36) [0x160F] (start cell from table 0xC4C2), the numbers
+09C0A8 ; (brainchallenge_math_pick_numbers), the slide-in offsets of the three rows (-0x46, +0x46, -0x46) and the grid
+09C0A8 ; (brainchallenge_math_fill_grid) (code)
+09C050 brainchallenge_math_pick_numbers
+09C050 ; tens digit [0x163A] = rand(100) / 10 (at least 1); step [0x163B] = rand(10 - tens) upward or -rand(tens) downward (rand(2)
+09C050 ; [0x1646]), 0 made 1 or -1 (code; the wiki's +6 from 16 and +1 from 81 fit tens 1 and 8)
+09BFD9 brainchallenge_math_fill_grid
+09BFD9 ; every cell = tens * 10 + cell index, then the five cells of the route (table 0xC40E + pattern * 5) = tens * 10 + k * step,
+09BFD9 ; k = 1..5 (code)
+09BC5E brainchallenge_math_read_input
+09BC5E ; until a move is made: the D-pad directions allowed from the current cell (table 0xC36C, four flags a cell) start a move
+09BC5E ; [0x1611] = 1-4 and brainchallenge_math_check_step (code)
+09BBF7 brainchallenge_math_check_step
+09BBF7 ; the number in the neighbour cell must be the next one of the route: right -> sfx 0x14, [0x1610] = 1, the cell becomes current;
+09BBF7 ; wrong -> sfx 2, [0x1610] = 0, the wrong cell is remembered [0x162F] (code)
+09BB00 brainchallenge_dir_cell_offset
+09BB00 ; (direction 1-4): cell offset -3, +3, -1, +1 (up, down, left, right) (code)
+09BB37 brainchallenge_math_show_result
+09BB37 ; after a right step: [0x1645] + 1; at the fourth (the route done) the right mark (set 0x7B frame 1) for 30 frames, then answered
+09BB37 ; and correct + 1, IQ + 5 and brainchallenge_add_iq_points, new puzzle. After a wrong step: a mark on the wrong cell and the
+09BB37 ; wrong mark (set 0x7B frame 0) for 30 frames, then answered and incorrect + 1, new puzzle (code; wiki: a wrong step ended the
+09BB37 ; puzzle at once)
+09BCF6 brainchallenge_math_draw_numbers
+09BCF6 ; the nine two-digit numbers (set 0x0F) at the positions of table 0xC62A plus each row's slide offset (code)
+09BD7F brainchallenge_math_slide_rows
+09BD7F ; (cell): for the first 0x3F frames moves that cell's row offset 10 pixels toward 0, rows 0 and 2 from the left, row 1 from the
+09BD7F ; right, then 0 (code)
+09BDD4 brainchallenge_math_draw
+09BDD4 ; the MATH screen: background, title, clock digits [0x1613], the step text, the grid with the current cell (set 0x25) and its
+09BDD4 ; arrows (table 0xC3A2), brainchallenge_math_show_result (code)
+09C50E brainchallenge_memory_new_puzzle
+09C50E ; when no puzzle is set up: tile count [0x1647] = 2, then 3 after 4 answered puzzles, 4 after 8, 5 after 13; random tiles
+09C50E ; rand(6) at 0x1648; drop position and timers reset (code)
+09C18B brainchallenge_memory_play
+09C18B ; shows the row for 30 frames, then it drops while one random tile is taken out (the others close up); then three choices at
+09C18B ; y 0xB4 (the missing tile in a random slot, the others the next tile kinds); Left/Right move the pointer (sfx 0x6A), A answers:
+09C18B ; right sfx 1, correct + 1, IQ + 5 and brainchallenge_add_iq_points; wrong sfx 2, incorrect + 1 (code)
+09C397 brainchallenge_memory_draw_row
+09C397 ; brainchallenge_memory_play, then the holder of the row: set 0x29 left end, middle pieces and right end for count + 2 places
+09C397 ; (table 0xC64E by count) (code)
+09C42F brainchallenge_memory_draw
+09C42F ; the MEMORY screen: background, title, clock digits, then brainchallenge_memory_draw_row (code)
+09C136 brainchallenge_memory_show_result
+09C136 ; after an answer: the right (set 0x7B frame 1) or wrong mark (frame 0) at (0xFA, 0x78) for 30 frames, then a new puzzle (code)
+09CCC2 brainchallenge_logic_new_puzzle
+09CCC2 ; when no puzzle is set up: resets the answer words and calls brainchallenge_logic_make_puzzle (code)
+09CC9D brainchallenge_logic_make_puzzle
+09CC9D ; one of the two puzzle kinds at random (rand(2)) (code)
+09C861 brainchallenge_logic_make_chain
+09C861 ; six symbols of the 36 (set 0x39), each the last + 7 (+ 8 when that is a multiple of 6), wrapped into 0-35; the sixth is the answer,
+09C861 ; put in a random slot [0x1653] of three choices, the other two random and different (code)
+09CA49 brainchallenge_logic_make_pairs
+09CA49 ; two random symbols a and b, each followed by +1 and +6 (or +6 and +1), as two columns of three; the last of the second column is
+09CA49 ; the answer, with two other random choices (code)
+09C5F4 brainchallenge_logic_play
+09C5F4 ; draws the two columns of three symbols (x 0x5F and 0xB9) and the three choices at y 0xC5; Left/Right and A as in
+09C5F4 ; brainchallenge_memory_play, with the same scoring (code)
+09C767 brainchallenge_logic_draw
+09C767 ; the LOGIC screen: background, title, clock digits, the question symbol (set 0x39 frame 0x24), then brainchallenge_logic_play
+09C767 ; (code)
+09C59F brainchallenge_logic_show_result
+09C59F ; as brainchallenge_memory_show_result for LOGIC (code)
+# --- bigshotchecker (tenth pass).  Pieces: 24 records of 7 words at 0x1604 + 7 * k (0-11 the CPU's, red, at the top, moving down;
+#     12-23 the human's, moving up): +0 side (0 CPU, 1 human, +2 once crowned), +1 state, +2/+3 column/row, +4/+5 screen x/y (tables
+#     0xB53D/0xB545), +6 on the board.  Board 0x16B6: 8 x 8 words (row * 8 + column) = piece number or -1.  Piece states (jump tables
+#     0xB59E, 0xB5AA): 0 still, 1-4 step up-left, down-left, up-right, down-right, 5-8 jump up-left, down-left, up-right, down-right,
+#     9 being crowned, 10 captured, 11 lifted under the glove (code) ---
+04CC30 bigshotchecker_place_pieces
+04CC30 ; sets up the 24 pieces: sides, columns (table 0xB58B) and rows (table 0xB593 by k / 4), screen positions and the board words
+04CC30 ; (code; called by bigshotchecker_setup)
+04CD19 bigshotchecker_pieces_update_still
+04CD19 ; for every piece on the board in state 0-4 or 11: the handler of its state (jump table 0xB59E) (code)
+04CD91 bigshotchecker_pieces_update_jumps
+04CD91 ; for every piece in state 5-8: the jump handler (jump table 0xB5AA) (code)
+04CDF6 bigshotchecker_pieces_update_special
+04CDF6 ; for every piece in state 9 (bigshotchecker_piece_crown) or 10 (bigshotchecker_piece_captured) (code)
+04CE45 bigshotchecker_draw_piece
+04CE45 ; state 0: shadow (set 0x45) and the piece (set by side from table 0xB539); a crowned piece is drawn as two pieces, the second 6
+04CE45 ; pixels higher (code)
+04CF4D bigshotchecker_piece_step_ul
+04CF4D ; state 1: slides the piece toward the square up-left (sfx 0x37 at the start); on arrival moves it on the board, back to state 0,
+04CF4D ; bigshotchecker_piece_check_crown, and passes the turn (code)
+04D134 bigshotchecker_piece_step_dl
+04D134 ; state 2: as bigshotchecker_piece_step_ul toward down-left (code)
+04D31B bigshotchecker_piece_step_ur
+04D31B ; state 3: toward up-right (code)
+04D502 bigshotchecker_piece_step_dr
+04D502 ; state 4: toward down-right (code)
+04D6E9 bigshotchecker_piece_jump_ul
+04D6E9 ; state 5: jump of two squares up-left in an arc (tables 0xB554/0xB55A, a step every 3 frames, sfx 0x4B), the piece jumped over
+04D6E9 ; goes to state 10; afterwards a human piece that can jump again stays selected ([0x16FB] = 1), a CPU piece tries
+04D6E9 ; bigshotchecker_cpu_try_jump again; otherwise the turn passes (code)
+04DA14 bigshotchecker_piece_jump_dl
+04DA14 ; state 6: as bigshotchecker_piece_jump_ul down-left (code)
+04DD44 bigshotchecker_piece_jump_ur
+04DD44 ; state 7: up-right (code)
+04E06F bigshotchecker_piece_jump_dr
+04E06F ; state 8: down-right (code)
+04E39F bigshotchecker_piece_crown
+04E39F ; state 9: sfx 0x26, a second piece drops onto the piece (bigshotchecker_crown_drop_step), side +2 (crowned); then a further
+04E39F ; jump if one is open, else the turn passes (code)
+04EB7B bigshotchecker_crown_drop_step
+04EB7B ; (target y): the dropping crown y [0x16AC] += 10; returns 1 (and snaps to the target) once within 5 pixels (code)
+04E5CF bigshotchecker_piece_captured
+04E5CF ; state 10: takes the piece off the board (+6 = 0, board word -1) and plays its removal animation (frames from table 0xB56C,
+04E5CF ; sfx 0x3E) (code)
+04EA62 bigshotchecker_draw_piece_lifted
+04EA62 ; state 11: the piece drawn 2 pixels higher; back to state 0 once the glove leaves its square (code; bigshotchecker_play sets it on
+04EA62 ; the human's turn for a piece under the glove that can move)
+04F5D6 bigshotchecker_piece_check_crown
+04F5D6 ; (piece): a CPU piece on row 7 or a human piece on row 0 that is not crowned goes to state 9; returns 1 then (code)
+04F997 bigshotchecker_square_owner
+04F997 ; (piece, rows, columns): the square at that offset from the piece: -1 off the board, 0 empty, 1 a CPU piece, 2 a human piece (code)
+04EF61 bigshotchecker_cpu_find_move
+04EF61 ; (mode): tries the CPU's 12 pieces with four move searches in order of preference (table 0xB5BA): a capture
+04EF61 ; (bigshotchecker_cpu_try_jump), a step that guards a threatened piece (bigshotchecker_cpu_try_guard_step), a safe step
+04EF61 ; (bigshotchecker_cpu_try_safe_step), any step (bigshotchecker_cpu_try_step); mode -1 starts the first move found; returns its
+04EF61 ; direction bits or 0 when the CPU cannot move (code)
+04F01A bigshotchecker_cpu_try_jump
+04F01A ; (piece, mode): a CPU piece with a human piece diagonally next to it and an empty square behind: crowned pieces try the two
+04F01A ; upward jumps first, all try the two downward ones; mode -1 starts the jump (state 5-8), another mode value excludes that
+04F01A ; direction; returns the direction bit 0x10-0x80 or 0 (code)
+04F176 bigshotchecker_cpu_try_guard_step
+04F176 ; (piece, mode): a step onto an empty diagonal square that is the landing square of a human jump over another CPU piece (human piece
+04F176 ; three rows ahead, own piece two rows ahead) (code)
+04F312 bigshotchecker_cpu_try_safe_step
+04F312 ; (piece, mode): a step onto an empty diagonal square with no human piece two rows ahead beside it (the down-left test looks two rows
+04F312 ; back, (-2, 0), where the down-right test looks at (2, 0)) (code)
+04F46E bigshotchecker_cpu_try_step
+04F46E ; (piece, mode): any step onto an empty diagonal square (down for all, up for crowned pieces) (code)
+04F64A bigshotchecker_pieces_idle
+04F64A ; returns 1 when no piece on the board is moving (every state is 0 or 11) (code; bigshotchecker_read_input acts only then)
+04F69C bigshotchecker_capture_running
+04F69C ; returns 1 while a piece is in state 10 (captured) (code)
+# --- colorbeadloops (tenth pass) ---
+07AC4D colorbeadloops_insert_spacing
+07AC4D ; after the shot bead [0x2192] goes in while a gap closes: counts the touching beads of its colour on both sides (path steps
+07AC4D ; within 0x10); with 3 or more (or a special shot, [0x1645] = 1) the bead [0x2191] is moved to 0x11 steps ahead of the bead
+07AC4D ; behind it if it touches it (code; the kind 2/3 flags it collects are not used; only caller colorbeadloops_chain_update_back)
+07B3BB colorbeadloops_add_score_part2
+07B3BB ; not a routine: the common exit of colorbeadloops_add_score, reached by its PC = 0xB3BB jump; the 328 words before it
+07B3BB ; (0x07B273-0x07B3BA) are untraced code (a two-digit counter [0x162B]/[0x162C] drawn with sprite set 0xF4) that no jump reaches
+07B3BB ; (code)
+0B1FEF colorbeadloops_dummy_loop
+0B1FEF ; adds 0x40 to a local 32 times and returns: writes nothing outside its own stack frame (code; called by the four
+0B1FEF ; colorbeadloops_setup_track routines)
+0B2B85 colorbeadloops_stub
+0B2B85 ; empty routine (code; called twice by colorbeadloops_main)
+0B2FD2 colorbeadloops_round_out_10
+0B2FD2 ; (v): v + 10 when v mod 10 > 0, v - 10 when it is < 0, else v (code; 7 calls in colorbeadloops_shot_start_insert)
+0B309B colorbeadloops_draw_aim_guide
+0B309B ; 6 dots (sprite set 0x98, slots 0x6E-0x73) along the flight path of a shot at the aim [0x1603], 3 shot steps apart, from the
+0B309B ; fish's mouth (code; drawn by colorbeadloops_aim_update for 300 frames after [0x163A] = 1, which
+0B309B ; colorbeadloops_chain_remove_group sets when the removed group holds a special bead of kind 2; colorbeadloops_feed_bead makes every 35th
+0B309B ; bead kind 2 or 3)
+0B3501 colorbeadloops_hit_bead_usable
+0B3501 ; for the bead hit by the shot [0x2194]: 0 when it is in a run of 3 or more touching beads of one colour that holds the bead
+0B3501 ; being inserted [0x2192] (a group about to go), else 1; colorbeadloops_shot_hit_test returns it, so the shot flies on through
+0B3501 ; such a group (code)
+# --- cupschanging (tenth pass).  Objects of 0x29 words: pointer (glove) 0x1656, cups 0x17F0 + i * 0x29 (up to 9, count [0x161C]),
+#     chip 0x198A: +0 active, +1 action, +4/+6 x/y (32-bit, cups and chip in 1/128 pixel), +8/+0x0A target, +0x0C/+0x0D velocity,
+#     +0x0E/+0x0F acceleration, +0x13 sprite set, +0x14 frame, +0x17/+0x18 tick / ticks per frame, +0x22/+0x23 first / last frame,
+#     +0x25 sprite slot, +0x26 swapping.  [0x161E] the cup with the chip, [0x161F] swaps left, [0x161D] swap timer, [0x1621] swap
+#     speed, [0x1620] picking allowed, [0x1612] half hearts (6) (code) ---
+08E013 cupschanging_obj_set_action
+08E013 ; (obj, action 0-9): sets the action and its animation (sprite set 0x1A for the cup actions 0-3, 8 for the glove 4-6, 0x50 for 7,
+08E013 ; 0x21 for 8/9; first/last frame, ticks per frame); action 1 also starts the swap timer [0x161D] = 0x3C (code)
+08E924 cupschanging_obj_anim_done
+08E924 ; (obj): at the end of an animation the next action; a lifted cup ends the pick: the cup [0x161E] clears the round
+08E924 ; (cupschanging_round_cleared, sfx 0x39 and 0x0D), another cup costs half a heart (sfx 2, [0x1612] - 1) and at 0 the game is over
+08E924 ; ([0x1600] = 2, banner state 4, sfx 5); the glove's press animation lifts the cup under it (cupschanging_cup_under_pointer) when
+08E924 ; that cup is idle (code)
+08E7E9 cupschanging_cups_set_action
+08E7E9 ; (action): cupschanging_obj_set_action on every active cup (code)
+08E829 cupschanging_cup_under_pointer
+08E829 ; index of the first cup whose hit box (x - 22 .. x + 22, y - 33 .. y + 10) holds the glove [0x165A]/[0x165C], or -1 (code)
+08E7B6 cupschanging_swap_timer
+08E7B6 ; counts [0x161D] down; at 0, with swaps left, cupschanging_start_swaps and sfx 0x37 (code)
+08E6C0 cupschanging_start_swaps
+08E6C0 ; two pairs at once when there are more than 3 cups and rand(100) >= 30 - 2 * round, else one pair; each pair: a random idle cup
+08E6C0 ; (the chip's cup when rand(100) > 50) and another idle cup, cupschanging_swap_plan (code)
+08E15F cupschanging_swap_plan
+08E15F ; (a, b): time from the distance between the two cups (isqrt32) and the swap speed [0x1621]; start velocities on both axes for
+08E15F ; each cup toward the other's place (cupschanging_solve_speed); both marked swapping (code)
+08DC15 cupschanging_solve_speed
+08DC15 ; (from, to, accel, time, out): start speed (2 * (to - from) - accel * time^2) / (2 * time), rounded, so the move ends on the
+08DC15 ; target (code)
+08ED72 cupschanging_cups_move
+08ED72 ; moves the swapping cups by velocity * [0x1621] / 10 with their acceleration; when a pair arrives: swaps left - 1; after the last
+08ED72 ; the glove appears (action 6), the chip is set under the cup [0x161E] and picking is allowed ([0x1620] = 1); otherwise the next
+08ED72 ; swap timer from table 0xB37D by round (code)
+08ECC4 cupschanging_cups_animate
+08ECC4 ; steps the animation of every active cup; cupschanging_obj_anim_done at its end (code)
+08EA31 cupschanging_pointer_animate
+08EA31 ; the same for the glove (code)
+08F28F cupschanging_chip_animate
+08F28F ; the same for the chip, with sfx 0x34 on frame 10 (code)
+08EB60 cupschanging_pointer_move
+08EB60 ; glove x/y += its velocity (set by cupschanging_read_input, +-2), kept within x 10-300 and y 10-220 (code)
+08EADF cupschanging_draw_pointer
+08EADF ; draws the glove in sprites 0x35-0x38 (code)
+08EFFD cupschanging_sort_cups
+08EFFD ; sorts the active cups by y (lists 0x1622/0x162C) and gives them sprite slots from 0x1F in that order, two per cup (code)
+08F1AB cupschanging_draw_cups
+08F1AB ; cupschanging_sort_cups, then each cup (set +0x13) and its shadow (set 0x59) (code)
+08F6C6 cupschanging_place_chip
+08F6C6 ; the chip's cup [0x161E] = rand(cup count); the chip starts at x -10 and slides to that cup (action 3) (code; called by
+08F6C6 ; cupschanging_round_reset; observed: a red chip slides under one cup)
+08F352 cupschanging_chip_move
+08F352 ; moves the chip toward its target with its velocity and acceleration and stops it there (sfx 0x35) (code)
+08F5DF cupschanging_draw_chip
+08F5DF ; draws the chip and its shadow layer (set 0x60) in sprites 0x1B-0x1E (code)
+# --- crazypush (tenth pass).  Water animations: 7 records of 9 words at 0x16DB (+0 tick, +1 loops left, +2 hidden delay, +3 frame
+#     count 16, +4 sprite set, +6 frame, +7/+8 x/y from table 0xD0A5: seven points all outside the ice rectangle, i.e. in the water).
+#     Computer characters: +0x1D mode (1 chase the target +0x23, 0 wander), +0x1E mode timer, +0x1F-+0x22 wander pattern (pattern
+#     * 6 into table 0xD1AA, step 0-5, pattern time, step time).  Character +5 = rounds won (code) ---
+024578 crazypush_water_anims_init
+024578 ; (ice set): clears the 7 water-animation records; each gets sprite set 0xEB (on ice set 1 one of 0xEB, 0x10B, 0xFB by rand(3)),
+024578 ; 2-6 loops of 16 frames from a random frame, and its fixed point from table 0xD0A5 (code; called by crazypush_round_setup with [0x1604])
+024639 crazypush_water_anims_update
+024639 ; while the game accepts input: each record steps a frame every 4 calls; after its loops it hides for rand(100) + 100 calls, then
+024639 ; starts again with 2-6 loops (code)
+024B28 crazypush_push_reach
+024B28 ; (item kind): reach of a push in pixels: 0x35 with item 1, 0x1E with item 3, else 0x16 (code)
+025821 crazypush_cpu_new_wander
+025821 ; (pattern record +0x1F): new wander pattern: rand(10) half the time, else 8 or 9 (rand(2) + 8), times 6; pattern time
+025821 ; rand(120) + 120, step time rand(16) + 16 (code)
+025877 crazypush_cpu_wander_step
+025877 ; (pattern record): counts the pattern time (a new pattern at 0) and the step time; each step moves to the next of the 6 entries;
+025877 ; a negative table entry also starts a new pattern (code)
+025925 crazypush_cpu_pick_target
+025925 ; (char): half the time (rand(100) < 50) the nearest live item (squared distance, mul32); otherwise, or with no item, a random other
+025925 ; active character; returns the record or 0 (code)
+025AE9 crazypush_cpu_wander_dir
+025AE9 ; (char): direction = the wander table entry, walk vector by crazypush_dir_to_vector, speed 1, doubled while it holds item 2 (code)
+025B39 crazypush_cpu_avoid_edge
+025B39 ; (char): when the character walks within 9 pixels of an edge of the ice rectangle [0x1606]-[0x1609], picks the wander pattern of
+025B39 ; the direction back inward (corner cases give the diagonals), restarts the pattern timers and leaves chase mode (code)
+02678E crazypush_sort_draw_list
+02678E ; list at 0x171A of the characters still in the round and the live items (0x1617, 12-word records), sorted by their y
+02678E ; (characters +0x1C, items +0x0B + 8); count [0x1722]; crazypush_draw_chars draws in that order (code)
+027038 crazypush_set_end_poses
+027038 ; (winner): every active character gets an end-of-round sprite set +0x18: the winner 0x1CE (player) or 0xCC (computer), the
+027038 ; others 0x13D (player) or 0x3B (computer) (code; called by crazypush_message_start for message 3)
+02748B crazypush_award_round_win
+02748B ; (char, n): rounds won +5 += n (max 3) and message 3 (round won) (code; called by crazypush_char_add_hearts when a heart loss leaves
+02748B ; one character standing; crazypush_message_update ends the game at 3 wins: message 4 if it is the player, else 6)
+# --- crossing (tenth pass).  Object groups in the game record [0x218B] = 0x1600 (offsets from it, one word per object in each array):
+#     cars: 20 at +0x23 frame, +0x37 x, +0x4B y (rows 0x8C/0xA0/0xB4/0xC8), +0x5F speed, +0x73/+0x87 half width/height, sprite set 0x0E;
+#     river objects: 12-15 at +0x9B frame, +0xAA timer, +0xB9 x, +0xC8 y, +0xD7 speed, +0xE6/+0xF5 half size, +0x104 not under the frog,
+#     +0x113 sinking, set 0x42 (logs, shells, lily pads, crocodiles: observed); spike traps / crumbling tiles: 19 at +0x122 frame,
+#     +0x135 timer, +0x148/+0x15B x/y, +0x16E/+0x181 half size; shell creatures: 5 at +0x194 frame, +0x19C timer, +0x1A4/+0x1AC x/y,
+#     +0x1B4 speed, +0x1BC/+0x1C4 half size, set 0x74.  Frog: +9 row (0 start, 5 the strip between road and river, 9 the far bank),
+#     +0x12/+0x13 x/y, +0x15 drift, +0x1B state (1-4 hop up/down/left/right, 5 and 6 two deaths), +0x1D-+0x20 hit box, +0x21 dead,
+#     +0x22 home timer; +0x0F frogs home.  A touch with a car, trap or shell creature sets state 5 with sfx 0x6E (code; level 2-7 objects
+#     seen with -c 84 and MYAC_POKE 1600=level-1;1605=0;1603=level at frame 30) ---
+048E5B crossing_setup_cars_l1
+048E5B ; level 1: 20 cars in four rows of five (y 0x8C, 0xA0, 0xB4, 0xC8, alternately moving right and left), random car kinds
+048E5B ; (rand(5), +5 for the leftward rows), x from table 0xC70B (code)
+048D1E crossing_setup_cars
+048D1E ; levels 2-8: as crossing_setup_cars_l1 with the x table 0xC6F7 (code)
+049256 crossing_cars_update_l1
+049256 ; level 1: moves the 20 cars by their speed (wrap at x 0x168 / -0x50 to -0x12C / 0x258), draws them (set 0x0E) and, while the frog
+049256 ; is in the road (y > 0x76), kills it on overlap (code)
+0490AE crossing_cars_update
+0490AE ; levels 2-8: as crossing_cars_update_l1, leftward cars wrap to 0x190 (code)
+04812C crossing_setup_river_l1
+04812C ; level 1: three rows of three floating objects (y 0x37, 0x49, 0x58; random kind 3-5, speed -1, +1, -1) and three still ones of
+04812C ; kind 6 at y 0x6F, 100 pixels apart; half widths by kind (code)
+04830F crossing_setup_river_l3
+04830F ; level 3: the river rows with fixed kinds (5, and 0x0D/0x11 for objects 1, 4, 7) (code)
+048813 crossing_setup_river_l4
+048813 ; level 4: river rows of random kinds 0-2 with objects 1 and 10 of kinds 0x0D/0x11, speeds 1/2 (code)
+0489D9 crossing_setup_river_l6
+0489D9 ; level 6: river rows with kinds 5 and 8, objects 1 and 10 kinds 0x0D/0x11, speeds -2 to 2 (code)
+048BA8 crossing_setup_river_l7_l8
+048BA8 ; levels 7 and 8: river rows of kinds 0 and 8 from the x table 0xC71F (code)
+04AB26 crossing_river_update_l1
+04AB26 ; level 1: moves and draws the river objects (set 0x42); while the frog is in a river row (row 5-8) it rides the object of its row
+04AB26 ; that it overlaps ([R+0x15] = its speed); over none of the three it drowns (sfx 0x6D and 0x6E); carried past x 9 or 0x136 it
+04AB26 ; dies (code)
+04AD62 crossing_river_update_l3
+04AD62 ; level 3: as crossing_river_update_l1; objects 1, 4 and 7 animate (frames 0x0D-0x10 / 0x11-0x14 at random 10-19 frame steps) and
+04AD62 ; kill a frog that lands more than 0x19 pixels toward one end, or within 0x0F of it while the frame is past 0x0D / 0x11 (code;
+04AD62 ; inferred: the crocodiles, head end and open jaws; crocodiles seen on level 3)
+0493FE crossing_river_update_l4
+0493FE ; level 4: as crossing_river_update_l3 with the crocodile objects 1 and 10 (code)
+0497F8 crossing_river_update_l6
+0497F8 ; level 6: crocodiles 1 and 10, and objects of frames 8-0x0B that start sinking (+0x113 = 1, frames up to 0x0B) when the frog lands
+0497F8 ; on them (code)
+049D57 crossing_river_update_l7_l8
+049D57 ; levels 7 and 8: river objects with the sinking frames 8-0x0B as in crossing_river_update_l6 (code)
+0484DE crossing_setup_traps_l2
+0484DE ; level 2: two rows of nine spike traps (y 0x37 and 0x61, x 0x23 + 0x15 steps in three groups), random first frame 0-2,
+0484DE ; half size 5 (code)
+04A15D crossing_traps_update_l2
+04A15D ; level 2: each trap steps its frame 0, 1, 2 every 30-59 frames (rand(30) + 30); while the frame is not 0 a frog touching it dies;
+04A15D ; set 0x6A (code; the cones and rings seen on level 2)
+0485E3 crossing_setup_traps_l5
+0485E3 ; level 5: 12 spike traps in the river-object slots, positions from table 0xC744, random first frame (code)
+04A312 crossing_traps_update_l5
+04A312 ; level 5: as crossing_traps_update_l2 for those 12 traps (set 0x6A) (code)
+048654 crossing_setup_tiles_l5
+048654 ; 19 tiles at the positions of table 0xC75A (rows y 0x62 and 0x74): 0-14 intact (frame 0), 15-18 already broken (frame 1)
+048654 ; (code; called by crossing_setup_level5 and, on level 5, by crossing_frog_reset for every new frog)
+04A4C7 crossing_tiles_update_l5
+04A4C7 ; level 5: a frog on a broken tile dies (state 6); on an intact tile it may stay 16 frames, then the tile breaks (frame 1) and 16
+04A4C7 ; frames later the frog falls (state 6); set 0x78 (code; the brown patches seen on level 5)
+0486D8 crossing_setup_shells_l2
+0486D8 ; level 2: five shell creatures, two rows (y 0x4B moving left, 0x70 moving right), x from table 0xC737 (code)
+048776 crossing_setup_shells_l5
+048776 ; level 5: as crossing_setup_shells_l2 at y 0x3C / 0x53, x table 0xC73C (code)
+04A6D2 crossing_shells_update_l2
+04A6D2 ; level 2: moves the five shell creatures (wrap -0x64 / 0x15E), animates them every 6 frames and kills the frog on contact above
+04A6D2 ; y 0x76; set 0x74 (code; red spiral shells, observed)
+04A911 crossing_shells_update_l5
+04A911 ; level 5: as crossing_shells_update_l2 (code)
+04B5D5 crossing_frog_start_hop
+04B5D5 ; clears the river objects' frog flags and sets the hop animation (frame counts and first frame 0x6D, 0x1D, 0x2B or 0x57) for the
+04B5D5 ; hop direction in the frog state 1-4 (code)
+04B7DD crossing_frog_block_up
+04B7DD ; levels 1 and 3: a hop up into row 5 at x 0x24-0x54 or 0xED-0x11B is refused (row back to 4, no vertical step) (code)
+04B841 crossing_frog_block_down
+04B841 ; levels 1 and 3: the same spots refuse a hop down into row 5 (row back to 6) (code)
+04B684 crossing_frog_reach_home
+04B684 ; while the frog is home (+0x22 > 0): on the second frame frogs home +1 and sfx 0x6C; after 30 frames a new frog, or with five
+04B684 ; home message 0x0C (level clear). Level 7 accepts only x 0x38-0x7F and 0xB8-0xFF and level 8 only 0x70-0xB8 (message 0x0D);
+04B684 ; elsewhere the frog dies (code)
+# --- gathereggs (tenth pass) ---
+091D8F gathereggs_player_stop
+091D8F ; clears the catcher's motion bits (+5) and sets action 2 (standing) (code; called by gathereggs_read_input when no key is held)
+091DC1 gathereggs_facing_sprite_set
+091DC1 ; (actor): sprite set 0x36, or 0x8F when the facing word +0x0D is 1 (gathereggs_read_input sets it 0 for Left and 1 for Right)
+091DC1 ; (code)
+0926F5 gathereggs_animate_player
+0926F5 ; steps the catcher's frame timer and frame; sfx 0x1F on frames 6 and 8; gathereggs_action_end at the last frame (code)
+092BF1 gathereggs_hen_lay_frame
+092BF1 ; (actor): 1 when the actor is in action 0 and has just reached frame 3; gathereggs_animate_actors then calls gathereggs_hen_lay
+092BF1 ; (code)
+092ED5 gathereggs_animate_objects
+092ED5 ; steps the frame timer and frame of the 10 falling objects at 0x16F7; gathereggs_action_end at the last frame (code)
+093705 gathereggs_place_hens
+093705 ; puts the hens in the top row (y 0x3A, action 0): 3 on levels 1-2 (x 0x4B + 0x50 * k), 4 on levels 3-4, 5 on levels 5-6, 6 on
+093705 ; levels 7-8 (code; called by gathereggs_level_reset; level [0x160D] 0-7)
+093269 gathereggs_catch_object_part2
+093269 ; not a routine: the common exit of gathereggs_catch_object, reached by its PC = 0x3269 jumps; the 18 words before it
+093269 ; (0x093257-0x093268) are a dead copy of case 0 (+100, popup frame 0) that no entry of the switch table 0xA0B7 reaches (code)
+# --- happynight (tenth pass): three scenery layers drawn as sprites over the street map, each a list of 0x1D-word records
+#     (+2/+3 x/y, +7 active, +8 dx, +0x10 frame, +1 sprite set) that scroll left and wrap round ---
+080341 happynight_sky_update
+080341 ; the 4 sky records at 0x19CD (moon and clouds): move by dx only on every other frame ([0x214E] bit 0), wrap from x -32 to
+080341 ; 0x161, drawn at y - [0x1624] / 2 (half the vertical view shift: parallax) (code; observed: patched to RETF the moon and the
+080341 ; clouds are missing, catalog 65 frame 400)
+081F7F happynight_road_update
+081F7F ; the 6 records at 0x174F along the bottom of the screen: move by dx, wrap by +0x180 at x -64, drawn at y - [0x1624] (code;
+081F7F ; observed: patched to RETF the grey road and the yellow and white kerb line below y 215 are missing)
+082272 happynight_roadside_update
+082272 ; the 4 roadside records at 0x17FD (palm trees): move by dx; past x -100 they wrap to 0x1A4 and take the next frame from the
+082272 ; sequence at 0xB693 (index [0x1626], restarts at the end mark 999) (code; observed: patched to RETF the palm trees are missing)
+# --- jackadventure (tenth pass) ---
+060CBF jackadventure_object_no_respawn
+060CBF ; (obj): 1 for an object of class +7 = 1 and kind 0 or 7; jackadventure_objects_despawn then keeps its spawned flag, so it does
+060CBF ; not come back (code)
+061226 jackadventure_object_is_solid
+061226 ; (obj): 1 for class +7 = 0, or class 1 with kind 2, 3, 4, 5, 8 or 9; jackadventure_solid_contacts tests only these (code)
+062298 jackadventure_find_frame_box
+062298 ; (set lo, set hi, frame): the 6-word entry of table 0xEE36 for that sprite set and frame (0 at the end of the table); stored in the
+062298 ; object's +0x0F when it spawns (code)
+0622EC jackadventure_box_ptr
+0622EC ; (offset): 0xEEAE + offset, the hit box an entry of 0xEE36 points to (code; used by jackadventure_object_contact and
+0622EC ; jackadventure_object_touch)
+0622FB jackadventure_animate_strip
+0622FB ; while the game accepts input: the strip record 0x165A steps its frame +2 by 2 every 4 calls, wrapping at +3 (code)
+0628A0 jackadventure_draw_strips
+0628A0 ; two background strips that scroll with the camera x [0x1658] (x = -camera & 0xFF + 256 * k, three 256-pixel pieces each): set
+0628A0 ; [0x165A] with alternating frames at y [0x1660], and set [0x1661] at y 0xCA (code)
+# --- shared library (tenth pass; unprefixed: present in every bank) ---
+083CD2 text_cell_index
+083CD2 ; text_cell_index(layer_w, layer_h, cell_w, cell_h, x, y): text_wrap_rect gives the column and row of pixel (x, y) wrapped
+083CD2 ; into the layer; returns row * (layer_w / cell_w) + column (code; the same code is in every bank, bank 0 0x06E8EE
+083CD2 ; linkingpet_text_cell; callers here gtracing_load_background and rally_load_background)
+0B8838 palette_scale_range
+0B8838 ; palette_scale_range(level, first, last): colours first..last of the palette buffer [0x1FEC] get their 5-bit R, G and B
+0B8838 ; multiplied by level >> 4, bit 15 kept (code; library: the same code is palette_scale_range in banks 0, 2 and 4 (0x0953CE,
+0B8838 ; 0x06E9C2, 0x0805E5); here called by happynight_results_show)
+# --- minisoccer (tenth pass).  Player 0x1648 (x [0x164A], y [0x164B], velocity [0x164F]/[0x1650]), COM 0x165C (y [0x165F], target y
+#     [0x1660], velocity [0x1663]/[0x1664], reaction delay [0x166C]), ball 0x16FC (1/64-pixel x/y [0x16FE]/[0x16FF],
+#     velocity [0x1703]/[0x1704], pixel x/y [0x170E]/[0x170F]), slats: objects 0-4 (left, the player's) and 10-14 (right, COM's) of
+#     0x1710.  [0x1622]/[0x1624] = slats left (the hearts of the HUD), [0x1626]/[0x1625] = left / right goal open (no slat left),
+#     [0x1627] ball in play (code) ---
+09EBBA minisoccer_player_stop
+09EBBA ; (record, anim): clears the player's velocity [0x164F]/[0x1650] and sets the animation (code)
+09EBD7 minisoccer_place_chars
+09EBD7 ; player at (0x3C, 0x82) with animation 0, COM at (0x104, 0x82) with animation 3, no COM delay (code)
+09FAA0 minisoccer_setup_slats
+09FAA0 ; five slats a side, 0x28 pixels apart from y 0x3C: objects 0-4 at x 0x28 and 10-14 at x 0x118, animation 6 (code)
+09FB96 minisoccer_ball_to_player
+09FB96 ; the ball at the player's foot (x + 0x20, y + 8), still, animation 8 (code)
+09EDF9 minisoccer_find_live_object
+09EDF9 ; (from, to): first object of 0x1710 in that range that is still live, or -1 (code; minisoccer_anim_end opens a goal when a side
+09EDF9 ; has none left)
+09EFD0 minisoccer_ball_random_velocity
+09EFD0 ; (ball, side): speed 0x78 split at random: x part rand(60) + 60, y part sqrt(0x78^2 - x^2) with a random sign; x is negated for
+09EFD0 ; side 1 (COM's return, leftward) (code)
+09EF6D minisoccer_predict_ball_y
+09EF6D ; [0x1700] = the y at which the ball will reach the COM's line (x 0x3980 in 1/64 pixel): y + vy * |0x3980 - x| / vx (code)
+09F088 minisoccer_com_new_delay
+09F088 ; COM reaction delay [0x166C]: 20-59 frames (rand(100) < 30), 60-99 (< 80) or 120-129 (code)
+09F0C1 minisoccer_com_wait
+09F0C1 ; minisoccer_com_new_delay, COM stops (animation 3) (code)
+09F0D8 minisoccer_com_update
+09F0D8 ; counts the COM delay down; at 0 it heads for the predicted ball y [0x1700] at 2 pixels a frame (animation 4) (code)
+09F329 minisoccer_com_move
+09F329 ; COM y += velocity; stops at the target (animation 3); kept within y 0x32-0xE4 (code)
+09F2CE minisoccer_com_animate
+09F2CE ; steps the COM's animation; minisoccer_anim_end at its end (code)
+09F68C minisoccer_com_hit_ball
+09F68C ; when the ball reaches the COM (x - 0x26 .. x - 0x0E, y - 0x19 .. y + 0x0E): COM animation 5, the ball goes back left at a random
+09F68C ; angle (minisoccer_ball_random_velocity side 1), animation 9, sfx 0x6B (code)
+09F10E minisoccer_player_update
+09F10E ; steps the player's animation; when idle and the ball reaches the player (x + 0x0E .. x + 0x28, y - 0x19 .. y + 0x0E): the ball
+09F10E ; goes right at a random angle, the COM's target is predicted, the COM waits, sfx 0x6B (code)
+09F22F minisoccer_player_move
+09F22F ; player y += velocity, kept within y 0x32-0xE4; while the ball is not in play ([0x1627] = 0) it stays at the player's foot (code)
+09F5F1 minisoccer_ball_animate
+09F5F1 ; steps the ball's animation (code)
+09F3EC minisoccer_draw_chars
+09F3EC ; draws the player and COM (sprites 0x14-0x19) and their overlays (set 0x3B for the player, 0x51 for COM) (code)
+09FA32 minisoccer_draw_ball
+09FA32 ; draws the ball at its pixel position (sprites 0x12-0x13) (code)
+09FBCA minisoccer_draw_goal_signs
+09FBCA ; while a goal is still closed: set 0x2C frame 0/1 at the top right (0x123, 0x0A) and frame 2/3 at the top left (0x10, 0x0A),
+09FBCA ; changing frame every 3 of 7 calls (code)
+# --- robotwar (tenth pass). Player words (from 0x1600): +0x30 direction 0-7 (up, down, left, right, up-left, up-right,
+#     down-left, down-right), +0x32/+0x33 sprite set/frame, +0x36/+0x37 x/y, +0x38/+0x39 dx/dy (2 px), +0x29/+0x2A blocked
+#     direction in x / y (1 left or up, 2 right or down), +0x3A/+0x3B box half-size (12), +0x3C/+0x3D box centre, +0x3E/+0x3F
+#     the box centre copied every 30 frames (what the tanks and the boss steer for), +0x26 respawning, +0x2C exploding.
+#     Obstacles: +0x1F boxes of 5 words at the pointer +0x4D (x, y, half-w, half-h, stops shells); scenery: +0x1E records of
+#     3 words at +0x4C. Shells: player 7 x 0x17 words at 0x164F, enemy and boss shells 0x17 words at 0x1735 (+9/+0x0A x/y,
+#     +0x0B/+0x0C step, +0x13 kind, +0x14 burst sprite set, +0x15 burst frame, +0x16 bursting). The boss (the stage's last
+#     opponent, robotwar_play_b) is the record at 0x1D1C: +0x720 sprite set, +0x721 frame, +0x724 state (1 fighting, 2
+#     exploding, 3 dead), +0x725 direction, +0x72A/+0x72B x/y, +0x72C/+0x72D dx/dy, +0x72E/+0x72F box centre, +0x730/+0x731
+#     half-size (0x14 x 0x11), +0x735 hit points (25, 30, 35, 40 on stages 1-4, robotwar_setup_stage1..4), +0x71D attack ---
+03BBCE robotwar_player_set_facing
+03BBCE ; sprite set +0x32 from the direction +0x30 (0x144 up, 0x10C down, 0x114 left, 0x12C right, 0x124, 0x13C, 0x11C, 0x134
+03BBCE ; for the diagonals) through a switch; +0x31 = last direction (code)
+03C9D7 robotwar_player_box
+03C9D7 ; the player's box: half-size 12 x 12, centre (x, y - 25) into +0x3A..+0x3D (code)
+03BC46 robotwar_player_block_walls
+03BC46 ; holding a direction at the arena edge (x 0x1D / 0x122, box y 0x1D / 0xD2) or against an obstacle box clears dx or dy (code)
+03BB5C robotwar_player_unblock
+03BB5C ; clears the blocked flags +0x29 / +0x2A once the D-pad key that pushed into the tank or boss is released (code)
+03C853 robotwar_player_move
+03C853 ; robotwar_player_unblock; a blocked axis gets no movement; x/y += dx/dy except while the stage-clear banner counts ([0x1601]); every 30
+03C853 ; frames +0x3E/+0x3F = box centre (code)
+03C0A0 robotwar_shell_hitbox
+03C0A0 ; (n): hit box of player shell n: centre from its position and direction (sprite set), half-size by its frame 5-8 (1 x 1 up to
+03C0A0 ; 2 x 7 or 7 x 2 for straight shells, 5 x 5 diagonal) (code)
+03C27D robotwar_player_shells_update
+03C27D ; the player's 7 shells: move 6 px a frame, frames up to 7, gone off screen (x -10..0x14A, y -10..0xFA) or in an obstacle box
+03C27D ; that stops shells (+4 = 1); robotwar_shell_hitbox and drawing (code)
+03CD0B robotwar_draw_scenery
+03CD0B ; draws the stage's scenery records (+0x1E of them at +0x4C: kind, x, y): kinds 0/1 sprite sets 0x188/0x189, kinds 2-6 set
+03CD0B ; 0xB1 frames 0-4 (code; called every frame by robotwar_stage1..4_frame)
+030AD7 robotwar_enemy_head_for_player
+030AD7 ; (i): turns tank i toward the player's 30-frame-old position (+0x3E/+0x3F) shifted by 40 - 50 * i px, one of 8 directions,
+030AD7 ; speed 1 (code; every 50 frames for tanks 0 and 2 in robotwar_enemies_update; tank 1 takes robotwar_enemy_random_dir)
+0303E5 robotwar_enemy_face_player
+0303E5 ; (i): while the tank is held (+0x1C) its facing +0x0A turns toward the player's box centre (code)
+03059D robotwar_enemy_set_facing
+03059D ; (i): facing +0x0A from dx/dy (robotwar_enemy_face_player when held), then the sprite set (0x182 up, 0x158 down, ...), the
+03059D ; shell's burst sprite set +0x28 and the gun point +0x20/+0x21 for that facing (code)
+031BAA robotwar_enemy_slide_obstacles
+031BAA ; (i): a tank whose box touches an obstacle box slides along it toward the player (dx or dy set, the other cleared) (code)
+03787B robotwar_enemy_block_player
+03787B ; (i): the player pushing into tank i is blocked (+0x29 / +0x2A); when the boxes touch the tank is held (+0x1C = 1, released by
+03787B ; robotwar_enemy_hold_timer after 90 frames) (code)
+033E9A robotwar_enemy_move
+033E9A ; (i): stops next to the player and at the arena edges (x 0x13 / 0x12C, y 0x13 / 0xDC) when facing out, moves by dx/dy and steps
+033E9A ; the track frames 0-4 (code)
+0332C3 robotwar_enemy_fire
+0332C3 ; (i): when the fire flag (+0x2B) is set: a shell from one of the two barrels (+0x27 alternates) in the facing direction, step
+0332C3 ; 2 straight or 1 diagonal (doubled when it moves) (code)
+033001 robotwar_enemy_shells_update
+033001 ; the 12 enemy shells: move 2 x step a frame (sprite set 0x155), burst at the arena edge or an obstacle that stops shells;
+033001 ; within 9 x 20 px of the player's box centre the player is hit ([0x162C] = 1) unless already exploding or respawning (code;
+033001 ; called by robotwar_play_a)
+032CEE robotwar_enemy_shell_bursts
+032CEE ; bursting enemy shells: burst sprite set by direction and the wall hit, frames 0-3, then the record is cleared (code; called
+032CEE ; inside robotwar_enemy_shells_update's loop over the 12 shells, so a burst steps through its frames within one game frame)
+03861F robotwar_boss_chase
+03861F ; the boss turns toward the player's 30-frame-old position (8 directions, speed 1), stops on an axis within 0x1D px of the
+03861F ; player and while the player respawns; moves for 300 frames then rests 100 (timer +0x71B) (code)
+0388D6 robotwar_boss_slide_obstacles
+0388D6 ; as robotwar_enemy_slide_obstacles for the boss (code)
+0382C2 robotwar_boss_set_facing
+0382C2 ; direction +0x725 from dx/dy; sprite set +0x720 for it (0x87, 0x10, 0x21, 0x54, 0x43, 0x76, 0x32, 0x65) and the two gun points
+0382C2 ; +0x73B..+0x73E; box centre +0x73F/+0x740 (code)
+039048 robotwar_boss_block_player
+039048 ; the player pushing into the boss is blocked (+0x29 / +0x2A); while the boxes touch +0x737 = 1 (the boss stops) (code)
+039752 robotwar_boss_move
+039752 ; boss animation (stages 2/4: frames 0-2 and the extra part +9 13-15; stages 1/3: walking frames 0-3 while it moves, frame 0x10
+039752 ; during attack 1) and movement by dx/dy; no movement while the player explodes or respawns or touches it (code)
+0398EC robotwar_boss_shell_hits
+0398EC ; the player's shells against the boss: each hit removes the shell, +5 points, hit points +0x735 - 1, the boss blinks 30
+0398EC ; frames; at 0 sound_play_sfx(0x30, 1), palette 0x36 and state 2 (exploding) (code)
+03B9BD robotwar_boss_explode
+03B9BD ; state 2: explosion frames (sprite set 0x9E) every 4 frames; after frame 10 state 3 (robotwar_play_b_frame then starts the
+03B9BD ; stage clear) (code)
+03B033 robotwar_play_b_attack_0
+03B033 ; boss attacks on stages 1/3 ([0x1608] = 0): every 50 frames attack 1 or 2 (rand(2) + 1, palette 0x30): 1 = three volleys of
+03B033 ; robotwar_boss_fire_twin with muzzle flashes (sfx 0x2E); 2 = a flash (set 0x98) and robotwar_boss_fire_at_player (sfx 0x2F) (code)
+03A075 robotwar_boss_fire_twin
+03A075 ; two shells (kind 1) from the boss's two gun points in its facing direction, 5 px a frame straight or 3/3 diagonal (code)
+03A3B6 robotwar_boss_fire_at_player
+03A3B6 ; one shell (kind 2) from the boss toward the player in one of 8 directions; it bursts after 0x82 px (code)
+039B57 robotwar_boss10_fire_8way
+039B57 ; attack 1 of the stage 2/4 boss: 8 shells (sprite set 0x9D) from its centre in all 8 directions, 5 px a frame (code)
+039D79 robotwar_boss10_fire_diagonal
+039D79 ; attack 2: 4 diagonal shells, 4 px a frame (code)
+039EF7 robotwar_boss10_fire_straight
+039EF7 ; attack 3: 4 shells up, down, left and right, 5 px a frame (code)
+03B437 robotwar_boss_shells_update
+03B437 ; the boss's 20 shell records: move; hit the player ([0x162C] = 1) unless respawning; burst at the arena edge, in an obstacle that
+03B437 ; stops shells, or (kind 2) 0x82 px from the start; bursts: robotwar_boss_shell_blast for kind 2 on stages 1/3 (sfx 0x1A), else
+03B437 ; robotwar_boss_shell_burst (code)
+03B2F3 robotwar_boss_shell_blast
+03B2F3 ; (n): explosion of a kind-2 shell, sprite set 0xAC frames 0-4 every 3 frames, then cleared (code)
+03B3A9 robotwar_boss_shell_burst
+03B3A9 ; (n): short burst, the shell's burst sprite set frames 0-2, then cleared (code)
+# --- shapeswitcher (tenth pass).  Maze of 9 rows x 11 cells of 0x17 pixels from (0x11, 0x15), cell values at [0x1612] (99 words a
+#     level, 0xCB6B + 99 * (level - 1)): 0 wall, 1 floor, 2-4 colour tiles, 5-7 shape tiles, 10-39 gates, 0x63 the goal (heart).  Ball:
+#     colour [0x1616] (palette 0x70, 0x6E or 0x6F), shape [0x1618] (0x72, 0x73, 0x74; sprite set [0x161A] 0x31, 0x59, 0x9D), effect
+#     kind [0x1627] (0 none, 1 change, 2 goal), gate open [0x1631] / [0x1634 + cell], first visits 0x1698 (gates) and 0x16FC (tiles);
+#     [0x160D] message (0x65 level clear, 0x66 all clear, 0x67 time up) (code) ---
+0BFB51 shapeswitcher_level_start
+0BFB51 ; once per level ([0x160A] = 0): clears the sprites and the level words, time [0x1602] from table 0xCB5E (30 seconds on level 1,
+0BFB51 ; 60 on levels 2-13), clears the gate and visit tables, shapeswitcher_setup_level (code)
+0BF98F shapeswitcher_setup_level
+0BF98F ; levels 1-13 (switch on [0x1609]): the ball's starting shape and colour, the maze pointer [0x1612] and two palette sets (code)
+0BB0BA shapeswitcher_load_ball_colour
+0BB0BA ; when the colour [0x1616] changed: palette set 0x21, 0x1E or 0x1B for colour 0x6E, 0x6F or 0x70 (code)
+0BFBCE shapeswitcher_draw_hud
+0BFBCE ; the level's frame sprite (table 0xCB37) and the level, score and time (code)
+0BB0FF shapeswitcher_cell_goal
+0BB0FF ; floor tiles (set 0x71) under every non-wall cell; on the goal cell (0x63, set 0x16) with the ball centred on it and time left:
+0BB0FF ; sfx 0x13, the ball stops, goal effect, score + (start time - time left) * 10 (code; the slower the run, the bigger this bonus)
+0BB33C shapeswitcher_cell_colour
+0BB33C ; cells 2-4: the ball takes colour 0x70, 0x6E or 0x6F (sfx 0x5E, effect); the first visit of the cell scores 10; set 0x0C (code)
+0BB408 shapeswitcher_cell_shape
+0BB408 ; cells 5-7: the ball takes shape 0x72, 0x73 or 0x74 (sprite sets 0x31, 0x59, 0x9D; sfx 0x5E); first visit 10 points; set 0x56
+0BB408 ; (code)
+0BB5A2 shapeswitcher_cell_gate
+0BB5A2 ; cells 10-39: the 30 gate kinds (jump table) open for a ball of the right shape, colour, or both; an open gate animates (set
+0BB5A2 ; [0x1633]) and closes again after the ball has left it; a closed gate is drawn with set 0x7B frame kind - 10 (code)
+0BB4D8 shapeswitcher_gate_open
+0BB4D8 ; opens the gate under the ball: first opening 15 points, sfx 0x81, gate animation from frame 0 (code)
+0BB576 shapeswitcher_gate_close
+0BB576 ; the gate's animation has run back: closed again, sfx 0x81 (code)
+0BB1C2 shapeswitcher_cell_wall
+0BB1C2 ; for a wall cell or a closed gate next to the ball: a held D-pad key toward it clears that velocity, so the ball cannot enter (code)
+0BB9E7 shapeswitcher_ball_effect
+0BB9E7 ; steps the effect drawn around the ball every 6 calls (frames 0-1 idle, 2-6 change, 7-10 goal); at the end of the goal effect
+0BB9E7 ; message 0x65 (0x66 after level 13) and sfx 4 (code)
+# --- westcowboy (tenth pass) ---
+023C6E westcowboy_outlaw3_blocked
+023C6E ; returns 1 on levels 5-8 when outlaw 3 (0x1635) is alive and outlaw 1 or 2 is alive, not being hit (action != 3) and stands
+023C6E ; in the next lane (outlaw 3 lane 0/3/6 against lane 1/4/7); westcowboy_outlaws_pick_shooter then picks again, so outlaw 3
+023C6E ; does not shoot through a partner (code)
+0243DD westcowboy_outlaw_falling
+0243DD ; returns 1 while a live outlaw shows frame 5-7 (the first frames of its fall in westcowboy_outlaw_hit); the three player shoot
+0243DD ; actions do not fire a bullet then (code)
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
 # Names copied from other banks' hand-written names to routines with

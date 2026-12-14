@@ -58,8 +58,9 @@ reads in 400 frames *(observed)*). Slot 145 → 0x0A18EE → **0x00F86A** (setti
   (`boxing_reset_round` 0x07AD9F). Round wins are drawn as marks at both sides
   (`boxing_draw_round_marks` 0x097500, counters [0x1628]/[0x1629]).
 - **Best of three** *(eighth pass)*: at a round's end [0x1628] gets the round when [0x1624] ≤
-  [0x1623], else [0x1629] (`boxing_msg_round_over_begin` 0x0977CD; which counter is the player's
-  was not pinned). When either side has two round wins the bout ends and the game goes to
+  [0x1623], else [0x1629] (`boxing_msg_round_over_begin` 0x0977CD). [0x1628] is the player's
+  counter: a knock-out of the computer with clock left also adds one to it
+  (`boxing_player_hit_cpu` 0x07AFF0) *(code, ninth pass)*. When either side has two round wins the bout ends and the game goes to
   catalog + 100, the settings screen (`boxing_next_round_or_exit` 0x09784A).
 - **Banners** *(eighth pass, `boxing_message_update` 0x0979EF)*: ROUND n (sfx 0xC3, 0xC4, 0xC5 for
   rounds 1–3), FIGHT!, YOU WIN! (sfx 0xCD), YOU LOSE! (sfx 0xCE), DRAW!, and K.O., which leads to
@@ -68,6 +69,33 @@ reads in 400 frames *(observed)*). Slot 145 → 0x0A18EE → **0x00F86A** (setti
   (`boxing_player_input` 0x07B986); a punch is one of two animations picked at random with sfx
   0xC7 and 0x22 (`boxing_player_punch` 0x07B90E). Which combination gives which move was not
   pinned.
+
+### Hits and the computer boxer
+
+*(code, bank 0, ninth pass)*
+
+- **Punch damage:** a punch that lands takes its damage value ([0x160C], from the move's
+  animation record) off the computer's health, with sfx 0xC8 for the big punches (moves 0x0A,
+  0x0C, 0x26, 0x28) and 0xC9 for the others. It is **blocked** (sfx 0xCA) when the computer is in
+  one of its two blocking animations. About 29 % of the hits that do not knock the computer out
+  put it down (animation 0x14) (`boxing_player_hit_cpu` 0x07AFF0; 0x14 as a knock-down is
+  inferred from what follows it).
+- **Defence:** at a "defend" step of the player's move, the computer defends with a chance of
+  about (45 + 6 × difficulty) %, using one of four defence animations at 25 % each; two of the
+  four block (`boxing_player_anim_step` 0x07B252, `boxing_cpu_defence_anim` 0x07B198).
+  Difficulty 0–2 is EASY/MEDIUM/HARD, hand-off word 3 in [0x1622].
+- **Attack choice**, each time the computer decides (`boxing_cpu_next_action` 0x07B4B8,
+  `boxing_cpu_start_attack` 0x07B3A3, `boxing_cpu_after_punch` 0x07B47C):
+  - 50 %: a step (always while resting);
+  - (25 + 5 × difficulty) %: an attack, a combo of 1 to difficulty + 3 punches, each opened by
+    one of six wind-ups;
+  - otherwise it stands still;
+  - after a combo it rests for 60–179 + (2 − difficulty) × 10 frames.
+- **Special state:** after 0x12B frames in which the computer has taken more than 5 hits, its
+  next action is animation 0x2F for 0xB4 frames (`boxing_cpu_special_timer` 0x07B8CB). What that
+  animation shows was not checked.
+- **End-of-round message** (`boxing_end_round_message` 0x07B576): K.O. when the computer's health
+  is 0, else YOU WIN!, YOU LOSE! or DRAW!.
 
 ## Controls
 
@@ -146,7 +174,13 @@ side has few named routines yet.
 | `boxing_cpu_update` | 0x07B687 | computer boxer: attacks and hits |
 | `boxing_reset_round` | 0x07AD9F | health 0xF0 each, clock 99 |
 | `boxing_player_input` / `boxing_player_punch` | 0x07B986 / 0x07B90E | B, A, Left, Right; punches |
+| `boxing_player_anim_step` / `boxing_player_hit_cpu` | 0x07B252 / 0x07AFF0 | player move script; damage, blocks, knock-downs |
+| `boxing_cpu_defence_anim` | 0x07B198 | four defence animations, two block |
+| `boxing_cpu_next_action` / `boxing_cpu_start_attack` / `boxing_cpu_after_punch` | 0x07B4B8 / 0x07B3A3 / 0x07B47C | step, attack or stand; combos; rest |
+| `boxing_cpu_special_timer` | 0x07B8CB | special state after more than 5 hits |
+| `boxing_end_round_message` | 0x07B576 | K.O., YOU WIN!, YOU LOSE! or DRAW! |
 | [0x1623] / [0x1624] / [0x162B] | RAM | player health / opponent health / round clock |
+| [0x1628] / [0x1629] / [0x1622] | RAM | player's round wins / computer's round wins / difficulty 0–2 |
 
 ## Open questions
 
