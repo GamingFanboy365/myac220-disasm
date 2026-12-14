@@ -7039,7 +7039,9 @@
 034BD4 baseball_cover_open_bases
 034BD4 ; for each base nobody covers, the nearest free fielder runs to it (code)
 063C4E baseball_fielder_cover_base
-063C4E ; (fielder): runs to its base's cover point (table 0xC135/0xC149), task 0x1F4 + base (code)
+063C4E ; (fielder): for the base of his task (task mod 10, 1-3), sends the player baseball_cover_fielder_for_base
+063C4E ; picks (the pitcher, the baseman or the shortstop; not always this fielder) to its cover point (table
+063C4E ; 0xC135/0xC149), task 0x1F4 + base (code; fixed in the eleventh pass)
 063D14 baseball_fielder_run_to
 063D14 ; (fielder, x, z): turns toward the point and runs there (action 7) (code)
 063F26 baseball_fielder_chase_ball
@@ -7362,3 +7364,56 @@
 0A6ABD ; clears [0x1600] and [0x1601]; called only by swing_warning_main (0x0A6A2E) before its state machine starts (code).
 0A6ABD ; The same 9-word shape clears two other words in Soda Pop, Fruit Family, Super Porter and Balloon Archer, which keep
 0A6ABD ; their own names: what the two words mean differs per game
+
+# ==== eleventh pass (banks 4/0) ====
+# --- Baseball (catalog 11), eleventh pass: fielding helpers. Fielding-side records (team 0x1B2A): +4 / +8 32-bit
+#     fine x / z (about the whole position +0x10 / +0x14 times 64), +0x0A / +0x0E run target, +0x2D base held,
+#     +0x30 task, +0x31 the fielder's post (0 catcher / home, 1-3 the basemen, 8 the pitcher; 4-7 the others)
+#     (observed in a RAM dump at frame ~2480 from the frame-2470 savestate; code) ---
+030841 baseball_run_speed_class
+030841 ; (team, index): 0 a computer fielder, 1 a computer runner, 2 one of the player's fielders, 3 one of the
+030841 ; player's runners; record +0x2B = 1 marks the computer's side. baseball_player_run_to picks its speed table by
+030841 ; it (0xC1D7 / 0xC1E5 / 0xC1BB / 0xC1C9; for the player's fielders difficulty [0x1858] 1 adds a quarter and 2
+030841 ; more) (code; observed in RAM dumps: at frame ~2481 the player bats and the fielding team's +0x2B are all 1, at
+030841 ; ~6282 the computer bats and the batting team's are)
+0330C1 baseball_nearest_fielder_to_point
+0330C1 ; (team, x, z 32-bit): the index of the team's player nearest to the point (squared distance on +0x10 /
+0330C1 ; +0x14); used only by baseball_pick_relay_receiver (code)
+03334E baseball_pick_relay_receiver
+03334E ; (thrower, receiver): the player who should take the throw. Throws from fielders 4-6 to 2 or 7, and to the
+03334E ; pitcher 8 while 32-bit [0x1D26] > 25 * [0x183D], go straight to the receiver; so do throws shorter than
+03334E ; 25 * [0x183D] * 64; else the player nearest the middle of the throw (baseball_nearest_fielder_to_point) takes
+03334E ; it unless that is the thrower or the receiver. Called by baseball_start_throw for every throw (code; "relay" is
+03334E ; inferred: with the field scale [0x183D] = 0x13 seen at frame ~2480 the limit is beyond any throw on the field,
+03334E ; and nothing in bank 0 writes [0x1D26], so the relay may never happen; name unsure)
+033EA6 baseball_runner_near_holder
+033EA6 ; (holder, runner, distance 32-bit): 1 when the runner is within distance * [0x183D] * 64 of the holder in fine x
+033EA6 ; (+4) or in fine z (+8), else 0. Its only caller, baseball_holder_runner_target_base, passes just two words, so
+033EA6 ; the distance is read from that caller's locals (the holder's base and its -1 result) (code; that this makes the
+033EA6 ; test fail is inferred: the high word is -1 until a target is found)
+033F52 baseball_holder_runner_target_base
+033F52 ; (holder): for the base the holder stands on (+0x2D mod 10 = 1-4): a runner leaving it (legs 102; 201 or 203;
+033F52 ; 302 or 304; 403) with +0x37 above 8 and near the holder (baseball_runner_near_holder) gives the base he runs to
+033F52 ; (2; 1 or 3; 2 or 4; 3), else -1. With a base, baseball_holder_play_lead_runner runs the holder himself to
+033F52 ; it with the ball (task base*10 + 0x1F4 + target, his own base covered by baseball_fielder_cover_base); with -1
+033F52 ; he throws (code; the return was not reached in 1500-frame runs from the frame 2470, 4205, 6270 and 9000
+033F52 ; savestates; see baseball_runner_near_holder)
+035F86 baseball_fielder_back_up_base
+035F86 ; (fielder, base): runs the fielder to a spot beyond the base's cover point (table 0xC135 / 0xC149 * [0x183D]
+035F86 ; << 6): base 0 (home) z + 3 * [0x183D] << 7, base 1 x - that, base 2 z - 5 * [0x183D] << 7 and x by side,
+035F86 ; else x + 3 * [0x183D] << 7; then baseball_fielder_run_to and task 0x1FD (code; "back up" is inferred from
+035F86 ; the callers: it is used when someone else covers the base)
+036324 baseball_fielder_after_throw
+036324 ; (fielder): called by baseball_update_player at the end of a throw (action 6, frames 0x10-0x17): a fielder whose
+036324 ; task is a base (1-4) takes the stance for his pose (+0x28); else, for his post +0x31 (0 = home, as 4): when nobody
+036324 ; covers it (baseball_base_covered) he runs to its cover point with task 0x1F4 + post, else
+036324 ; baseball_fielder_back_up_base (code)
+036D53 baseball_resolve_base_cover
+036D53 ; (fielder, base): from baseball_fielder_arrived: every fielder whose task is to cover that base (0x1F5-0x1F8)
+036D53 ; either throws to the arrived fielder (when his +0x35 high byte is set, baseball_start_throw) or backs up
+036D53 ; (baseball_fielder_back_up_base); a fielder other than the arrived one already standing on the base (task 1-4)
+036D53 ; sends the arrived fielder to back up instead (code)
+063C0E baseball_cover_fielder_for_base
+063C0E ; (base, fielder): who covers a base: second base (2) the shortstop 7 when the fielder is the second baseman 2,
+063C0E ; else 2; first or third base the pitcher 8, or the baseman (base mod 4) when the fielder is the pitcher; called
+063C0E ; by baseball_fielder_cover_base (code; "shortstop" for player 7 is inferred)

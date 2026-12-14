@@ -6352,7 +6352,8 @@
 0922D9 ; switch on the picture 0-9 (table 0x9173): load_palette_set3 for its pieces (code)
 # --- Escape the Trap (tenth pass). A monkey on the rim drops stone pieces into the pit; the bear climbs them.
 #     Piece records 0x168D + 0x0E*i (0x78 of them): +0 frame (shape and turn), +2 state (0 held / drawn, 1 and 2
-#     falling or settling, 3 removed), +3 x, +4 y, +6.. four (column, row) cell pairs (0xFFFF = none); the next
+#     falling, 3 settled: set by escapethetrap_update_falling_piece on landing; eleventh pass, code), +3 x, +4 y,
+#     +6.. four (column, row) cell pairs (0xFFFF = none); the next
 #     piece [0x1D1D]; the bear [0x167F] / [0x1680] x / y (code; monkey, bear and pieces observed with -c 74) ---
 030000 escapethetrap_draw_bear
 030000 ; the bear (sprite 0x73, or 0x6B when crushed, action 4) into slots 0xEB-0xEC; once its y is up to 0x5D
@@ -6833,6 +6834,250 @@
 05A3F1 ; (view, dx, cb): the horizontal twin of bank 1 0x084596 map_view_cb_scroll_y, which it matches by shape; it steps
 05A3F1 ; the view's x field (R3 += 0x07) and calls map_view_cb_step_x 0x05A133, so it is the x routine. Same code as
 05A3F1 ; bank 0 0x06F71E map_view_cb_scroll_x. Named by hand so propagation from bank 1 cannot give it the y name (code)
+
+# ==== eleventh pass (banks 4/0) ====
+# --- Jumping Boy (catalog 75), eleventh pass. Level objects updated each frame by jumpingboy_states (code; each
+#     observed by patching the routine to RETF with -c 75, Right held and lives poked) ---
+00E7CC jumpingboy_update_crocodile
+00E7CC ; level 1: the crocodile swimming between world x 0x1ED and 0x261 (sprite 8, frame 0 going left, 2 going right,
+00E7CC ; timer [0x1A6B]); it carries the boy while he stands on its back (boy y = crocodile y [0x1A6E] - 5) (code;
+00E7CC ; observed: patched out, the crocodile in the water goes)
+00EA91 jumpingboy_update_spring_flowers
+00EA91 ; levels 1 and 2: the yellow flowers on green coil springs (sprite 0x25; records 0x1A87 on level 1, 0x1A8B and
+00EA91 ; 0x1A8F on level 2), drawn with squash frames while the boy bounces on one ([0x1645]) (code; observed: patched
+00EA91 ; out at frame 800, the spring flowers go)
+00F31A jumpingboy_update_fish
+00F31A ; the leaping fish (sprite 0x20): 13 records 0x1AC1 + 5*i (+0 level, +1 tick, +2 frame, +3 x, +4 y); up to
+00F31A ; tick 0x78 it leaps (sfx 0x12 at tick 0x19, x -2 a tick, y -2 rising until tick 0x3C, then +2; frame every
+00F31A ; 0x18), then waits to tick 0x21B and restarts 0xF0 further right at y 0x10E; none on levels 2 and 5.
+00F31A ; A fish touching the boy (not powered up) knocks him off: action 10, sprite 0x7C frame 4, sfx 0x27 (code;
+00F31A ; observed: patched out, the fish leaping at the bottom right goes)
+08727B jumpingboy_fish_box
+08727B ; (fish, &right, &left, &bottom, &top): the fish's hit box by its frame (switch table 0xC3A1, five sizes, e.g.
+08727B ; 0x1E x 0x24), widened by jumpingboy_boy_size and placed at sprite slot 0xD9's position; used by
+08727B ; jumpingboy_update_fish (code)
+065C0C jumpingboy_catch_ladder
+065C0C ; levels 2 and 5: while the boy is jumping (actions 5-8) and [0x1646] = 0, his centre inside a ladder box (3-word
+065C0C ; records 0x1A44 on level 2, 0x1A59 on level 5, count [0x1649]) grabs the ladder: action 2 (facing it), sprite 0x68
+065C0C ; frame 0, x snapped to the ladder (code)
+# --- Panda Labyrinth, eleventh pass ---
+020BF3 pandalabyrinth_cell_corner_variant
+020BF3 ; (type, row, col): 1 when type is not 0x0D, col is not 0 and either type 0 with cells (row, col-1) and (row+1, col)
+020BF3 ; both empty (< 0), or type 1 or 2 with both filled (> 0); pandalabyrinth_draw_maze then uses frame 8, 6 or 7 for
+020BF3 ; types 0, 1, 2 (code; that the other frame is a corner piece is inferred, name unsure)
+# --- Build Road, eleventh pass ---
+027902 buildroad_start_points_popup
+027902 ; (points): starts the floating points number once ([0x1AD6] = 1): value [0x1AD7], timer [0x1AD8], frame step
+027902 ; [0x1AD9] = -1, at the girl's x [0x1AAE] - 0x10, y [0x1AAF] - 0x2D; buildroad_draw_hud draws its three digits
+027902 ; (sprite 0x55, slots 0xE8-0xEB) and adds the points to the score [0x1605] at the end. Callers pass 200 after
+027902 ; clearing a board cell (-1) (code)
+027A90 buildroad_piece_over_girl
+027A90 ; (mode): 1 when a cell of the falling piece (0x1ACB) is in the row above the girl ([0x1AAD] - 1) at her column,
+027A90 ; or at column - 1 / - 2 while her action is 1; 0 when there is no piece (code)
+027DF6 buildroad_check_piece_over_girl
+027DF6 ; after the player has moved or turned the piece ([0x160C]) and the girl's action is up to 9 (actions 8, 9 and
+027DF6 ; 0x0D with [0x1AAA] <= 3 use mode 0): when buildroad_piece_over_girl says so, girl action 0x0D (frames
+027DF6 ; 0x11-0x13), the previous action kept in [0x1AAA] (code; what action 0x0D shows was not observed: a duck or
+027DF6 ; a look up, name unsure)
+# --- Escape the Trap, eleventh pass. Piece kind 0x31 is a bomb: on landing it disappears, [0x1688] = 1 (the
+#     blast), the bear stands still (action 5) if on the ground, escapethetrap_bomb_blast, then
+#     escapethetrap_drop_loose_pieces, sfx 0x61 (code). Piece state 3 is "settled": escapethetrap_update_falling_piece
+#     sets it when a piece lands (code) ---
+030134 escapethetrap_draw_blast
+030134 ; while [0x1688] = 1: sprite 8 frames 0-4, 8 ticks each, at [0x168B] / [0x168C] into slots 0xED-0xF0; then
+030134 ; [0x1688] = 0 (code; that it is the bomb's explosion is inferred from its caller)
+032D96 escapethetrap_bomb_blast
+032D96 ; (piece): clears the eight grid cells around the bomb (a grid cell holds piece * 10 + cell); a bear in one of
+032D96 ; them is crushed (action 4, sfx 0x52); every piece that lost a cell goes through escapethetrap_reshape_piece (code)
+03302D escapethetrap_reshape_piece
+03302D ; (piece): a piece with no cells left is freed (state 0, cells -1); else it gets the frame for its remaining
+03302D ; cells, case by case per shape (2439 words; the cases were not mapped one by one) (code)
+032C45 escapethetrap_drop_loose_pieces
+032C45 ; (y): every settled piece (state 3) at or above y + 0x10 recomputes its cells (escapethetrap_set_piece_cells)
+032C45 ; and, when it can move down, falls again (state 2) with its old grid cells cleared (code)
+03425A escapethetrap_check_bear_hit
+03425A ; a falling piece (state 2) over the bear (within 0x1F in x for the two-wide kinds 0x0B/0x0C/0x17/0x18/0x23/
+03425A ; 0x24/0x2F/0x30, else 0x0F; y from bear y - 0x20 to bear y): action 3 (hit), [0x1D24] = piece, sfx 0x52,
+03425A ; [0x1682] = 1; once the piece is at bear y - 0x10 or lower, action 4 (crushed), whose frames [0x1D20] step up
+03425A ; to 3 every 10 ticks ([0x1D21]) (code)
+034562 escapethetrap_check_side_blocks
+034562 ; [0x1D26] / [0x1D29] = 1 when a falling piece at the bear's height is right beside him on the left (x = bear
+034562 ; x - 0x28 for two-wide kinds, - 0x18 else) or on the right (x + 8); escapethetrap_player_input then does not
+034562 ; walk him that way (code)
+# --- Motorboat, eleventh pass: the computer boat's AI (code) ---
+03E856 motorboat_cpu_relative_distance
+03E856 ; [0x1610] += the cpu boat's speed + 0x10 - the player's speed [0x1630]; each 0x40 moves the cpu boat's 32-bit
+03E856 ; relative position (+0x24 of 0x166A) on; +0x12 = 1 while that is within -0x3C00..0x4B00 (near the player),
+03E856 ; else 0 (code)
+03F27A motorboat_cpu_closest_object
+03F27A ; (list): the object of the list with the smallest non-negative gap ahead (boat position >> 6 - object +0x0F)
+03F27A ; and +0x0A <= 0, or 0 when none (code)
+03F3A2 motorboat_cpu_react_to_object
+03F3A2 ; [0x161B] = 0; takes the object pool [0x180B] while the cpu boat is near the player, else [0x18E0]; for the
+03F3A2 ; closest object: kinds 0-2 and 6 motorboat_cpu_steer_to_object (unless the counter [0x18E7] is above 3, then
+03F3A2 ; steering +9 = 0), other kinds motorboat_cpu_dodge_object (unless [0x18E8] > 0); then motorboat_cpu_hit_objects
+03F3A2 ; (code; which kinds are good ones is inferred: the kind numbers were not matched to the objects on screen)
+03F459 motorboat_cpu_steer_to_object
+03F459 ; (object): within 0x60 ahead and not overlapping sideways: [0x161B] = 8 when the boat's x is left of the
+03F459 ; object's x + 0x0E, else -8, so it steers toward it (code)
+03F574 motorboat_cpu_dodge_object
+03F574 ; (object): within 0x80 ahead and overlapping sideways: [0x161B] = 8 and +0x22 += 0x80 when the boat is at or
+03F574 ; right of the object, else -8 and -0x80, so it steers away (code)
+# --- Seize Jewelry, eleventh pass. Seen with -c 222 and the scroll poked ([0x1605] = 0x17): the villain at the top
+#     is a pirate with a stack of barrels beside him and a treasure chest on the ledge to his right (observed; that
+#     the rolling "boulders" are those barrels is inferred) ---
+0458B4 seizejewelry_hero_jump
+0458B4 ; the hero's jump (actions 0x0B and 0x0C), started by A in seizejewelry_handle_input: standing gives step 0
+0458B4 ; (action 0x0B for sprites 0x7F / 0xAA, else 0x0C), walking step +-0x11 and action 0x0B; a frame every 3 ticks
+0458B4 ; ([+2] = 1: frames 0x28-0x2A ending at 0x1C, else 4-6 ending at 7), x += step each frame, y += 0x1E at the
+0458B4 ; first; it lands on the ramp (seizejewelry_ramp_y - 10) at the last and stands (code)
+045AD1 seizejewelry_hero_jump_b
+045AD1 ; action 0x0C: a wrapper that calls seizejewelry_hero_jump (code)
+046DB7 seizejewelry_draw_chest_closed
+046DB7 ; the chest record 0x1765 (+0 state, +1 x, +2 y (-0x4D on level 1), +3 frame, +4 tick) drawn closed: sprite 8
+046DB7 ; frame 0 (code; observed: a closed chest beside the pirate at the top)
+046E1D seizejewelry_draw_chest_open
+046E1D ; state [0x1765] = 1 (set by seizejewelry_hero_ladder when the hero climbs onto ramp 0, the goal, action 6):
+046E1D ; the chest opens, frames 1-6 every 4 ticks (code; observed with [0x1765] poked to 1: the chest open and full
+046E1D ; of gold)
+# --- Balloon Boy, eleventh pass ---
+04AB61 balloonboy_boy_enter
+04AB61 ; action 0: the boy floats down (y speed +2) with frames 0-6 every 12 frames while y > 0; then frame 0, action 1,
+04AB61 ; sprite 0x0F, [0x18F5] = 1 (code)
+04B3A9 balloonboy_find_platform_span
+04B3A9 ; (&span, object): looks up the level's object table (levels 0-3: 0x4D / 0x60 / 0x5C / 0x6A entries of 5 words
+04B3A9 ; at 0xB4F8 / 0xB679 / 0xB859 / 0xBA25) for a platform (kind 0x6E, or 0x68) within 0x3B of the object's x; the
+04B3A9 ; span is its x -+ 15, 30, 45 or 60 by its size, + 4; called by balloonboy_build_level (code)
+04C75C balloonboy_balloonist_drift
+04C75C ; keeps the balloonist inside screen x 0x13..0x12C and y 0x27..0xC8 (pushed back 7 px with a new random
+04C75C ; direction), else every other frame moves him a step of 6 in his direction (16 directions, table 0xBC64) (code)
+# --- Puzzle Connection, eleventh pass ---
+04EF34 puzzleconnection_check_clear
+04EF34 ; when the moved piece's cell ([0x185F] / [0x1860]) is of kind 5 and no other kind-5 cell has word +0 = 0:
+04EF34 ; state 7 (the clear animation), [0x1600] = -1, sprites 0xD5-0xDE cleared (code; that kind 5 marks the
+04EF34 ; target cells is inferred)
+# --- Racing (Kart), eleventh pass. 0x082337, 0x082382, 0x0849EE and 0x084CF8 are the same code as bank 6
+#     crazymoto_view_tile_index_b, crazymoto_view_tile_index, crazymoto_build_bike_scale_table and
+#     crazymoto_build_scenery_b_scale_table (code; game-prefixed so they stay with Racing) ---
+05ABF1 racing_stat_add
+05ABF1 ; (index 0-2, delta): 0x1770 + index += delta, kept within 0..9; racing_player_state_clear sets all three to 5
+05ABF1 ; and nothing else reads them; untraced code at 0x08746A adds 1 to a random one below 9 (code; unused stats,
+05ABF1 ; inferred; name unsure)
+05AF68 racing_player_accelerate
+05AF68 ; A held: speed += 8 + 1 below the top speed [0x1778]: every frame below 0x80, on frames with [0x1643] (2 of 3)
+05AF68 ; up to 0xC3, [0x1644] (3 of 4) up to 0xE3, [0x1645] (5 of 6) up to 0xFF, every frame above; while steering
+05AF68 ; (+5 not 0) only on [0x1643] frames (code)
+082337 racing_view_tile_index_b
+082337 ; (period, cell, pos): pos mod period made non-negative, / cell; used by racing_tilemap_scroll (code)
+082382 racing_view_tile_index
+082382 ; the same for racing_tilemap_init (code)
+0849EE racing_build_kart_scale_table
+0849EE ; the 12 depth rows of table 0x1A05 ([0x1A10] = 0x7F) from ROM 0xCAC2, read by racing_kart_scale_step (code)
+084CF8 racing_build_scenery_b_scale_table
+084CF8 ; 20 entries at 0x1A23 from ROM 0xCE7E, read by racing_scenery_scale_step_b (code)
+0874EF racing_player_grade
+0874EF ; called by racing_update_player each frame: [0x1777] = 4 and returns 4 through racing_player_grade_exit; the
+0874EF ; code skipped (0x0874FB-0x087524) would grade [0x176D] (0-100, starts at 100; clamp at untraced 0x0874CB) into
+0874EF ; 0-3 by 0x18 / 0x31 / 0x4A; nothing reads [0x1777] (code; what is graded is unknown, name unsure)
+087525 racing_player_grade_exit
+087525 ; the epilogue (SP += 1, POP BP, RETF) of racing_player_grade, reached by PC = 0x7525 at 0x0874F9 and
+087525 ; 0x087523 (code)
+# --- Cake Party, eleventh pass ---
+061EC6 cakeparty_draw_score
+061EC6 ; the SCORE label (sprite 0x2F at 0xA9, 0x0F) and four digits of [0x160B] (sprite 0x25, x 0xF2-0x11C, y 0x0D);
+061EC6 ; sfx 0 when the score rose by more than 0x1D since the last frame ([0x160A]); a gain of exactly 40, 50, 60, 70,
+061EC6 ; 80 or 90 in one frame adds a bonus of 40, 100, 180, 280, 400 or 550 (code; that this is a combo bonus for
+061EC6 ; 4-9 cakes at 10 points each is inferred)
+# --- Super Brick, eleventh pass. Special cell kinds 9-17, read from RAM dumps on levels 1, 4, 5, 9 and 12
+#     (level chosen by patching 0x085917) and patch-out images (observed); what each does is from the code ---
+0683A1 superbrick_update_special_cell
+0683A1 ; (cell): switch on kind - 9 (table 0x9EFF): 9 the blue box (sprite 0x0E frame 0; levels 5 and 9); 11 the
+0683A1 ; magnet (level 4, top): while [0x162A] = 1 it lifts the gems in its column 3 px a frame (sfx 0x2C); 12 the
+0683A1 ; pressure switch (level 4, bottom): [0x162A] = 1 (frame 1) while a gem sits on it; 13 frame 4 only; 14 the
+0683A1 ; cannon (level 5, row 4 col 1): its beam (sprite 0x49) frames [0x162B] from [0x162E] to [0x162D] every 3 ticks;
+0683A1 ; gems in row 4 not shielded by a blue box vanish (state 1); 15 the crumbling block (level 5): with a gem on it,
+0683A1 ; frame [0x162F] steps every 4 ticks and past 8 it turns empty and the gem falls; 10, 16, 17 nothing (code;
+0683A1 ; the pieces' roles are inferred from it)
+0689F7 superbrick_set_beam_range
+0689F7 ; the cannon beam's frame range: a blue box (kind 9) in row 4 at column 3 or 4 gives frames 5-7, at 5 or 6
+0689F7 ; 8-0x0B, at 7 (or row 5 column 7) 0-4 (code; that the frames are beam lengths is inferred)
+# --- Run (100 m race), eleventh pass ---
+0693C9 run_start_runners
+0693C9 ; the start after tick 0x78: the runners' crouch animations (speed 10 up to frame 5, 1 at frames 6-7, "set",
+0693C9 ; 0x32 after); the player holds at frame 7 until GO ([0x166C] = 1); A newly pressed then sets [0x160F] = 1
+0693C9 ; (nothing reads it); when a runner's animation ends: +0x0F = 2, speed 0x40 + rand(8), running animation 0x18C;
+0693C9 ; with all three [0x1726] = 1 (code)
+077DCB run_cpu_relative_advance
+077DCB ; a cpu runner: +0x0C += its speed (minus the player's speed [0x166A] while +0x0D is below the course length
+077DCB ; [0x1654]); each 0x80 moves its relative distance +1 by one step (code)
+0810EC run_runner_screen_x
+0810EC ; (record): base [0xD587 + row + 3] + the lateral offset +0 * scale [0xD50F + row] >> 7 (code; that it is the
+0810EC ; x coordinate is inferred, the other one comes from run_mirror_x(+3))
+0813B8 run_cpu_anim_frame
+0813B8 ; the twin of run_player_anim_frame for the cpu runners' animations 0x1747 / 0x1751 (code)
+090A1C run_count_segment_time
+090A1C ; [0x168D] += 1 on frames where the period-2 counter [0x1692] is not 0; reset by run_course_next_segment;
+090A1C ; nothing reads it (code)
+091887 run_clear_backdrop_redraw
+091887 ; [0x1724] = 0, each frame from run_main; run_animate_backdrop sets it and run_states redraws (code)
+# --- Swim, eleventh pass (each observed by patching it to RETF with -c of Swim) ---
+06CFA6 swim_animate_crowd
+06CFA6 ; every 0x14 frames toggles [0x167D] and redraws the crowd text window (swim_text_window_record(0, 0x640, 0x40,
+06CFA6 ; [0x163E], 0, 0x140, 0x40, 0xDD11)) (code; observed: patched out, the crowd rows stop changing)
+06D25F swim_draw_ad_boards
+06D25F ; sprite 0x0B frames 0 / 1 every 0x80 px at y 0x42 along x 0..0x53F (code; observed: patched out, the "2008"
+06D25F ; sponsor boards go)
+06D31E swim_draw_lane_ropes
+06D31E ; the five lane ropes (switch table 0xC937; x from 0x5C to 0x5E4, y 0xDB / 0xA8 / 0x8C / 0x7B / 0x6F) (code;
+06D31E ; observed: patched out, the yellow ropes go)
+06E25B swim_clear_offscreen_columns
+06E25B ; clears the columns of TEXT layer 1's map outside the view [0x163E]..+0x13F, before the result board (code)
+# --- Motocross, eleventh pass ---
+06FAAA motocross_clear_keys
+06FAAA ; [0x1630]-[0x1635] (Up..B key states) and [0x1636] = 0 (code)
+06FF83 motocross_init_fuel_can
+06FF83 ; the fuel can: sprite 0x60, state 0, x 0x320, y 0x46, [0x1687] / [0x1688] = 0x16 (code)
+07CAC0 motocross_put_metasprite
+07CAC0 ; (hdr, x, y, slot): copies hdr[1] four-word sprite records from hdr[0] (as metasprite_load fills them) into the
+07CAC0 ; sprite buffer [0x1FEA] at slot, offset by x / y, x wrapped to -0x60..0x19F, y to -0x80..0x17F (code)
+0884B5 motocross_ramp_slope_test
+0884B5 ; (&box): ramps of kind 4 (course 1) or 8 (other courses) while the bike sprite [0x1639] is 0x37: 0 while the
+0884B5 ; bike's box is above the ramp's stepped slope (y limits per x band from [0x167C] / [0x167D]), else 1 (code)
+# --- Good Fisherman, eleventh pass ---
+071000 goodfisherman_banner_sprite
+071000 ; (sprite, x, y, i): unfolds frames i*12..i*12+11 every 3 ticks, then bobs y by 2 (0x75-0x7A, 0x57-0x5C for
+071000 ; banner 0x66); after 0x28 ticks acts on [0x160C]: 0x64 play, 0x65 next level (fade 0x5B), 0x67 time up (sfx 4,
+071000 ; banner 0x68), 0x66 / 0x68 [0x1602] = 1 (code)
+07120D goodfisherman_banner_level_number
+07120D ; the level number on the start banner, frames up to ([0x1608] - 1) * 12 + 11 (code)
+# --- Greedy Girl, eleventh pass ---
+0721B4 greedygirl_tail_follow
+0721B4 ; (i): tail record 0x173F + 0x0E*i: +8 direction (record 0 from [0x16DA]: Up 0x38 -> 0, Right 0x34 -> 1, Down
+0721B4 ; 0x0D -> 2, Left 0x30 -> 3; the others copy the record before), +5 y = row*16 + 0x20, +4 x = col*16 + 0x50 (code)
+08B34A greedygirl_wait_restart
+08B34A ; state [0x16CE] = 2 after a crash: greedygirl_reset_round once enemy 0's tick [0x16EF] reaches [0x16D6]*4 - 1
+08B34A ; (code)
+# --- Crazy Fighter, eleventh pass ---
+07E289 crazyfighter_set_wave_table
+07E289 ; [0x1B82]:[0x1B83] = 0x195CBE / 0x196228 / 0x196BA6 / 0x1973C4 for stages 0-3, read by
+07E289 ; crazyfighter_stage_script (code)
+092C26 crazyfighter_start
+092C26 ; [0x1632] = 5; crazyfighter_main runs it while [0x1632] = 0, then crazyfighter_states (code; same shape as
+092C26 ; run_start)
+# --- Jumping Eggs, eleventh pass ---
+07ED8F jumpingeggs_draw_banner
+07ED8F ; (sprite, x, y): phase [0x160C] 0 opens it (frames [0x160B] 0-2 every 4 ticks), 1 holds 16 ticks, 2 runs to
+07ED8F ; frame 7 and then acts on [0x1608]: 0x66 play ([0x1601] = 1, x = -100), 0x68 the ranking ([0x16A9] = 1),
+07ED8F ; 0x69 -> 0x6A, 0x6A -> 0, 0x6B -> 0x68, 0x6C -> 0x66 (code)
+# --- Super Pizza, eleventh pass ---
+083B29 superpizza_draw_trays
+083B29 ; sprite 0x84 at (0xB8, 0x99) and the seven topping trays (positions table 0xA15A): tray sprite [0x1686 + i]
+083B29 ; frame 2 when selected ([0x1619]) else 0, and its count (sprite 0x24 frame count - 1); empty trays sprite 0x83
+083B29 ; (code; observed: patched out, the tray panel at the bottom right goes)
+084057 superpizza_draw_rating
+084057 ; the result: sprites 0x2D / 0x47 / 8, counting [0x160E] up to the 0-100 rating [0x160D], drawn with sprite 0x3C
+084057 ; digits and frame 10 (a percent sign, inferred), 100 as "100"; then 60 or more gives banner 0x65 (0x66 after
+084057 ; level 8), less 0x68, after 0x1E ticks (code)
 
 # ==== end game-internal routines ====
 
