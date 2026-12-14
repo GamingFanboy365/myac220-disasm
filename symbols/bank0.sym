@@ -6651,10 +6651,12 @@
 07B576 ; game state 2 with the message by [0x1635]: player won -> 0x0C K.O. (CPU health 0) or 6 YOU WIN!, CPU won -> 8,
 07B576 ; else 0x0A DRAW!; clears sprites 0x2E-0x39, [0x1600] = 1 (code)
 # --- Unreached routines and small leftovers, ninth pass ---
-0274EF bowling_draw_meter_unused
-0274EF ; never called: when record +0x272 is set, steps +0x270 by +0x272 toward +0x271 (hold timer +0x273 = -0x1E)
-0274EF ; and draws a vertical bar +0x270 pixels high from sprite 0x264 (frame 3 = 16-pixel and frame 2 = 7-pixel
-0274EF ; pieces, frames 0/1 the ends) at (x, y); +0x270 is the value bowling_swing_power_level reads (code)
+0274EF bowling_draw_power_meter
+0274EF ; called from bowling_draw_lane_view (0x02327E and 0x023296): when record +0x272 is set, steps +0x270 by +0x272
+0274EF ; toward +0x271 (hold timer +0x273 = -0x1E) and draws a vertical bar +0x270 pixels high from sprite 0x264 (frame 3
+0274EF ; = 16-pixel and frame 2 = 7-pixel pieces, frames 0/1 the ends) at (x, y); +0x270 is the value
+0274EF ; bowling_swing_power_level reads (code; observed by the wiki check: a breakpoint hits at frame 2 and, patched to
+0274EF ; RETF, the vertical meter is missing during the throw; tenth pass, was bowling_draw_meter_unused "never called")
 08E7DD sbus_mix_byte
 08E7DD ; (b): (b & 0x0F) + 1 rounds of b = (b + 1) ^ 0x12, b ^= b >> 7, then b = 0xAA - b when b & 3 else b + 0xBB (8-bit);
 08E7DD ; returns b + 1; only caller sbus_expected_reply (code)
