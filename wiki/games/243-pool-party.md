@@ -54,10 +54,20 @@ Code entry points *(code, bank 2)*:
 - **Jumping.** A, newly pressed while no child is in the air, makes the waiting child jump from
   deck slot [0x1627], which steps through 0–5 (`poolparty_jump_key` 0x03C55C). The HUD shows
   SUCCEED [0x1603] and SCORE [0x1604] (`poolparty_draw_hud` 0x03EBAE).
-- **Landing** *(seventh pass)*. A child that lands on a ring adds one to SUCCEED and raises SCORE,
-  with a sound, a pop-up and a reaction from the kangaroo DJ; a miss drops the child into the water
-  (`poolparty_update_jumper` 0x03C5EA). *(observed)* One landed jump gave SUCCEED 001 and
-  SCORE 00020. The game is over when none of the five children is left
+- **Landing** *(seventh pass, corrected in the tenth)*. A child that lands on a float adds one to
+  SUCCEED and raises SCORE, with sfx 0x5A and a reaction from the kangaroo DJ (landing branch at
+  0x03C730); a miss drops the child into the water (`poolparty_update_jumper` 0x03C5EA). An
+  earlier note also gave the landing a pop-up; there is none: the routine taken for it,
+  `poolparty_draw_splash` (0x03E3AB, called at 0x03C753), is the white splash (sprite 0x51) of a
+  miss, drawn while the child's fall tick is 0x29–0x36 *(code)*. *(observed)* One landed jump gave
+  SUCCEED 001 and SCORE 00020; in a `-c 243` run with A at frame 400 the child landed on a tub
+  (SUCCEED written at frame 441) and frames 432–484 show the HUD change and the child waving, but
+  no pop-up. The splash of a miss was seen in frames 514–526 of another run.
+- **Tipping floats** *(tenth pass)*. At each jump, every float of the round's pattern (turtle,
+  tubs) whose x at the moment the child lands will fall in 0x88–0x9F or 0xB5–0xCC is marked to tip
+  over (`poolparty_mark_tipping_floats` 0x03E2B3); it then rolls over (ticks 0x28–0x3C) and leaves
+  the pattern (`poolparty_animate_tipping_floats` 0x03DA60) *(code; observed: a tub turns over as
+  the child falls in, frames 514–538)*. The game is over when none of the five children is left
   (`poolparty_check_game_over` 0x03D93B).
 - **States** [0x1601] (through the table at 0x9D55): −1 GAME OVER banner (150 frames, sfx 0x0F),
   1 play, 2 set-up, 3 READY ! (150 frames), 4 a second banner with sfx 0x59 (*inferred*: a "go"
@@ -124,6 +134,8 @@ game is entered and kept only in RAM *(code)*.
 | `poolparty_preset_results` / `poolparty_sort_results` / `poolparty_rank_player` | 0x03E5D1 / 0x03E60F / 0x03E757 | the RESULTS table |
 | `poolparty_results_setup` / `poolparty_results_keys` | 0x03E448 / 0x03E507 | states 6 / 5 |
 | `poolparty_launch_jump` / `poolparty_update_jumper` | 0x03D453 / 0x03C5EA | the jump / landing: SUCCEED and SCORE, or into the water |
+| `poolparty_draw_splash` | 0x03E3AB | white splash of a miss (not a landing pop-up) |
+| `poolparty_mark_tipping_floats` / `poolparty_animate_tipping_floats` | 0x03E2B3 / 0x03DA60 | floats in two x bands at landing time tip over and leave |
 | `poolparty_check_game_over` | 0x03D93B | no child left → GAME OVER |
 | `poolparty_animate_dj` / `poolparty_dj_react` | 0x03BC41 / 0x03BC93 | the kangaroo DJ |
 | `poolparty_move_rings` | 0x03BCE3 | the floating rings and tubs drift |
