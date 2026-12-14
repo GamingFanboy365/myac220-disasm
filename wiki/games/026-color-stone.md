@@ -39,8 +39,16 @@ calls the frame wait 0x0A6E50 with argument 1 (call at 0x0A17D2).
   touched them, flashed as outlines and from then on was drawn joined to them. Holding Up then
   stacked the two pairs into a 2 × 2 square: **STAGE CLEARED** (10 moves, 3 seconds). The first
   icon of the 20-icon panel turned pink, and stage 2 started with a new wall layout (four
-  vertical wall strips with blocks between them). The 20 icons are probably the stage count
-  *(inferred)*.
+  vertical wall strips with blocks between them). The 20 icons are the stage count: after each
+  cleared stage the stage's icon is animated (sfx 0x0E), and **after stage 20** a final banner
+  shows, the stage goes back to 1 and the game fades out and returns to the menu
+  (`colorstone_mark_stage_icon` 0x04BD68, `colorstone_draw_all_cleared` 0x04BE8D) *(code, bank 0,
+  fourth pass)*.
+- *(code)* One cell is 12 pixels; a move steps every free block one cell in the pressed direction
+  (`colorstone_step_blocks` 0x04A928), then MOVE goes up by one and the layout is rebuilt
+  (`colorstone_end_move` 0x04C1D2). TIME hh:mm:ss counts up to 99 hours
+  (`colorstone_clock_tick` 0x04BD27). The RESTART box restarts the stage on YES and just closes on
+  NO (`colorstone_restart_input` 0x04C0B2).
 
 ## Controls
 
@@ -53,8 +61,10 @@ calls the frame wait 0x0A6E50 with argument 1 (call at 0x0A17D2).
 
 ## Screens and modes
 
-STAGE nn banner → play → STAGE CLEARED → next stage *(observed for stage 1 → 2)*. No failure
-state was seen; the clock only counts up.
+STAGE nn banner → play → STAGE CLEARED → next stage *(observed for stage 1 → 2)*; after stage 20
+a final banner and the menu *(code)*. No failure state was seen; the clock only counts up. In code
+[0x1604] is the screen: 0 stage banner, 1 play, 2 RESTART box, 3 stage cleared, 4 stage icon, 5
+all stages done (table 0xE817).
 
 ## Graphics
 
@@ -86,9 +96,14 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `colorstone_init` / `colorstone_init_vars` | 0x0A5A54 / 0x0A5949 | state words 0x1600–0x1606 and 0x182F cleared, [0x1838] = 0x32/0x3C, metasprites |
 | `colorstone_update` | 0x04B37E | every frame while [0x1603] == 0, state machine on [0x1604] and [0x160A] |
 | [0x1603] | RAM | 0 while the game runs |
-| [0x1604], [0x160A] | RAM | state variables |
+| [0x1604], [0x160A] | RAM | screen (0–5) / move direction 1–4 |
+| [0x1606] / [0x1607] | RAM | stage 1–20 / moves |
+| `colorstone_step_blocks` / `colorstone_end_move` | 0x04A928 / 0x04C1D2 | move free blocks 12 px; MOVE + 1 |
+| `colorstone_restart_input` | 0x04C0B2 | RESTART? YES/NO |
+| `colorstone_mark_stage_icon` / `colorstone_draw_all_cleared` | 0x04BD68 / 0x04BE8D | stage icon; after stage 20 final banner and exit |
+| `colorstone_clock_tick` | 0x04BD27 | clock up to 99 h |
 
 ## Open questions
 
-- Exact meaning of B; whether the stage target is always "one piece" or a given shape; what the
-  stage list after 20 holds.
+- Exact meaning of B (no B handling was named in the fourth pass); whether the stage target is
+  always "one piece" or a given shape. (Answered: 20 stages, then the game ends *(code)*.)

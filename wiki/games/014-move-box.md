@@ -37,14 +37,21 @@ logic every second frame.
   round holes on the left, and the boy (red cap, blue overalls) below the crates.
 - Every step adds 1 to STEP. Walking against a wall does not count.
 - The level was not solved in the runs, so the clear screen was not seen.
+- *(code, bank 0, fourth pass)* **STEP is the length of the undo history**, not a plain step
+  counter: each step is stored in a ring of [0x17C4] entries and counted in [0x17C5] (at most
+  [0x17C4] − 1; `movebox_push_history` 0x0613C8), A takes the last step back and lowers the count
+  (`movebox_undo_step` 0x0618BD, which also pulls a pushed crate back), and the HUD draws that
+  count as STEP (`movebox_draw_hud` 0x0604BA). This fits the observed STEP 002 → 001 on A. Since
+  the ring has a fixed size, STEP stops growing at its limit and the oldest steps can no longer be
+  undone *(inferred from the ring)*; the size [0x17C4] was not read.
 
 ## Controls
 
 | Button | Action |
 |--------|--------|
 | D-pad | walk / push a crate *(observed)* |
-| A | take back one step (STEP 002 → 001, the boy moved back) *(observed)*; confirms the level choice |
-| B | restart the level (STEP back to 000, boy and crates at the start) *(observed)* |
+| A | take back one step (STEP 002 → 001, the boy moved back) *(observed)*; confirms the level choice; on SELECT LEVEL Left/Right change the level, with wrap *(code)* |
+| B | restart the level (STEP back to 000, boy and crates at the start) *(observed)*; on SELECT LEVEL: leave to the menu *(code, `movebox_level_select_input` 0x061B89)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
@@ -68,8 +75,8 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 
 ## Notes for ports
 
-- 2-frame wait *(code)*; A = one-step undo, B = restart, so the game keeps a move history
-  *(inferred)*.
+- 2-frame wait *(code)*; A = one-step undo, B = restart; the move history is a ring buffer whose
+  count is the STEP display *(code)*.
 
 ### Code map
 
@@ -79,6 +86,12 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 |---|---|---|
 | `movebox_main` | 0x060000 | per-frame handler (screen 14) |
 | `movebox_init_vars` | 0x06015F | clear_ram_1600, state words 0x17B9–0x17C4 |
+| `movebox_level_select_input` | 0x061B89 | Left/Right level, A start, B leave |
+| `movebox_play_input` | 0x061407 | D-pad step, A undo, B restart |
+| `movebox_push_history` / `movebox_undo_step` | 0x0613C8 / 0x0618BD | step ring; undo |
+| `movebox_draw_hud` | 0x0604BA | LEVEL and STEP (= history count) |
+| [0x17BF] | RAM | play sub-state (bits 0–1), level index (bits 2–9), screen (high bits) |
+| [0x17BB] / [0x17C4] / [0x17C5] / [0x17C6] | RAM | step ring / its size / count (STEP) / write index |
 
 ## Open questions
 

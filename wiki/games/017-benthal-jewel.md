@@ -43,14 +43,25 @@ which calls **`benthaljewel_main` (0x044650)**, then the battery icon routine, t
 | Button | Action |
 |--------|--------|
 | Left / Right | move the falling column *(observed)* |
-| A | change the order of the three jewels *(inferred: the order changed during the runs; which key did it was not isolated)* |
-| Down | probably drop faster *(inferred)* |
-| B, Up | not determined |
+| Left / Right (held) | repeat every 7 ticks after 8 *(code)* |
+| A | cycle the three jewels of the falling column (sfx 9) *(code, `benthaljewel_rotate_column` 0x0470F8; the order changed during the runs)* |
+| Down (held) | speeds up the fall *(code: shortens the fall timer [0x1602])* |
+| B | use a capsule, when one is left *(code, `benthaljewel_use_capsule` 0x04721D)* |
+| Up | not read in play *(code, `benthaljewel_play_input` 0x047965)* |
 | Back (port C bit 11) | pause box "paused" with resume / exit; resume continues (seen at frame 900), exit returns to the main menu (frame 1 078) *(observed)* |
 
 ## Screens and modes
 
 LEVEL 1 → START → play *(observed)*. Line clears, level-up and game over were not reached.
+
+*(code, bank 0, fourth pass)* The falling column drops 5 pixels each time the fall timer runs out
+(`benthaljewel_drop_column` 0x045DC4); the fall interval comes from a table by the level [0x1D50]
+(`benthaljewel_fall_interval` 0x047954). On landing the lines through each landed jewel are checked
+(`benthaljewel_land_column` 0x046F43). New columns get random colours (rand(6)) plus rare extras
+chosen by rand(100) (`benthaljewel_make_next_column` 0x0460CB). B uses one capsule from a stock of
+at most 8 ([0x1D4E]); its effect is one of two kinds chosen at random (rand(100) > 49), with sfx
+0x0C or 0x0D. That [0x1D4E] is the HUD "× n" count is *inferred*; how capsules are earned and what
+the two effects do were not followed.
 
 ## Graphics
 
@@ -81,7 +92,12 @@ None found. The capsule counter (× 0) was never used, so the item it counts was
 | `benthaljewel_state_play` | 0x04517A | state 1, play routines every frame |
 | `benthaljewel_play_queued_sfx` / `benthaljewel_sfx_timers` | 0x0487C1 / 0x0487F7 | six-channel sound queue (pending 0x1D86[n], sound 0x1D92[n], busy 0x1D80[n], timer 0x1D8C[n]) |
 | [0x1600] | RAM | state (0 set-up, 1 play) |
+| `benthaljewel_play_input` | 0x047965 | Left/Right, Down, A rotate, B capsule |
+| `benthaljewel_rotate_column` / `benthaljewel_move_column` / `benthaljewel_drop_column` | 0x0470F8 / 0x045C1D / 0x045DC4 | falling column |
+| `benthaljewel_use_capsule` | 0x04721D | B: one capsule (max 8), random effect kind |
+| [0x1D4E] / [0x1D50] | RAM | capsules / level |
 
 ## Open questions
 
-- Scoring, the capsule item, speed-up per level, and the exact key for rotating the jewels.
+- Scoring, how capsules are earned and what their two effects do, and the fall intervals per
+  level. (Answered: A rotates, Down speeds up the fall, B uses a capsule *(code)*.)

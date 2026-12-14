@@ -40,6 +40,29 @@ frame wait 0x0A6E50 with argument 2 (call at 0x0A18D0): logic every second frame
   flagged square did nothing.
 - Uncovering a mine ends the game: every mine is shown, the wrongly flagged square gets a red
   cross, the smiley changes face, the clock stops and **GAME OVER** blinks over the field.
+- Field sizes: **EASY 9 × 9 with 10 mines**, **NORMAL 16 × 16 with 40**, **HARD 25 wide × 17 high
+  with 99** *(observed: the mine counter showed 010 and 099 on new EASY and HARD boards, and the
+  HARD field filled the screen width; code: mine counts 10/40/99 in `mine_init_hud` 0x0A2F10 and
+  the table at 0x9A1B; the sizes 9/9, 16/16, 17/25 in the table at 0x9A15, read from the ROM)*.
+
+### Rules
+
+*(code, bank 0, fourth pass)*
+
+- **B cycles a mark** on a covered square: covered → flag (mine counter − 1, sfx 0x14) → a second
+  mark (counter + 1 again) → covered (`mine_cycle_mark` 0x08CE2B). What the second mark looks
+  like was not checked in play (a question mark is *inferred*).
+- **A** on a covered square opens it; an empty square floods open its region; a mine loses the
+  game (`mine_open_cell` 0x08CA0D).
+- **A + B (chord):** with B held, A on an opened number whose flagged neighbours equal the number
+  opens all its other neighbours (`mine_chord` 0x08CBAA, `mine_open_neighbours` 0x08C694); the 3 × 3
+  highlight seen in play is this control.
+- **Lost game:** sfx 0xC1; every flag on a square without a mine is drawn as a wrong flag, and
+  every mine is shown (`mine_show_mines` 0x08C8CC), as observed.
+- **Won game:** every mine is drawn flagged (`mine_flag_all_mines` 0x08C3C7) and the time is kept
+  as the **best time of that difficulty** when there is none yet or it is better
+  (`mine_save_best_time` 0x08C487; [0x17BC]–[0x17BE], shown by RECORDS,
+  `mine_menu_draw_best_times` 0x05FB5B).
 
 ## Controls
 
@@ -47,7 +70,8 @@ frame wait 0x0A6E50 with argument 2 (call at 0x0A18D0): logic every second frame
 |--------|--------|
 | D-pad | move the square cursor; menu selection *(observed)* |
 | A | uncover; confirm in menus *(observed)* |
-| B | place a flag *(observed; removing a flag not tried)*; in menus, back (title → leave the game) *(code)* |
+| B | flag → second mark → covered again *(observed for the flag; the cycle from code)*; in menus, back (title → leave the game) *(code)* |
+| A + B | chord: open the neighbours of a number whose flags are all placed *(code; the 3 × 3 highlight observed)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
@@ -62,7 +86,8 @@ won game and what follows GAME OVER were not visited in play. From the code *(ba
 - The game is won when every mine is flagged and no square is left, or when no safe square is left
   (sound 0x12, smiley animation, message) (`mine_check_won` 0x08C4FF, `mine_state_won` 0x08C29E).
 - Field size and mine count come from two tables indexed by the difficulty [0x17BB] (0–2): sizes at
-  0x9A15/0x9A16, mines at 0x9A1B (`mine_new_board` 0x0A302C); the values were not read here.
+  0x9A15/0x9A16 (9/9, 16/16, 17/25), mines at 0x9A1B (10, 40, 99) (`mine_new_board` 0x0A302C); see
+  Gameplay.
 
 ## Graphics
 
@@ -100,6 +125,11 @@ That is an undocumented control, not unused content.
 | `mine_check_won` | 0x08C4FF | win test |
 | `mine_state_won` / `mine_state_lost` | 0x08C29E / 0x08C333 | states 5 / 6 |
 | `mine_clock_update` | 0x0A2CF7 | clock |
+| `mine_cell_buttons` / `mine_open_cell` / `mine_cycle_mark` / `mine_chord` | 0x08CEB0 / 0x08CA0D / 0x08CE2B / 0x08CBAA | A open, B mark cycle, A+B chord |
+| `mine_place_mines` / `mine_count_neighbours` | 0x08F1FC / 0x08F2FD | new board: mines at random, numbers |
+| `mine_show_mines` / `mine_flag_all_mines` | 0x08C8CC / 0x08C3C7 | lost (wrong flags shown) / won |
+| `mine_save_best_time` / `mine_init_hud` | 0x08C487 / 0x0A2F10 | best time per difficulty / counter 10, 40, 99 |
+| [0x17BC] / [0x17BD] / [0x17BE] | RAM | best times EASY / NORMAL / HARD |
 | [0x1601] | RAM | game state |
 | [0x17B9] / [0x17BA] / [0x17BB] | RAM | menu screen / title cursor / difficulty 0–2 |
 | [0x17AB] / [0x17AC] / [0x17AD] | RAM | mines left / squares / safe squares left |
@@ -108,5 +138,8 @@ That is an undocumented control, not unused content.
 
 ## Open questions
 
-- The field sizes and mine counts in the tables at 0x9A15 and 0x9A1B; what RECORDS stores (in
-  RAM only, or kept?); whether the first uncovered square can be a mine.
+- Whether the best times are kept after power-off (they sit in RAM [0x17BC]–[0x17BE]; no save
+  was seen in these routines); whether the first uncovered square can be a mine (the mines are
+  placed when the board is made, `mine_place_mines` 0x08F1FC, which suggests it can *(inferred)*).
+- (Answered: field sizes and mine counts, see Gameplay; RECORDS shows the best time of each
+  difficulty.)

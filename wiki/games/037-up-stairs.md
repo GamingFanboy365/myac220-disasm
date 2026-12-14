@@ -44,6 +44,33 @@ Code entry points *(code, bank 0)*:
   balloon that was rising past and rode it up; the screen scrolled and FLOOR counted 001 → 005 by
   frame 900, then he let go and landed on a ledge.
 - No heart was clearly lost in 1 300 frames.
+- **Left and Right do nothing.** Three 500-frame runs, one with no input, one with Left held and
+  one with Right held from frame 200 to 500, gave the same boy x position [0x160B] at every frame
+  (0xD9 at frame 218, 0x89 at 298, 0x39 at 378, 0x4F at 456) and the same turn ([0x160D] 3 → 2 at
+  frame 404) *(observed)*. The Denver list's "left/right to move" does not apply to this version.
+
+### Rules
+
+*(code, bank 0, fourth pass)*
+
+- **Walking:** the boy walks 2 pixels a frame by himself and turns at the screen sides (x 0x20 and
+  0x11E). Only A is read in play (`upstairs_update_boy` 0x0A30B0).
+- **Jumping:** while A is held the charge bar swings 0..0x11; on release the jump speed comes from
+  the charge, +2 (+4 from a kind-8 ledge, the higher jump) (`upstairs_jump_input` 0x0A339B).
+- **Ledges** come in kinds 6–0x0A: kinds 6 and 7 are conveyors (the boy's step becomes +1/−3 or
+  +3/−1), kind 8 gives a higher jump, and landing on **kind 9 costs one heart** (2 life points)
+  (`upstairs_fall` 0x0A32BC). Higher up more kinds appear: the random choice widens as the floor
+  passes 14, 29 and 79 (`upstairs_random_ledge_kind` 0x0A06CD). Walking off the end of a ledge
+  starts a fall (`upstairs_check_ledge_edge` 0x0A3745).
+- **Life:** [0x1613] runs 0–10, two points per heart. **Falling off the bottom** of the screen
+  costs all of it (`upstairs_lose_life(10)`), which ends the game.
+- **Floors:** every 100 pixels climbed the floor counter goes up by one, and a life point may be
+  given back while life is below 10 (`upstairs_add_climb` 0x0A3442; the exact rule for the life
+  point is *inferred*).
+- **Balloon:** touching the rising balloon makes the boy ride it (sfx 0x10); while he rides at the
+  top the world scrolls 2 pixels a frame and the floors count; after **400 ticks** it pops (sfx
+  0xC1) (`upstairs_catch_balloon` 0x0A3693, `upstairs_ride_balloon` 0x0A7090). A new balloon starts
+  at a random x at the bottom (`upstairs_spawn_balloon` 0x0A706A).
 - The [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives left/right to move and the aim as saving up power for jumps to reach higher levels.
 
 ## Controls
@@ -51,7 +78,7 @@ Code entry points *(code, bank 0)*:
 | Button | Action |
 |--------|--------|
 | A | hold to charge, release to jump *(observed)* |
-| Left / Right | move the boy, per the Denver list; not isolated here (he walks by himself) |
+| Left / Right | nothing: the boy walks and turns by himself *(observed: same path with Left or Right held as with no input; code: only A is read)* |
 | B, Up, Down | no effect seen *(observed)* |
 | Back (port C bit 11) | the shared "paused" box with resume / exit; Back at frame 800 opened it and A at 870 resumed play *(observed)* |
 
@@ -95,8 +122,16 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `upstairs_state_lost` / `upstairs_state_game_over` | 0x096440 / 0x0A6E91 | states 3 / 4 |
 | [0x1600] | RAM | state 0–4 |
 | [0x1613] | RAM | life counter, 10 at start; 0 ends the game |
+| `upstairs_update_boy` / `upstairs_jump_input` | 0x0A30B0 / 0x0A339B | walking by himself; A charge and jump |
+| `upstairs_fall` / `upstairs_land` | 0x0A32BC / 0x0A347D | falling, bottom = all life, kind-9 ledge −2 |
+| `upstairs_add_climb` / `upstairs_lose_life` / `upstairs_add_life` | 0x0A3442 / 0x0A3376 / 0x0A335B | floors every 100 px; life |
+| `upstairs_catch_balloon` / `upstairs_ride_balloon` | 0x0A3693 / 0x0A7090 | balloon ride, 400 ticks |
+| `upstairs_random_ledge_kind` | 0x0A06CD | more ledge kinds past floors 14, 29, 79 |
+| [0x160B] / [0x160C] / [0x160D] | RAM | boy x / y / walk direction (2 right, 3 left) |
+| [0x161A] | RAM | floor |
 
 ## Open questions
 
-- What takes a heart (falling off the bottom?).
-- Do Left/Right steer the boy?
+- What the kind-0x0A ledge does, and what each ledge kind looks like.
+- (Answered: a kind-9 ledge takes a heart and falling off the bottom takes all; Left/Right do not
+  steer *(observed)*.)
