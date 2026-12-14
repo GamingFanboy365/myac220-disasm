@@ -3929,6 +3929,283 @@
 0A1D85 ; draws the play HUD and the result box (sprites 0x35, 0xFC, 0x111, numbers with submarine_draw_number)
 0A1D85 ; (code; which sprite is which part, from the screens seen, inferred)
 
+# ==== sixth pass (banks 3/4) ====
+# --- Ice Hockey (catalog 029), sixth pass. All game RAM is reached through the pointer [0x2184], which
+#     icehockey_init sets to 0x1600 (then clears 0x1C0 words); offsets below are from that pointer.
+#     Game record (code, values observed with -c 29 at frames 300-1100):
+#       +0x000 started (0 on the first frame, then 1)    +0x001 phase: 0 set-up, 1 intro, 2 message, 3 play, 4 swing
+#       +0x002/+0x003 frame counters                        +0x004 hand-off word 5 (picks the palette set 0x1D/0x45/0x4C)
+#       +0x005/+0x006 seconds left (32-bit; 40 at level 1)   +0x007 clock ticks, one second per 0x78 ticks
+#       +0x008/+0x00A two-player scores (32-bit each)       +0x00C/+0x00E characters of players 1/2 (32-bit; palette table 0xC9E9)
+#       +0x010 points target (32-bit; 400 at level 1)       +0x012 score (32-bit, one-player game)
+#       +0x014 level (0-based)                              +0x015/+0x016 skater animation frame / countdown
+#       +0x029/+0x02A skater x / y (x 0..0x104, y 0xDE)     +0x02B/+0x02C/+0x033 skater move timing and key repeat
+#       +0x02D/+0x035/+0x036 shot started                   +0x02E player count (hand-off word 2 + 1)
+#       +0x02F player whose turn it is (0/1)                +0x030 message number (-1 none), +0x031/+0x032 its timers
+#       +0x034 clock running                                +0x037 swing power 1-9, +0x038 swing length
+#       +0x03F crowd sound off (icehockey_show_message sets it)
+#       +0x041 puck record, +0x063/+0x085/+0x0A7 the three opponents (0x22 words each, linked list: +0 next,
+#              +1 prev, +2/+3 screen x/y, +4/+5 world x, +8/+9 depth key, +0x0A/+0x0B x speed, +0x21 state)
+#       +0x0C9/+0x0CA head / tail of that list               +0x131 HUD redraw bits (icehockey_hud_dirty)
+#       +0x132-+0x137 view parameters (icehockey_set_view)    +0x138 ten 10-word score pop-ups (+9 active)
+#       +0x19C-+0x1B7 sound queue (fifth pass)               +0x1B8-+0x1BB A-tap counters, +0x1BC tap player
+#       +0x1BD/+0x1BE fade request / direction               +0x1BF serve counter (0-10) ---
+063C0C icehockey_update
+063C0C ; per-frame logic from icehockey_main: switch on the phase +0x001 (table 0xCA37): 0 set-up (palettes by character
+063C0C ; and +0x004, icehockey_set_level_targets, icehockey_set_view, icehockey_reset_rink, fade in), 1 intro message (0,
+063C0C ; or 0x0A with two players), 2 wait until the message ends (+0x030 = -1), 3 icehockey_update_skater, 4 the swing
+063C0C ; animation (icehockey_hit_puck at frame 0x0A); then, unless +0x03F, restarts sfx 0x32 on channel 0 when it is idle,
+063C0C ; and every frame icehockey_move_puck, icehockey_update_opponents, icehockey_run_clock (code)
+064DC1 icehockey_draw
+064DC1 ; per-frame drawing from icehockey_main: icehockey_draw_hud, icehockey_sort_records, then the records through
+064DC1 ; icehockey_project and draw_sprite_pair, the skater at +0x029/+0x02A, and icehockey_run_message (code)
+060000 icehockey_clear_button_taps
+060000 ; +0x1B8..+0x1BB = 0 (code; same job as curling_clear_button_taps)
+060027 icehockey_count_button_taps
+060027 ; counts the states of key 0x0A (key 0x18 when +0x1BC = 1) into +0x1B8..+0x1BA (switch table 0xCA01) and clears
+060027 ; them after 0x2D idle ticks (code; same job as curling_count_button_taps)
+0600D9 icehockey_tap_power
+0600D9 ; sums the three tap counters +0x1B8..+0x1BA and returns a swing power through a switch (code; the switch
+0600D9 ; 0x060118-0x0601AF is not traced yet)
+0601B3 icehockey_read_handoff
+0601B3 ; with the 0x03E7/0x0378 markers at RAM 0x0000: player count = word 2 + 1 (icehockey_set_player_count), the
+0601B3 ; characters of players 1/2 from words 3/4 (tables 0xCA05/0xCA09, icehockey_set_character), word 5 to +0x004;
+0601B3 ; else one player, characters 0 and 1 (code)
+06128F icehockey_set_player_count
+06128F ; +0x02E = arg (code)
+06129E icehockey_set_character
+06129E ; (player, value): 32-bit +0x00C + player*2 = value (code; the character chooses the palette, wiki "Settings screen")
+0612C7 icehockey_set_option
+0612C7 ; +0x004 = arg (hand-off word 5; selects palette set 0x1D, 0x45 or 0x4C in icehockey_update) (code)
+06026C icehockey_key_a
+06026C ; input_get_key(6) on player 1's turn (+0x02F = 0), else input_get_key(0x12) (code)
+060294 icehockey_key_right
+060294 ; input_get_key(3), or 0x0B on player 2's turn (code)
+0602BC icehockey_key_left
+0602BC ; input_get_key(2), or 0x0A on player 2's turn (code)
+0602E4 icehockey_list_push
+0602E4 ; links a record at the head of the list +0x0C9/+0x0CA (record +0 next, +1 prev) (code)
+060348 icehockey_list_insert_after
+060348 ; (node, after): links node behind another, updating the tail +0x0CA (code)
+0603C7 icehockey_list_insert_before
+0603C7 ; (node, before): links node in front of another, updating the head +0x0C9 (code)
+060447 icehockey_list_unlink
+060447 ; unlinks a record from the list, clearing the head/tail +0x0C9/+0x0CA when it was the last one (code)
+0604F0 icehockey_list_swap
+0604F0 ; swaps two linked records (unlink, then insert before/after) (code)
+0605E5 icehockey_sort_records
+0605E5 ; one pass over the list from +0x0CA comparing the 32-bit key at record +8 and swapping out-of-order pairs
+0605E5 ; (icehockey_list_swap); called before drawing (code; draw order by depth inferred)
+060708 icehockey_set_view
+060708 ; (6 values): +0x132..+0x137 = args; icehockey_update passes (0, 0x15E, -0xD1, 0xA0, 0xD5, 0x26) (code)
+06075B icehockey_project
+06075B ; turns a world position into screen coordinates with the view +0x132/+0x135/+0x136 (mul32, div_s32) (code;
+06075B ; perspective inferred, like curling_project)
+06111C icehockey_clear_sfx_queue
+06111C ; clears the busy and pending flags of the seven sound-queue channels (+0x19C[n], +0x1A3[n]) (code)
+0612D6 icehockey_request_fade
+0612D6 ; (dir): +0x1BD = 1, +0x1BE = dir; icehockey_handle_fade_request runs it next frame (code)
+06173C icehockey_update_skater
+06173C ; unless a shot is running (+0x035): icehockey_count_button_taps and icehockey_skater_input; then
+06173C ; icehockey_skater_swing (code)
+061324 icehockey_skater_input
+061324 ; Left/Right move the skater +0x029 by 6 (newly pressed, or every frame after 9 frames held), kept in 0..0x104;
+061324 ; steps the skating animation +0x015/+0x016; A starts a shot (+0x02D/+0x035/+0x036 = 1) (code)
+0614E3 icehockey_skater_swing
+0614E3 ; runs a shot: the power +0x037 = 1-9 from icehockey_tap_power, the swing length +0x038, swing sounds 0x63-0x67
+0614E3 ; (icehockey_queue_sfx) and palette set 0x27 (code)
+06233D icehockey_hit_puck
+06233D ; at swing frame 0x0A: when the puck (+0x043/+0x044) is within 0x12 px across and 5 px down of the stick (skater
+06233D ; +0x029 - 0x1E, +0x02A + 5) sets its speed (+0x04B/+0x04D) from the swing power +0x037 and rand(10), puck state
+06233D ; +0x062, sfx 0x60 (code)
+0624DE icehockey_reset_rink
+0624DE ; puts the puck record +0x041 back at screen (0xA0, 0xC8) with its world values, and resets the opponents (code)
+06267A icehockey_serve_puck
+06267A ; while the clock runs: puck state 1 and speed 0x40 + (level+1)*0x40/10 (0x6C at level 8, 0x73 above); the
+06267A ; serve counter +0x1BF (0-10) sends it in from the left (x -0xBD) six times, then from the right (code)
+062798 icehockey_puck_vs_opponents
+062798 ; tests the moving puck against the three opponents (+0x063 + i*0x22): the opponent reacts
+062798 ; (icehockey_opponent_react), sfx 0x51/0x56/0x57/0x5A/0x61, points 25, 100 or 200 with icehockey_add_score, a new
+062798 ; serve (icehockey_serve_puck) (code; which case is a save and which a goal not pinned)
+062CD9 icehockey_move_puck
+062CD9 ; per-frame puck motion of record +0x041 (32-bit positions, asr32/lsl32), rebounds and the goal test
+062CD9 ; (icehockey_add_score at (0xA0, 0x1E)), icehockey_puck_vs_opponents, sounds 0x50/0x52-0x54/0x58/0x5A-0x5C (code)
+061771 icehockey_opponent_react
+061771 ; (opponent, kind 1-5; switch 0xCA20): sets the opponent record's +0x18 (32-bit) and timer +0x1C = 0x0A (code;
+061771 ; "reaction" inferred from the callers)
+061900 icehockey_update_opponents
+061900 ; moves the three opponent records (+0x063, 0x22 words apart) with rand(100) choices while the clock runs
+061900 ; (+0x034); sfx 0x55 (code)
+064C17 icehockey_add_score
+064C17 ; (x, y, points): starts a free score pop-up (+0x138, ten 10-word records; kind 0-5 for 25/50/100/200/400/800),
+064C17 ; adds the points to the player's +0x008/+0x00A (two players) or to +0x012, marks the HUD (bit 2) (code)
+06398B icehockey_set_level_targets
+06398B ; two players: 40 seconds (+0x005); one player: target +0x010 and seconds +0x005 from the word pair of level
+06398B ; +0x014 in the table 0xC9CF; ticks +0x007 = 0 (code)
+0639FE icehockey_run_clock
+0639FE ; while +0x034: one second off +0x005 every 0x78 ticks (+0x007), HUD bit 4, sfx 0x5D for each of the last
+0639FE ; nine seconds; at 0, once no score pop-up is active and the puck is at rest, message 1 (time up) (code)
+063B14 icehockey_show_message
+063B14 ; (n): +0x030 = n, timers +0x031/+0x032 = 0, phase +0x001 = 2; stops the sound channels for some messages and
+063B14 ; plays its voice/jingle (sfx 0x30, 0x31, 0x5F, 0x59) (code)
+06426E icehockey_run_message
+06426E ; runs the message +0x030 with its timers +0x031/+0x032: draws its sprite (0x104) at the screen centre, then
+06426E ; next level (+0x014 + 1, icehockey_set_level_targets), retry, next player (+0x02F) or exit_to_catalog (code)
+060C77 icehockey_draw_message_number
+060C77 ; draws a number in the message box with digit sprites (mod_s32 / div_s32 by 10); reads the level +0x014
+060C77 ; (code; which messages use it not pinned)
+060983 icehockey_draw_number
+060983 ; draws a 32-bit number with digit sprites (div_s32 / mod_s32); icehockey_draw_hud uses it for SCORE and GOAL
+060983 ; (code)
+063E35 icehockey_hud_dirty
+063E35 ; +0x131 |= arg (bits read by icehockey_draw_hud; -1 at set-up) (code)
+063E51 icehockey_draw_hud
+063E51 ; draws SCORE / GOAL panels (sprites 0xE9, 0xFC) and their numbers (icehockey_draw_number), the clock mm:ss
+063E51 ; from +0x005 (div/mod 60 and 10), using the redraw bits +0x131 (code)
+# --- Mini Fighter (catalog 256), sixth pass. Most routines take a fighter record as their argument (0x1656 player,
+#     0x16DF opponent, 0x89 words each) or one of its sub-records. Fighter record (code; values observed in a fight
+#     with -c 256 at frame 900): +0x00 health (0x7C at the start), +0x01 power (capped at 100), +0x03 character,
+#     +0x06 counter, +0x0F sound channel, +0x10/+0x11 a copy of x / y (inferred), +0x12 move number, +0x13/+0x14 move
+#     flags, +0x15 facing, +0x17/+0x18 x / y (y 0xF2 on the floor), +0x19 animation record (0x12 words:
+#     +0x0F frame timer, +0x10 frame index), +0x2B hit-spark record, +0x44 projectile record (+0x44 state,
+#     +0x47-+0x4A position, +0x4B its animation record), +0x5D move-path record (+0x62 path table, +0x63 length),
+#     +0x64 projectile-flight record (+0x65 active, +0x67 x), +0x6B key history (6 keys x 4 words), +0x83 keys.
+#     [0x1634] holds the three far pointers of the animation data (0x1E3887, 0x1E3BEB, 0x1E646B) ---
+05031E minifighter_mem_zero
+05031E ; (ptr, n): clears n words (32-bit count); minifighter_main clears 0x17A words from 0x1600 with it (code)
+0503BC minifighter_frame_count
+0503BC ; returns the frame counter [0x204A] (code)
+0502C2 minifighter_init_anim_tables
+0502C2 ; writes the three far pointers 0x1E3887, 0x1E3BEB, 0x1E646B into the block 0x1634 (code; observed there)
+050000 minifighter_read_anim_header
+050000 ; far_read of a 4-word animation header from the table [0x1634] (code)
+050027 minifighter_read_anim_frame
+050027 ; far_read of a 9-word animation frame from the table [0x1634 + 2] (code)
+050050 minifighter_read_frame_box
+050050 ; far_read of a 5-word box entry from the table [0x1634 + 4]; used by minifighter_test_boxes (code; box
+050050 ; inferred from its use)
+050079 minifighter_anim_start
+050079 ; (tables, anim): clears the 0x12-word animation record, reads the header and frame 0, sets the frame timer
+050079 ; +0x0F (code)
+05010D minifighter_anim_set_frame
+05010D ; (tables, anim, frame): loads frame n of the animation (minifighter_read_anim_frame) and its timer (code)
+050199 minifighter_anim_advance
+050199 ; (tables, anim, step): counts the frame timer +0x0F down by step and moves to the next frame +0x10 at 0,
+050199 ; looping or holding at the end (code)
+0503C8 minifighter_key_history_slot
+0503C8 ; (history, key 0-5): address of the key's 4-word entry, 0 for a bad key (code)
+0503F3 minifighter_record_key_event
+0503F3 ; (history, key, state): stores the frame (minifighter_frame_count) of a press (state 3), hold (2) or release
+0503F3 ; (1) in the key's history entry (code)
+050479 minifighter_update_key_history
+050479 ; feeds the six key states of the record (+0x18..+0x1D: A, B, Left, Right, Up, Down) into the key history
+050479 ; (minifighter_record_key_event); called from minifighter_player_control (code)
+0504DD minifighter_read_command
+0504DD ; reads the key history +0x6B (press times of A, B and the four directions, minifighter_frame_count) and
+0504DD ; returns a command number for minifighter_player_moves (code; command meaning not decoded)
+052B14 minifighter_player_moves
+052B14 ; the player's fighter 0x1656: command from minifighter_read_command, move from it (0x052858), then
+052B14 ; minifighter_set_move (code)
+051144 minifighter_set_move
+051144 ; (fighter, move, force): move +0x12 = move, starts its animation (minifighter_start_move_anim), its effects
+051144 ; (minifighter_move_effects) and its sound (minifighter_move_sfx, minifighter_play_sfx) (code)
+050D82 minifighter_move_anim_ptr
+050D82 ; (character, move): far pointer from the table 0xE333 + character*0x4C + move*2 (code)
+050DAC minifighter_start_move_anim
+050DAC ; minifighter_move_anim_ptr, then minifighter_anim_start on the fighter's animation record (code)
+050E33 minifighter_move_effects
+050E33 ; by character +0x03 and move: sets the projectile record +0x44 (minifighter_effect_set_state, states
+050E33 ; 5 and 0x0B-0x12), its palette, and starts the stage flash (minifighter_start_flash(0x18)) (code; "special
+050E33 ; move" inferred)
+050DE6 minifighter_effect_clear
+050DE6 ; effect record: +8 = 0, +2 = 2 (code; "off" inferred from the callers)
+050DFB minifighter_effect_set_state
+050DFB ; (effect, state, force): when the state changes or force is set: +2 = 0, [effect] = state; then +1 = -1 (code)
+051259 minifighter_start_spark
+051259 ; (effect, x, y, ..., state, force): places an effect record (+3, +5, +6) and sets its state; the hit test
+051259 ; starts the hit spark +0x2B with it (code)
+051B24 minifighter_update_fighter
+051B24 ; per frame for each fighter (from minifighter_main with 0x1656 and 0x16DF): advances the animation, runs the
+051B24 ; move path (minifighter_start_move_path / minifighter_follow_move_path), the counter +0x06 (set to 0x20),
+051B24 ; falls back to move 0 when a move ends (code)
+0512F0 minifighter_start_move_path
+0512F0 ; by character and move (+0x12 = 8, 9, 0x0A, 0x23 ...): sets the move-path record +0x5D (table pointer +0x62,
+0512F0 ; length +0x63) (code; "path" = per-frame movement inferred)
+05186F minifighter_follow_move_path
+05186F ; steps the move-path record +0x5E-+0x63; at its end sets move 0x14 or 0x15 and a spark (code; landing inferred)
+051E49 minifighter_update_spark
+051E49 ; per frame for the spark record +0x2B: its palette (load_palette_set2 0x44), animation and end (code)
+051DC2 minifighter_spark_anim_ptr
+051DC2 ; far pointer from the table 0xE501 by spark kind (code)
+051DDE minifighter_start_spark_anim
+051DDE ; minifighter_spark_anim_ptr, then minifighter_anim_start (code)
+051E11 minifighter_spark_palette
+051E11 ; load_palette_set2(0x44, ...) for the spark by its kind (code)
+051F6A minifighter_update_projectile
+051F6A ; per frame for the projectile record +0x44: palette, animation (+0x4B), launch (minifighter_launch_projectile)
+051F6A ; and flight (minifighter_move_projectile) (code)
+051EB4 minifighter_projectile_anim_ptr
+051EB4 ; far pointer from the table 0xE50B by projectile kind (code)
+051ED0 minifighter_start_projectile_anim
+051ED0 ; minifighter_projectile_anim_ptr, then minifighter_anim_start (code)
+051F03 minifighter_projectile_palette
+051F03 ; load_palette_set2(0x44, ...) for the projectile (code)
+05129B minifighter_launch_projectile
+05129B ; clears the flight record +0x64, sets +0x65 = 1 and the flight table +0x69 (0xE04B, or 0xE2A9 for state 0x0C)
+05129B ; (code)
+0516E1 minifighter_move_projectile
+0516E1 ; moves a flying projectile (+0x67/+0x68) until it leaves the stage (x > 0x28F or < -0x10), then clears it
+0516E1 ; (minifighter_effect_clear) (code; the fireball is observed)
+051FF5 minifighter_cpu_plan
+051FF5 ; picks the opponent's next plan with rand(0x0C), rand(6) and rand(0x0A) from the tables 0xE544, 0xE58A, 0xE60C
+051FF5 ; into [0x176A] (code; called by minifighter_cpu_control and minifighter_fight_setup)
+052117 minifighter_cpu_set_move
+052117 ; sets the opponent's move with minifighter_set_move unless its current move forbids it; [0x1772]-[0x1774] (code)
+052C72 minifighter_hit_test
+052C72 ; tests both fighters' attack boxes against each other; on a hit starts the spark (minifighter_start_spark with
+052C72 ; state 2) and marks +0x5F; keeps x within 0x10..0x270 (code)
+0530FC minifighter_push_apart
+0530FC ; keeps the fighters from overlapping and inside x 0x10..0x26F (code)
+05379B minifighter_box_intersect
+05379B ; (a, b, out): intersection of two 4-word boxes (code)
+0536F1 minifighter_place_box
+0536F1 ; turns a frame box into stage coordinates by the record's position and facing (code; inferred from use)
+053880 minifighter_test_boxes
+053880 ; (a, aflag, b, bflag, out): reads both records' frame boxes (minifighter_read_frame_box), places them and
+053880 ; returns whether they overlap (minifighter_box_intersect) (code)
+053CFB minifighter_apply_hit
+053CFB ; a hit on a fighter: health +0x00 - 4 (written at 0x053F86; 0x7C -> 0x78 observed), power for both
+053CFB ; (minifighter_add_power: +4 per hit observed), spark, voice (minifighter_play_sfx), the hit move
+053CFB ; (minifighter_set_move) and the flash palette 0x3E (code)
+053C18 minifighter_add_power
+053C18 ; (fighter, n): power +0x01 += n, capped at 100 (0x64) (code; power gauge inferred from the HUD bar 0x64 - [+1])
+0541D9 minifighter_projectile_contacts
+0541D9 ; tests the projectiles (+0x44) against each other (both cancelled, state 0x10, sfx 0x2D) and against the
+0541D9 ; other fighter (minifighter_test_boxes, minifighter_apply_hit) (code)
+054B5E minifighter_init_fighter
+054B5E ; health +0x00 = 0x7C, start x 0xDC (player) or 0x1A4 (opponent), y 0xF2, clears the spark and projectile (code;
+054B5E ; values observed)
+054C41 minifighter_set_round_timer
+054C41 ; [0x163B] = seconds (90 at fight set-up) and its frame count [0x163C] (code)
+054D3B minifighter_init_stage_objects
+054D3B ; fills the stage-object list 0x163D (frame tables 0xE2B8, 0xE2DC, 0xE30C by stage) (code)
+05457D minifighter_animate_stage_objects
+05457D ; steps the frames of the stage objects in the list 0x163D each frame (code; background animation inferred)
+054FD6 minifighter_reset_match
+054FD6 ; state 3: clears the select record 0x1612 +9..+0x0B and moves its +6 on by +5 (code; next opponent inferred)
+054758 minifighter_swap_words
+054758 ; swaps the words at two addresses (code; used by minifighter_pick_opponent)
+05477C minifighter_round_up4
+05477C ; rounds a 32-bit value up to a multiple of 4 (asr32/lsl32 by 2) in place (code)
+055008 minifighter_screen_x
+055008 ; x - camera x [0x1768] (code)
+055016 minifighter_screen_y
+055016 ; y - camera y [0x1769] (code)
+0550C6 minifighter_draw_bar
+0550C6 ; draws one HUD bar (health or power) from sprite 0x322 in pieces (draw_sprite_pair) (code)
+055B8F minifighter_draw_combo_count
+055B8F ; while a fighter's hit count +0x0D is above 1 and its timer +0x0C runs: the "n hits" sprite 0x36B at y 0x3C with
+055B8F ; the count (code; "2 hits" observed in a fight)
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
