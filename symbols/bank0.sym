@@ -469,7 +469,21 @@
 08EBF8 sbus_read_block
 08EBF8 ; (guess) reads a block from the device with command byte 0xF5
 08ED06 sbus_write_block
-08ED06 ; (guess) writes a block to the device with command byte 0xF4
+08ED06 ; writes the configuration block back to the device at I2C address 0x7A (0xF4); called once, from hw_config_init (code, observed with MYAC_SBUS_TRACE)
+08E719 sbus_run_script
+08E719 ; never called (tools/find_unused.py): interpreter of (opcode, argument) pairs, jump table 0x8B30.
+08E719 ; Opcodes 0x64 START, 0x65 write constant byte, 0x66 write buffer byte, 0x67 send ACK,
+08E719 ; 0x68 presumably NACK, 0x69 wait for ACK, 0x6A read byte, 0x6B end (code; docs/hardware.md "Serial bus on port B")
+08E90E sbus_write3
+08E90E ; never called: runs the script at 0x8B37 (device 0x7A write, 0xF4, 3 bytes) (code)
+08E9DB sbus_read3
+08E9DB ; never called: runs the script at 0x8B4D (device 0x7A read, 0xF5, 3 bytes) (code)
+08EA84 sbus_compare3
+08EA84 ; never called: compares two 3-byte buffers (code)
+08EAC9 sbus_selftest
+08EAC9 ; never called: writes 00 01 02, reads them back and compares; result in [0x216B], tries in [0x216C], up to 99 (code)
+08EB4F sbus_read3_dev72
+08EB4F ; never called: script at 0x8B61 reads 3 bytes from a second device address 0x72 (0xE5) (code)
 
 # --- sprite and palette helpers (resource tables at 0x1FF1-0x1FFE) ---
 089903 sprite_put_clipped
