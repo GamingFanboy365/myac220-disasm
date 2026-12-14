@@ -65,7 +65,15 @@ which calls **`blackjack_main` (0x0A4DD1)**, then the battery icon routine, then
   DOUBLE doubles the bet; SPLIT plays two hands, drawn side by side, each with its own bet.
   Which case is which button is *(inferred)* from the button order. Only usable buttons are lit
   (`blackjack_update_action_buttons` 0x06B656).
+- *(Ninth pass, code.)* **Split** moves hand 1's second card to hand 2 and takes a second bet,
+  equal to the first, from the bank (`blackjack_split` 0x0679B8). **After a hit**, a total of 21
+  makes the hand stand by itself; a bust marks the hand (sprite 0xD3, sfx 0xE0); otherwise the
+  turn goes on (`blackjack_after_hit` 0x066BAC, the same for hand 2 after a split). **After a
+  double** the hand ends after its one card (`blackjack_after_double` 0x066EC2).
 - **Dealer.** Turns the hole card and draws while below 17 (`blackjack_dealer_turn` 0x066367).
+- *(Ninth pass, code.)* **Resolution order** (`blackjack_resolve_round` 0x0665D2): a dealer bust
+  first (sfx 0xE0), then a dealer blackjack (sfx 0xDF), else each hand's total against the
+  dealer's.
 - **Payout** (`blackjack_settle` 0x067CE5): a won hand pays ×2 (the bet back plus as much), a
   **blackjack ×2.5, i.e. 3 to 2 as printed**, a push returns the bet, a lost hand nothing.
 - **Game over.** After the cards are collected, a bank of 9 units or less (under $1) leads to
@@ -147,6 +155,9 @@ in the runs), and the sixth-pass routines include none *(code)*.
 | `blackjack_player_turn` / `blackjack_action_input` / `blackjack_do_action` | 0x0669A8 / 0x0670F8 / 0x067208 | SPLIT / STAND / HIT / DOUBLE |
 | `blackjack_hit` / `blackjack_hand_total` / `blackjack_say_total` | 0x0673E3 / 0x065AF3 / 0x06813A | draw a card; hard and soft totals; total sound |
 | `blackjack_dealer_turn` / `blackjack_settle` | 0x066367 / 0x067CE5 | dealer draws below 17; payouts |
+| `blackjack_split` | 0x0679B8 | hand 1's second card to hand 2, second equal bet |
+| `blackjack_after_hit` / `blackjack_after_double` | 0x066BAC / 0x066EC2 | 21 stands by itself, bust / a double ends the hand |
+| `blackjack_resolve_round` | 0x0665D2 | dealer bust, dealer blackjack, then totals compared |
 | `blackjack_clear_table` / `blackjack_state_next_round` | 0x067F17 / 0x067F8C | collect cards; reshuffle at 9 cards or fewer |
 | `blackjack_state_game_over` / `blackjack_state_5` | 0x068078 / 0x0680D9 | GAME OVER / unused CONGRATULATIONS ending |
 | `blackjack_new_shoe` / `blackjack_cards_left` / `blackjack_draw_card` | 0x065816 / 0x0658BC / 0x065A24 | ten-deck shoe |
