@@ -49,9 +49,32 @@ and Table Tennis)*).
 - **Shot.** The ball is thrown when A is released after being held more than 5 frames
   (`basketball_read_shot_input` 0x0854CE). The strength is always 9: `basketball_shot_strength`
   (0x0854C4) returns a constant, so how long A is held does not matter.
+- **Aim** *(tenth pass)*. Every throw is aimed at the hoop's depth and height: strength 9 always
+  gives full power, and the throw has no sideways speed (`basketball_release_ball` 0x09F25D). The
+  ball starts from the hands' x: `basketball_launch_ball` (0x09F0F4) copies the hands' x
+  0x1630 to the ball's x 0x16B5. Left / Right move the hands by 0x200 a tick within
+  −0x4100..0x4100 (`basketball_move_hands` 0x09F4B7) *(code)*. *(observed)* With Left held from
+  frame 350 to 450 the hands' x went 0 → 0xBF00 (−0x4100) and the ball at the bottom of the
+  screen moved to the left edge; a throw at frame 500 then started with ball x 0xBF00, against 0
+  without Left. So whether a throw scores depends on lining up the hands with the sliding hoop
+  *(inferred)*.
+- **Ball at the rim** *(code, tenth pass)*: a ball touching the rim bounces off with a random
+  sideways speed, sfx 0xB5 (`basketball_rim_bounce` 0x085A38); a miss plays sfx 0x6F or 0x3C
+  (`basketball_play_miss_sfx` 0x08611E); a basket plays sfx 0xB4 and a cheer
+  (`basketball_score_basket` 0x085F8E).
+- **Praise** in the clock panel (`basketball_pick_praise` 0x085F46, `basketball_draw_praise`
+  0x08AADF): "Not bad!" after the first basket of a streak, "Perfect!" or another message at
+  random after more baskets in a row, and another message after more than two misses in a row
+  *(code; "Not bad!" and "Perfect!" observed by the naming pass)*.
+- **Basket effects** (`basketball_start_basket_effect` 0x085B2E): sparkles for the first basket
+  of a streak, coloured rings for 2–6 in a row, a blended effect beyond *(code; sparkles and
+  rings observed)*. Points of +100, +100, +200, +200, +400 were seen for five baskets in a row
+  *(observed)*, as the streak table gives.
 - **Two players** ([0x166D] set): each plays one timed turn (2P PLAY banner); then equal scores
   give **DRAW!**, otherwise **1P WIN!** or **2P WIN!** (`basketball_msg_time_up_anim` 0x08B031,
-  `basketball_msg_winner_begin` 0x08B0DA).
+  `basketball_msg_winner_begin` 0x08B0DA). The two-player clock is **0:40**
+  (`basketball_reset_play` 0x09F643), and every fifth throw the hoop speed becomes 50, 100, …
+  300 in turn, keeping its direction (`basketball_reset_ball` 0x086526) *(code, tenth pass)*.
 - **Banners** (`basketball_message_update` 0x08B2C0, message state [0x166B]): LEVEL n, START!,
   1P / 2P PLAY, TIME UP!, GAME OVER!, 1P / 2P WIN!, COMPLETED!, DRAW!, CONGRATULATION! (seen by
   the eighth naming pass with the message state poked).
@@ -71,7 +94,8 @@ the period.
 | Button | Action |
 |--------|--------|
 | A | shoot *(observed; shots followed both short presses and 30-frame holds)* |
-| Left / Right / Up | no clear effect in the tests made *(observed)* |
+| Left / Right | move the hands and the ball sideways; the throw starts from there *(code, observed; see Aim)* |
+| Up | no clear effect in the tests made *(observed)* |
 
 ## Settings screen
 
@@ -131,6 +155,14 @@ effects on top (0x13FD3B, 0x1407B5 after shots; 0x0DA0F5 and 0x0D6993 near the e
   [0x1600] to 0x0B (start) at once *(observed)*.
 - **Slot 128** *(code)*: described above. It calls 0x09E543 once before the game; what
   0x084A20 does was not examined.
+- **A power meter that draws nothing** *(code, tenth pass)*: `basketball_power_meter_update`
+  (0x08A949) still runs, steps a meter value toward the strength × 5 after each release, clears
+  sprites 0x64–0x6F and works out a position beside the hands, but draws no sprite. *(observed)*
+  A break on 0x08A949 stops at frame 272, so it is called; with its first word patched to RETF
+  (`MYAC_PATCH="0:08A949=9A90"`, throws at frames 500 and 600) all 351 frames written from 0 to
+  700 were identical to an unpatched run. Probably left over from a hold-for-power shot, like
+  the constant strength *(inferred)*. See
+  [Games: unused content](../unused-content-games.md#basketball-a-power-meter-that-draws-nothing-bank-0).
 
 ## Notes for ports
 
@@ -162,6 +194,13 @@ effects on top (0x13FD3B, 0x1407B5 after shots; 0x0DA0F5 and 0x0D6993 near the e
 | `basketball_points_for_streak` | 0x085C6D | 100 / 200 / 400 / 800 |
 | `basketball_move_hoop` / `basketball_set_hoop_speed` | 0x0857A2 / 0x085F01 | hoop slide / faster near the goal, sfx 0xB2 |
 | `basketball_set_ball_layer` | 0x0857C7 | sprite slot order by ball depth (ball behind or in front of the hoop, inferred) |
+| `basketball_launch_ball` / `basketball_release_ball` | 0x09F0F4 / 0x09F25D | throw start (ball x = hands x) / speeds to the hoop's depth and height |
+| `basketball_move_hands` | 0x09F4B7 | Left/Right move the hands' x 0x1630 (±0x200, within ±0x4100) |
+| `basketball_rim_bounce` / `basketball_score_basket` / `basketball_play_miss_sfx` | 0x085A38 / 0x085F8E / 0x08611E | rim bounce / basket / miss sound |
+| `basketball_pick_praise` / `basketball_draw_praise` | 0x085F46 / 0x08AADF | praise message in the clock panel |
+| `basketball_start_basket_effect` | 0x085B2E | sparkles, rings or blended effect at the hoop |
+| `basketball_reset_play` / `basketball_reset_ball` | 0x09F643 / 0x086526 | per level or player (2P clock 0:40) / per throw (2P hoop speed) |
+| `basketball_power_meter_update` | 0x08A949 | power meter that draws nothing (unused remains) |
 | `basketball_msg_time_up_anim` / `basketball_msg_winner_begin` / `basketball_msg_completed_anim` | 0x08B031 / 0x08B0DA / 0x08B192 | after time up; 2-player winner; next level or CONGRATULATION! |
 | [0x1666] / [0x16AA] / [0x1699] / [0x169B] | RAM | game state / level 0–9 / score / goal |
 | [0x168E] / [0x168F] | RAM | clock minutes / seconds |
@@ -172,5 +211,6 @@ effects on top (0x13FD3B, 0x1407B5 after shots; 0x0DA0F5 and 0x0D6993 near the e
   30 ticks a second, so the 35-second clock lasts about 70 s on hardware too, unless the hardware
   runs the loop faster than the emulator; not checked on hardware. Ice Hockey shows the same
   effect, not checked in its code.
-- What does the Left / Right input do, if anything? (Answered: shot strength is fixed at 9; reaching
-  the goal ends the level with COMPLETED! and the next level follows *(code)*.)
+- (Answered: Left / Right move the hands, and the throw starts from their x *(code, observed)*;
+  shot strength is fixed at 9; reaching the goal ends the level with COMPLETED! and the next
+  level follows *(code)*.)

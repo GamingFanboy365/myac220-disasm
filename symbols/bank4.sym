@@ -6143,9 +6143,9 @@
 # ==== tenth pass (banks 3/4) ====
 # --- Beach Volleyball (tenth pass). Four players (two a side): 0x162D + i state, 0x163D + i animation, 0x1641 + i
 #     frame, 0x164D + i x, 0x1651 + i y, 0x1645 / 0x1649 + i the drawn x / y; ball: [0x1677] state, [0x1678] /
-#     [0x1679] spin counters, [0x167A] x, [0x167B] y, [0x167C] / [0x167D] x / y speed; scores [0x1615] (left
-#     side) and [0x1616] (right side), [0x1617] the serving side, [0x1608] the set shown at the top, [0x160C]
-#     the point sequence (0x64-0x69), [0x161D] 1 = results board (code; observed with -c 231) ---
+#     [0x1679] spin counters, [0x167A] x, [0x167B] y, [0x167C] / [0x167D] x / y speed; scores [0x1616] (left
+#     side, drawn at x 0x74) and [0x1615] (right side, drawn at x 0xBA), [0x1617] the serving side, [0x1608]
+#     the set shown at the top, [0x160C] the point sequence (0x64-0x69), [0x161D] 1 = results board (code; observed with -c 231) ---
 05E771 beachvolleyball_set_portraits
 05E771 ; switch on the chosen player 0-3 (table 0xB458): the four portrait sprites [0x1631]-[0x1634] of the
 05E771 ; bottom bar (code)
@@ -6184,7 +6184,7 @@
 05F2B9 ; the ball's flight, the hits by the players (sfx 0x13) and the net; on landing (y > 0xB0, sfx 0x3D) the
 05F2B9 ; side the ball fell on loses the rally: x <= 0x9F scores for the right side ([0x1615] + 1, sfx 0x3E) else
 05F2B9 ; for the left ([0x1616] + 1, sfx 0x3F); the scorer serves next ([0x1617]); past 0x0E points the set is
-05F2B9 ; won (0x1621 + [0x1620] + 1) (code)
+05F2B9 ; won (0x1621 + [0x1620] + 1), and a set won while [0x1608] = 3 ends the match (message 0x66) (code)
 05F95F beachvolleyball_animate_ball
 05F95F ; the spin frame counters [0x1678] (0-3) and [0x1679] (0-0x0C) while the ball moves (code)
 05F9C6 beachvolleyball_draw_result_faces
@@ -6232,6 +6232,40 @@
 06054B ; patched out, the road blocks go)
 06194B buildroad_draw_falling_piece
 06194B ; the falling piece (sprite 0x44 and its cells with sprite_put_clipped) into slots 0xCF-0xD2 (code)
+# --- Cake Party (tenth pass). A mouse on a rope at the left throws cakes along six rows; three alike in a line
+#     vanish. Board 0x1681 + 10*row + col (kinds, -1 empty) with states 0x163B (2 = matched) and timers 0x16C7;
+#     0x1626 + row / 0x162D + row the row lengths; the mouse's row [0x1619], [0x161C] 1 = a cake in flight
+#     ([0x161A] phase, [0x1623] / [0x1624] its x / y); cakes [0x1615] current and [0x1616] next; [0x160B] score
+#     (code; HUD and time gauge observed with -c 215) ---
+061BC8 cakeparty_start_level
+061BC8 ; once ([0x1605] = 0): clears the score and counters and fills the starting board for the level (code)
+062052 cakeparty_draw_time_gauge
+062052 ; the clock (sprite 0x3C frames 0-1 at (0x122, 0x32)) and the gauge from [0x1602] against the level's time
+062052 ; 0x8A2D (code; observed: patched out, the clock and the blue bar go)
+06212A cakeparty_draw_hud
+06212A ; LEVEL, SCORE, NEXT with the cakes [0x1615] / [0x1616] (sprite 8 at y 0xD7), GOAL and the gauge (code;
+06212A ; observed: patched out, the HUD texts go)
+062234 cakeparty_next_cake
+062234 ; on a throw ([0x1621] = 0): the thrown cake is [0x1615], [0x1615] = [0x1616], [0x1616] = rand(6) (code)
+062401 cakeparty_player_input
+062401 ; Up / Down (keys 0 / 1, pressed) move the mouse between rows 0-5; A throws ([0x161C] = 1) (code)
+0622B4 cakeparty_update_throw
+0622B4 ; the thrown cake's flight by its phase [0x161A] 0-3 until it reaches the end of its row (x 0x105 - 0x15 *
+0622B4 ; row length) (code)
+062259 cakeparty_check_matches
+062259 ; cakeparty_match_at for every cell of the 7 x 10 board (code)
+06251C cakeparty_match_at
+06251C ; (row, col): three equal kinds in a row or column from the cell mark them with cakeparty_mark_matched
+06251C ; and set [0x1620] (code)
+0624B3 cakeparty_mark_matched
+0624B3 ; a cell not yet matched: state 2, score [0x160B] + points, its row length - 1 (code)
+062944 cakeparty_remove_matched
+062944 ; per row: drops the matched cells, closes the gaps and starts the pop effect (0x1799 = 6) (code)
+062AB9 cakeparty_count_rows
+062AB9 ; outside messages: the number of filled cells of each row into 0x162D + row (code)
+062C39 cakeparty_update_board
+062C39 ; the matched cells' pop frames (kind + 6) and timers, then cakeparty_check_matches,
+062C39 ; cakeparty_remove_matched and cakeparty_count_rows (code)
 # --- Cake Store (tenth pass). The pointer [0x1635] frame, [0x1636] / [0x1637] x / y; the shop girl: [0x1642] /
 #     [0x1643] x / y, [0x163C] action (0x3E8-0x3EC), [0x164D] task (1 plate, 2 machine, 5 dustbin), [0x164E] /
 #     [0x164F] walk target; machines 0x1652 + i (six slots at the table 0xB48A, bake timer 0x1670 + i); customers
@@ -6284,6 +6318,37 @@
 05E44E cakestore_end_sequence
 05E44E ; message 0x64: animation sprite 0x87 frames 0-0x11 at (0xAA, 0x96); message 0x68: banner sprite 0x26
 05E44E ; blinking for 0x58 frames, then the ranking ([0x1616] = 1) with [0x1610] inserted in the top four (code)
+# --- Cartoon Puzzle (tenth pass). A picture cut into [0x1606] pieces (9, or 16) is put right by swapping pairs:
+#     piece i shows part 0x161D + i at 0x162D + i / 0x163D + i; [0x1616] / [0x1617] the two picked pieces; the
+#     pointer [0x160E] / [0x160F]; [0x161B] the picture, [0x161C] its sprite, [0x1674] the piece box table;
+#     [0x1604] level (20), [0x1602] time (code) ---
+07A70D cartoonpuzzle_choose_picture
+07A70D ; the picture [0x161B] from the table 0x8B45 by [0x160C] and the level, its piece boxes [0x1674] (0x9105 for
+07A70D ; the 9-piece levels), its palette (cartoonpuzzle_load_picture_palette) and a shuffle with rand(0x24)
+07A70D ; (code)
+07A7EA cartoonpuzzle_start_level
+07A7EA ; once ([0x1605] = 0): by the level, 9 pieces with time 0xF0 (levels 1-10) or 16 pieces with time 0x1E0
+07A7EA ; (levels above 10), then cartoonpuzzle_choose_picture (code; the 4:00 clock of level 1 observed in the wiki)
+07A891 cartoonpuzzle_draw_hud
+07A891 ; the HUD (sprite 0x1A): the level number (one or two digits at (0xFA..0x104, 0x28)), the time and the
+07A891 ; labels (code)
+07AAE1 cartoonpuzzle_pointer_input
+07AAE1 ; outside messages the D-pad moves the pointer by 5 px within its limits (code)
+07ACC2 cartoonpuzzle_swap_pieces
+07ACC2 ; (a, b): slides the two picked pieces toward each other's places along a straight line (steps from the
+07ACC2 ; ratio of the x and y distances), then exchanges them (code)
+07B1A6 cartoonpuzzle_piece_at_pointer
+07B1A6 ; the piece whose box (from [0x1674]) holds the pointer into [0x1614]; picking a second piece starts the
+07B1A6 ; swap; cartoonpuzzle_load_piece_palette for the highlight (code)
+07B245 cartoonpuzzle_draw_pieces
+07B245 ; cartoonpuzzle_swap_pieces while a pair is picked, draws every piece, and counts the pieces in their own
+07B245 ; place [0x1619]: all in place gives message 0x65 (level clear), or 0x66 after level 20 (code)
+07B549 cartoonpuzzle_count_time
+07B549 ; outside messages: [0x1602] - 1 every 30 frames; at 0 message 0x67 (time up) (code)
+092225 cartoonpuzzle_load_picture_palette
+092225 ; switch on the picture [0x161B] 0-9 (table 0x9169): its palette sets (code)
+0922D9 cartoonpuzzle_load_piece_palette
+0922D9 ; switch on the picture 0-9 (table 0x9173): load_palette_set3 for its pieces (code)
 # --- Escape the Trap (tenth pass). A monkey on the rim drops stone pieces into the pit; the bear climbs them.
 #     Piece records 0x168D + 0x0E*i (0x78 of them): +0 frame (shape and turn), +2 state (0 held / drawn, 1 and 2
 #     falling or settling, 3 removed), +3 x, +4 y, +6.. four (column, row) cell pairs (0xFFFF = none); the next
@@ -6359,6 +6424,73 @@
 08AF3B greedygirl_draw_girl
 08AF3B ; the girl's sprite [0x16D0] frame [0x16D1] at [0x16D2]/[0x16D3] (code; observed: patched out, the girl
 08AF3B ; goes)
+# --- Jumping Boy (tenth pass): level objects identified by patching their routines out (-c 75, the level set
+#     with [0x162C] and state 0) (code; observed) ---
+00E51D jumpingboy_draw_ladders
+00E51D ; levels 2 and 5: the ladders inside the view (x -0x1E..0x13F after the scroll [0x1604]) (code; observed:
+00E51D ; patched out, the ladder under the cloud of level 2 goes)
+065754 jumpingboy_check_ladders
+065754 ; levels 2 and 5: the same ladder list against the boy for jumpingboy_control (code; inferred climbing)
+00E60A jumpingboy_update_log
+00E60A ; level 1: the floating log on the water (sprites 0x83-0x88), drifting by [0x1A7B] / [0x1A7C] (code;
+00E60A ; observed: patched out, the log at the bottom right goes)
+00E89D jumpingboy_draw_spring
+00E89D ; levels 1 and 4: the blue spring pipes (sprite 0xA5 from 0x1A71 + 4*i) and their bounce when [0x1645]
+00E89D ; is set (code; observed: patched out, the blue pipe beside the boy on level 1 goes)
+00EA31 jumpingboy_draw_bench
+00EA31 ; levels 3 and 6: sprite 0x90 frame 3 from 0x1A77 + 2*i (code; observed: a green bar on purple legs on
+00EA31 ; level 3)
+00EBD8 jumpingboy_update_leaves
+00EBD8 ; levels 3, 4 and 5: the leaf platforms (records 0x1A91 + 6*i, sprites 0xC1-0xC8) that sink and rise
+00EBD8 ; (code; observed: patched out, the green leaf of level 4 goes)
+# --- Jumping Eggs (tenth pass). An egg jumps up from basket to basket. Egg: [0x161D] state 0-6, [0x161B] frame,
+#     [0x1616] x, [0x1619] y; baskets 0x161E + i x, 0x1628 + i y, [0x160E] the basket the egg sits in; [0x1611]
+#     score, [0x160D] eggs lost, [0x1602] time in seconds; clouds 0x1647 / 0x165B + i (14); ranking 0x169F,
+#     [0x1699] the new entry, [0x16A9] 1 = shown (code; HUD, eggs and clouds observed with -c 219) ---
+07E47E jumpingeggs_start_level
+07E47E ; once ([0x1605] = 0): clears the sprites, message 0x69 for 0x5A frames, places the baskets and clouds
+07E47E ; (code)
+07E616 jumpingeggs_draw_score
+07E616 ; the score [0x1611] as digits (code; observed: patched out, the SCORE digits go)
+07E738 jumpingeggs_draw_time
+07E738 ; the time [0x1602] as mm:ss (sprite 0x59) (code; observed: patched out, the TIME digits go)
+07E7CF jumpingeggs_draw_eggs_left
+07E7CF ; the remaining eggs (sprite 0x58 at the positions 0x96B4) on the side panel (code; observed: patched out,
+07E7CF ; the white eggs of the panel go)
+07E810 jumpingeggs_draw_hud
+07E810 ; jumpingeggs_draw_eggs_left, _draw_time and _draw_score (code)
+07E820 jumpingeggs_count_time
+07E820 ; outside messages: a second every 30 frames into [0x1602], up to 0x176E, then message 0x6B (code)
+07E857 jumpingeggs_update_egg
+07E857 ; switch on the egg state (table 0x96FF, 7 cases): 0 sitting, 1 the jump, 2 landed in the next basket
+07E857 ; (score + 1, basket + 1), 3 falling (eggs lost + 1, sfx 0x13; out of eggs: sfx 4, message 0x6B and the
+07E857 ; ranking), 4-6 the scroll and the new egg (code)
+07EA08 jumpingeggs_egg_input
+07EA08 ; A (key 6) with the egg sitting and no message: sfx 0x12 and egg state 1; then jumpingeggs_update_egg
+07EA08 ; (code)
+07EAC8 jumpingeggs_check_landing
+07EAC8 ; a falling egg (frames 7-9) within 0x0A px across of the next basket and level with it lands (state 2),
+07EAC8 ; else it keeps falling (code)
+07EC28 jumpingeggs_draw_clouds
+07EC28 ; the 14 clouds (sprite 8 frame 0x1683 + i) (code; observed: patched out, the clouds go)
+07EC62 jumpingeggs_scroll_world
+07EC62 ; while [0x160F] is set: moves the clouds and the baskets down 5 px a step for up to 0xC8 px (code)
+07EE5E jumpingeggs_message_states
+07EE5E ; switch on [0x1608] - 0x66 (table 0x970D, 7 cases) for the banners and their timers (code)
+07EEFD jumpingeggs_draw_ranking
+07EEFD ; while [0x16A9] is set: the ranking board (sprite 0x6C frames 0-2) with five entries, the new one
+07EEFD ; [0x1699] marked (code)
+# --- Motorboat (tenth pass): the computer's speed choices called by motorboat_cpu_steer (fields of the boat
+#     record: +0x0D push flag, +0x0F target speed, +0x10 speed, +0x15 lead flag, +0x16 distance; [0x1636] is the
+#     player's distance) (code) ---
+03E3E9 motorboat_cpu_push_when_close
+03E3E9 ; with +0x15 <= 0 and the two boats within 0xEF in distance: target speed 0xE0 and +0x0D = 1, unless the
+03E3E9 ; boat is spinning (+0x1B) or crashed (+0x1D) (code)
+03E4B2 motorboat_cpu_relax_when_close
+03E4B2 ; with +0x15 > 0 and the boats within 0xEF: +0x0D = 0 (code)
+03E55A motorboat_cpu_approach_speed
+03E55A ; keeps the target speed at least 0xD0 and steps the speed +0x10 toward it, not while spinning or crashed
+03E55A ; (code)
 # --- Open Gold Box (tenth pass). Four players (P1 and COM 1-3) take turns opening chests. Players: 0x1613 + i
 #     state, 0x1617 + i frame, 0x161F + i points of the last chest, 0x1623 + i score, ranking 0x1633 / 0x1637 /
 #     0x163B; [0x164A] whose turn, [0x1648] turn phase, [0x1649] the chosen chest; chests 0x1658 + i content
@@ -6388,7 +6520,8 @@
 073277 opengoldbox_place_chests
 073277 ; fills the chest records (content, frame, x, y) and counts them in [0x170D] (code)
 07330F opengoldbox_pointer_input
-07330F ; the D-pad moves the pointer by 5 px within the play field (code)
+07330F ; the D-pad sets the pointer's speed [0x1645] / [0x1646] to -5 / +5 (0 at the play field's edge) (code; the
+07330F ; glove keeps moving after a press, inferred to be the sweep seen in play)
 073436 opengoldbox_draw_chest_points
 073436 ; the opened chest's content sprite and its points as digits above it (code)
 073549 opengoldbox_turn
@@ -6571,6 +6704,43 @@
 06B938 rescuepets_draw_dust
 06B938 ; while the boy moves: sprite 0x3C frames 0-6 at ([0x160E] + 0x17, 0xEF), a frame every 5 (code;
 06B938 ; inferred skateboard dust)
+# --- Gold Miner, Crazy Fighter, Good Fisherman, Super Brick, Gas Station, Balloon Boy, Seize Jewelry (tenth pass):
+#     small helpers (code) ---
+075840 goldminer_scale_step
+075840 ; (len, dx, dy): scales the step by the speed and divides by the length, adding it to the hook position
+075840 ; [0x1626] / [0x1627] (code)
+0758A8 goldminer_drag_item
+0758A8 ; the same step for the caught item [0x162F] (0x167A / 0x168E + item) while it is pulled up (code)
+075928 goldminer_collect_item
+075928 ; the pulled item reaches the miner: sfx 0x0A, its value from 0x91AD added to [0x161A]; at the goal
+075928 ; (message) sfx 2 and message 0x65 (code)
+075980 goldminer_hook_catch
+075980 ; the flying hook against the level items (0x1652 / 0x1666 + i x / y, size 0x16B6 + i): a hit gives sfx 8,
+075980 ; hook state [0x162E] = 3 and the item [0x162F] (code)
+075BB9 goldminer_swing_hook
+075BB9 ; hook state 0: the angle [0x1630] swings between 0x1E and 0x95 by +-5 ([0x1631]), at a pace from 0x921E
+075BB9 ; (code)
+075E69 goldminer_move_hook
+075E69 ; hook states 1-3: goldminer_scale_step, the hook back when it leaves the screen (x 0-0x140, y 0-0xF0),
+075E69 ; goldminer_hook_catch, goldminer_drag_item; state 0 goldminer_swing_hook (code)
+08CA84 crazyfighter_draw_hit_effect
+08CA84 ; sprite 0x11 frame [0x1647] / 2 (0-9) at the player's screen x ([0x164E] - [0x1B84]) and y [0x164F]
+08CA84 ; (code)
+0533B9 crazyfighter_clamp_boss_speed
+0533B9 ; limits a boss's x / y speeds (+6 / +7) to +-0x1F4 (code)
+070701 goodfisherman_draw_level_marks
+070701 ; sprite 0x107 frames from 0x93D6 by the level at the left edge and sprite 0x62 at (0x113, 0xEF) (code)
+071279 goodfisherman_set_fisher_anim
+071279 ; [0x1617] = 2 and switch on the animation (table 0x9690, 5 cases) for its period [0x1614] (0x78, 0x5A, ...)
+071279 ; (code)
+067C8D superbrick_draw_fixed_block
+067C8D ; a cell of kind 10 (fixed block): sprite 0x55 at its x / y (code)
+039915 gasstation_reset_pump
+039915 ; a pump record: sprite 0x54 at (0x19, 0x4B), state and frame 0 (code)
+039A6F gasstation_draw_pump
+039A6F ; draws a pump record: frame 0 idle, or frames 0-2 (and + 3) every 8 frames while working (code)
+04572B seizejewelry_draw_hero_with_effect
+04572B ; the hero's sprite and sprite 0x0F frame +0x0C over him; the effect frame resets after 0x17 ticks (code)
 # --- Super Pizza (tenth pass). The left pizza is built by the player to match the order pizza on the right;
 #     the hand [0x161A] / [0x161B], the held topping [0x161F], placed toppings 0x165E + i used / 0x1622 + i sprite
 #     / 0x1636 + i x / 0x164A + i y, [0x1695] toppings still to place, [0x1602] time left (start [0x1611]),
@@ -6608,6 +6778,55 @@
 08DB68 superpizza_count_time
 08DB68 ; outside messages: [0x1602] - 1 every 0x1E frames, sfx 1 in the last seconds; at 0 message 0x67 and
 08DB68 ; sfx 4 (time up) (code)
+# --- Swim and Run (tenth pass): a few drawing helpers (code) ---
+06CF74 swim_draw_labels
+06CF74 ; at set-up: sprite 0x2C4 frame 0x20 at (0x10, 0x28) and sprite 0x2E5 frame 0x0C at (0xA0, 0x14) (code)
+058D7C swim_text_window
+058D7C ; draws a text-map window: character size of the font, text_wrap_rect over the 0x200 x 0x100 map at the
+058D7C ; given scroll, then the rows (code)
+058D39 swim_text_window_record
+058D39 ; swim_text_window with its eight arguments taken from a record (code)
+06E203 swim_banner_fall
+06E203 ; (pos, speed): the banner falls with growing speed to y 0x86 and bounces back at half speed (code)
+0814C9 run_hurdle_size_step
+0814C9 ; a hurdle's size step from its distance (thresholds 0x22A, 0x1C4, 0x15E, 0xF8, 0xDF, 0xC6, ...) (code)
+069AE5 run_roadside_size_step
+069AE5 ; a roadside object's size step from its distance (thresholds 0x14, 0x28, 0x3C, 0x50, 0x65, ...) (code)
+# --- tenth pass: the "unreached" entries of bank 4 are continuations of routines reached with PC = imm16 past
+#     data words (code) ---
+048130 fencing_set_action_part2
+048130 ; continuation of fencing_set_action (PC = 0x8130 at 0x048101) (code)
+058FEE swim_text_window_part2
+058FEE ; continuation of swim_text_window (PC = 0x8FEE at 0x058F3B) (code)
+05A336 map_view_cb_step_x_part2
+05A336 ; continuation of map_view_cb_step_x (PC = 0xA336 at 0x05A253) (code)
+0849EB racing_depth_to_row_exit
+0849EB ; the epilogue of racing_depth_to_row, jumped to from 0x08494D, 0x084960 and 0x084974 (code)
+# --- X Training (tenth pass). The player [0x1616] / [0x1617] dodges shots fired at him from the top: 0x78 shot
+#     records (0x17FD + i used, 0x1875 + i steps per move, 0x18ED + i tick, 0x1965 + i kind, 0x161D / 0x1695 + i
+#     x / y, 0x170D / 0x1785 + i speed); [0x1602]:[0x1603] the time survived; ranking of five 0x19E7.. (code) ---
+078666 xtraining_init_ranking
+078666 ; the five ranking entries from the default table, cleared marks, [0x1A0F] = 5 (code)
+078912 xtraining_spawn_shots
+078912 ; new shots up to the current count: kind rand(7), x rand(0x140), y -rand(0x1E), aimed at the player with
+078912 ; xtraining_velocity_toward at speed 3-4 (code)
+078E22 xtraining_start_game
+078E22 ; once ([0x1609] = 0): clears the sprites, message 0x64 for 0x5A frames, time 0, the first shots (code)
+078EE0 xtraining_reset_sprite_count
+078EE0 ; [0x160A] = 0 (code)
+078EEA xtraining_player_input
+078EEA ; outside messages the D-pad moves the player 3 px a frame within the field (code)
+079001 xtraining_update_shots
+079001 ; moves each shot by its speed every few ticks; a shot within 7 px of the player in x and y hits him (code)
+07920F xtraining_draw_ranking
+07920F ; the ranking board (sprite 0x12 frames 0-1) and five rows (sprite 0x26 place, 0x18 digits) at y 0x50 +
+07920F ; 0x14 * row, the new entry [0x160F] marked with the time [0x1602] (code)
+079437 xtraining_message_states
+079437 ; messages [0x160C] 0x64-0x66: the banner sprite 0x33 blinking at (0xA0, 0x78), then play or the ranking
+079437 ; (code)
+0795BE xtraining_count_time
+0795BE ; while playing: every 0x1E frames the time [0x1602]:[0x1603] + 1 and more shots (xtraining_spawn_shots)
+0795BE ; (code)
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----

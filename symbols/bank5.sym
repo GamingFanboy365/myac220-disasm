@@ -3030,7 +3030,7 @@
 
 # --- Telescope Pole (catalog 441). telescopepole_main: [0x1603] 1 level select, else play; B restarts the
 #     screen ([0x1600] = -1). RAM: [0x1601] level 1-15, pole records from 0x1621 (5 words, count per level
-#     at 0x1606 + level), [0x1616] MOVES, [0x161F]/[0x1620] arrow position, [0x161B]/[0x161C] ball (code) ---
+#     at 0x1606 + level), [0x1616] MOVES, [0x161F]/[0x1620] arrow position, [0x161B]/[0x161C] the record indexes of the hole and the ball (code) ---
 06EF1C telescopepole_level_select
 06EF1C ; LEVEL and the digits (sprites 0x60, 0x48) and the panels; Up/Down change the level 1-15 (wrapping) once
 06EF1C ; per press, A starts play ([0x1603] = 0) (code)
@@ -3056,7 +3056,7 @@
 0631E3 ; every fifth frame: moves the ball along [0x1617]/[0x1618] and stops it at poles and the frame (code;
 0631E3 ; inferred from the reads/writes)
 0646E2 telescopepole_ball_in_hole
-0646E2 ; returns nonzero when the ball [0x161B]/[0x161C] is on the hole of the level (code)
+0646E2 ; returns 1 when the records [0x161C] (ball) and [0x161B] (hole) have the same column and row (code)
 06472B telescopepole_level_clear
 06472B ; the ball sinks (sfx 8 every 10 frames), then the message sprite 0x61 (0x5F after level 15) for 30
 06472B ; frames; then the next level, or exit (catalog + 100) after level 15 (code)
@@ -4553,8 +4553,9 @@
 024C60 ; cylinder ([0x161E] = 1, piece flags 0x20) (code)
 022156 cylinders_pack_stream_key
 022156 ; (n, a, b, c): [0x1615 + n] = a << 12 | b << 6 | c (code)
-0221C2 cylinders_stream_key_diff
-0221C2 ; (n, m): low 12 bits of key n minus those of key m (code)
+0221C2 cylinders_stream_keys_match
+0221C2 ; (n, m): 1 when key m is nonzero and the low 12 bits of keys n and m are equal, else 0 (code; was
+0221C2 ; cylinders_stream_key_diff: the difference is only compared with zero)
 # --- Earth Shaker (catalog 428), ninth pass. Beetles: 7-word records at 0x162B ([0x1709] of them; +0 colour
 # --- 1-4, +1 state, +2/+3 x/y, +4 direction 0-7, +5 turn timer, +6 points kind); colour odds in percent
 # --- [0x170C]/[0x170B]. Items: 5 records of 5 words at 0x16EF (+0 kind 1-4, +1 state, +2/+3 x/y, +4 timer).
@@ -4603,7 +4604,9 @@
 0607E1 ; state 3 and the player gets a push (+0xE) away from it (code)
 060D0C fishkiller_collect_items
 060D0C ; the player's box 0x162E against the items of 0x17AF: sfx 0x34 and by kind (switch 0xCE30): POWER [0x1618]
-060D0C ; up to the next full cell, [0x1617] = 60, or fishkiller_clear_screen_fish (code)
+060D0C ; up to the next full cell, [0x1617] = 60, or fishkiller_clear_screen_fish (code); all kinds: 1 POWER, 2 action 6
+060D0C ; (fishkiller_auto_eat_in_view), 3 action 5 with [0x1629] = 200, 4 fishkiller_clear_screen_fish, 5 clock
+060D0C ; [0x1606] + 150 (5 s) (code)
 06CBC5 fishkiller_respawn_off_fish
 06CBC5 ; fish in state 4 (off) of the lists the player may meet (0x178B always, 0x1731 from growth 2, 0x16C5 from
 06CBC5 ; growth 1) are re-created by fishkiller_spawn_fish; called when the kind-4 item leaves the screen (code)
@@ -4950,6 +4953,62 @@
 072A29 returncapsule_tick_clock
 072A29 ; called by returncapsule_draw_clock: [0x1614] counts 30 ticks a second into [0x1612] seconds and [0x1613]
 072A29 ; minutes (code)
+
+# ==== tenth pass (banks 2/5/6) ====
+# --- Cylinders (catalog 429), tenth pass: the water streams. Per outlet n (0-6, running while the count
+# --- 0x18D8 + 3n > 0) a path of 4-word segment records at 0x166C + n * 0x34: word +0 low nibble count, bits 8-11
+# --- segment kind, bits 12-15 row; +1 bits 0-3 column, 4-7 direction, 12-15 step counter (0xD = advance). Grid
+# --- cells 0x162C + row * 7 + col; stream keys 0x1615 + n; stream state 0x160E + n; drops: 50 packed x/y words
+# --- 0x18F3 + 2n with y speeds 0x18F4 + 2n, count [0x160C] (code) ---
+02267E cylinders_advance_stream
+02267E ; (head segment): when its step counter reaches 0xD shifts the segment list, moves the head one 27-px cell
+02267E ; (y += 0x1B) in its direction (switches 0xBB10-0xBB65) and sets its kind from the grid cell it enters (code;
+02267E ; what each segment kind means was not worked out)
+02221B cylinders_merge_streams
+02221B ; (n, head): when the head's kind is 1, packs a key from its row/column (cylinders_pack_stream_key); a later
+02221B ; stream m with a matching key (cylinders_stream_keys_match): [0x160E + m] = 1, head +1 bits 8-11 = 6, key n
+02221B ; cleared; else an earlier stream m with a matching key: its first segment kind 7, [0x160E + m] = 2, keys
+02221B ; cleared (code; that this is two streams meeting is inferred)
+04690C cylinders_spawn_drop
+04690C ; (x, y, cylinder): when the cylinder's +1 bits 12-13 are clear and [0x160C] <= 0x31: the first free drop slot
+04690C ; gets x (jittered by slot & 7, shifted +-13 px by the cylinder end's orientation, switches 0xBBEE/0xBBFC) and
+04690C ; y, y speed 0, [0x160C] + 1 (code; called by cylinders_draw_cylinders for type-6 cylinders)
+# --- Pinball (catalog 438), tenth pass: wall bounce maths on float vectors (code) ---
+026C00 pinball_ball_leaving_wall
+026C00 ; (&velocity, &p1, &p2): unit normal of the wall segment p1-p2 (isqrt32); returns 1 when dot(velocity, normal)
+026C00 ; > 0 (float_cmp) (code); pinball_ball_update reflects the ball only when this returns 0
+026DDC pinball_reflect_velocity
+026DDC ; (&velocity, &p1, &p2, shape): reflects the velocity about the wall p1-p2 (normal side chosen by the shape
+026DDC ; 4-7) and writes it back; the caller stores it to the ball +0xF/+0x11 and plays sfx 0x4B (code)
+# --- Monkey Brothers (catalog 436), tenth pass. View record 0x1642: [0] climb (0x38 per shelf, observed),
+# --- [2] start height (code) ---
+040449 monkeybrothers_draw_top_border
+040449 ; (view): when view[0] + 0xF0 >= view[2] - 5 (the top of the field in view): sprite 8 at y view[0] - view[2] +
+040449 ; 0xF8, slots 0xDF-0xEE (code); with Up at 300/450/600 the purple frieze across the top is missing in frames
+040449 ; 700-899 when patched (observed)
+0434BD monkeybrothers_walker_find_fruit
+0434BD ; (kind-7 object of the list 0x1AD0, spawn distance): at the x stops 0xA00/0x1B80/0x2D00 (moving one way,
+0434BD ; looks 0x500 ahead) or 0x2300/0x3480/0x4600 (the other way, -0x500): if a fruit (11-word records 0x16C5,
+0434BD ; +0 = 1, +2 <= 0) lies on its shelf there and ([0x16C0] & 7) > 3: object +0 = 4, +1 = fruit index, +6 = 0
+0434BD ; (code; that the walker is the second monkey is inferred)
+# --- Fish Killer (catalog 430), tenth pass ---
+060ED5 fishkiller_auto_eat_in_view
+060ED5 ; while the player action [0x1610] is 6 (started by item kind 2): eats the first eatable fish inside the view
+060ED5 ; (camera + 0x5A..0x186 across, + 0x46..0x136 down) from the list 0x163E, then 0x16C5 from growth 1 and 0x1731
+060ED5 ; from growth 2: fish state 2, the player jumps to it (+0xA/+0xB), action 7 (back to 6 four frames later,
+060ED5 ; switch 0xCE35), points by fishkiller_fish_points; when none is left: action 0, position restored from
+060ED5 ; +0xC/+0xD, growth thresholds checked (sfx 0x36, grow, spawn the next list; level clear state 4) (code)
+# --- Telescope Pole (catalog 441), tenth pass. Records: 5 words from 0x1621 (+0 column, +1 row, +2 kind,
+# --- +3 state, +4 section); [0x161B] is the hole's record index, [0x161C] the ball's (code) ---
+064575 telescopepole_ball_blocked
+064575 ; (direction 4-7, switch 0xE674): 1 when an active record (+3 > 0, kind +2 not 0, 0xD or 0xE) sits next to the
+064575 ; ball record [0x161C]: 4 row - 1, 5 row + 1, 6 column - 1, 7 column + 1 (code); telescopepole_update then stops
+064575 ; the ball ([0x1617] = 0, record +3 = 0)
+# --- Dudu Rush (catalog 426), tenth pass ---
+0854D2 dudurush_update_items
+0854D2 ; 2 items on each of the 2 ledges (11-word records 0x1621 + ledge * 0x1D + item * 0xB; +1 kind, +7 tick,
+0854D2 ; +8 frame, +9/+0xA x/y speed): kind 7 frames 0-2 every 10 ticks; kind 3 moves by speed / 200 and lands on its
+0854D2 ; ledge (dudurush_ledge_contact: x speed 0, y speed 0xBB8); kind 4 frame toggles (code)
 
 # --- end of game-internal routines ---
 

@@ -44,6 +44,25 @@ Code entry points *(code, bank 0)*:
   run ended before a game over.
 - The [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the arrow keys to move the ship, A for a charge to the left and B for one to the right.
 
+### Rules *(code, bank 0, tenth pass)*
+
+- **16 levels.** Each has a points goal, set in `subwarfare_load_screen` (0x03997B): 2 000, 4 000,
+  7 000, 10 000, 14 000, 20 000, 26 000, 34 000, 42 000, 52 000 … as shown on screen (the score
+  word [0x1636] is shown times ten). Reaching the goal ends the level
+  (`subwarfare_update_explosions` 0x03CBA5).
+- **Scoring**: a sunk submarine is 100 on screen *(code; agrees with the observed SCORE)*, the
+  boss 500. Every 5 000 points gives a spare ship, with sfx 0xBD (0x03CBA5).
+- **Boss**: on every fourth level the goal brings a warning and then one large boss submarine
+  that must be sunk to end the level (`subwarfare_update_subs` 0x03A31D,
+  `subwarfare_spawn_boss` 0x03A091).
+- **Items**: a sunk submarine can release an item that rises; catching it with the ship
+  (`subwarfare_collect_item` 0x03C972) gives one of: a bomb that sinks every submarine on screen;
+  +1 to a counter [0x1634] (up to 4; its use was not traced); a time stop; +500 points; a palette
+  change for 450 frames; three more charges.
+- **End**: losing a ship with none spare gives GAME OVER and returns to the catalog; after level
+  16 a congratulation message, then the catalog (`subwarfare_round_over` 0x03E60C,
+  `subwarfare_end_message` 0x03E34B).
+
 ## Controls
 
 | Button | Action |
@@ -55,7 +74,9 @@ Code entry points *(code, bank 0)*:
 
 ## Screens and modes
 
-LEVEL 01 → play *(observed)*. Level end and game over were not reached.
+LEVEL 01 → play *(observed)*. Level end and game over were not reached in the emulator; in the
+code a reached goal shows an end message and the next LEVEL banner, a game over shows GAME OVER,
+and after level 16 a congratulation; the last two return to the catalog *(code; see Rules)*.
 
 ## Graphics
 
@@ -84,8 +105,16 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `subwarfare_init` | 0x03E807 | system_init |
 | `subwarfare_reset_vars` | 0x0397EB | start values of 0x1600–0x1639, called on the first frame and again from a later state (a restart *(inferred)*) |
 | `subwarfare_wave_scroll` | 0x03E703 | ripples the water rows with per-line horizontal offsets *(code; observed by the eighth naming pass: patched out, the water rows differ)* |
+| `subwarfare_load_screen` | 0x03997B | state 0: screen set-up and the level goal |
+| `subwarfare_update_explosions` | 0x03CBA5 | sinking scores, spare ship every 5 000, goal reached |
+| `subwarfare_update_subs` / `subwarfare_spawn_boss` | 0x03A31D / 0x03A091 | waves, boss warning and boss |
+| `subwarfare_collect_item` | 0x03C972 | the six item effects |
+| `subwarfare_round_over` / `subwarfare_end_message` | 0x03E60C / 0x03E34B | next level, respawn or GAME OVER / end messages, exit after a game over or level 16 |
+| [0x1601] / [0x1636] / [0x1637] / [0x1635] | RAM | level 1–16 / score (÷10) / level goal / spare ships |
 
 ## Open questions
 
-- What ends a level; does the depth of a submarine change its score?
+- (Answered: a level ends at its points goal, with a boss first on every fourth level; the
+  explosion code adds the same 100 for every ordinary submarine, so depth does not change the
+  score *(code, `subwarfare_update_explosions` 0x03CBA5)*.)
 - Which side do A and B drop on?

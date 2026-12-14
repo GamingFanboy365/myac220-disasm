@@ -269,6 +269,30 @@ turn (`-c 241`, frames 300–660) gave only three writes to [0x1671], all 0 *(ob
 was disconnected *(inferred)*. Found in the seventh naming pass. See
 [Fruit Family](games/241-fruit-family.md).
 
+### Basketball: a power meter that draws nothing (bank 0)
+
+`basketball_power_meter_update` (0x08A949) is still called each game tick. After a release it
+steps a meter value [0x16AC] by 3 up to the strength [0x16B0] × 5, holds it for 0x0A frames,
+clears sprites 0x64–0x6F and works out a position beside the hands, but it never draws a sprite
+*(code)*. A break on 0x08A949 stopped at frame 272 of `-c 28`; with its first word patched to
+RETF (`MYAC_PATCH="0:08A949=9A90"`, throws at frames 500 and 600) all 351 frames written from 0
+to 700 were identical to an unpatched run *(observed)*. Since the shot strength is also a
+constant 9, this looks like the remains of a hold-for-power shot that was switched off
+*(inferred)*. A code-only finding: nothing on screen shows it. Found in the tenth naming pass.
+See [Basketball](games/028-basketball.md). (Basketball's left-out settings screen is listed
+above, under the menu bank's screens.)
+
+### Tennis: a key-0x0A log nobody reads (bank 0)
+
+`tennis_main` calls `tennis_log_key0a_states` (0x05ABDA) every frame. When input key index 0x0A
+is first non-zero it stores that key's state for three frames in 0x17E3–0x17E5 (index [0x17E6])
+and then clears all three; no other code reads those words *(code)*. In a 3 000-frame `-c 10`
+run with A every 40 frames, the only reads of 0x17E3–0x17E6 were of the index, by the routine
+itself (0x05ABE7, 0x05AC22) *(observed with `MYAC_RWATCH=17E3-17E6`)*. Key 0x0A is the
+unidentified key that Golf's swing input (`golf_swing_input` 0x05DAC1) and Darts
+(`darts_count_key0a_states` 0x072E30) also count; no known button sets it. A code-only finding:
+nothing on screen shows it. Found in the tenth naming pass. See [Tennis](games/010-tennis.md).
+
 ### Re-found known items
 
 The scan found these again without being told about them, which suggests it works: Monkeys' A+B

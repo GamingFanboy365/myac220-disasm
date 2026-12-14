@@ -66,7 +66,9 @@ with no tap before them never swung in 12 000 frames.
   the scorecard.
 - **Cup close-up details** *(code, ninth pass)*. On entering the close-up the ball's rolling speed
   is scaled by a fraction taken from fixed bands of the pin distance and the putt strength
-  (`golf_cup_speed_factor` 0x07C4D2, `golf_cup_place_ball` 0x07C768).
+  (`golf_cup_speed_factor` 0x07C4D2, `golf_cup_place_ball` 0x07C768). *(Tenth pass.)* A ball that
+  goes in circles into the cup in steps of 15 degrees and 2 units of radius
+  (`golf_cup_set_circle_steps` 0x07D29F, used by `golf_cup_collide`).
 - **Putt assist** *(code, ninth pass)*. A putt whose strength [0x1724] is up to about 0x10 past
   the distance band it falls in is cut back to that band's top value (0x0C, 0x18, 0x20, … 0x50)
   (`golf_putt_trim_strength` 0x093A97, called by `golf_start_putt` 0x093B8A).
@@ -83,7 +85,10 @@ with no tap before them never swung in 12 000 frames.
   3 × par − 1 they are set to 3 × par and the hole ends (`golf_check_stroke_limit` 0x05EB04).
 - **Lies.** After a shot lands, lies 4 and 5 put the ball back where it was hit from, with one
   penalty stroke (`golf_landing_result` 0x0926CB; which terrain they are, for example water or
-  out of bounds, is not pinned). From lie 2 the shot goes a fifth of the distance
+  out of bounds, is not pinned). The lie announcement is followed by a wait of the sound's length
+  in milliseconds divided by `frame_time_ms` (0x0A4B41), which always returns 20 (a 50 Hz frame)
+  *(code, tenth pass)*; at 60 frames a second the wait is therefore shorter than the sound
+  *(inferred)*. From lie 2 the shot goes a fifth of the distance
   (`golf_roll_shot_distance` 0x05D7E5; lie 2 as a bunker is *inferred* from its hit sound).
   *(Eighth pass, code.)* The lie tests: inside the fairway edges of the hole's row table gives
   lie 0 (`golf_in_fairway` 0x044160); inside a bunker shape lie 2 (`golf_in_bunker` 0x043F0B,
@@ -208,7 +213,9 @@ break on 0x05F592 never did. Nothing on screen shows it. See
 | `golf_play_hit_sfx` / `golf_play_sfx_by_power` | 0x05E476 / 0x05E43C | hit sound by lie, club and power |
 | `golf_draw_scorecard` | 0x05EC53 | state 0x13 |
 | `golf_hole_par` / `golf_check_stroke_limit` | 0x05EABD / 0x05EB04 | pars 4,3,5,3,4,5 / give up at 3 × par |
-| `golf_landing_result` | 0x0926CB | lies 4/5: ball back, one penalty stroke |
+| `golf_landing_result` | 0x0926CB | lies 4/5: ball back, one penalty stroke; waits the announcement's length / 20 ms |
+| `frame_time_ms` | 0x0A4B41 | frame time for sound waits: always 20 (ms) |
+| `golf_cup_set_circle_steps` | 0x07D29F | ball circling into the cup: 15° and 2 units a step |
 | `golf_in_fairway` / `golf_in_bunker` / `golf_in_course` | 0x044160 / 0x043F0B / 0x04403C | lie tests: 0 fairway, 2 bunker, 4 outside the course |
 | `golf_view_build` | 0x055B40 | shot view: sky, ground grid, scenery, green, pin |
 | `golf_ambient_sfx` / `golf_show_scorecard` | 0x05E4FA / 0x05F30C | ambient sounds / scorecard |

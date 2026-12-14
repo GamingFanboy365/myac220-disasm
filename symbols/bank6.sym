@@ -633,7 +633,8 @@
 00A517 ; (bike): speed [+5] down while off the road, sfx 0xDF in [0x184B] when sound channel 1 is idle; reads the
 00A517 ; speed readout [0x187B] (code)
 00A5A0 crazymoto_player_curve_drift
-00A5A0 ; the bend [0x1867] in direction [0x186B] pushes the lean [+4], scaled by speed (0x3F..0x167) and the period
+00A5A0 ; when the bend strength [0x186B] (= |[0x1867]| >> 4) is above 1 and the speed above 0x3F, the bend [0x1867]
+00A5A0 ; (side by its sign) pushes the lean [+4], scaled by speed (0x3F..0x167) and the period
 00A5A0 ; counters (code; like racing_player_curve_drift 0x05B5CD)
 00A698 crazymoto_player_check_crash
 00A698 ; while racing: x [+2] outside 0xFEC8..0x137 near a scenery object (within 0x1E): sfx 0xDE, speed 0, [0x175D] =
@@ -1516,10 +1517,47 @@
 0276C0 ; crazymoto_road_frame_step; [0x1A32] = 1 (code; that the frames are the road surface is inferred)
 034185 crazymoto_road_frame_step
 034185 ; (n): frame [0x1CCD] += n (mod 8); the TEXT map of that frame from the list at 0x1BFF + 0xBD into
-034185 ; [0x1C0D]/[0x1C0E] and the changed rows redrawn (code)
+034185 ; [0x1C0D]/[0x1C0E] (the map pointer of view record 0x1BFF), and the first 64 tile numbers of layer 0 moved
+034185 ; by 0x80 per frame step (code; was "the changed rows redrawn")
 033D2A crazymoto_add_road_frame
 033D2A ; (resource): adds a tilemap resource to the 8-entry frame list at 0x1BFF + 0xBD ([0x1CCC] entries); from
 033D2A ; crazymoto_course_setup (code)
+
+# ==== tenth pass (banks 2/5/6) ====
+# --- crazymoto (catalog 252), tenth pass: the scrolling road view on view record 0x1BFF. Record: +0..+8 layer
+# --- descriptor (tilemap_open_layer: layer, 512, 256, character width +3, height +4 (0x20, observed), pointer,
+# --- cursor), +9..+0x11 map descriptor (tilemap_open_resource; map pointer +0xE/+0xF = [0x1C0D]/[0x1C0E]),
+# --- +0x12 per-line x-offset table pointer, +0x13 strip table pointer, +0x14/+0x15 layer x/y origin, +0x16/+0x17
+# --- map x/y origin, +0x18/+0x19 window width/height, +0x1A rows (height / character height), +0x1B layer
+# --- columns, +0x1C map columns; the road frame list at +0xBD. Strip table: 8 words per tile row (+0 lowest and
+# --- +1 highest line offset, +2 layer row, +3 map row, +4/+5 first/last layer column, +6/+7 first/last map
+# --- column). crazymoto_course_setup (0x026890) opens it with strip table 0x1C1C and offsets 0x1C3C (the
+# --- line-scroll buffer [0x1640] of layer 0), layer 0, map 4, layer origin (0, 0), map origin (0x100, 0), window
+# --- 0x200 x 0x80: 4 rows of 32 px (code) ---
+030CE3 crazymoto_view_init
+030CE3 ; (view, strips, offsets, layer, map, layer x, layer y, map x, map y, width, height): fills the view record,
+030CE3 ; opens the layer and the map, and for each tile row the strip entry from the row's line offsets
+030CE3 ; (crazymoto_view_tile_index) (code; called by crazymoto_course_setup)
+030C2F crazymoto_view_tile_index
+030C2F ; (period, cell size, position): position mod period made non-negative, divided by the cell size (code; used
+030C2F ; by crazymoto_view_init)
+030BE4 crazymoto_view_tile_index_b
+030BE4 ; same code as crazymoto_view_tile_index, used by crazymoto_view_scroll_columns (code)
+030FB6 crazymoto_view_draw_all
+030FB6 ; (view): for each tile row copies every column of its range from the map to the layer, tile by tile
+030FB6 ; (tilemap_seek / tilemap_copy) (code; crazymoto_course_setup calls it right after crazymoto_view_init)
+0311CB crazymoto_view_scroll_columns
+0311CB ; (view): per tile row takes the lowest/highest line offsets; when the lowest went down new columns are copied
+0311CB ; in at the left, when the highest went up at the right, the opposite column dropped when the window is full;
+0311CB ; stores the new range (code); patched to RETF with A held 60-1500, stale road/grass columns stay at the left in
+0311CB ; a bend at frame 1100 (frames 700-1499 differ) (observed)
+033D1A crazymoto_update_road_view
+033D1A ; crazymoto_view_scroll_columns(0x1BFF); from crazymoto_main when [0x1A32] = 1 (set by crazymoto_animate_road)
+033D1A ; (code)
+033C52 crazymoto_bend_lean
+033C52 ; (bend [0x1867], strength [0x186B] = |bend| >> 4): 0 on a straight or strength <= 1, else 8 (strength 2-3),
+033C52 ; 0x10 (4-7) or 0x18 (8 and up) with the bend's sign; crazymoto_draw_scene stores it in [0x1752], which
+033C52 ; crazymoto_cpu_count_ahead copies into the computer bikes' [+7] (code)
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
 # Names copied from other banks' hand-written names to routines with

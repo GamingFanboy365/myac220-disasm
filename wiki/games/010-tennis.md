@@ -178,10 +178,19 @@ The run starts the game directly, so it covers only the screens reached with tha
 
 ## Unused content
 
-None found yet. Checked: all four courts, all set and game counts and all four opponents can be
+One code-only find (below). Checked: all four courts, all set and game counts and all four opponents can be
 selected on the settings screen, and the court choice visibly changes the match. Not checked:
 whether all court graphics in flash are reachable. The court does change the ball physics
 through two per-court speed percentages *(code; see Shots and the opponent)*.
+
+- **A key-0x0A log nobody reads** *(code, tenth pass)*: every frame `tennis_main` calls
+  `tennis_log_key0a_states` (0x05ABDA), which records the state of input key index 0x0A for
+  three frames after it is first non-zero (0x17E3–0x17E5, index [0x17E6]) and then clears them.
+  Nothing else reads those words. *(observed)* In a 3 000-frame `-c 10` run with A every 40
+  frames, the only reads of 0x17E3–0x17E6 were of the index, by the routine itself (0x05ABE7,
+  0x05AC22). Key 0x0A is the same unidentified key that Golf's swing and Darts count; no known
+  button sets it. See
+  [Games: unused content](../unused-content-games.md#tennis-a-key-0x0a-log-nobody-reads-bank-0).
 
 ## Notes for ports
 
@@ -202,6 +211,7 @@ ball (0x1748–0x1759) and the opponent (0x1813–0x1824) are 32-bit velocity an
 | `tennis_settings` | 0x090E56 | settings screen (catalog 110): A/B page forward/back, Up/Down row, Left/Right value |
 | `tennis_settings_write_handoff` | 0x091B94 | writes 0x03E7, 0x0378 and the chosen values to RAM 0x0000.. |
 | `tennis_main` | 0x05AC5D | per-frame game handler (screen 10) |
+| `tennis_log_key0a_states` | 0x05ABDA | logs key 0x0A for three frames into 0x17E3–0x17E5; never read |
 | `tennis_init` | 0x05AD54 | first-frame set-up |
 | `tennis_read_handoff` | 0x05ADA0 | settings words 2–6, or defaults |
 | `tennis_point_over` / `tennis_state_point_result` | 0x059F1B / 0x059FED | who won the point; score page |

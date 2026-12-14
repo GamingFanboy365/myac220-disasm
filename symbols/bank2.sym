@@ -4821,8 +4821,8 @@
 03D453 ; patched out, A no longer makes the child jump)
 03C5EA poolparty_update_jumper
 03C5EA ; the child in the air and its landing: on a ring SUCCEED [0x1603] += 1 and SCORE [0x1604] up (observed
-03C5EA ; 001 / 00020 after one jump), sfx, poolparty_dj_react and the popup 0x03E3AB; a miss drops it into the
-03C5EA ; water (code)
+03C5EA ; 001 / 00020 after one jump), sfx and poolparty_dj_react; a miss drops it into the water, with the splash
+03C5EA ; poolparty_draw_splash (0x03E3AB) while its fall tick 0x162E + n is 0x29-0x36 (code; was "the popup 0x03E3AB")
 03D89D poolparty_draw_fallen_child
 03D89D ; while a child is in the water ([0x1648] != -1): splash and swimming frames (sprite groups 0x27/0x37) for
 03D89D ; 0x45 counts of [0x164E], then poolparty_pop_fallen (code)
@@ -5830,6 +5830,133 @@
 07C6F7 ; (cell): 0x16A2[row * 12 + column] = 3 when precipice_path_exists backs out of it (code)
 07C721 precipice_step_cell
 07C721 ; (cell, direction 1-4): moves the cell one step (switch table 0x9838) (code)
+
+# ==== tenth pass (banks 2/5/6) ====
+# --- Fishing (catalog 254), tenth pass. Fish records: 0x11 words from 0x1A49 (+0 kind, +1 state, +2 sprite,
+# --- +3 frame, +4 frame count, +5/+6 x/y, +7 timer, +8 period, +9/+0xA x/y speed, +0xD hooked, +0xF/+0x10 y
+# --- limits) (code). Reached with A at 300 (lure), A at 500 (gauge), Up at 540 (cast) (observed) ---
+00FA2E fishing_draw_cast_lure
+00FA2E ; surface only, while [0x1AC7] (set once the cast passes frame 6, cleared when the view goes underwater):
+00FA2E ; sprite 0x102 at (0xA0 + 0x44, 0xE6 - 0x40) for character [0x1642] = 0, or offset (+0x37, -0x25) for 1 (code);
+00FA2E ; frames 583-589 show the small lure where the line meets the water, missing when patched to RETF (observed)
+00FF94 fishing_surface_phase2_stub
+00FF94 ; empty routine: case [0x1AB1] = 2 of switch 0xE2D1 in fishing_surface_play; no code stores 2 in [0x1AB1]
+00FF94 ; (only 0, 1 and -1) (code)
+082710 fishing_draw_lake_water
+082710 ; sprite 0x10 frame [0x1784] (0-9, advanced every 6 ticks of [0x1783]) at (-[0x161A], 0x92), slot 1 (code);
+082710 ; patched to RETF the lake below y 146 is black (observed)
+06881B fishing_update_bubbles
+06881B ; underwater: 3 bubble records of 5 words at 0x1ACB (+0 active, +1 frame, +2 x, +3 y, +4 tick): sprite 0xED
+06881B ; rising 1 px a step, frame every 11 ticks, gone after frame 5; a free record starts a bubble 30% of the time
+06881B ; (rand(100) > 0x45) at x view + 10 + rand(300), y 0xBE + rand(40) (code); the rising bubbles are missing when
+06881B ; patched, frames 650-850 (observed)
+077D7D fishing_fish_set_anim
+077D7D ; (fish): sprite +2 and frame count +4 from table 0xE09D[kind * 0x20 + state * 2], frame and timer 0 (code)
+077FE4 fishing_fish_move
+077FE4 ; (fish): states 0-6 and 0xF swim left, 7-0xE right; 1, 2, 9, 0xA rise to the limit +0xF then 3 / 0xB; 4, 5,
+077FE4 ; 0xC, 0xD sink to +0x10 then 6 / 0xE; x < -0x96 -> state 8, x > 0x28A -> state 0 (fishing_fish_set_anim) (code)
+07819D fishing_fish_set_speed
+07819D ; (fish): period +8 and x speed +9 by kind (turning states 7 / 0xF table 0xE2E5, otherwise 0xE2E9); a hooked fish
+07819D ; (+0xD = 1) gets half the period (at least 1) and speeds 0 (code)
+# --- Pool Party (catalog 243), tenth pass. Floats: 9 entries, kind 0x1654 (1 sprite 0x3B, 2 sprites 0x42/0x46,
+# --- 3 sprite 0x4A), available 0x165E, tipping counter 0x166A; slots table 0x9C59 (code) ---
+03E1B7 poolparty_draw_floats_start
+03E1B7 ; each float of the round's pattern drawn upright at the start point (0x172, 0x96) (code; called by
+03E1B7 ; poolparty_setup and poolparty_round_banner)
+03E2B3 poolparty_mark_tipping_floats
+03E2B3 ; at the jump (poolparty_jump_key): for each available float, its x when the child lands
+03E2B3 ; (([0x1669] - start + [0x1620]) * speed + 0x172); within 0x88-0x9F or 0xB5-0xCC: counter 0x166A = 1 and the
+03E2B3 ; float no longer available (code); the second jump at frame 470 marked float 1 (observed)
+03DA60 poolparty_animate_tipping_floats
+03DA60 ; counts each 0x166A up; ticks 0x28-0x3C show the tip / roll-over frames by kind, then back to 0 (code); frames
+03DA60 ; 514-538 the tub turns over while the child falls in; patched it stays upright (observed)
+03E3AB poolparty_draw_splash
+03E3AB ; sprite 0x51 frame 0, frame 1 from tick 10, cleared after 25, at the deck-slot position (code; called on the
+03E3AB ; fall-into-water branch at 0x03C753); white splash in frames 514-526, first drawn at frame 513 (observed)
+# --- Pirate Landing (catalog 255), tenth pass ---
+05285E piratelanding_draw_boat_marker
+05285E ; while flying ([0x167F]) with the boat's screen y [0x168A] <= 10: sprite 0xAB frame [boat + 0x14] at (0xA0, 0x64),
+05285E ; slot 0x5C (code); A held 200-249 and Up 150-190: grey silhouette of the boat at top centre, frames 316-356 (observed)
+052A32 piratelanding_set_boat_drag
+052A32 ; [0x1681] (the boat's x acceleration +0xA) = -3 without the ship upgrade ([0x1668] = 0), else -1; the -2 case
+052A32 ; re-tests [0x1668] != 0 and is never taken (code; "drag" inferred)
+# --- Parking Lot (catalog 46), tenth pass. Vehicles: 0x1A-word records at 0x1804 (+2/+3 x/y, +4/+5 target,
+# --- +6/+7 size, +8/+9 speed); glove record 0x1664 (code) ---
+06426D parkinglot_move_glove
+06426D ; glove x +2 kept in 0xC-0x134 and y +3 in 0xC-0xE4 (speed zeroed at an edge), speed += acceleration
+06426D ; (+8 += +0xC, +9 += +0xD), position += speed (code)
+064336 parkinglot_vehicle_can_move
+064336 ; (vehicle): 0 at the lot edges (x <= 0x20, y <= 0x18, bottom > 0xD9, right > 0xE1 except the exit gap y
+064336 ; 0x59-0x98) or when overlapping another vehicle (parkinglot_labs32 centre distances); past the right edge in the
+064336 ; gap: target x 0x141 and [0x1600] = 3 (drives out); 1 when it may move (code)
+0645C3 parkinglot_moving_vehicle_can_move
+0645C3 ; parkinglot_vehicle_can_move on each vehicle in use with a nonzero speed; 1 if any of them can (code;
+0645C3 ; parkinglot_input_move_vehicle sets the held vehicle's speed to +-2 first)
+065049 parkinglot_set_slide_target
+065049 ; (vehicle): target +4/+5 = x/y +-0x20 (one 32-px cell) in the direction of its speed (code)
+# --- Spring Mice (catalog 235), tenth pass. Ledges: parallel arrays, x/y speeds 0x1699/0x16AD, x limits
+# --- 0x16C1/0x16E9, y limits 0x16D5/0x16FD, crumbling state 0x1635, item kind 0x1712 (code) ---
+06930A springmice_update_ledges
+06930A ; phase 0: each ledge moves by its speeds and bounces between its limits; crumbling (state 1) frames 0-3 then 2
+06930A ; (gone); a falling mouse ([0x17B3] = 0) inside the foot box within 0x1F px lands (y = ledge y - 0x19); kind 0x2E
+06930A ; starts crumbling; a new ledge scrolls everything so it sits at y 0xB4 (text_scroll_y_by_deferred); kind 0x34
+06930A ; sets the checkpoint [0x17BE]/[0x17BF]/[0x17C0]; scroll step [0x17C3] by the ledge height (0x95 / 0xB4); calls
+06930A ; springmice_update_ledge_item (code)
+06905C springmice_update_ledge_item
+06905C ; (ledge, foot): item animation by kind (switch 0xCDD1); picked up within 15 px (switch 0xCDE0): kind 1 gold +=
+06905C ; table value, sfx 0x32, kind 0xB; kind 2 sfx 0x32, clock [0x160C] += 20 s, kind 0xD; kind 3 sfx 0xC, gold,
+06905C ; kind 0xE, mouse state 2 placed on it and the scroll stops; in state 2 springmice_read_input (0x069881) runs a
+06905C ; short animation and then sets the level-clear phase [0x1612] = 101, so kind 3 is the level's goal (code)
+07FC15 springmice_load_ledges
+07FC15 ; level 1-6 (switch 0xCDCB): ledge count [0x1620] (14, 16, 15, 16, 16, 19), ledge table [0x17C9], checkpoint start
+07FC15 ; [0x17BE]/[0x17BF]; copies the 13-word entries (code)
+07FDA7 springmice_restart_from_checkpoint
+07FDA7 ; mouse reset at the checkpoint, altitude = first ledge y * 5, ledges reloaded and shifted by [0x17C1] (code;
+07FDA7 ; called by the level set-up and by the input routine when the mouse falls below y 0x258)
+# --- Tanks PK (catalog 262), tenth pass. Effects: 8-word records at 0x1676 (+0 active, +1 kind, +2 frame, +3 x,
+# --- +4 y, +6 frame count, +7); crates: two 9-word records at 0x165B (code) ---
+06BF02 tankspk_shell_hits_tower
+06BF02 ; shell inside x 0x1BF-0x1F2, y 0x64-0xD7 (the tower drawn at x 0x1E0 by tankspk_draw_props_tower): on the
+06BF02 ; player's turn, unless item 3 is in use ([0x16DD] = 3), effect 3 and the shell is removed (code)
+06C2D4 tankspk_effect_start
+06C2D4 ; (slot, kind, x, y, dx, flag): fills effect record slot: active, kind, frame 0, x, y (at most 0xD7), frame count
+06C2D4 ; by kind (switch 0x9EA1) (code; called by tankspk_impact_effect)
+084143 tankspk_effects_clear
+084143 ; the 6 effect records zeroed, +7 = -1 (code)
+0841AB tankspk_crates_clear
+0841AB ; the two crate records zeroed, sprite slots 0x24-0x28 cleared (code)
+# --- Fruit Family (catalog 241), tenth pass. Tiles: 8-word records from 0x1677 (+0 state, 2 = removed; +1 layer,
+# --- +2 sprite, +3 fruit, +4/+5 x/y, +7 free flag) (code) ---
+06DB7C fruitfamily_update_free_tiles
+06DB7C ; fruitfamily_update_tile_free for each tile not removed (code)
+06DBA8 fruitfamily_update_tile_free
+06DBA8 ; (tile): an upper-layer tile is always free; a bottom-layer tile is free when no upper tile covers it and at
+06DBA8 ; least one of its 4 neighbours 22 px away (above, below, left, right) is gone; free tiles sprite 0x31, blocked
+06DBA8 ; 0x4F; during set-up ([0x1600] = 0) a covered tile with the same fruit as its cover gets a new random fruit for
+06DBA8 ; both (code)
+# --- Other bank 2 games, tenth pass ---
+065DAD bubbledestroyer_set_table_ptrs
+065DAD ; [0x1670] = 0x8AB7, [0x166F] = 0x8AAD; nothing in Bubble Destroyer reads them (code)
+07BDA2 ropeskipping_draw_speed_message
+07BDA2 ; while [0x1614] (set with sfx 0x4D when the rope speed index [0x160E], picked as rand mod 3 every 10 rope turns by
+07BDA2 ; ropeskipping_update_rope_speed, comes out different): every second
+07BDA2 ; call sprite 0x19 frame [0x160E] moves 8 px right from x -0x50 at y 0x78 until past 0x18F (code); A pressed
+07BDA2 ; 300-570: "SLOWER!" slides across in frames 560-680, first drawn at frame 542 (observed)
+07E00B wonderfulpompon_init_stub
+07E00B ; empty routine called by wonderfulpompon_init (code)
+07F082 homewardjourney_draw_decor
+07F082 ; by level mod 4 (switch 0x8A81): 0 two sprites 0x2B at (0x24, 0x5A) and (0x119, 0xCE) (list 0x8A51); 1 the
+07F082 ; empty list 0x8A56; 2 list 0x8A57 (sprite 0x2D); 3 list 0x8A5C (sprite 0x2E); slots 0x3C-0x45 (code); on level 1
+07F082 ; the two trees beside the grid are missing when patched (observed)
+07AEFE precipice_draw_circling_sprite
+07AEFE ; only when [0x1602] mod 4 = 2: every [0x1610] (1-3, random) calls the angle [0x160F] (0-359) steps by 1;
+07AEFE ; sprite 0x3D in slot 5 at cos/sin of it around (0xA0, 0x78) (code); with [0x1602] poked to 2 it runs from frame
+07AEFE ; 198 and fills sprite slots 5/6, but no frame pixel changed when patched (observed; name uncertain)
+07B00F precipice_clear_hidden_columns
+07B00F ; called while [0x1987] != 0 (level clear / final message) and [0x1988] = 0: takes layer 0's scroll, wraps it
+07B00F ; to a column of the 16 x 16 tilemap (text_wrap_rect with 0x200, 0x100, 0x20, 0x10) and zeroes every tile number
+07B00F ; outside columns x-1 .. x+10 (wrapping) (code); forced with [0x1601] = 1 and [0x1987] = 1 at frame 300 it ran
+07B00F ; but no frame 290-410 changed when patched (observed; that these columns are the off-screen ones is inferred)
 
 # --- end of game-internal routines ---
 

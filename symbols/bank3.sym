@@ -4250,7 +4250,7 @@
 0A603E ; jumps: state 2, y speed -0x0D; sfx 0x3E (code)
 0A3A5C madball_ball_input_mode7
 0A3A5C ; the input of ball state 7: four directions (keys 3, 2, 0, 1) and sfx 0x3E, then madball_move_mode7 (code;
-0A3A5C ; what state 7 is was not seen)
+0A3A5C ; state 7 is entered on stage 3 near the object [0x1856] by madball_enter_mode7, tenth pass; not seen on screen)
 0A3B89 madball_move_mode7
 0A3B89 ; moves the ball in state 7 by [0x160E]/[0x160F] against the map cells (code)
 0870B2 madball_move_ball
@@ -6035,6 +6035,33 @@
 0A1BEC ; draws the ceiling and floor strips (11 sprites of 32 px, frame 0x1C0C) scrolled with the view
 0A1BEC ; [0x163D]:[0x163E], restarts the map after 0xF4F px, and calls submarine_draw_rocks and
 0A1BEC ; submarine_rocks_collide (code)
+# --- tenth pass: the "unreached" entries of bank 3 are continuations of routines that jump on with PC = imm16
+#     (or a far conditional jump) past data words, so the call graph never reaches them; named after their
+#     routine (code) ---
+030C76 citybattle_handle_input_part2
+030C76 ; continuation of citybattle_handle_input (PC = 0x0C76 at 0x030BC7): the fire timers +0x0C and
+030C76 ; citybattle_fire (code)
+07E177 blocksquad_level_result_exit
+07E177 ; the epilogue of blocksquad_level_result, jumped to from 0x07E0F1 (code)
+07F1F4 blocksquad_draw_cursor_exit
+07F1F4 ; the epilogue of blocksquad_draw_cursor, jumped to from 0x07F142 and 0x07F1E7 (code)
+0873EC madball_move_ball_part2
+0873EC ; continuation of madball_move_ball (JLE at 0x0873B2): the ball on platforms (madball_ball_on_platform)
+0873EC ; and the view shift [0x168B] / [0x168C] (code)
+05CE8D puzzleball_fit_find_cell
+05CE8D ; from the fit tests of parts 1-3, 5, 6 and the eraser: the candidate cells under the glove (0x05BBD4) into
+05CE8D ; the outline table 0x17AD (0x72 words a layer), continued in _part2 / _part3 (code)
+05D0C3 puzzleball_fit_find_cell_part2
+05D0C3 ; continuation of puzzleball_fit_find_cell (PC = 0xD0C3 at 0x05D059): marks the cells -1 / -2 and reads the
+05D0C3 ; part kinds of the board 0x1645 (code)
+05DBD5 puzzleball_fit_find_cell_part3
+05DBD5 ; its next continuation (PC = 0xDBD5 at 0x05DB71) (code)
+05EEA5 puzzleball_fit_find_cell_part4
+05EEA5 ; the same search for part 4 (from puzzleball_fit_part_4), continued in _part4_b / _part4_c (code)
+05F0D2 puzzleball_fit_find_cell_part4_b
+05F0D2 ; continuation of puzzleball_fit_find_cell_part4 (PC = 0xF0D2 at 0x05F09E) (code)
+05F813 puzzleball_fit_find_cell_part4_c
+05F813 ; its next continuation (PC = 0xF813 at 0x05F7DF) (code)
 # --- Throw the Coins (tenth pass). [0x162C] LEVEL, [0x1603] the last level, [0x162A] SCORE, [0x162B] MISSION
 #     (the HUD reads them in this order), [0x1602] 1 = SCORE >= MISSION; stock counts [0x1643]-[0x1645] (from
 #     the table 0xB2B3, 4 words a level), [0x1646] throws left (10), [0x1633] the chosen type 1-3, [0x1648] the

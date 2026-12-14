@@ -67,9 +67,17 @@ the bottom right of the lane view (seen at frames 340–360 of a run with A at 2
   frame 334, −2 at 357, 0 at 361 when the ball is thrown)*. `bowling_swing_power_level`
   (0x02051C) turns +0x270 into a power level, +0x270 / 5 clamped to 1–9. With the routine patched
   to return at once (`MYAC_PATCH=0:0x027505=0xEE02`), the meter is missing during the swing and the
-  throw that follows differs *(observed)*. The routine is named `bowling_draw_meter_unused` in
-  `symbols/bank0.sym`, whose comment says it is never called; that is wrong: `bowling_draw_lane_view`
-  calls it at 0x02327E and 0x023296, and a break on 0x0274EF stops at frame 2 *(observed)*.
+  throw that follows differs *(observed)*. The routine, `bowling_draw_power_meter` (it was once
+  named `bowling_draw_meter_unused`, with a comment saying it is never called), is called by
+  `bowling_draw_lane_view` at 0x02327E and 0x023296, and a break on 0x0274EF stops at frame 2
+  *(observed)*.
+- **Setting the pins** (state 2, `bowling_state_set_pins` 0x02451C): before each aim the
+  pinsetter lowers the pins onto the deck; the pins' y offset counts up by 1 a frame and the
+  pinsetter sprite follows in the last 7 frames, then state 3 (aim) *(code; observed in frames
+  3–47 of `-c 21`)*.
+- **Collisions**: pin and ball hits are equal-mass elastic collisions, in which the speeds along
+  the line between the two centres are swapped (`bowling_elastic_collision` 0x020B73); the
+  distance comes from a table square root (`bowling_sqrt32` 0x020000) *(code)*.
 
 ## Controls
 
@@ -131,7 +139,7 @@ no ball was thrown. The rolling and pin sounds were not captured.
 
 None found yet. Checked: all four heads are selectable. The ninth naming pass reported the meter
 routine 0x0274EF as never called; it is called and draws the swing's power meter *(observed, see
-Rules and scoring)*, so it is not unused content.
+Rules and scoring)*, so it is not unused content; it is now named `bowling_draw_power_meter`.
 
 ## Notes for ports
 
@@ -157,12 +165,14 @@ side has few named routines yet.
 | [0x217D] = 0x1600 | RAM | pointer to the game record; +0x1E6 a 10-entry pointer table (0x21-word items from +0x9C), +0x24D.. six-channel sound queue, +0x26D/+0x26E pending fade |
 | `bowling_aim_step` | 0x023AAE | state 3: throw sub-steps at record +0x222 (0 position, 0x0A direction, 0x14 swing) |
 | `bowling_swing_gauge` | 0x0203E6 | steps the power meter while A is held in the swing (+2 up to 0x2E, then −2) |
-| `bowling_draw_meter_unused` (misnamed) | 0x0274EF | draws the vertical power meter (+0x270 pixels high, sprite 0x264); called from `bowling_draw_lane_view` |
+| `bowling_draw_power_meter` | 0x0274EF | draws the vertical power meter (+0x270 pixels high, sprite 0x264); called from `bowling_draw_lane_view` |
+| `bowling_state_set_pins` | 0x02451C | state 2: the pinsetter lowers the pins |
+| `bowling_elastic_collision` / `bowling_sqrt32` | 0x020B73 / 0x020000 | equal-mass elastic hit / table square root |
 | `bowling_swing_power_level` | 0x02051C | power level = meter height / 5, 1–9 |
 | `bowling_update` | 0x025ACF | state machine on +0x221 (table 0xE79E); next player, game over after frame 10 |
 | `bowling_score_ball` | 0x0249CB | ten-pin scoring: strikes, spares, tenth-frame third ball |
 | `bowling_pin_collisions` | 0x026024 | ball and pin hits, random fall direction and speed, extra random falls |
-| record +0x221 / +0x270 / +0x271 / +0x272 | RAM | state (0 rack, 1 lane view load, 2 not named, 3 aim, 4 roll, 5 pin view, 6 result wait, 7 frame over, 8 sweep, 9/0x0A sweep before the second ball, 0x0B game over) / meter height / target / step |
+| record +0x221 / +0x270 / +0x271 / +0x272 | RAM | state (0 rack, 1 lane view load, 2 pins lowered, 3 aim, 4 roll, 5 pin view, 6 result wait, 7 frame over, 8 sweep, 9/0x0A sweep before the second ball, 0x0B game over) / meter height / target / step |
 | `bowling_draw_hud` | 0x022BC5 | score sheet, player head, pin diagram |
 
 ## Open questions
