@@ -44,6 +44,28 @@ Code entry points *(code, bank 2)*:
 - A wild boar runs along the rows and a brown bear wanders the grid; contact with them was not
   isolated.
 - The time-out and the stage result were not reached.
+- **A plants the flag** *(observed)*: with `-c 242`, four Right taps (frames 300, 330, 360, 390)
+  left the player's count [0x1639] at 0; the same taps each followed by an A press 10 frames later
+  raised it to 1, 2, 3 and 4 (frames 311, 341, 371, 401). Walking alone plants nothing, which is
+  why the count stayed low in the earlier runs.
+
+### Rules *(code, bank 2, seventh pass)*
+
+- A (key 6) plants the player's flag on the kid's tile (sfx 0x45, `flagmatch_read_input`
+  0x046169).
+- The computer kid marks every cell it reaches as its own, overwriting the player's flags
+  (`flagmatch_cpu_act` 0x046D01); it prefers a neighbouring cell that is not already its own
+  (`flagmatch_cpu_choose_move` 0x04669B). This is why the player's count can fall.
+- In the second part of a stage ([0x1604] = 1) the computer kid may drop an item (a 20 % chance
+  per cell, each lasting 500 frames). Walking onto one stops the player (sfx 0x35) with an
+  effect, after which he blinks and gets control back (`flagmatch_check_trap` 0x04631D,
+  `flagmatch_player_trap_anim` 0x0463A1, `flagmatch_player_recover` 0x0463F4).
+- **Animals** come in from one of four sides; a blinking warning (sprite 0x70) shows where for
+  100 frames, then the animal runs across, 10–12 px every 12 frames. If it touches the player
+  he is knocked down for a while, then blinks and recovers (`flagmatch_animal_spawn` 0x045A2D,
+  `flagmatch_animal_warning` 0x045B5F, `flagmatch_animal_run` 0x045D38).
+- Flags are counted every 3 frames (`flagmatch_count_flags` 0x04750E); the TIME bar shrinks every
+  30 frames (`flagmatch_play_frame` 0x047836).
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move and A to use an item, and says that each grid square a player
 steps on gets that player's flag, the side with more flags when the countdown ends wins, and items
@@ -54,7 +76,7 @@ can change the result.
 | Button | Action |
 |--------|--------|
 | D-pad | move one tile per press *(observed: four Right taps and three Down taps moved the kid four tiles right and three down; holding a direction did not move him)* |
-| A | use an item *(from the Denver overview; no item was held in the tests)*. In code A (key code 6) draws sprite 0x62 and plays sound 0x45 *(code, `flagmatch_read_input` 0x046169)*; whether that needs an item was not traced |
+| A | plant your flag on the current tile *(observed; code `flagmatch_read_input` 0x046169: sprite 0x62, sound 0x45)*. The Denver overview's "use an item" does not match this game's code |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
@@ -68,7 +90,9 @@ player loses (sound 15, state 8: message, then back to the menu) — a tie count
 [0x1643] and moves to the next stage from a stage list ([0x1603]/[0x1604]); state 7 is a final
 message after the last stage (`flagmatch_stage_tally` 0x047AB5, `flagmatch_msg_all_clear_then_exit`
 0x047D26). States seen in code: 0 stage set-up, 5 play/time count, 6 tally, 7 all clear, 8 lose,
-9 win.
+9 win. The full list (table 0xDD0B) is 0 stage set-up, 1 animal spawn, 2 animal warning,
+3 player only (never stored), 4 animal run, 5 time up, 6 tally, 7 all clear, 8 lose, 9 win
+*(code, seventh pass)*.
 
 ## Graphics
 
@@ -100,7 +124,11 @@ routine (`sub_046151`, bank 2) is also called directly from 0x04796E, so it runs
 |---|---|---|
 | `flagmatch_main` | 0x04550D | per-frame handler |
 | `flagmatch_stage_setup` | 0x0455E4 | state 0: HUD and grid |
-| `flagmatch_read_input` | 0x046169 | D-pad step, A |
+| `flagmatch_read_input` | 0x046169 | D-pad step; A plants a flag |
+| `flagmatch_cpu_choose_move` / `flagmatch_cpu_act` | 0x04669B / 0x046D01 | computer kid moves, marks cells, drops items |
+| `flagmatch_check_trap` / `flagmatch_player_recover` | 0x04631D / 0x0463F4 | item stops the player / blink and recover |
+| `flagmatch_animal_spawn` / `_warning` / `_run` | 0x045A2D / 0x045B5F / 0x045D38 | animals: side, 100-frame warning, run |
+| `flagmatch_count_flags` / `flagmatch_play_frame` | 0x04750E / 0x047836 | counts every 3 frames / TIME bar every 30 |
 | `flagmatch_check_time_up` | 0x047A40 | time count, flag comparison |
 | `flagmatch_stage_tally` | 0x047AB5 | state 6: score, next stage |
 | `flagmatch_msg_lose_then_exit` | 0x047CE9 | state 8 |
@@ -113,6 +141,6 @@ routine (`sub_046151`, bank 2) is also called directly from 0x04796E, so it runs
 
 ## Open questions
 
-- Why the player's count stayed so low while the kid was moving (is a flag planted only on some
-  tiles, or does it take time?).
-- What the animals do. (SCORE is the sum of the player's flag counts at each won stage *(code)*.)
+- What the dropped items look like and whether any of them help the player. (Answered: A plants a
+  flag, walking does not *(observed)*; animals knock the player down *(code)*; SCORE is the sum of
+  the player's flag counts at each won stage *(code)*.)

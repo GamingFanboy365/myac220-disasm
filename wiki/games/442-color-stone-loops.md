@@ -112,12 +112,18 @@ None found.
 | Routine or RAM | Address | Role |
 |---|---|---|
 | `colorstoneloops_main` | 0x07B02E | per-frame handler |
-| `colorstoneloops_init` | 0x07B081 | on entry: five resource pointers, system_init, sub_07B13A, start values 0x1600–0x1604 and 0x1977–0x197D |
+| `colorstoneloops_init` | 0x07B081 | on entry: five resource pointers, system_init, `colorstoneloops_init_stub` (does nothing), start values 0x1600–0x1604 and 0x1977–0x197D |
 | `colorstoneloops_level_setup` | 0x07B2EB | state 0: screen, variables, HUD |
 | `colorstoneloops_level_banner` | 0x07B51C | state 1: LEVEL banner, chain rolls in |
 | `colorstoneloops_play` | 0x07B48A | state 2: chain, shooter, shot, bursts, HUD |
 | `colorstoneloops_shooter_input` | 0x07B75A | Left/Right slide, A fires |
 | `colorstoneloops_update_shot` | 0x081EAF | the fired marble |
+| `colorstoneloops_pick_next_colour` / `colorstoneloops_draw_next_marble` | 0x0807A6 / 0x08088B | the NEXT colour, picked from colours still in the chain / the dot after NEXT *(observed: hidden by a RETF patch)* |
+| `colorstoneloops_take_new_marble` / `colorstoneloops_draw_loaded_marble` | 0x0807FC / 0x08081D | NEXT becomes the loaded marble |
+| `colorstoneloops_draw_shooter` / `colorstoneloops_draw_aim_line` | 0x093976 / 0x0939E2 | shooter and the green aim line *(observed)* |
+| `colorstoneloops_move_shot` | 0x093A03 | the fired marble flies up |
+| `colorstoneloops_draw_score` | 0x093A34 | SCORE, four digits *(observed)* |
+| `colorstoneloops_advance_chain` / `colorstoneloops_draw_chain` | 0x080142 / 0x0802C6 | chain movement / drawing |
 | `colorstoneloops_chain_swallowed` | 0x0808C8 | chain into the hole → state 4 |
 | `colorstoneloops_level_clear` | 0x07B8E9 | state 3: next level or the end |
 | `colorstoneloops_level_failed` | 0x07BD40 | state 4: same level, score put back |

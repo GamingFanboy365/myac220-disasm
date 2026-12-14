@@ -62,6 +62,12 @@ the lives [0x1634] run out the game-over message is shown and the game returns t
 message sub-state [0x1621] sequences LEVEL n → READY → GO! (0/1, 8/9, 2/3), game over (4/5) and the
 final message (6/7) (`bubbledestroyer_message_state` 0x076A52).
 
+*(code, seventh pass)* After the death animation (animation 4) a new player appears while lives
+remain, otherwise the game-over message starts (`bubbledestroyer_player_anim_end` 0x06613D). A new
+player blinks for 120 frames (`bubbledestroyer_player_init` 0x0654B9,
+`bubbledestroyer_draw_player` 0x066032). The player routines are the same object engine as
+Balloon Shooting and Hare Fighter.
+
 ## Graphics
 
 *(observed)* Painted rain-forest background, grass strip at the bottom; small girl sprite in a blue cap; the rope is a dotted pink line.
@@ -97,6 +103,8 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `bubbledestroyer_check_level_clear` | 0x0655EF | level clear; final after level 8 |
 | `bubbledestroyer_message_state` | 0x076A52 | state 2 messages |
 | `bubbledestroyer_draw_hud` | 0x0766BC | LEVEL, score, LIVES |
+| `bubbledestroyer_player_init` / `bubbledestroyer_player_anim_end` | 0x0654B9 / 0x06613D | new player, 120-frame blink / respawn or game over |
+| `bubbledestroyer_player_fire_key` / `bubbledestroyer_move_player` | 0x06663D / 0x0657D1 | A fires / movement |
 | [0x1600] | RAM | rope out flag |
 | [0x1603]/[0x1604]/[0x1607] | RAM | rope x / tip y / speed |
 | [0x1620] / [0x1621] | RAM | state (1 play, 2 messages) / message sub-state |

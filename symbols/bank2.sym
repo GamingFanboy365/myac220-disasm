@@ -2017,7 +2017,7 @@
 048B1B bombman_init_video_sound
 048B1B ; ppu_init(make_u32(0x51,0x4CC0)), resource_init, sound_play_music(0x11,1); bombman_main init (code)
 047DA0 bombman_clear_ram
-047DA0 ; clear_ram_1600, then sub_047D7C (checks the 0x3E7/0x378 marker in the block from sub_04DF2C(0);
+047DA0 ; clear_ram_1600, then bombman_check_marker (checks the 0x3E7/0x378 marker in the block from sub_04DF2C(0);
 047DA0 ; result unused) (code)
 0491EB bombman_round_reset
 0491EB ; states 0 and 4: zeroes the round variables 0x1603, 0x160B-0x160D, 0x1612/0x1613, 0x1628-0x163D
@@ -2037,7 +2037,7 @@
 0712C9 ; slots 0x6E-0x7E: PLAYER label with 3 - 0x1605 head icons, COMPUTER label with 3 - 0x1604 head icons
 0712C9 ; (code; wiki: three red / cyan heads)
 0496B3 bombman_read_input
-0496B3 ; input_get_key: A pressed (6) lays a bomb (sub_0498EC); the d-pad (0-3) sets the player character's
+0496B3 ; input_get_key: A pressed (6) lays a bomb (bombman_player_lay_bomb); the d-pad (0-3) sets the player character's
 0496B3 ; (0x169F) direction and velocity 0x16A6/0x16A7 (code)
 0490CB bombman_move_characters
 0490CB ; adds the velocity (+7/+8) to the position (+2/+3) of the two characters at 0x169F (0x11 words each)
@@ -2200,7 +2200,7 @@
 083C4F ; area)
 020422 chess_new_game_setup
 020422 ; state 3: clears the move and score variables (0x1618-0x161B, 0x1651/0x1652, 0x1881-0x1884), glove
-020422 ; position 0x1608/0x1609 = 0x83/0x85, 0x1906 = 1, king squares 0x1629-0x162C, calls sub_02304B (code)
+020422 ; position 0x1608/0x1609 = 0x83/0x85, 0x1906 = 1, king squares 0x1629-0x162C, calls chess_set_ptr_1653 (code)
 020077 chess_draw_screen
 020077 ; state 3: black palette, sprite buffer clear, TEXT layer and map, 8 sprite pairs (board panel), the
 020077 ; score panel and load_palette (code; wiki: crown, PLAYER and COM panel)
@@ -2609,7 +2609,7 @@
 03B1CE ; if a shot lies within the player's box: player animation 5 (hit), 0x1610 = 0, removes the shot, sfx
 03B1CE ; 0x22 (code)
 039997 minibee_check_level_clear
-039997 ; counts the live enemies at 0x1A84 (flag bits 1:0 of +5 == 1); when none are left calls sub_039499,
+039997 ; counts the live enemies at 0x1A84 (flag bits 1:0 of +5 == 1); when none are left calls minibee_spawn_next_wave,
 039997 ; which sets the level-clear message ([0x1600]=2, [0x1601]=2) (code)
 0389D7 minibee_object_set_anim
 0389D7 ; object_set_anim(obj, anim): switch on anim (0..0x32) sets the object's sprite table (+1) and frame
@@ -2663,7 +2663,7 @@
 05EF47 monkeys_play
 05EF47 ; state 1: monkeys_update then monkeys_read_input (code)
 05F366 monkeys_update
-05F366 ; one frame of play: calls the monkey, banana, shot and drawing routines (sub_05F39E .. sub_05FEF9)
+05F366 ; one frame of play: calls the monkey, banana, shot and drawing routines (monkeys_idle_timers .. monkeys_draw_heart_counter)
 05F366 ; (code)
 05F210 monkeys_read_input
 05F210 ; input_get_key: Up/Down climb, A shoots; holding A and B together (codes 6 and 7) jumps to the
@@ -3041,7 +3041,7 @@
 04088C ; state 7 (code)
 0408F3 savethefallen_msg_player_down
 0408F3 ; state 7 (set by savethefallen_tick_timer's state 6 and when the player's damage field reaches 15 in
-0408F3 ; sub_04103B): blinks message frame 0x35 for 90 frames, then state 5 (game over) (code; meaning of
+0408F3 ; savethefallen_player_anim_down): blinks message frame 0x35 for 90 frames, then state 5 (game over) (code; meaning of
 0408F3 ; frame 0x35 inferred)
 030053 spacesword_init
 030053 ; spacesword_main on screen entry: system_init, clear_ram_1600, spacesword_intro_setup; level 0x1602 =
@@ -4917,6 +4917,728 @@
 0641C1 ; (vehicle): 1 when its x (word +2) is past 0x140, the right edge of the screen, else 0 (code)
 0641D9 parkinglot_return_true
 0641D9 ; returns 1 (code; called by parkinglot_update_vehicles)
+
+# ==== eighth pass (banks 2/5/6) ====
+# --- Brain Age Test (catalog 239), eighth pass. brainagetest_main switches on [0x1608]: 0 next test, 1 the
+#     group, 2 the house drops or lifts, 3 chipmunks walk in and out, 4 the answer pad, 5 the reveal, 6 the
+#     result. [0x160D] test (1-9), [0x160F] its weight (1-3 for tests 1-3, test + 1 after), [0x1610] score,
+#     [0x1611] chipmunks at the start, [0x1606] chipmunks in the house, [0x160E] move rounds left (table
+#     0xD303 per test: rounds, largest group), [0x1612]/[0x1613] going in / out this round, house y
+#     [0x1603] (dropping) and [0x1602] (lifting), pad row/column [0x1609]/[0x160A], answer [0x160B] (code) ---
+05D5BF brainagetest_init
+05D5BF ; system_init with this game's resources; [0x1607] = [0x1608] = 0 (code)
+05D626 brainagetest_draw_screen
+05D626 ; tick 0 of every state: background, palette set 6, the two side posts and the string of heart lights
+05D626 ; (sprite 0x1C, ten lamps) (code)
+05D74D brainagetest_next_test
+05D74D ; state 0: on its first tick clears the test counter and weight, then brainagetest_test_banner (code)
+05D767 brainagetest_test_banner
+05D767 ; shows TEST nn (sprite 0x20) for 200 ticks; then [0x1611] = 1 + rand(8) chipmunks, test + 1, weight,
+05D767 ; state 1; after test 9 sfx 0x52 and state 6 (code)
+05D86D brainagetest_show_group
+05D86D ; state 1: draws [0x1611] chipmunks (sprite 0x2C) in a pyramid (1-8 drawn by count) (code)
+05DC15 brainagetest_start_banner
+05DC15 ; shows START! (sprite 0x20 frame 0xB) for 100 ticks, then clears the house variables and state 2
+05DC15 ; (code)
+05DC63 brainagetest_house_state
+05DC63 ; state 2: lifts the house after a reveal ([0x161A] = 1, brainagetest_house_lift), else drops it
+05DC63 ; (brainagetest_house_drop) (code)
+05DC84 brainagetest_animate_house
+05DC84 ; every 4 ticks redraws the house (sprites 0x16 and 9) with the next frames of tables 0xD2DD/0xD2BD
+05DC84 ; (until 0xFFFF) (code)
+05DCE8 brainagetest_house_lift
+05DCE8 ; every other tick the house rises 4 px ([0x1602]); off the top: state 0 (next test) (code)
+05DD94 brainagetest_house_drop
+05DD94 ; every other tick the house falls 4 px ([0x1603]) to y 0x104; then the group is hidden, the rounds of
+05DD94 ; the test are set and the first round starts (brainagetest_next_round) (code)
+05DE5C brainagetest_next_round
+05DE5C ; picks how many run in ([0x1612]) and out ([0x1613]), 1 to the test's largest group, keeping someone in
+05DE5C ; the house (up to 20 tries, then out = in); counts [0x1606]; random delays [0x1616]/[0x1617]; state 3
+05DE5C ; (code)
+05DF1B brainagetest_extra_round
+05DF1B ; when more than 9 are left after the rounds: a round with nobody in and 4-6 (more than 15 inside) or 1-6
+05DF1B ; out (code)
+05DF6B brainagetest_moves_state
+05DF6B ; state 3: animates the house; after their delays runs brainagetest_walk_in and brainagetest_walk_out
+05DF6B ; (code)
+05DF95 brainagetest_walk_in
+05DF95 ; the [0x1612] chipmunks run in from the left, 20 px apart, 2 px a step; [0x1614] = 1 when all are in
+05DF95 ; (code)
+05E0B2 brainagetest_walk_out
+05E0B2 ; the [0x1613] chipmunks run out to the right; when both groups are done: the next round, an extra
+05E0B2 ; round when more than 9 are inside, or state 4 (code)
+05E1F4 brainagetest_answer_state
+05E1F4 ; state 4: draws the number pad and reads it (code)
+05E20C brainagetest_answer_input
+05E20C ; Up/Down switch the pad row [0x1609] (0: tiles 1-4, 1: tiles 5-9), Left/Right the column (wrapping),
+05E20C ; sfx 0 on each move; A (sfx 1) gives the answer: state 5 after 50 ticks ([0x161B]) (code)
+05E2DD brainagetest_draw_number_pad
+05E2DD ; nine tiles (sprites 0x3F and 0x2E, digits 1-9) and the glove over the chosen one; [0x160B] = its
+05E2DD ; number (code)
+05E554 brainagetest_reveal
+05E554 ; state 5: draws the [0x1606] chipmunks under the lifted house; a right answer plays sfx 0x50 and adds
+05E554 ; the weight [0x160F] to the score [0x1610], a wrong one sfx 0x51 and the red X; then the house lifts
+05E554 ; (state 2 with [0x161A] = 1) (code)
+05EA1B brainagetest_result_state
+05EA1B ; state 6: brainagetest_result_input then brainagetest_draw_result (code)
+05EA29 brainagetest_draw_result
+05EA29 ; the result board rising from below (3 px every other tick) with the brain age 80 - score [0x1610] as two
+05EA29 ; digits (code)
+05ECE7 brainagetest_result_input
+05ECE7 ; A starts again from test 1 (score 0, state 0); B leaves: fade_out, music stop, exit_to_catalog (code)
+# --- Block Construction (catalog 240), eighth pass. [0x1600] tick counter (the game's clock counts 30 ticks a
+#     second), [0x1673] level, [0x1674] score (digits 0x18A4-0x18A7, redraw flag [0x18A8]), clock digits
+#     [0x189F] minutes, [0x18A0]/[0x18A1] seconds, [0x1681] magnifiers left (5 per level), [0x167B] magnifier
+#     mode. Cursor (glove, sprite 0xF6) x/y [0x1696]/[0x1697], speed [0x168E]; a held brick ([0x166E] = 1)
+#     is sprite 0xC8 at [0x169C]/[0x169D], kind [0x16A0]. Conveyor bricks use sprite slots 0x28-0x36: kind
+#     0x1637 + slot, x 0x16A5 + slot - 0x28, y 0x16B4 + slot - 0x28, a linked list 0x160A (next) / 0x1619
+#     (prev) with head [0x1605] and tail [0x1606]. The wall is a grid of 12-px cells at 0x16C3 (23 words a
+#     row; > 1 a placed brick, < 0 outside the wall); the target pattern is read from the far table 0x15E5A6
+#     (20 rows x 23 per level). [0x1672] wall complete, [0x1695] time up, [0x1684] bonus count done (code) ---
+042C2A blockconstruction_run
+042C2A ; called every tick by blockconstruction_main: on tick 0 clears the screen, loads palette sets
+042C2A ; 6/0xF/0x12/0x15/0x18/0x23/0x1B/0x1E and the background map; then blockconstruction_play (code)
+042C94 blockconstruction_play
+042C94 ; tick 0: draws the HUD (level, conveyor, crane, magnifier count, clock, score digits) and the first brick
+042C94 ; (blockconstruction_update_conveyor), fade_in; later ticks: conveyor, crane, bin animations, input, the
+042C94 ; wall test (blockconstruction_check_wall_done), the colour bonus (blockconstruction_colour_bonus), score
+042C94 ; and clock, banners (code)
+042F4C blockconstruction_animate_machine
+042F4C ; every 4 ticks steps the conveyor and cog frames ([0x1602]/[0x1603], 1-4) and moves the crane claw (sprite
+042F4C ; 0xF, x [0x169E]) back and forth between x 0x1C and 0x108 (code)
+042FDF blockconstruction_update_conveyor
+042FDF ; tick 0: a random first brick (rand(40) folded to 0-9, kind table 0xD31E); then every 3 ticks moves the
+042FDF ; listed bricks right, adds a new random brick at the left when there is room, and when the tail brick
+042FDF ; passes x 0x113 it drops into the bin ([0x1679] = 1, slot [0x1677]) (code)
+0432AD blockconstruction_read_input
+0432AD ; A (key 6) blockconstruction_press_a, B (7) blockconstruction_press_b, Up/Down/Left/Right (0-3) move the
+0432AD ; cursor with the held-key count [0x16A2] (blockconstruction_cursor_speed); release resets the speed to 3
+0432AD ; (code)
+0433FC blockconstruction_cursor_up
+0433FC ; moves the cursor (and a held brick, kept inside the screen by its height table 0xD346) up by [0x168E];
+0433FC ; in magnifier mode the cursor is the magnifier (sprite 0x33) (code)
+0434F3 blockconstruction_cursor_down
+0434F3 ; the same downwards, cursor at most y 0xD8 (magnifier 0xE7) (code)
+0435C9 blockconstruction_cursor_left
+0435C9 ; the same to the left (brick width table 0xD31E), cursor at least x 4 (magnifier 8) (code)
+0436C0 blockconstruction_cursor_right
+0436C0 ; the same to the right, cursor at most x 0x134 (magnifier 0x138) (code)
+0437CA blockconstruction_press_a
+0437CA ; empty hand: takes the conveyor brick under the cursor (unlinks it, sprite 0xC8, sfx 0x53), or on the
+0437CA ; magnifier icon (x 0xF0-0x104, y 0x7E-0x91) with magnifiers left enters magnifier mode and uses one;
+0437CA ; holding a brick: the bin (blockconstruction_drop_in_bin) or the wall (blockconstruction_drop_on_wall);
+0437CA ; in magnifier mode: blockconstruction_magnifier_fill (code)
+04391B blockconstruction_press_b
+04391B ; holding a brick: rotates it (blockconstruction_rotate_brick); in magnifier mode: leaves it and gives the
+04391B ; magnifier back (code)
+043973 blockconstruction_brick_under_cursor
+043973 ; (x, y): walks the conveyor list from [0x1605] and returns the first slot whose brick covers the point,
+043973 ; 0 if none (code)
+0439AD blockconstruction_point_on_brick
+0439AD ; (slot, x, y): 1 when |x - brick x| and |y - brick y| are below the kind's width/height (tables 0xD31E,
+0439AD ; 0xD346) (code)
+043A2B blockconstruction_rotate_brick
+043A2B ; the held brick's kind steps to the next of its group of four (one shape, four turns), redrawn, sfx 0x55
+043A2B ; (code)
+043AD0 blockconstruction_brick_placed
+043AD0 ; when the fit test passed ([0x1671]): draws the brick in the next wall sprite slot (0x64 + [0x168C]),
+043AD0 ; sfx 0x53, score + table 0xD416[kind - 1] (code)
+043B22 blockconstruction_brick_fits
+043B22 ; tests the brick's 4x4 cell pattern (0xD448 + kind*16, extents 0xD36E-0xD371) against the wall grid
+043B22 ; around cell [0x1691]/[0x1692]: 0 when a cell is already filled or outside the wall (code)
+043DF6 blockconstruction_write_brick
+043DF6 ; writes the brick's cell pattern into the wall grid 0x16C3 at [0x1691]/[0x1692] (code)
+0440E0 blockconstruction_banners
+0440E0 ; the LEVEL n banner (blinks for 0x90 ticks), then: wall done -> sfx 0xC and, unless the level was 17
+0440E0 ; (0x11), the next level (blockconstruction_reset(level + 1, score, score)) after a fade; level 17 or
+0440E0 ; time up ([0x1695], sfx 0xF) -> music stop, fade and exit_to_catalog (code)
+044375 blockconstruction_score_and_clock
+044375 ; redraws the four score digits when [0x18A8] is set; after the banner (tick > 0x9B) counts the clock down
+044375 ; one second every 30 ticks; at 7200 ticks (4:00) time is up ([0x1695] = 1, sfx 0x31), from 6900 ticks
+044375 ; each second plays sfx 0x30 (code)
+044569 blockconstruction_check_wall_done
+044569 ; [0x1672] = 1 unless a cell the level's pattern marks 0 or 1 is still empty in the grid (code)
+044655 blockconstruction_conveyor_bin
+044655 ; ([0x1679]): the brick that left the conveyor ([0x1677]) falls into the bin; the lid opens (sprites
+044655 ; 0x47/0x4B at x 0x11D), sfx 0x56, and the score loses 1 (not below 0) (code)
+044803 blockconstruction_held_brick_bin
+044803 ; ([0x1680]): the same bin animation for a brick the player dropped there (slot 0xC9), score - 1 (code)
+044977 blockconstruction_magnifier_fill
+044977 ; magnifier mode, A on a wall cell (x 0x15-0xF9, y 0x3C-0xB4): reads the level pattern for that cell,
+044977 ; draws it (sprite 0x36), sfx 0x54, and writes it to the grid (code)
+044B19 blockconstruction_colour_bonus
+044B19 ; after the wall is complete: scans the grid; for each placed cell flood-fills its colour
+044B19 ; (blockconstruction_flood_fill) and when the region has more than 4 cells adds cells / 4 to the score
+044B19 ; (sfx 0x57) and shows it (blockconstruction_bonus_popup); [0x1684] = 1 when the scan is done (code)
+044C93 blockconstruction_flood_fill
+044C93 ; (colour, row, col): recursive 4-neighbour fill (offsets 0xD40E) that clears matching cells, counts them in
+044C93 ; [0x167D] and keeps the region's box in 0x1685-0x1688 (code)
+044DD7 blockconstruction_bonus_popup
+044DD7 ; draws the bonus value (sprites 0x47/0x4B, slots 0x3C-0x3E) rising over the region's centre for 10 steps
+044DD7 ; ([0x168F]), then clears it (code)
+044F6A blockconstruction_drop_in_bin
+044F6A ; a held brick released at x > 0x104, y > 0xBE goes to the bin: [0x1680] = [0x1683] = 1, slot 0xC9
+044F6A ; (code)
+044FE9 blockconstruction_drop_on_wall
+044FE9 ; a held brick released left of x 0xFC is snapped to the 12-px grid (cell [0x1691]/[0x1692]), tested with
+044FE9 ; blockconstruction_brick_fits and, when it fits, written and scored (blockconstruction_write_brick,
+044FE9 ; blockconstruction_brick_placed) (code)
+0451C0 blockconstruction_cursor_speed
+0451C0 ; cursor speed [0x168E]: 3 while the key count [0x16A2] <= 10, 4 to 20, then 5 (code)
+0451E0 blockconstruction_reset
+0451E0 ; (level, arg, score): level 1 also runs system_init; resets the conveyor, cursor, crane, magnifiers (5)
+0451E0 ; and clock (4:00); [0x1673] = level, [0x1674] = score, [0x1675] = arg; copies the level's wall pattern
+0451E0 ; into the grid (code; blockconstruction_main calls it with level 1 and then with level 10, so a game
+0451E0 ; starts at level 10)
+# --- Bombman (catalog 266), eighth pass. Objects are 0x11 words ([+0] kind, [+1] sprite, [+2]/[+3] x/y,
+#     [+6] active, [+7]/[+8] x/y speed, [+9] frame, [+0xA]/[+0xB] frame range, [+0xC]/[+0xD] frame timer and
+#     delay, [+0xE]/[+0xF] grid row/col, [+0x10] fade-out count): the player 0x169F and the computer 0x16B0,
+#     96 arena objects at 0x16C1. The arena is 8 rows x 12 columns of 24-px cells (x 0x1C + 24*col, y 0x24 +
+#     24*row), walls in 0x163F (12 words a row). Bomb kinds 0xF (player) and 0x10 (computer), out-flags
+#     [0x163C]/[0x163D]; item kinds 0xB-0xE: [0x1630] item object, [0x162C] its kind, [0x162D] spawn timer,
+#     [0x162E] life, [0x162F] effect time, effects 0x1631-0x163A (player / computer pairs) (code) ---
+047D7C bombman_check_marker
+047D7C ; compares the first two words of TEXT number array 0 with 0x3E7 and 0x378; the result is not used
+047D7C ; (code)
+047DAE bombman_place_characters
+047DAE ; the player at cell (0, 0), the computer at (7, 11), both standing (sprite 0x4A), facing values
+047DAE ; [0x1608]/[0x1609] (code)
+047E15 bombman_object_set_anim
+047E15 ; (obj, kind): stores the kind and, by kind 1-0x1E (table 0xBC34), the sprite table and the frame range;
+047E15 ; frame delay 5, active (code)
+047FF8 bombman_find_free_object
+047FF8 ; first inactive object of the 96 at 0x16C1, -1 if none (code)
+048068 bombman_cell_occupied
+048068 ; (row, col): 1 when a character or an arena object stands on that cell (code)
+048117 bombman_spawn_item
+048117 ; puts an item on a random free cell (up to 1000 tries): kind 0xB (rand(100) <= 32), 0xC (<= 65) or 0xE;
+048117 ; it stays 240 frames ([0x162E]) and clears all running item effects (code; kind 0xD, the bigger blast,
+048117 ; is never chosen)
+04830E bombman_item_timers
+04830E ; every 300 frames ([0x162D]) an item appears (bombman_spawn_item); one not taken disappears when
+04830E ; [0x162E] runs out (code)
+04835A bombman_item_pickup
+04835A ; a character within 9 px of the item takes it, sfx 0x3B: 0xB stops the other side (for the player:
+04835A ; [0x1639], the computer waits 90 frames), 0xC shield ([0x1633]/[0x1634]), 0xD bigger blast
+04835A ; ([0x1631]/[0x1632]), 0xE speed 4 instead of 2 ([0x1635]/[0x1636]); effect time 80 frames for 0xB,
+04835A ; else 240 (code)
+048515 bombman_blast_hits_characters
+048515 ; (bomb): a character without a shield within 35 px of the blast is hit (code)
+048656 bombman_blast_hits_objects
+048656 ; (bomb): the arena objects within one cell up, down, left and right of the bomb are destroyed (code)
+04882C bombman_bomb_explode
+04882C ; (bomb): blast area one cell each way, two with the bigger-blast item of its owner; runs both blast
+04882C ; tests (code)
+048A86 bombman_anim_finished
+048A86 ; (obj): switch on its kind (table 0xBC52): a bomb explodes (bombman_bomb_explode), becomes kind 0x11,
+048A86 ; clears its owner's bomb flag, sfx 0x35; other kinds disappear or restart (code)
+048BF7 bombman_animate_objects
+048BF7 ; steps the frames of the arena objects (forward or backward through the range) and calls
+048BF7 ; bombman_anim_finished at the end (code)
+048CFB bombman_draw_objects
+048CFB ; draws the arena objects into slots 2-0x62; one with a fade count blinks (blend) and is removed at 0
+048CFB ; (code)
+048E4C bombman_draw_characters
+048E4C ; draws both characters into slots 0x64/0x65 (the lower one in front), standing or two walking frames,
+048E4C ; with the shield shown while it lasts (code)
+0494D5 bombman_step_cell
+0494D5 ; (character): moves its grid row/col one cell in the direction of its speed (code)
+04955A bombman_block_move
+04955A ; (character): clears its x or y speed when the next cell is outside the arena, a wall (0x163F) or taken
+04955A ; by the other character (code)
+049861 bombman_cpu_lay_bomb
+049861 ; the computer lays a bomb (kind 0x10) on its cell when it has none out and the round is on, sfx 0x45
+049861 ; (code)
+0498EC bombman_player_lay_bomb
+0498EC ; the player lays a bomb (kind 0xF) on its cell when it has none out, sfx 0x45 (code; called on A)
+049971 bombman_cpu_escape_dirs
+049971 ; lists the directions from the computer's cell with two free cells in a row and starts it along one
+049971 ; of them (speed 2, 4 with the speed item) (code; inferred: running from its bomb)
+049C9F bombman_cpu_think
+049C9F ; each time the computer reaches a new cell: stops, waits 90 frames when frozen ([0x1639]), else picks
+049C9F ; a move with bombman_cpu_chase, and after 3 steps a rand(100) choice (code; details not worked out)
+049D92 bombman_cpu_bomb_timer
+049D92 ; counts [0x1613] down; at 0 a chase step and, when the computer is within one cell of the player, lays a
+049D92 ; bomb and runs (bombman_cpu_lay_bomb, bombman_cpu_escape_dirs) (code)
+049E08 bombman_cpu_set_facing
+049E08 ; [0x1609] = 0-3 from the computer's speed (y-, y+, x-, x+) (code)
+049E37 bombman_cpu_chase
+049E37 ; (row, col, flag): tries the four directions from the computer's cell with bombman_block_move and keeps
+049E37 ; the open ones, then picks one (code; "toward (row, col)" inferred from the callers passing the player cell)
+04A2C0 bombman_cpu_move_toward
+04A2C0 ; (target cell): sets the computer's speed toward the target, first along the rows then the columns,
+04A2C0 ; trying the other way when blocked (code)
+# --- Chess (catalog 233), eighth pass: check, mate and draw tests and the computer's move finders. Lists:
+#     0x16CD the computer's captures and 0x1655 the player's (6 words: [0] mover value, [1]/[2] mover row/col,
+#     [3] victim value, [4]/[5] victim row/col), 0x1776 the threats to answer (same layout, count passed in or
+#     [0x187E]), 0x181E undefended threats / scratch (6 words), 0x17EE the player's pieces (3 words: type, row,
+#     col), 0x1745 pairs (row, col) of computer pieces that guard a threatened square (count [0x176F]); per side
+#     s (1 player, 2 computer) the checking pieces 0x162F/0x1639/0x1643 + (s-1)*5 (type, row, col) and the
+#     "in check" flags [0x162D]/[0x162E]; results 0x1612-0x1617 (code) ---
+02203C chess_detect_mate
+02203C ; called by chess_play_turn after every move: lists the moving side's pieces that attack the other king
+02203C ; (0x162F/0x1639/0x1643), then tests the king's escapes (chess_king_step_unsafe on the 8 neighbours),
+02203C ; capturing the checker (chess_capture_checker) and blocking (chess_block_check); with no escape it sets
+02203C ; [0x162D] (player mated: status [0x160F] = 4, [0x1613] and [0x1615] + 1) or [0x162E] (computer mated:
+02203C ; status 3, [0x1612] and [0x1616] + 1); for the computer it keeps the escape as the ready move 0x1771-0x1775
+02203C ; (kind 1-4 in [0x1771]) (code)
+022925 chess_detect_draw
+022925 ; called after chess_detect_mate: status [0x160F] = 5 and the draw counters [0x1614]/[0x1617] + 1 when the
+022925 ; history 0x1880 shows the same move repeated in nodes n, n+4 and n+8 (repetition), when only the two kings
+022925 ; are left (the side codes on 0x18C5 add up to 3), when one side has a bare king against king and knight
+022925 ; or king and bishop (0x164D/0x164E and 0x164F/0x1650 hold each side's piece types), or king and bishop
+022925 ; each with the bishops on squares of one colour (code)
+02304B chess_set_ptr_1653
+02304B ; called by chess_new_game_setup: stores the 32-bit value 0x0000F7F9 in [0x1653]/[0x1654]; nothing else in
+02304B ; the chess code reads those words (code; purpose unknown)
+024E17 chess_king_step_unsafe
+024E17 ; (drow, dcol): 1 when the checked king of side [0x1906] cannot step by (drow, dcol) (off the board, own
+024E17 ; piece, or a square the other side attacks, tested with chess_check_piece_move); 0 when it can, and for the
+024E17 ; computer the square goes to 0x1774/0x1775 (code; chess_detect_mate calls it for all 8 directions)
+024FDC chess_capture_checker
+024FDC ; 1 when a non-king piece of the checked side can take the checking piece (0x1639/0x1643) without leaving
+024FDC ; its king attacked; clears the side's check flag 0x162D and, for the computer, makes it ready move kind 1
+024FDC ; (code)
+0251EE chess_block_check
+0251EE ; (row min, row max, col min, col max): only when the checker 0x162F is a rook, bishop or queen (1, 3, 5):
+0251EE ; 1 when a non-king piece can move onto a square between king and checker on that line without leaving the
+0251EE ; king attacked (code)
+0257A4 chess_fallback_flee_threatened
+0257A4 ; (n player pieces in 0x17EE): first finder of chess_ai_fallback_move: each computer piece the player can
+0257A4 ; take (0x1655, victim square) is moved to an empty square that no player piece reaches and that keeps the
+0257A4 ; king safe; sets [0x160B]-[0x160E], returns 1 (code)
+025A32 chess_fallback_move_capturer
+025A32 ; (n): the same test for the computer pieces that have a capture (0x16CD, mover square): a move to a safe
+025A32 ; empty square; a king move updates the king square 0x162A/0x162C for the test (code)
+025D82 chess_fallback_move_guard
+025D82 ; (n): the same test for the computer pieces listed in 0x1745 (guards of a threatened square, count
+025D82 ; [0x176F]) (code)
+0260BA chess_fallback_any_capture
+0260BA ; (n): a computer piece from 0x16CD takes any player piece it can reach, if its king stays safe; no
+0260BA ; recapture test (code)
+026310 chess_fallback_cheapest_move
+026310 ; (count): lists the computer's pieces in 0x181E with a value (pawn 1, rook 4, king 6, others their type),
+026310 ; sorts them by value (exchange sort, cheapest first) and plays the first legal move to an empty square that
+026310 ; keeps the king safe (code)
+0266FF chess_defend_take_attacker
+0266FF ; first finder of chess_ai_try_defend when one player piece makes the threat: a computer capture of that
+0266FF ; attacker (0x1776 [0]-[2]) that keeps the king safe and either costs no more than the attacker or cannot
+0266FF ; be retaken (code)
+026AC0 chess_defend_take_safely
+026AC0 ; one threatened piece (0x1776 [3]-[5]): it makes one of its captures (0x16CD) when the king stays safe and
+026AC0 ; no player piece can then reach its new square (code)
+026D1C chess_defend_needed
+026D1C ; (count): 0 (no answer needed) when every attacker in 0x1776 is worth at least the threatened piece and a
+026D1C ; computer piece guards each threatened square (the guards go to 0x1745, count [0x176F]); else 1 (code;
+026D1C ; chess_ai_try_defend gives up on 0)
+026FC1 chess_defend_flee
+026FC1 ; the threatened piece (0x1776 [4]/[5]) moves to an empty square no player piece reaches, king safe (code)
+02721A chess_defend_take_any
+02721A ; the threatened piece makes any capture from 0x16CD that keeps the king safe (code)
+027375 chess_list_undefended_threats
+027375 ; (count): when several pieces are threatened: copies each threat in 0x1776 whose square no computer piece
+027375 ; guards to 0x181E ([0x187E] entries); 0 when all are guarded (code)
+0275F1 chess_defend_multi_take_safely
+0275F1 ; as chess_defend_take_safely for each threat in 0x181E ([0x187E]) (code)
+02787B chess_defend_multi_flee
+02787B ; as chess_defend_flee for the first [0x187E] threats; it walks 0x1776, not the 0x181E list that
+02787B ; chess_list_undefended_threats filled (code; inferred: an oversight in the game)
+027B18 chess_defend_multi_take_any
+027B18 ; as chess_defend_take_any for the first [0x187E] threats of 0x1776 (code)
+# --- Link Water Pipe (catalog 237), eighth pass. [0x1602] level (0-9; table 0xD032 + 4*level: rows,
+#     columns, outlet row, outlet column), [0x16C3] score (+200 a level), [0x1601] state (10 level banner,
+#     0 play, 5 next flow step, 7/8 filling a piece, 1 water at the outlet, 2 level done, 4 all done, -1
+#     leak, -2 retry). Board 0x1619 + row*8 + col (piece kind 1-9, -1 none), 0x1651/0x1689 per-cell fill
+#     state and entry direction. Glove x/y [0x16C6]/[0x16C7] in pixels; cells are 24 px from (0x3C, 0x22);
+#     row 0 col 0 is the valve. Flow: cell [0x16C8]/[0x16C9], next [0x16CC]/[0x16CD], direction [0x1617];
+#     the duck [0x1615] (code) ---
+053E97 linkwaterpipe_init
+053E97 ; system_init, level 0, score 0, then linkwaterpipe_level_setup (code)
+053F00 linkwaterpipe_level_setup
+053F00 ; resets the flow, valve, duck and glove variables (glove at 0xA0, 0x78), state 10, and gives the
+053F00 ; level's pieces random turns (linkwaterpipe_random_turn) (code)
+053FEC linkwaterpipe_level_banner
+053FEC ; the "level n" plaque (sprite 0x55 frame 2) with the level number for 0x109 frames, then state 0 (code)
+054083 linkwaterpipe_draw_hud
+054083 ; the level plate (level + 1, one or two digits) and the score [0x16C3] as decimal digits (code)
+0541E8 linkwaterpipe_msg_level_clear
+0541E8 ; the level-clear plaque (sprite 0x55 frame 0) for 10 steps, sfx 0xC at step 3, then state 2 (code)
+05421E linkwaterpipe_msg_final_then_exit
+05421E ; state 4: blinks plaque frame 1 for 0x81 frames, then music stop, fade_out, exit_to_catalog (code)
+05428E linkwaterpipe_random_turn
+05428E ; (piece kind 1-9, table 0xD07F): a random turn of that kind of piece from rand(1000) (code)
+054366 linkwaterpipe_play_state
+054366 ; tick 0 draws the screen (palette set 6, background, board, duck, fade_in); state 10 the banner, state 0
+054366 ; the glove and input (linkwaterpipe_read_input) (code)
+054439 linkwaterpipe_read_input
+054439 ; state 0: the D-pad moves the glove 1 px per frame (x 0-0x140, y 0-0xB4); A (key 6)
+054439 ; linkwaterpipe_press_a (code)
+0544D5 linkwaterpipe_glove_col
+0544D5 ; the board column under the glove x (24-px cells from x 0x3C), 0 over the valve (x 0x2D-0x4B), -1 off
+0544D5 ; the board (code)
+05451C linkwaterpipe_glove_row
+05451C ; the board row under the glove y (cells from y 0x22), 0 for y 0-0x36, -1 off the board (code)
+054562 linkwaterpipe_draw_board
+054562 ; clears sprites 0-0xE0, draws the HUD, the valve (sprite 8; while turning frames 1-2 with sfx 0x4F) and
+054562 ; every piece of 0x1619 with its fill state (code)
+054AB5 linkwaterpipe_press_a
+054AB5 ; on the valve: it turns ([0x1612] = 1) and the water starts (state 5); on a piece: turns it a quarter
+054AB5 ; (by kind, table 0xD088), sfx 1 (code)
+054BD1 linkwaterpipe_draw_duck
+054BD1 ; draws the duck (sprite 0x21 or 0x2F by direction) at step [0x1615] (0-13) of its walk along the
+054BD1 ; bottom ledge, 24 px a step (code)
+054DAB linkwaterpipe_duck_at_outlet
+054DAB ; state 1 with the duck at an end of its walk: its turning or drinking frames ([0x1616]), the water
+054DAB ; animation ([0x1618]), then the level-clear plaque (linkwaterpipe_msg_level_clear) (code)
+054F2B linkwaterpipe_col_to_x
+054F2B ; (col): col * 24 + 0x3C (code)
+054F3E linkwaterpipe_row_to_y
+054F3E ; (row): row * 24 + 0x22 (code)
+054F51 linkwaterpipe_flow_step
+054F51 ; the water enters the next cell: at the outlet (table 0xD034/0xD035) state 1; off the board or into a
+054F51 ; piece that has no opening on that side (table 0xD05A, six kinds per direction) state -1 (leak); else
+054F51 ; state 7, the fill length (linkwaterpipe_fill_length) and the next cell and direction by the piece kind
+054F51 ; (tables 0xD09F, 0xD0A8) (code)
+05528F linkwaterpipe_fill_length
+05528F ; [0x1604] = the number of fill frames for the piece kind (8, 10 or 12) (code)
+0552CB linkwaterpipe_draw_fill
+0552CB ; (row, col, kind, entry direction): draws the water in the piece at fill frame [0x1603] (sprite by kind
+0552CB ; and direction) (code)
+0556F7 linkwaterpipe_fill_tick
+0556F7 ; [0x1603] + 1; when it reaches [0x1604] the piece is full and the next flow step follows (state 5),
+0556F7 ; else state 8 (code)
+055715 linkwaterpipe_msg_leak
+055715 ; state -1: sfx 0xF after 45 frames, after 90 frames state -2 (code; inferred: the level then starts
+055715 ; again, with the score cleared)
+# --- Maze Combination (catalog 48), eighth pass. A 3 x 3 board (cells 0-8) holds blocks at 0x17A2 (9 records
+#     of 0x20 words: [+0] present, [+1] animation, [+4]/[+5] x/y, [+6]/[+7] target x/y, [+8]/[+9] speed,
+#     [+0x1B] colour, [+0x1C] cell, [+0x1D] palette); twelve arrow buttons around it at 0x18E2 (same record
+#     size; three a side; animation script pointer [+0x1F]). Puzzle n = [0x162E + level]: start layout
+#     0x95D9 + 18n and target picture 0x95E2 + 18n (9 words, -1 = no block). [0x1619] the button under the
+#     glove (code) ---
+05A5A1 mazecombination_buttons_init
+05A5A1 ; places the 12 buttons (x, y, colour from tables 0x951C/0x9528/0x9534) and gives each side its
+05A5A1 ; animation (9, 0xA, 0xB, 8) (code)
+05A64F mazecombination_buttons_set_scripts
+05A64F ; every button's animation script pointers [+0x1F] = 0x9550, [+0x1E] = 0x9540 (code)
+05A68E mazecombination_button_anim_end
+05A68E ; (button, index): at the end of a button's script picks its next animation: lit while the glove is on it
+05A68E ; ([0x1619]), else the side's idle one (code)
+05A6E4 mazecombination_button_first_cell
+05A6E4 ; (button 0-11): the board cell where that button's line starts (switch table 0x9741) (code)
+05A729 mazecombination_block_at_cell
+05A729 ; (cell): index of the block whose [+0x1C] is that cell, -1 if none (code)
+05A766 mazecombination_push_line
+05A766 ; (button): buttons 0-2 push their column down, 3-5 and 6-8 the other ways, 9-11 the last: the blocks of
+05A766 ; the line next to an empty cell get a speed of 2 px toward it and their new cell (code; the side order is
+05A766 ; inferred from the +3/-1/-3 cell steps)
+05AC12 mazecombination_animate_buttons
+05AC12 ; steps each button's animation script: 0x2711 ends it (mazecombination_button_anim_end); a value of 1000
+05AC12 ; + frame pushes the line of the pressed button (mazecombination_push_line) (code)
+05ACF7 mazecombination_draw_buttons
+05ACF7 ; draws the 12 buttons from slot 0x1E with their palettes (code)
+05AD8A mazecombination_button_under_glove
+05AD8A ; returns the button within 14 px of the glove ([0x1666]/[0x1667]) and lights it (animations 1-4 by
+05AD8A ; side), -1 if none (code)
+05AE7F mazecombination_target_matched
+05AE7F ; counts the target picture's cells that hold a block of the right colour; 1 when more than 3 match (code)
+05AF13 mazecombination_blocks_still
+05AF13 ; (block): 1 when no other block is moving (code)
+05AFF4 mazecombination_move_glove
+05AFF4 ; keeps the glove 0x1662 inside x 0xC-0x134, y 0xC-0xE4 (speed cleared at an edge), adds acceleration to
+05AFF4 ; speed and speed to position (code)
+05B0B6 mazecombination_blocks_cheer
+05B0B6 ; gives every present block animation 1 (code; called by mazecombination_update_blocks when the picture is
+05B0B6 ; done)
+05B5A3 mazecombination_start_layout
+05B5A3 ; returns 0x95D9 + 18 * the level's puzzle number (code)
+05B5C0 mazecombination_target_layout
+05B5C0 ; returns 0x95E2 + 18 * the level's puzzle number (code)
+05B7B6 mazecombination_draw_target
+05B7B6 ; draws the target picture: sprite 0x1A for each coloured cell at the positions of tables 0x94F8/0x9501,
+05B7B6 ; palette = colour + 4 (code)
+05B8A1 mazecombination_block_set_anim
+05B8A1 ; (block, anim): frame delay 8; animation 1 frames 3-5 of sprite 0x1E, else frames 0-2 / 2-2 of sprite
+05B8A1 ; 0x1B (code)
+05B917 mazecombination_block_anim_end
+05B917 ; (block): animation 0 -> 2, 1 repeats, 2 -> 0 with rand(100) <= 4 (an occasional blink), else 2 again
+05B917 ; (code; "blink" inferred)
+05BA13 mazecombination_draw_blocks
+05BA13 ; draws the present blocks (sprite 0x1B, frame [+0x10]) with their palettes (code)
+# --- Minibee (catalog 53), eighth pass. Objects are 14-word records ([+0] animation, [+1] sprite table,
+#     [+2]/[+3] x/y, [+4] kind, [+5] bits 1:0 state (1 active) and bits 2-8 / 9-15 the x / y speed, [+6]/[+7]
+#     frame and frame timer, [+9] turn timer, [+0xA] attack timer, [+0xB] hits left, [+0xD] shot kind). Lists:
+#     0x1624 the player, 0x166A five items, 0x16B0 five player shots, 0x173C ten enemy shots, 0x1A84 sixty
+#     enemies. [0x1610] weapon (0 single shot, 1 piercing shot, 2 five-shot spread), [0x1611] wave script read
+#     index, [0x1612] big enemy's direction, [0x1613] attackers left in a burst, [0x1615] descent timer,
+#     [0x1616] big enemy (0 none, 1 alive, 2 destroyed, 3 level done) (code) ---
+0389BD minibee_big_enemy_sprite_table
+0389BD ; returns the sprite table for the big enemy's animations: 8 when [0x1612] is set, else 0xA4 (code; called
+0389BD ; by minibee_object_set_anim; inferred: facing left or right)
+039155 minibee_spawn_escort_wave
+039155 ; called by minibee_check_level_clear while the big enemy lives ([0x1616] = 1) and every other enemy is gone:
+039155 ; picks one of four formations of table 0x9A03 with rand(100) (<25, <50, <75, else) and fills 0x1A84 like
+039155 ; minibee_spawn_next_wave (code)
+039499 minibee_spawn_next_wave
+039499 ; reads the level's wave script (minibee_level_wave_table, index [0x1611]): palette sets, then one
+039499 ; decimal-coded word per enemy (kind, column, row: x = 35 + 27*col, y = 50 + 27*row, 1 hit) until 0xFFFF;
+039499 ; 0x2711-0x2713 are skipped, 20000 ends the level ([0x1609] + 1, level-clear message); kind 4 is the big
+039499 ; enemy: enters at x 0x26C, y 0x46 with 20 + 5*level hits, [0x1616] = 1, sfx 0x23 (code)
+0398AC minibee_enemy_maybe_dive
+0398AC ; (enemy): when its attack timer [+0xA] has run out, rand(100) < 20 + 8*level starts the attack animation
+0398AC ; (table entry 3) and the timer restarts at 80 + rand(100) (code)
+0398EC minibee_enemy_attack_burst
+0398EC ; (enemy): while [0x1613] > 0 each call sends one enemy into its attack animation and counts down; at 0
+0398EC ; the timer gets 80 + rand(50); when the timer runs out [0x1613] = 5 + rand(4) (code)
+03993B minibee_enemies_retreat
+03993B ; every live enemy takes its animation-table entry 4 (code; called when the big enemy is destroyed;
+03993B ; "retreat" inferred)
+039A58 minibee_anim_finished
+039A58 ; (obj): switch on the finished animation (0-0x32, table 0x9AA2): next animation, deactivate, the player's
+039A58 ; death animation calls minibee_lose_life, an enemy's explosion calls minibee_check_level_clear, an enemy
+039A58 ; may dive (minibee_enemy_maybe_dive) or drop an item (minibee_maybe_drop_item) (code)
+039C33 minibee_find_free_enemy
+039C33 ; first inactive record of the 60 at 0x1A84, -1 if none (code)
+039C77 minibee_find_free_enemy_shot
+039C77 ; first inactive record of the 10 at 0x173C, -1 if none (code)
+039CBB minibee_find_free_player_shot
+039CBB ; first inactive record of the 5 at 0x16B0, -1 if none (code)
+039CFF minibee_spawn_player_shot
+039CFF ; by weapon [0x1610]: 0 one shot (animation 0x2B, sfx 0x14), 1 one piercing shot (0x2F, sfx 0x21), 2 five
+039CFF ; shots 15 px apart (0x2F) and the weapon goes back to 0; shots start 46 px above the player (code)
+039EA9 minibee_count_items
+039EA9 ; number of active item records at 0x166A (code)
+039F04 minibee_find_free_item
+039F04 ; first inactive item record of the 5 at 0x166A, -1 if none (code)
+039F48 minibee_maybe_drop_item
+039F48 ; (enemy): with fewer than 3 items out and rand(100) >= 60 + 10*items, drops an item at the enemy: animation
+039F48 ; 0x2D or 0x2E (even chance), falling (code)
+03A008 minibee_animate_player
+03A008 ; steps the player's animation frames; frame 3 of the firing animation spawns the shot
+03A008 ; (minibee_spawn_player_shot); the end of an animation goes to minibee_anim_finished (code)
+03A281 minibee_animate_items
+03A281 ; steps the animation frames of the item records 0x166A (code)
+03A375 minibee_update_items
+03A375 ; moves the items by their speed bits (every other frame, [0x214E] bit 0) and picks them up within 26 x 24
+03A375 ; px of the player: item 0x2D sets weapon 1, 0x2E weapon 2, sfx 0x17; items below y 0x100 are removed (code)
+03A4A1 minibee_draw_items
+03A4A1 ; draws the item records into sprite slots 0x3D-0x46 (code)
+03A532 minibee_enemy_fire_frame
+03A532 ; (enemy): 1 when the enemy's animation (0xA-0x22, table 0x9AD5) is on its firing frame (3, or 6 for one
+03A532 ; kind) (code)
+03A5AB minibee_spawn_enemy_shot
+03A5AB ; (enemy): a free enemy shot (animation 0x2C) at the enemy; the big enemy fires 15 px ahead to the side
+03A5AB ; [0x1612] says (code)
+03A7F7 minibee_move_enemies
+03A7F7 ; moves the 60 enemies by their speed bits, turns them when the turn timer [+9] runs out; the big enemy
+03A7F7 ; reverses at x > 0x136 and x <= 0x13 and flips [0x1612] (code)
+03AB1A minibee_animate_player_shots
+03AB1A ; steps the animation frames of the player shots 0x16B0 (code)
+03AC0E minibee_shot_hit_enemies
+03AC0E ; (shot): box test against every live enemy (12 x 15 px, the big enemy 30 x 15); a hit takes one of its
+03AC0E ; hits [+0xB], sfx 0x24; at 0 it explodes and scores 50 (big enemy 500, [0x1616] = 2,
+03AC0E ; minibee_enemies_retreat); a single or spread shot is spent (explosion 0x30), the piercing shot leaves an
+03AC0E ; explosion and flies on (code)
+03AF71 minibee_update_player_shots
+03AF71 ; moves the player shots, tests hits (minibee_shot_hit_enemies) and removes a shot above y -10; when the
+03AF71 ; piercing shot (0x2F) leaves, the weapon goes back to 0 (code)
+03B047 minibee_draw_player_shots
+03B047 ; draws the player shots into sprite slots 0x47-0x50 (code)
+03B0DA minibee_animate_enemy_shots
+03B0DA ; steps the animation frames of the enemy shots 0x173C (code)
+03B442 minibee_level_wave_table
+03B442 ; returns the wave-script address for level [0x1609]: 0x9897, 0x98ED, 0x9957, 0x99AD (levels 0-3) (code)
+03B607 minibee_lowest_enemy_y
+03B607 ; the largest y among the live enemies (code)
+03B674 minibee_shift_formation
+03B674 ; (dx, dy): moves every live enemy except the big enemy by (dx, dy) (code)
+03B6F3 minibee_formation_descend
+03B6F3 ; every 60 frames ([0x1615]) the formation moves 8 px down while its lowest enemy is at y <= 0x95 (code)
+# --- Monkeys (catalog 51), eighth pass. Monkeys 0-2 sit on the left tree (x 0x50, y 0x42 + 0x52*i);
+# --- per-monkey arrays (3 words each): state 0x1631, anim frame 0x1635, anim count 0x1638, strikes 0x163B,
+# --- heart pending 0x163E, heart frame 0x1641, palette 0x1644, idle timer 0x164A, gone 0x164D;
+# --- monkeys left 0x1655. Items (8 slots): x 0x1604, y 0x160C, kind 0x1614 (1/2), knocked 0x161C,
+# --- frame 0x1625. Player y 0x1602, frame 0x1603; shot x/y 0x1651/0x1652, shot ready 0x1650.
+05F39E monkeys_idle_timers
+05F39E ; per monkey not in state 2: idle timer 0x164A += 1; past 0xAE (175 frames) with anim frame 1 the
+05F39E ; monkey turns angry (state 3) and the timer restarts (code)
+05F3F5 monkeys_animate_hearts
+05F3F5 ; per monkey with a heart pending (0x163E): state 5, draws the heart (sprite 0x13) flying right in 8
+05F3F5 ; steps (x 0x64-0xA0), one step per 5 frames, then monkeys_add_heart (code)
+05F564 monkeys_update_monkeys
+05F564 ; for each monkey still present (0x164D = 0) runs its state 0-5 handler through a jump table (code)
+05F5CF monkeys_shot_hits_item
+05F5CF ; returns the first item within 6 px of the shot (0x1651/0x1652) and marks it knocked (0x161C = 1,
+05F5CF ; [0x1624] = 1), or -1; monkeys_update keeps the result in 0x162F (code)
+05F61B monkeys_update_shot
+05F61B ; draws the shot (sprite 0x39, slots 0xE8/0xE9) and moves it 4 px left; past the tree it is
+05F61B ; cleared and [0x1650] = 1 lets A fire again (code)
+05F67B monkeys_draw_player
+05F67B ; player monkey sprite 0x35 at x 0x11E, y 0x1602; the throw frame 3 is held 15 frames (counter
+05F67B ; 0x1656) (code)
+05F6DE monkeys_spawn_items
+05F6DE ; every [0x162E] frames (43 on levels 1-3, 30 later) fills a free item slot (off screen or fallen
+05F6DE ; past y 0xF5): column x from monkeys_random_column, kind 1 or 2, y 0 (code)
+05F763 monkeys_update_items
+05F763 ; calls monkeys_fall_item for the 8 item slots (code)
+05F781 monkeys_fall_item
+05F781 ; item not knocked: draws it (sprite 8 for kind 1, 0xC for kind 2) and drops it, 2 px every 3rd
+05F781 ; frame on levels 1-3, 1 px a frame later; anim frame +1 every 10 frames (code)
+05F860 monkeys_knocked_item
+05F860 ; the knocked item [0x162F] flies 4 px a frame left; at x 0x5C-0x5F it is caught by the monkey whose
+05F860 ; row it is in (rows 0x42/0x94/0xE8, 2-0x35 px below) if that monkey is idle or angry (state 0/3):
+05F860 ; state 1, timer 0; below x 0x14 it is lost (code)
+05FA0A monkeys_random_column
+05FA0A ; rand(4) -> item column x 0x87, 0xA0, 0xB9 or 0xD2 (code)
+05FA38 monkeys_monkey_idle
+05FA38 ; state 0: sprite 0x27 (two frames, 20 frames each) in the monkey's palette 0x1644 + 6 (code)
+05FAF5 monkeys_monkey_eat
+05FAF5 ; state 1: sprite 0x29 for two 20-frame steps, then sfx 0x1F and state 2 (code)
+05FBBB monkeys_monkey_happy
+05FBBB ; state 2: sprite 0x2B for two 15-frame steps, then state 0 and heart pending 0x163E = 1 (code)
+05FC58 monkeys_monkey_heart_pose
+05FC58 ; state 5 (heart flying): sprite 0x2B frame 1 (code)
+05FCA7 monkeys_monkey_angry
+05FCA7 ; state 3: sprite 0x10 over sprite 0x2D, sfx 0x20; after 6 steps of 15 frames strikes 0x163B += 1;
+05FCA7 ; the third strike sends it to state 4, otherwise state 0 (code; wiki: flames over the head)
+05FDE3 monkeys_monkey_leave
+05FDE3 ; state 4: sprite 0x2E, 7 frames, sfx 0xE; then the monkey is gone (0x164D = 1), monkeys left
+05FDE3 ; 0x1655 -= 1 and game over ([0x1601] = 3) when 0 are left on levels 1-2, 1 on levels 3-4, 2 on 5-6
+05FDE3 ; (code; table at data 0x100985F)
+05FF64 monkeys_add_heart
+05FF64 ; heart counter 0x1630 += 1; 10/15/20/25/30/35 hearts on levels 1-6 clear the level ([0x1601] = 2)
+05FF64 ; (code)
+# --- Rolling Box (catalog 54), eighth pass. The block: cell row/col [0x170D]/[0x170E] (the second half is
+#     one column right when lying along x, one row up when lying along y), orientation [0x1711] (0 standing,
+#     1 and 2 lying), screen position [0x1710]/[0x170F]; a roll: direction [0x1611] (0-3), target
+#     [0x1712]/[0x1713]/[0x1714], animation frame [0x1612] and length [0x1613], step [0x160A], running
+#     [0x160D]. Board cells 0x1628 + row*15 + col ([0x1709] rows, [0x170A] columns); cell kinds seen in the
+#     tests: 1 gives way under a standing block, 2 the goal hole, 3 a switch, 4 a switch that needs the block
+#     standing, 7 nothing. Switch cells 0x1715 (pairs, count [0x1721]); bridge cells 0x1722 (3 words: state,
+#     row, col; count [0x173D]) (code) ---
+055740 rollingbox_level_bridges
+055740 ; switch on the level 2-16 (table 0x9B22): each level's switch handling; a pressed switch ([0x1627])
+055740 ; animates its bridge cells over 8 steps of [0x1614] frames, toggling the bridge state [0x1722]/[0x1725]
+055740 ; with sfx 0x28 (open) or 0x27 (close), then redraws the board (rollingbox_draw_board) (code)
+057013 rollingbox_check_switch
+057013 ; [0x1608] = 1 when the block rests on a switch: kind 3 under either half, kind 4 only standing; the
+057013 ; switch cell goes to [0x1625]/[0x1626] and its index in 0x1715 to [0x1627] (code)
+0570B8 rollingbox_bridge_closed
+0570B8 ; (cell): 0 when the cell is in the bridge list 0x1722 with state 0, else 1 (code)
+06F57F rollingbox_draw_board
+06F57F ; clears sprites 0-0x95 and draws every board cell of 0x1628 in the slanted view (x = base + 7*row -
+06F57F ; 19*col step, y = base + 10*row + 3*col step), with extra parts for kind 5 and the bridges (code)
+07166B rollingbox_start_roll
+07166B ; by orientation [0x1711]: 0 rollingbox_roll_standing, 1 rollingbox_roll_lying_x, 2 rollingbox_roll_lying_y
+07166B ; (code)
+071699 rollingbox_block_screen_pos
+071699 ; the block's screen position [0x1710]/[0x170F] from its cell and the board origin [0x170B]/[0x170C]
+071699 ; (code)
+0716F7 rollingbox_draw_block
+0716F7 ; sprite 0xC1 frame = orientation at the block's position, slot 0xAA (code)
+071715 rollingbox_update_roll
+071715 ; each frame of a roll or fall: every [0x1614] frames one step; after [0x1613] steps the block takes its
+071715 ; new cell and orientation, then the fall test (rollingbox_check_fall), switches (rollingbox_check_switch)
+071715 ; and the goal (rollingbox_check_goal); [0x1603] = 2 fell off, 1 in the hole (code)
+071899 rollingbox_cells_under_block
+071899 ; [0x160B]/[0x160C] = the board kinds under the block's two halves (both the same when standing), 7 off
+071899 ; the board or on a closed bridge (code)
+071A46 rollingbox_check_fall
+071A46 ; [0x160E] = 1 when the block falls: a half over nothing (7), or standing on kind 1 (code)
+071ACF rollingbox_roll_standing
+071ACF ; standing block, direction 0-3 (table 0x9B35): the target cell and orientation, the animation frame and
+071ACF ; length (a shorter falling animation when it will fall) (code)
+071BDA rollingbox_roll_lying_x
+071BDA ; the same for a block lying along x (table 0x9B39) (code)
+071D3B rollingbox_roll_lying_y
+071D3B ; the same for a block lying along y (table 0x9B3D) (code)
+071E8D rollingbox_check_goal
+071E8D ; standing on the goal (kind 2): falling-in animation 0xC4, [0x160F] = 1, [0x1605] = the moves [0x1604]
+071E8D ; (code)
+071EB6 rollingbox_fall_animation
+071EB6 ; moves the falling block's sprite by 5/10 px per step in the roll direction, then straight down (code)
+07D278 rollingbox_nop
+07D278 ; returns at once; called by rollingbox_init (code)
+# --- Save the Fallen (catalog 267), eighth pass. The player record is 0x1621: [+0] sprite base by facing
+#     (0x80, 0xE0, 0x140, 0x1A0, 0x200, 0x260, 0x2C0), [+2] = [0x1623] state (0 jump, 1 walk, 2 knocked
+#     down, 3 stand), [+4]/[+5] frame and base frame, [+6]/[+7] = [0x1627]/[0x1628] map x/y, [+0xA]/[+0xB]
+#     screen x/y, [+0xD]/[+0xE] x/y speed, [+0x12] blink timer; camera [0x1605]/[0x1606]; [0x1624] carried
+#     soldier (0 none, 1 or 2 the kind); soldiers of two kinds at 0x1694 and 0x16A0 (3 words: x, y, frame,
+#     -1 once picked up); [0x1622] set by pick-up kind 0; barrier 0x16EF (three 3-word parts, [0x16F7] = 4
+#     closed, 5 open) on levels 2 and 4 (code) ---
+04041D savethefallen_read_input
+04041D ; unless knocked down: the D-pad (also diagonals) sets the facing sprite base [0x1621] and the walking
+04041D ; speed +-3; A (key 6) fires (savethefallen_fire_bullet, again every 8 frames while held, [0x1636]); B
+04041D ; (key 7) while walking or standing starts a jump (state 0, y speed -5) (code)
+040D18 savethefallen_draw_scenery
+040D18 ; sprite 0x3E0 for each of the [0x161F] scenery records (3 words, list at [0x1620]) that is near the
+040D18 ; screen (code)
+040EC4 savethefallen_player_anim_jump
+040EC4 ; state 0 of savethefallen_player_animate: draws the player, blinks while [+0x12] runs, steps the frame
+040EC4 ; up to base + 3 every 3 frames (code)
+040F8C savethefallen_player_anim_walk
+040F8C ; state 1: draws the player and cycles the frames base .. base + 11 every 3 frames (code)
+04103B savethefallen_player_anim_down
+04103B ; state 2: the knocked-down animation up to frame 0xF; with [0x1632] clear at its end the game goes to
+04103B ; state 7 ([0x1601]) (code)
+0410DC savethefallen_player_anim_stand
+0410DC ; state 3: draws the player, blinking while [+0x12] runs (code)
+041157 savethefallen_player_set_base_frame
+041157 ; the player's base frame [+5] from its fields +1 to +3 (state and facing) (code)
+041197 savethefallen_player_move
+041197 ; moves the player by its x speed (stopped by a closed barrier, [0x16F7] = 4, and by the level end
+041197 ; [0x1613] - 12), scrolls the camera [0x1605] when the screen x passes 200 (map_view_scroll_x), then by the
+041197 ; y speed with vertical scrolling, and lands it (savethefallen_player_land) (code)
+0414FE savethefallen_player_land
+0414FE ; while jumping or falling: a platform of the list [0x1635] ([0x1634] entries: y, x from, x to) crossed
+0414FE ; from above within its x range stops the fall: speed 0, state 3 (stand), y = the platform (code)
+04169F savethefallen_bullets_clear
+04169F ; marks all 15 bullets of 0x1637 free (-1) (code)
+041831 savethefallen_bullet_type
+041831 ; returns the bullet kind for the shot: the facing index 0-6 from [0x1621], plus 8 while [0x1622] is 0
+041831 ; (code; so pick-up kind 0 changes the bullets)
+0418B3 savethefallen_draw_camp
+0418B3 ; sprite 0x3E5 at the level's camp position (table 0xBC8D) when it is on screen (code)
+041997 savethefallen_draw_decor
+041997 ; sprite 0x3A0 for the level's decoration records (table 0xBE73, first and count per level at
+041997 ; 0xBE91/0xBE92) (code)
+041A66 savethefallen_soldiers_a_init
+041A66 ; copies the level's first kind of soldier (positions from 0xBF49, count table 0xBF64) to 0x1694, frame 0
+041A66 ; (code)
+041AE0 savethefallen_draw_soldiers_a
+041AE0 ; sprite 0x3F6 for each waiting soldier of 0x1694, three frames stepped every 20 frames (code)
+041BEA savethefallen_pick_up_soldier_a
+041BEA ; empty-handed and walking or standing within 20 x 8 px of a soldier of 0x1694: sfx 0x47, [0x1624] = 1,
+041BEA ; the soldier is removed (-1) (code)
+041CA5 savethefallen_soldiers_b_init
+041CA5 ; the same for the second kind (0xBF6F, count 0xBF92) into 0x16A0 (code)
+041D1F savethefallen_draw_soldiers_b
+041D1F ; sprite 0x3F9 for each waiting soldier of 0x16A0 (code)
+041E29 savethefallen_pick_up_soldier_b
+041E29 ; as savethefallen_pick_up_soldier_a for 0x16A0, [0x1624] = 2 (code)
+0420FE savethefallen_hazards_init
+0420FE ; copies the level's ground hazards (0xBF0F, count 0xBF3E) to 0x1682 (code)
+042398 savethefallen_draw_explosions
+042398 ; draws the explosions of 0x16AC (4 words: sprite, x, y, frame) and steps them every 3 frames; one ends
+042398 ; after frame 8 (code)
+042489 savethefallen_spawn_shell
+042489 ; puts one new shell in the first free slot of 0x16C4: kind 0-4, x 60 px left or right of its old x,
+042489 ; y 30 px above the camera, start value rand(14) in +3, speed from table 0xBFEE (code)
+04254C savethefallen_update_shells
+04254C ; draws each live shell (sprite by kind, table 0xBF9D) and every other frame moves it by the kind's
+04254C ; path table 0xBFA2 (code)
+0429D9 savethefallen_knockdown_sprite
+0429D9 ; returns 0x390 when the player faces left (0x1A0, 0x200, 0x260), else 0x380 (code; used by the hit
+0429D9 ; routines for the knocked-down animation)
+042A01 savethefallen_barrier_init
+042A01 ; levels 2 and 4 ([0x1602] = 1 or 3): copies three 3-word parts from 0xC007 or 0xC010 to 0x16EF (the
+042A01 ; last part's frame 4 = closed); other levels [0x16F7] = 5 (no barrier) (code)
+042A72 savethefallen_draw_barrier
+042A72 ; levels 2 and 4: draws the parts (sprite 0x61) and, while closed, a blinking pair above the first part;
+042A72 ; then savethefallen_check_barrier_switch (code)
+042BB5 savethefallen_check_barrier_switch
+042BB5 ; the player within 8 px across and 25 px above the third part ([0x16F5]/[0x16F6]) opens the barrier
+042BB5 ; ([0x16F7] = 5) (code)
 
 # --- end of game-internal routines ---
 

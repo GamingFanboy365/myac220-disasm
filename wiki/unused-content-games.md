@@ -209,6 +209,28 @@ time, the power word (RAM 0x1637) was written with 6 on every shot *(observed wi
 feature that was switched off *(inferred)*. Found in the seventh naming pass. See
 [Ice Hockey](games/029-ice-hockey.md).
 
+### Golf: 730 words after an early exit (bank 0)
+
+`golf_clamp_power` (0x05F57E) sets the swing power [0x171E] to at most 0x47, then jumps to its own
+epilogue (`PC = 0xF86C` at 0x05F590). The body after the jump, 0x05F592–0x05F86B (730 words), is
+never run: nothing jumps into it *(code)*. It reads the key-0x0A counters 0x172E/0x172F that
+`golf_swing_input` fills and ends by setting the power to `rand` + 0x18, so it looks like an
+older way of turning the swing input into power *(inferred)*. In a 3 000-frame run with A held for
+40 frames every 200 frames (`-c 12`), a break on 0x05F57E stopped at frame 542 and a break on
+0x05F592 never stopped *(observed with `MYAC_BREAK_PC`)*. A code-only finding: nothing on screen
+shows it. Found in the seventh naming pass. See [Golf](games/012-golf.md).
+
+### Fruit Family: a level skip on a key counter that is never set (bank 2)
+
+`fruitfamily_play_frame` (0x0857AB) starts by testing the sixth held-key counter [0x1671]. When it
+is set, the routine adds one to the level (back to 1 after level 10), sets state 0 and fades out:
+a level skip. The play input routine (`fruitfamily_play_input` 0x0856C4) only ever writes 0 to
+[0x1671], so the branch cannot run *(code)*. Pressing B, A, Up, Right, A+B and both volume keys in
+turn (`-c 241`, frames 300–660) gave only three writes to [0x1671], all 0 *(observed with
+`MYAC_WATCH=1671`)*. A code-only finding: nothing on screen shows it. Probably a debug key that
+was disconnected *(inferred)*. Found in the seventh naming pass. See
+[Fruit Family](games/241-fruit-family.md).
+
 ### Re-found known items
 
 The scan found these again without being told about them, which suggests it works: Monkeys' A+B

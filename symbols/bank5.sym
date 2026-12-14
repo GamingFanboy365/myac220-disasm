@@ -2270,13 +2270,15 @@
 040000 monkeybrothers_read_input
 040000 ; state 3: seven input_get_key reads that move the player, with a sfx (code)
 073816 monkeybrothers_check_level_end
-073816 ; state 3: decides the end of the level: next level (level 0x165A += 1, state 4), sfx 8 and state 5,
-073816 ; or sfx 0x45 and state 6 (level back to 1) (code; which outcome is which not checked)
+073816 ; state 3: decides the end of the level: lives 0x165B gone -> sfx 0x45, state 6 (game over, level back
+073816 ; to 1); once no fruit is left in the 0x16C5 list: score 0x165C >= target 0x165D -> sfx 8 and the next
+073816 ; level (0x165A += 1, state 4) or after level 7 state 5 (final message); below target -> sfx 0x45, state 6
+073816 ; (code)
 073184 monkeybrothers_level_clear
 073184 ; state 4: blinks message sprite 9 frame 2, then [0x1600] = 0 (next level set-up) with fade_out(1)
 073184 ; (code)
 072AB6 monkeybrothers_draw_scene
-072AB6 ; 7 callers (states 1-6): draws the playfield, objects and HUD (sub_072ADC: score, hearts) each frame
+072AB6 ; 7 callers (states 1-6): draws the playfield, objects and HUD (monkeybrothers_draw_hud: score, hearts) each frame
 072AB6 ; (code; inferred from the calls)
 026366 pinball_clear_unused_sprites
 026366 ; clears sprite slots from [0x1612] (used this frame) to [0x1613]-1 (used last frame), then 0x1613 =
@@ -2301,12 +2303,12 @@
 02632C ; [0x1602] = 0 and [0x1FEF] = 0 (code)
 0267CE pinball_stage_setup
 0267CE ; state 0x258 (pinball_main switches on 0x1605 - 0x258): stage 0x160B += 1, palette set, TEXT layer
-0267CE ; map, table objects (sub_026447, sub_026724); then state 0x25E (banner) (code)
+0267CE ; map, table objects (pinball_stage_objects_init, pinball_ball_reset); then state 0x25E (banner) (code)
 027D39 pinball_stage_banner
 027D39 ; state 0x25E: blinks STAGE (sprite 0x83 frames 5 and 0) and the number 0x160B+1 for 45 frames, then
 027D39 ; animates sprite 0x6E frames 0-3 and goes to state 0x259 (play) with sfx 0x49 (code)
 027D29 pinball_play
-027D29 ; state 0x259: pinball_read_flippers, the ball routine sub_05C2E1 and pinball_draw_table (code)
+027D29 ; state 0x259: pinball_read_flippers, the ball routine pinball_update_objects and pinball_draw_table (code)
 02780D pinball_read_flippers
 02780D ; Left or A (keys 2/6) pressed raises the left flipper (0x1616/0x1617), Right or B (keys 3/7) the
 02780D ; right flipper (0x1618/0x1619), sfx 0x4C each (code)
@@ -2455,7 +2457,7 @@
 0957CE colorfulbox_init
 0957CE ; colorfulbox_main on screen entry: make_u32 resource pointers, system_init, clear_ram_1600 (code)
 094AAD colorfulbox_start_music
-094AAD ; [0x1600] from sub_094AA3, then music 3 (stopping any music first) (code)
+094AAD ; [0x1600] from colorfulbox_return_zero, then music 3 (stopping any music first) (code)
 094AD4 colorfulbox_set_state
 094AD4 ; (state): unless already there, fade_out for states 2-3/5-6 (none for 0, 1 and 4), [0x1602] = state, the
 094AD4 ; frame counter [0x1603] = -1, fade_in on entering state 0 (code; table 0xCCD0)
@@ -3965,6 +3967,214 @@
 093F51 ; same code as bubbleshooter_point_inside_rect: (x, y, rect) 1 when strictly inside; called at 0x06A0F8 (code)
 04B7FA balloonarcher_labs32
 04B7FA ; absolute value of a signed 32-bit argument; a compile variant of labs32 (code)
+
+# ==== eighth pass (banks 2/5/6) ====
+# --- Colorful Box (catalog 425), eighth pass.
+094AA3 colorfulbox_return_zero
+094AA3 ; returns 0; colorfulbox_start_music stores the result in [0x1600] (code; same code as bank 2
+094AA3 ; balloonshooting_key_b_stub)
+# --- Dudu Rush (catalog 426), eighth pass. Ledges: 2 records of 0x1D words from 0x161D (x, y, sub-pixel,
+# --- kind 0x1638 (0-2, width table data 0xAA19), two item slots of 0xB words at +4/+0xF); current ledge 0x1657.
+# --- Boy x/y 0x1608/0x1609, speeds 0x160D/0x160E, action 0x160B; DIST 0x1615, stars 0x1617.
+# --- Pterodactyl 0x165E-0x1666 (sprite 0x40); second flyer 0x1669-0x1673 (sprite 0x3E).
+08507B dudurush_boy_anim_step
+08507B ; (loop, last): loop -> frame 0x1607 = (frame + 1) mod the action's frame count (data 0xAA4B); else
+08507B ; frame += 1 up to last, then returns 1 and clears the timer 0x160A (code)
+08513F dudurush_random_ledge_kind
+08513F ; (ledge): kind 0x1638 = 0 (1 in 5), 1 (2 in 5) or 2 (2 in 5) from rand(5) (code)
+08518E dudurush_boy_icon_timer
+08518E ; while the icon flag [0x1674] is set, counts 0x167B to 20 frames, then clears it (code)
+0851A9 dudurush_show_boy_icon
+0851A9 ; (good): icon flag [0x1674] = 1 with frame [0x167C] = 0 (arg 1) or 1 (arg 0); set by the star
+0851A9 ; pick-ups in dudurush_boy_vs_items (code)
+0851CD dudurush_flyer_start
+0851CD ; (speed): 600 -> second flyer starts at x -100, y 0x69 - rand(10), next pause rand(1200) + 350 frames;
+0851CD ; -400 -> it turns back (code)
+085227 dudurush_update_flyer
+085227 ; moves the second flyer by speed/200 each frame (anim every 6 frames); after 80 frames at speed 600 it
+085227 ; turns back (-400) and leaves past x -70; when idle counts to the pause and restarts it unless the boy is
+085227 ; in action 8 or 0x0C (code)
+0852D5 dudurush_ptero_spawn
+0852D5 ; pterodactyl: active, x 400, y 35 + rand(15), next gap rand(400) + 100 frames (code; observed: the red
+0852D5 ; pterodactyl, sprite 0x40, frames 91-175 of a run)
+085304 dudurush_update_ptero
+085304 ; pterodactyl flies 3 px a frame to the left, wing frame every 6 frames, gone past x -50; when idle counts
+085304 ; to the gap and calls dudurush_ptero_spawn (code)
+085374 dudurush_sink_ledges
+085374 ; for the 2 sinking-ledge entries (0x1658-0x165D, ledge index or -1000): moves the ledge and its items
+085374 ; down at an accelerating speed (code)
+085C0E dudurush_ledge_contact
+085C0E ; (ledge copy, x, y, w, h): point_in_rect test of the boy's feet against the ledge top; returns 1 landed,
+085C0E ; -2 hit the side or fell below y 0xDB, -1 past the right end (code)
+085D8F dudurush_boy_vs_ledge
+085D8F ; moves the boy by his speeds and tests the current ledge (dudurush_ledge_contact); landing sets action
+085D8F ; 0x0A when falling fast, stops the fall and adds a ledge flagged +0x1C to the sinking list; side hits
+085D8F ; bounce him back (actions 0x0D/4, sfx 0x2B) (code)
+085F1E dudurush_make_box
+085F1E ; (&box, x, y, w, h): box = (x - w/2, y - h, x + w/2, y) (code)
+085F67 dudurush_item_hits_boy
+085F67 ; (kind, x, y): boxes of the boy and the item (size table data 0xAA19) through dudurush_boxes_overlap;
+085F67 ; returns the kind on a hit, else -1000 (code)
+086030 dudurush_boy_vs_items
+086030 ; the two items of the current ledge: by kind (3-9, jump table) springs (sfx 0x2A, speed -2000), a ride
+086030 ; (action 8), a speed boost (0x160D = 0x898), a trap ([0x1605] = 0), stars +3 or -3 (0x1617, sfx 0x28,
+086030 ; dudurush_show_boy_icon) (code; what each item looks like is inferred)
+08B869 dudurush_scroll_world
+08B869 ; (speed): moves both ledges and their items left by speed/200 and adds the same to DIST 0x1615/0x1616
+08B869 ; (code)
+08BBF9 dudurush_draw_number_left
+08BBF9 ; (value, slot, sprite, x, ..., width table, &end_x, ...): left-aligned digits with per-digit widths;
+08BBF9 ; returns the end x so "m" can follow DIST (code)
+08D010 dudurush_random_item
+08D010 ; (item, ...): picks an item kind by weights (data 0xAB1D, total [0x161A]) and sets its sprite (0x29,
+08D010 ; 0x33, 0x34, 0x6E ...) or none (-1000) (code)
+08D30C dudurush_add_sinking_ledge
+08D30C ; (ledge): puts it in a free entry of the sinking list 0x1658 (code)
+08D35D dudurush_spawn_ledge
+08D35D ; places the other ledge after the current one: gap rand(5) + 0x50 px, y 0x82 + rand(51), new kind, two
+08D35D ; items from dudurush_random_item; takes it off the sinking list (code)
+08D609 dudurush_first_ledges
+08D609 ; new run: ledge 0 kind 2 under the boy (y 0x8C + rand(20)), then dudurush_spawn_ledge (code)
+08E644 dudurush_draw_boy_icon
+08E644 ; while [0x1674] is set draws sprite [0x1676] frame [0x167C] above the boy (higher in actions 8/0x0C)
+08E644 ; (code)
+08E69C dudurush_draw_warnings
+08E69C ; sprite 0x15 at (0x32, 0x64) while the second flyer is coming in (speed 600), and for kind-8 items still
+08E69C ; off to the right (code)
+08E8E0 dudurush_draw_item
+08E8E0 ; one item record: its sprite, with sprite 0x31 above it for some kinds (code)
+08E9A9 dudurush_draw_ledges
+08E9A9 ; both ledges (sprite 0x37, frame = kind) and their two items (dudurush_draw_item) (code)
+08EBE7 dudurush_draw_ptero
+08EBE7 ; pterodactyl sprite [0x1660] frame [0x1666] at [0x1661], [0x1662] when active (code)
+08EC15 dudurush_draw_flyer
+08EC15 ; second flyer sprite [0x166B] frame [0x1671] at [0x166C], [0x166D] when active (code)
+# --- shared library code (no game prefix), eighth pass.
+094D8F float_sub
+094D8F ; flips the sign bit of the second float argument (SP+6) and falls through into float_add; same as
+094D8F ; bank 0 0x0A610A float_sub (code)
+096138 float_to_s32
+096138 ; truncates an IEEE single (arg hi word sign/exponent/mantissa) to a signed 32-bit integer by lsr32/lsl32,
+096138 ; saturating to 0x7FFFFFFF / 0x80000000, 0 below 1.0 (code)
+0961BF float_to_u32
+0961BF ; as float_to_s32 but unsigned: 0 for negatives and values below 1.0, 0xFFFFFFFF from 2^32 up (code)
+0962C7 float_neg
+0962C7 ; returns its float argument with the sign bit flipped (code)
+09533E exit_overlay_is_open
+09533E ; returns [0x2153]; same code as bank 1 exit_overlay_is_open (code; twin match)
+# --- Monkey Brothers (catalog 436), eighth pass. Level block 0x165A: level, lives (3), score, target score
+# --- (data table 0xDD83: 1100, 1300, 1900, 2300, 2600, 3000, 3500), digits of the target 0x16C1-0x16C4;
+# --- player record 0x1602 (0x40 words); fruit list 0x16C5 (11 words each, count 0x165E); other object lists
+# --- 0x18B4 (count 0x16BA), 0x1968 (count 0x16B9), 0x1A1C, 0x1AD0, 0x1B8E.
+0402C0 monkeybrothers_update
+0402C0 ; state 3 each frame: every 128 frames a new rand(1000) in 0x16C0, then the object movers, the player
+0402C0 ; (monkeybrothers_move_player), the collisions and the spawners; frame counter 0x1601 (code)
+0402FB monkeybrothers_scroll_view
+0402FB ; (view): map_view_scroll_y(view + 3, view[1]) (code)
+040353 monkeybrothers_level_vars_init
+040353 ; lives 3, score 0, target score from data 0xDD83 by level and its four digits 0x16C1-0x16C4, the
+040353 ; player and object set-up, eight metasprites 0x32 (code; wiki: the 1100 at top right is this target)
+0405A7 monkeybrothers_move_player
+0405A7 ; (player): long routine with no calls but monkeybrothers_scroll_view: moves the player record and
+0405A7 ; scrolls the view (code; details inferred)
+040B66 monkeybrothers_player_init
+040B66 ; (player): clears 0x40 words, sets the start state, speeds 0xC80 and the three trail slots (code)
+04363B monkeybrothers_objects_init
+04363B ; clears the object lists; fruit count 0x165E = the sum of three per-level counts (data 0xDD8A, 7 levels
+04363B ; each) and places them (code)
+0423C9 monkeybrothers_player_vs_objects
+0423C9 ; (player): contact tests against the object lists with sfx 0x39 / 0x44 / 0x46 (code; which object
+0423C9 ; gives which sound not traced)
+0447A9 monkeybrothers_spawn_objects
+0447A9 ; frame counter 0x16BE (mod 512): spawner A every 300 frames, B and D every 200, C every 400 (code)
+044090 monkeybrothers_spawn_a
+044090 ; first free record of the 0x18B4 list (0x16BA entries): kind 3, variant rand(3), start y from the
+044090 ; player's shelf and x from the random 0x16C0 (code)
+044184 monkeybrothers_spawn_b
+044184 ; first free record of the 0x1968 list (0x16B9 entries): kind 4, variant rand(3) with speeds from data
+044184 ; 0xDDBE-0xDDC6 (code)
+072ADC monkeybrothers_draw_hud
+072ADC ; score (four digits by mod 10000/1000/100/10, sprite 0x24), the target digits 0x16C1-0x16C4 and the
+072ADC ; hearts (code)
+0732FF monkeybrothers_draw_objects
+0732FF ; object sprites through sprite_put_clipped with blending, positions >> 6 (code; inferred which lists)
+07327D monkeybrothers_msg_final_then_exit
+07327D ; state 5 (after level 7): blinks message sprite 9 frame 3 (on 20 of every 30 frames); at frame 90
+07327D ; music stop, fade_out, [0x2150] = catalog + 100, exit_to_catalog (code)
+0731FB monkeybrothers_msg_gameover_then_exit
+0731FB ; state 6 (lives gone or target missed): as monkeybrothers_msg_final_then_exit with message frame 4
+0731FB ; (code)
+# --- Pinball (catalog 438), eighth pass. Table objects: [0x1615] records of 0x23 words from 0x167F (+0 kind,
+# --- +1 state, +2 sprite, +3 frame, +7/+9 x/y 32-bit, +0xF/+0x11 velocity, +0x1D.. score pop-up); the ball is
+# --- the record whose sprite is 0x14 (index 0x1614). Score 32-bit 0x1607/0x1608, stage target 0x1609/0x160A,
+# --- balls 0x160C, stage 0x160B, sprite slot counter 0x1612.
+026447 pinball_stage_objects_init
+026447 ; balls 0x160C += 1, stage target 0x1609/0x160A and object count 0x1615 from the per-stage tables at
+026447 ; data 0xE1F2/0xE1FA, clears the 12 object records, then per stage (4) the wall/object tables 0x1823/0x1824
+026447 ; and palette sets (code)
+026724 pinball_ball_reset
+026724 ; ball record: state 1, sprite 0x14, x 0x82, y 0x96, start velocity (-1000, -3000), so the ball is put
+026724 ; in play without a launch key (code)
+02682B pinball_ball_hits_wall
+02682B ; (ball copy, wall record): bounding-box test of the ball (+-8 px) against one wall, eight wall shapes
+02682B ; through a jump table; returns 1 on contact (code; inferred for the shapes)
+02708E pinball_vec_scale
+02708E ; (&x, &y, ...): length = isqrt32(x*x + y*y), then each component scaled by mul32/div_s32 to the given
+02708E ; length; used to bounce the ball away from bumpers (code; inferred use)
+027137 pinball_ball_update
+027137 ; the ball (sprite 0x14): wall tests (pinball_ball_hits_wall), float reflection maths, flipper hits
+027137 ; ([0x1616]/[0x1618]), sfx 0x4B; when it drains balls 0x160C -= 1: none left -> state 0x25D, message 0,
+027137 ; sfx 0x3C (game over), else pinball_ball_reset and sfx 0x49 (code)
+0276DA pinball_distance
+0276DA ; distance between two points from |dx| and |dy| by isqrt32(dx*dx + dy*dy); the object handlers use it
+0276DA ; for the ball contact test (code)
+0278A5 pinball_draw_stage_extras
+0278A5 ; draws two extra sprites per stage (stage 1 sprite 0x10, stage 2 sprite 0x96, stage 4 sprite 0x12) (code)
+02793C pinball_draw_objects
+02793C ; bubble-sorts the object records by y, then draws each (shadow sprite +0x17, body, sprite 0x8E for
+02793C ; kind 3 in state > 1, and the score pop-up) (code)
+027B50 pinball_draw_flippers
+027B50 ; flipper sprites 0x2E/0x30 with frames [0x1616]/[0x1618] at x 0x9D, y 0xF5-0xFA by stage (code)
+027BF0 pinball_draw_number_5
+027BF0 ; (value32, sprite, x, y, step, ..., slot): five digits right to left; returns the next slot (code)
+027C93 pinball_draw_hud
+027C93 ; score 0x1607/0x1608 as five digits at top left, the heart (sprite 0x4C frame 0xB) and balls 0x160C as
+027C93 ; two digits at top right (code; wiki: heart with 05)
+027EE0 pinball_draw_stub
+027EE0 ; empty routine called by pinball_draw_table (code)
+05C2E1 pinball_update_objects
+05C2E1 ; finds the ball record, runs a handler per object chosen by sprite id - 8 (jump table at data 0xE227),
+05C2E1 ; counts the score pop-ups down; score above the stage target ends the stage: message 3 + sfx 0x4D
+05C2E1 ; (state 0x25F), or on stage 4 message 2 + sfx 8 (state 0x260) (code)
+059EF3 pinball_bumper_5c
+059EF3 ; object sprite 0x5C: on contact (pinball_distance) sfx 0x4A, pushes the ball away (pinball_vec_scale),
+059EF3 ; adds points from the table at data 0xE1BA (index +0x1E) and shows a pop-up (code; "bumper" inferred)
+05A0D2 pinball_bumper_89
+05A0D2 ; object sprite 0x89: same scheme as pinball_bumper_5c (code)
+05A26F pinball_bumper_75
+05A26F ; object sprite 0x75: same scheme as pinball_bumper_5c (code)
+05A44E pinball_bumper_6a
+05A44E ; object sprite 0x6A: same scheme as pinball_bumper_5c (code)
+05A646 pinball_bumper_32
+05A646 ; object sprite 0x32: contact, bounce and points like pinball_bumper_5c, with more states (code)
+05AA30 pinball_bumper_23
+05AA30 ; object sprite 0x23: contact, bounce and points like pinball_bumper_5c, with more states (code)
+05AE1A pinball_bumper_1e
+05AE1A ; object sprite 0x1E: contact, bounce and points like pinball_bumper_5c (code)
+05B0E6 pinball_bumper_5f
+05B0E6 ; object sprite 0x5F: contact, bounce and points like pinball_bumper_5c, with more states (code)
+05B4D0 pinball_bumper_41
+05B4D0 ; object sprite 0x41: contact, bounce and points like pinball_bumper_5c, with more states (code)
+05B81F pinball_bumper_78
+05B81F ; object sprite 0x78: contact, bounce and points like pinball_bumper_5c, with more states (code)
+05BB6E pinball_target_1b
+05BB6E ; object sprite 0x1B: on contact sfx 0x4A and points but no bounce; then its own hit states (code;
+05BB6E ; "target" inferred)
+05BE21 pinball_target_72
+05BE21 ; object sprite 0x72: as pinball_target_1b (code)
+05C08E pinball_target_08
+05C08E ; object sprite 8: on contact sfx 0x4A, points, state 2; then animates and moves through states 3-4
+05C08E ; (code)
 
 # --- end of game-internal routines ---
 

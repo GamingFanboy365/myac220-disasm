@@ -95,6 +95,9 @@ None found.
 | `gigicooking_read_input` / `gigicooking_draw` | 0x0926DD / 0x092733 | state 1 |
 | `gigicooking_round_end` | 0x0928C1 | state 2 |
 | `gigicooking_exit_after_fail` | 0x092960 | state 3 |
+| `gigicooking_draw_pan` / `gigicooking_draw_bowl` / `gigicooking_draw_plate` | 0x06ABF7 / 0x06AC27 / 0x06ACDF | the pan, bowl and plate seen on level 1 *(observed: each hidden by a RETF patch)* |
+| `gigicooking_draw_pan_2` / `gigicooking_draw_bowl_2` / `gigicooking_draw_plate_2` | 0x06AC0F / 0x06AC83 / 0x06AD2F | second copies (containers 0x1637, 0x164B, 0x165F), not seen on level 1 |
+| 0x162D–0x1668 | RAM | six container records of 10 words: pan, pan 2, bowl, bowl 2, plate, plate 2 |
 | [0x1600] | RAM | frame counter |
 | [0x1602] | RAM | state 0–3 |
 | [0x1603] | RAM | round 0–29 |

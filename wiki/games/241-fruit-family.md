@@ -38,16 +38,33 @@ Code entry points *(code, bank 2)*:
   apples, bananas, lemons, cherries) and a few single tiles between them.
 - A pink magic wand is the cursor; it moves slowly with the D-pad. A tile was later drawn
   highlighted (a selection *(inferred)*). No pair was removed in the scripted runs and the score stayed 00000.
-- HUD along the bottom: a magnet icon, a rocket icon (tools *(inferred)*), **Lv 1**, **Score 00000**.
+- HUD along the bottom: a magnet icon, a rocket icon, **Lv 1**, **Score 00000**. They are
+  buttons pressed with the wand and A, not tools (see below).
+- **The rocket restarts the level** *(observed)*: with the wand's tip moved onto the rocket
+  (Left frames 300–334, Down 340–398) and A pressed at frame 430, the screen faded to black by
+  frame 450 and a newly laid-out board appeared with a "Round" banner, still Lv 1, by frame 480.
 - The [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad, A to confirm and B to use a tool; two tiles with the same picture are
   removed, and all must go within a time limit.
+
+### Rules *(code, bank 2, seventh pass)*
+
+- A on a tile picks it; a second matching tile removes the pair and adds to the score
+  (`fruitfamily_select_tile` 0x06E12F; the matching rule is *inferred*).
+- **Rocket button** (`fruitfamily_restart_button` 0x08166F): A with the wand on it starts the
+  level again.
+- **Magnet button** (`fruitfamily_magnet_button` 0x0816F0): A with the wand on it, while tiles are
+  left and the score is above 0, removes one matching pair from the board for a cost of 30 points
+  (not below 0), sfx 2.
+- There are **10 levels** (`fruitfamily_play_frame` 0x0857AB wraps the level after 10).
+- The snail at the bottom left blinks, and plays a short animation when a pair is removed
+  (`fruitfamily_snail_update` 0x085621).
 
 ## Controls
 
 | Button | Action |
 |--------|--------|
 | D-pad | move the wand *(observed)* |
-| A | select a tile, per the Denver list *(a highlight was seen, not isolated)* |
+| A | select a tile *(code, 0x06E12F; a highlight was seen)*; on the rocket: restart the level *(observed)*; on the magnet: remove a pair for 30 points *(code)* |
 | B | use a tool, per the Denver list; no effect seen *(observed)*. The play-state input routine reads only the D-pad and A (key code 6), each with a held counter, so B is not read there *(code, `fruitfamily_play_input` 0x0856C4)* |
 | Back (port C bit 11) | the shared "paused" box with resume / exit; Back at frame 800 opened it and A at 870 resumed play *(observed)* |
 
@@ -70,7 +87,13 @@ limit?) were not traced.
 
 ## Unused content
 
-None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08).
+**A level skip that cannot run** *(code, seventh pass)*: `fruitfamily_play_frame` (0x0857AB)
+first tests a sixth key counter [0x1671]; if it is set, it moves to the next level (wrapping after
+10) and fades out. The play input routine only ever writes 0 to [0x1671], so the branch never
+runs. *(observed)* With B, A, Up, Right, A+B and both volume keys pressed in turn (`-c 241`,
+frames 300–660), `MYAC_WATCH=1671` showed only three writes, all 0. A code-only finding: nothing
+on screen shows it, and no key combination reaches it. See
+[Games: unused content](../unused-content-games.md).
 
 ## Notes for ports
 
@@ -86,7 +109,15 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `fruitfamily_run_state` | 0x085ED1 | switch on the state |
 | `fruitfamily_level_setup` | 0x084543 | state 0: board, HUD, cursor |
 | `fruitfamily_msg_start` | 0x08095C | state 1 |
-| `fruitfamily_play_input` | 0x0856C4 | state 2: D-pad and A, then the play routine sub_0857AB |
+| `fruitfamily_play_input` | 0x0856C4 | state 2: D-pad and A, then `fruitfamily_play_frame` |
+| `fruitfamily_play_frame` | 0x0857AB | level skip on [0x1671] (never set), then wand, board, snail |
+| `fruitfamily_update_wand` / `fruitfamily_move_wand` | 0x081556 / 0x0815AA | the wand; tip at [0x191E]/[0x191F] |
+| `fruitfamily_select_tile` | 0x06E12F | pick tiles, remove matching pairs |
+| `fruitfamily_restart_button` / `fruitfamily_magnet_button` | 0x08166F / 0x0816F0 | rocket: restart / magnet: a pair for −30 |
+| `fruitfamily_build_board` / `fruitfamily_draw_board` | 0x06D7C4 / 0x06DE8F | lay out and draw the board |
+| `fruitfamily_draw_score` / `fruitfamily_draw_level` | 0x080C89 / 0x080C3F | HUD |
+| `fruitfamily_snail_update` | 0x085621 | the snail |
+| [0x1658] / [0x1921] | RAM | tiles left / score (32-bit) |
 | `fruitfamily_msg_lose_then_exit` | 0x080A44 | state 3 |
 | `fruitfamily_level_clear` / `fruitfamily_msg_all_clear_then_exit` | 0x080ADA / 0x080BA2 | states 4 / 5 |
 | [0x1600] | RAM | state 0–5 |
@@ -96,5 +127,6 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 
 ## Open questions
 
-- Which tiles count as free; what the two tools do and how they are used (B is not read in play
-  *(code)*); where the time limit is shown, and what leads to the lose state 3.
+- Which tiles count as free; where the time limit is shown, and what leads to the lose state 3.
+  (Answered: the rocket restarts the level *(observed)*, the magnet removes a pair for 30 points
+  *(code)*; B is not read in play *(code)*.)

@@ -80,6 +80,11 @@ sub-state [0x1602] (1–6, table 0xDA60) for aiming, scoring and end of turn, an
 when [0x160A] reaches 7 (`darts_play` 0x072802). On the results screen A (sound 0x3F) leaves to the
 settings slot (catalog + 100) (`darts_results_input` 0x074155).
 
+*(code, seventh pass)* The one-player results screen gives a rating of 0–3
+(`darts_result_rating` 0x0740BD) from word 6 of the player record, taken to be the number of
+rounds used *(inferred)*: in 301, 8 or fewer → 3, 9–10 → 2, 11–12 → 1, more → 0; in 501, 11 or
+fewer → 3, 12–13 → 2, 14–15 → 1, more → 0. How the rating is shown was not seen.
+
 ## Graphics
 
 *(observed)* A wooden pub wall with "DARTS" at the top, a dartboard with numbers, two black score
@@ -138,6 +143,9 @@ start; whether a second human can play was not checked.
 | [0x160C] | RAM | current player record (records at 0x1627, 7 words: score, …) |
 | [0x1619] | RAM | throw phase 1–5 |
 | [0x161D] | RAM | power gauge |
+| `darts_result_rating` | 0x0740BD | results rating 0–3 by rounds used |
+| `darts_results_anim_1p` / `darts_results_anim_2p` | 0x0741FF / 0x074661 | results animation for one or two players |
+| `darts_count_key0a_states` | 0x072E30 | counts states of the undocumented key 0x0A (0x18 for player 2) |
 - Settings hand-over through RAM 0x0000 with markers 0x03E7 / 0x0378.
 
 ## Open questions

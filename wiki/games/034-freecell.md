@@ -31,6 +31,24 @@ empty free cell, onto an empty column, or onto its home cell.
 - When the game decides that no move is left it shows "GAME OVER" and a menu. From there a
   deal-number chooser, "CHOOSE A GAME", can be reached *(observed)*.
 
+*(code, bank 0, seventh pass)*
+
+- **Moving runs.** The scripted runs above moved one card at a time, but the code lets one move
+  carry a run of cards: at most (empty free cells + 1) × (empty columns + 1), with one empty
+  column fewer when the run goes to an empty column (`freecell_max_move_cards` 0x070368). A run
+  move was not tried in the emulator. The usual FreeCell rule doubles the limit for each empty
+  column, (empty cells + 1) × 2^(empty columns) ([Wikipedia, "FreeCell"](https://en.wikipedia.org/wiki/FreeCell));
+  this game adds empty columns linearly instead, so with two or more empty columns it allows
+  fewer cards.
+- **Automatic moves home.** After each step the game sends a free-cell or column top card home
+  on its own only when no card of the other colour two or more ranks lower is still out on the
+  table or in a free cell (`freecell_auto_home_safe` 0x070419, `freecell_auto_move_step`
+  0x0709CA). This is why aces go home at once but other cards only "sometimes" do.
+- **Double press.** A pressed again on the same spot within 0x10 frames clears the selection
+  (`freecell_check_double_press` 0x0891AC, *inferred* from the code).
+- **Deal chooser.** CHOOSE A GAME edits a five-digit number: Left/Right move the digit cursor,
+  Up/Down change the digit (`freecell_edit_deal_number` 0x071816).
+
 **Deal numbers.** The first deal after a cold start is deal 41 *(observed: the chooser showed
 00041)*. The 52 cards dealt match the deal that the well-known Microsoft FreeCell numbering gives
 for number 41 *(inferred: the deal in RAM was compared with that published formula, which uses the
@@ -114,5 +132,7 @@ None found inside the game. The game itself is unused: see [the menu's unused co
 
 ## Open questions
 
-- How is the first deal number (41) chosen, and does the chooser accept all of 1–32000 or more?
+- How is the first deal number (41) chosen, and which five-digit numbers the chooser accepts
+  (it edits five decimal digits *(code)*)?
+- Whether moving a run of cards works in play as the code allows (not tried).
 - Does UNDO keep more than one step?

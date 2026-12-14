@@ -2255,7 +2255,8 @@
 05033A ; state 2: clears last frame's sprites, castlesmasher_check_level_end, castlesmasher_pan_camera(4), object
 05033A ; updates (code)
 052F1D castlesmasher_check_level_end
-052F1D ; state 3 (level clear) or state 5 (game over) depending on two checks (0x052F57, 0x05225A) (code)
+052F1D ; state 3 (level clear) once every castle piece is down (castlesmasher_all_targets_down) and the effects have
+052F1D ; ended (castlesmasher_effects_finished); state 5 (game over) when STONES [0x1623] is 0 and no stone flies (code)
 050884 castlesmasher_pan_camera
 050884 ; scrolls the view by [0x160D] in steps (TEXT scroll via 0x05A371, sprites 0xB5-0xC4 moved by 0x07D3DF) and
 050884 ; then sets state 2; castlesmasher_main calls it with 3 in state 6 (code; purpose inferred from the scrolling)
@@ -3009,9 +3010,10 @@
 # --- Fencing (catalog 020). fencing_main switches on [0x172E]: 0 bout set-up, 1 bout, 0x5A between bouts.
 #     Fencers are 0x82-word records at 0x162A (the player) and 0x16AC (computer, or the second player when
 #     [0x173B] is set); [+0x59] touches scored ([0x1683], [0x1705]); clock [0x1737]:[0x1738] minutes:seconds,
-#     [0x1735] bout number, [0x173E] 1 = sudden death (code) ---
+#     [0x1735] bout result (1 the player won, 0 the other fencer, 2 draw), [0x173E] 1 = sudden death (code) ---
 04A00E fencing_bout_setup
-04A00E ; starting positions, touches 0, clock 3:00, or 1:00 with sudden death for the third bout (code)
+04A00E ; starting positions, touches 0, clock 3:00, or 1:00 with sudden death for the bout that follows a drawn bout
+04A00E ; (code)
 049168 fencing_read_keys
 049168 ; the player: Left/Right (swapped when facing the other way) and A/B into the fencer record; Up and Down are
 049168 ; not read (code)
@@ -3020,8 +3022,8 @@
 0485DA fencing_cpu_control
 0485DA ; the computer fencer: moves and attacks by distance and chance (code)
 049F9B fencing_control
-049F9B ; a fencer's action: a matching key sequence (fencing_match_command) first, else A, B, forward, back or stand
-049F9B ; (code)
+049F9B ; a fencer's action: a matching key sequence (fencing_match_command) first, else A (fencing_press_a), B
+049F9B ; (fencing_press_b), forward (fencing_walk_forward), back (fencing_walk_back) or stand (code)
 04936F fencing_match_command
 04936F ; keeps the last Left/Right presses and looks them up in the sequence table at 0xDAAB (code)
 0470F7 fencing_update_clock
@@ -4112,8 +4114,8 @@
 04D163 ; a new boy floats down from the top at x 0xA0 (record 0x160E reset) (code; called by balloonboy_state_play)
 # --- Castle Smasher (catalog 073), fifth pass: aiming, the stone, HUD and scoring. RAM: [0x1626] aim angle in degrees
 #     (-65..25), [0x1627] power, [0x1623] STONES, [0x1603] SCORE / 100, the stone [0x1605:0x1606]/[0x1607:0x1608]
-#     x/y velocity and [0x1609]/[0x160A] x/y, [0x160B] 1 = a stone in flight, [0x160C] what it hit (1-3), [0x160D] view x;
-#     targets 0x162C (16 x 6 words, +0 1 = standing) (code) ---
+#     x/y velocity and [0x1609]/[0x160A] x/y, [0x160B] 1 = a stone in flight, [0x160C] how many pieces it has hit (1-3; eighth pass), [0x160D] view x;
+#     castle pieces 0x1629 + 6i (16 records; +3 = 0x162C + 6i is 1 while standing, see the eighth-pass header) (code) ---
 0503F9 castlesmasher_handle_input
 0503F9 ; Left/Right (input_get_key 2/3) turn the aim [0x1626] by 1 within -65..25 (sfx 0x5D on channel 0); A (key 6) held
 0503F9 ; raises the power, released throws (castlesmasher_launch_stone); only while no stone flies (code)
@@ -4141,20 +4143,20 @@
 0530AD castlesmasher_draw_scene
 0530AD ; per frame: castle pieces, flags, catapult, aim, stone, score pop-ups, score and stones (code)
 052F57 castlesmasher_all_targets_down
-052F57 ; returns 0 while any of the 16 target records 0x162C has +0 = 1, else 1 (code)
-05225A castlesmasher_pieces_settled
-05225A ; returns 1 when no castle piece in the lists 0x1697, 0x16A6, 0x16C4, 0x16E5 is still moving (code; inferred from
-05225A ; its use in castlesmasher_check_level_end and castlesmasher_pan_camera)
+052F57 ; returns 0 while any of the 16 castle-piece records 0x1629 + 6i still has +3 (0x162C + 6i) = 1, else 1 (code)
+05225A castlesmasher_effects_finished
+05225A ; returns 1 when no record of the effect lists 0x1697 (dust), 0x16A6 (sparks), 0x16E5 (stone pop-ups) and 0x16C4
+05225A ; (score pop-ups) is still running (code; the lists are effects, not castle pieces: eighth pass)
 052958 castlesmasher_bonus_stones
-052958 ; adds 3 to STONES [0x1623] with sfx 0x56 (seen 11 -> 14 at frame 699, written at 0x0529B1) (observed; which object
-052958 ; gives the stones is not decoded)
+052958 ; adds 3 to STONES [0x1623] with sfx 0x56 (seen 11 -> 14 at frame 699, written at 0x0529B1) (observed); the stones
+052958 ; come from a stone pile (0x16D9) on a tower, given when the piece under it is cracked (code, eighth pass)
 052F84 castlesmasher_add_hit_score
-052F84 ; by what the stone hit [0x160C]: SCORE + 1, 2 or 3 (100, 200 or 300 points) and a "+100/+200/+300" pop-up (0x0A-0x0C)
+052F84 ; by the stone's hit count [0x160C] (1st, 2nd, 3rd piece): SCORE + 1, 2 or 3 (100, 200 or 300 points) and a "+100/+200/+300" pop-up (0x0A-0x0C)
 052F84 ; at the stone's position in 0x16C4/0x16C7/0x16CA (code)
 052FD7 castlesmasher_draw_score_popups
 052FD7 ; draws the score pop-ups 0x16C4.. (sprite 0x1859, clipped), rising and timing out (code)
 # --- Dodgeball (catalog 228), fifth pass: template helpers, team poses and projection. Player records are 0x1E words
-#     inside the team records (+0x13 pose: 3/4 down or hit, 5 cheering, 6 dejected; +0x14 animation started) (code) ---
+#     inside the team records (+0x13 pose: 3 throwing, 4 hit, 5 cheering, 6 dejected; +0x14 animation started) (code) ---
 042393 dodgeball_mem_zero
 042393 ; same code as crazypush_mem_zero (bank 1): zeroes n words at a pointer (code; dup fingerprint)
 042AFA dodgeball_set_event
@@ -4176,7 +4178,7 @@
 0403F3 dodgeball_animate_player
 0403F3 ; starts the player's animation for his pose when +0x14 = 0 (0x040083 or 0x040016), else steps it (0x0402B6) (code)
 040624 dodgeball_player_can_act
-040624 ; returns 0 when the player's pose +0x13 is 3 or 4 (hit / down), else 1 (code)
+040624 ; returns 0 when the player's pose +0x13 is 3 or 4 (throwing / hit), else 1 (code)
 040F90 dodgeball_team_pose_lose
 040F90 ; sets every player of the team to pose 6 (+0x14 = 0, +3 = 0); the round's loser (dodgeball_player_wins_round passes the
 040F90 ; computer team 0x162A, dodgeball_cpu_wins_round the player's 0x1687) (code)
@@ -4220,19 +4222,19 @@
 04A0CC fencing_ambient_sfx
 04A0CC ; plays sfx 0x6C on channel 0 whenever that channel is idle (crowd loop, inferred) (code)
 047B18 fencing_play_sequence
-047B18 ; runs one of three scripted sequences by [0x1733] (0x04751D, 0x047681, 0x047A2C: palette fades, sfx
-047B18 ; 0x86-0x98, the referee sprite 0x17CD); the one at 0x047A2C reads the touch counts (code; their exact moments
-047B18 ; were not pinned)
+047B18 ; runs one of three scripted sequences by [0x1733]: fencing_seq_bout_start, fencing_seq_bout_end,
+047B18 ; fencing_seq_time_up (palette fades, sfx 0x86-0x98, the referee sprite 0x17CD) (code)
 047F84 fencing_set_action
 047F84 ; (fencer, action): starts an action on a fencer record: action into +6, frame counter +3 = 0, animation from
 047F84 ; the action table (inferred from the stores; called by every action starter, fencing_cpu_control and
 047F84 ; fencing_touch_result) (code)
-049B2A fencing_start_a_action
-049B2A ; A held (key field +0x0A) in fencing_control: picks an attack action by the opponent's distance and starts it
-049B2A ; with fencing_set_action; also used by fencing_cpu_control (code)
-049BC5 fencing_start_b_action
-049BC5 ; B held (key field +0x0B) in fencing_control: same layout as fencing_start_a_action with the other action pair
-049BC5 ; (code)
+049B2A fencing_walk_forward
+049B2A ; the forward key held (key field +0x0A, Right when facing right) in fencing_control: starts action 4 (walk
+049B2A ; forward) with fencing_set_action; also used by fencing_cpu_control (code; +0x0A = forward observed with the
+049B2A ; player facing right. Renamed in the eighth pass from fencing_start_a_action)
+049BC5 fencing_walk_back
+049BC5 ; the back key held (key field +0x0B) in fencing_control: the same layout as fencing_walk_forward with action 5
+049BC5 ; (walk back) (code; renamed in the eighth pass from fencing_start_b_action)
 049CCC fencing_stand
 049CCC ; no key in fencing_control: returns the fencer to its standing action (code)
 049E5B fencing_start_command
@@ -5231,6 +5233,401 @@
 072B4D ; empty function, called by 0x072C9A (code)
 072C93 opengoldbox_empty_hook_b
 072C93 ; empty function, called by 0x072C9A (code)
+# ==== eighth pass (banks 3/4) ====
+# --- Castle Smasher (catalog 73), eighth pass: the castle builders, the stone's collisions and the castle's
+#     objects. Castle pieces 0x1629 + 6*i (16): +0 kind (the sprite set: 0x72 wall, 0x74 and 0x7C tower, 0x76
+#     gatehouse, 0x78 low wall, 0x79 conical tower roof, 0x7A and 0x7B gabled roofs; identified by hiding each record
+#     in the emulator), +1/+2 x/y, +3 1 = standing, +4 frame (1 = cracked), +5 sinking countdown (8 when hit).
+#     Per level the builders copy 7, 11, 13, 14 and 16 pieces. Objects on the castle, 3-word records {x, y, frame;
+#     frame -1 = none}: flags 0x16CD (4, sprite 0x2B), stone piles 0x16D9 (4, sprite 0x48 frame 5), soldiers 0x16F1
+#     (6, sprite 8 frame 5), falling soldiers 0x1703 (6). Effects: 0x1697 (5, sprite 0x5C), 0x16A6 (5, sprite 0x50),
+#     0x16B5 (5, sprite 0x81), score pop-ups 0x16C4 (3), stone pop-ups 0x16E5 (4). The stone's outline 0x1689 (5
+#     points) and box 0x1693; [0x160C] counts the pieces the current stone has hit (code, observed) ---
+050CE5 castlesmasher_draw_power_gauge
+050CE5 ; sprite 0x2D frame 0 at world (0x19, 0xA0) and frame [0x1627] (the power) over it: the vertical gauge at the
+050CE5 ; left of the screen (code, observed)
+050D50 castlesmasher_build_level1
+050D50 ; copies 7 castle piece records from 0xC13D to 0x1629 and clears the standing flag of the rest of the 16:
+050D50 ; tower, wall, tower, gatehouse, tower, wall, tower (code, observed)
+050D97 castlesmasher_build_level2
+050D97 ; the same with 11 pieces from 0xC167: towers with conical roofs, walls with gabled roofs, a gatehouse (code,
+050D97 ; observed)
+050DDE castlesmasher_build_level3
+050DDE ; the same with 13 pieces from 0xC1A9 (code)
+050E25 castlesmasher_build_level4
+050E25 ; the same with 14 pieces from 0xC1F7 (code)
+050E6C castlesmasher_build_level5
+050E6C ; the same with all 16 pieces from 0xC24B, including the low wall (kind 0x78) (code, observed)
+050EB3 castlesmasher_draw_pieces
+050EB3 ; every standing piece on screen (sprite = kind, frame +4), with a rubble base (sprite 0x7E frame 0 wall, 1 tower,
+050EB3 ; 2 gatehouse) at y 0xC0 under it (code)
+051020 castlesmasher_piece_outline
+051020 ; (piece): the piece's 5-point outline at 0x1689 from its position plus the kind's offset table (0xC2AB ... 0xC2F1),
+051020 ; and its box (two of the points) copied to 0x1693 (code)
+05123D castlesmasher_point_add
+05123D ; (dst, &a, &b): dst = a + b for {x, y} pairs (code)
+05127F castlesmasher_stone_vs_pieces
+05127F ; called by castlesmasher_update_stone while the stone moves: per standing piece within the kind's half-width /
+05127F ; half-height, tests points of the stone against its outline; a hit rebounds the stone
+05127F ; (castlesmasher_stone_rebound), cracks the piece (castlesmasher_crack_piece), starts its sinking (+5 = 8),
+05127F ; effects (castlesmasher_start_dust, castlesmasher_start_spark) and castlesmasher_stone_hit (code)
+051A5F castlesmasher_point_in_piece
+051A5F ; (piece, &point): point_in_rect on the box for walls, towers, the gatehouse and the low wall; point_in_polygon on
+051A5F ; the 5-point outline for the roofs (0x79-0x7B) (code)
+051AA9 castlesmasher_crack_piece
+051AA9 ; walls, towers and the gatehouse (0x72, 0x74, 0x76, 0x7C): frame +4 = 1 (code)
+051ACC castlesmasher_stone_rebound
+051ACC ; (1) the stone hit a top: x speed * 3/4 and the vertical speed reversed and reduced; (2) it hit a side: x speed
+051ACC ; = -x / 2, y speed / 2; speeds below 0x40 are zeroed (code; which side each argument means inferred from the
+051ACC ; callers' point tests)
+051BC7 castlesmasher_sink_pieces
+051BC7 ; per state-2 frame: a hit piece (+5 > 0) plays sfx 0x55 when the countdown starts, then sinks by a step per kind
+051BC7 ; (2-0x11 pixels a frame) until castlesmasher_piece_sunk takes it down (code)
+051D33 castlesmasher_piece_sunk
+051D33 ; (piece): clears +3 (no longer standing) once its y passes the kind's depth (0xD2-0x100) (code)
+051E0E castlesmasher_draw_dust
+051E0E ; the effect lists 0x1697 (sprite 0x5C, 22 frames) and 0x16A6 (sprite 0x50, 12 frames), one frame every
+051E0E ; second frame, then the record is freed (frame -1) (code; "dust" inferred, started where a piece is hit)
+051F8C castlesmasher_draw_sparks
+051F8C ; the effect list 0x16B5: sprite 0x81 frames 0-6, one every 15 frames (code; "spark" inferred, started at the
+051F8C ; stone's position on a hit)
+052068 castlesmasher_start_dust
+052068 ; (&point, which, piece): starts free records of 0x1697 and 0x16A6 at the point (0x16A6 y at most 0xC0), the
+052068 ; first frame by the piece kind (0 wall and gatehouse, 5 towers and low wall, 3 roofs) (code)
+0521F7 castlesmasher_start_spark
+0521F7 ; (&point): takes a free record of 0x16B5 at the point, frame 0 (code)
+052317 castlesmasher_place_flags_level1
+052317 ; three flags (0x16CD) above pieces 0, 3 and 6 (the two outer towers and the gatehouse) (code, observed)
+052347 castlesmasher_drop_flags_level1
+052347 ; castlesmasher_drop_flag for flags 0-2 on pieces 0, 3, 6 (code)
+052366 castlesmasher_drop_flag
+052366 ; (flag, piece): the flag disappears once its piece is cracked (+4 = 1) (code)
+05239F castlesmasher_place_flags_level2
+05239F ; level 2 has no flags: all four records -1 (code)
+0523B2 castlesmasher_place_flags_level3
+0523B2 ; two flags, above pieces 10 and 12 (code)
+0523D9 castlesmasher_drop_flags_level3
+0523D9 ; castlesmasher_drop_flag for flags 0/1 on pieces 10/12 (code)
+0523F1 castlesmasher_place_flags_level4
+0523F1 ; two flags, above pieces 11 and 13 (code)
+052418 castlesmasher_drop_flags_level4
+052418 ; castlesmasher_drop_flag for flags 0/1 on pieces 11/13 (code)
+052430 castlesmasher_place_flags_level5
+052430 ; level 5 has no flags (code)
+052443 castlesmasher_draw_flags
+052443 ; the flags 0x16CD: sprite 0x2B, two frames swapped every 12 frames (waving) (code, observed)
+05251E castlesmasher_drop_flags
+05251E ; switch on the level [0x1602]: the level's castlesmasher_drop_flags_levelN (levels 2 and 5 have none) (code)
+052547 castlesmasher_settle_stacked
+052547 ; state 2, levels 2-5: the level's list of stacked pieces (castlesmasher_drop_stacked) (code)
+052571 castlesmasher_settle_stacked_level2
+052571 ; roofs 1, 3, 6, 8 on the pieces below them, heights 0x2A (gabled roof) and 0x41 (tower roof) (code)
+052599 castlesmasher_settle_stacked_level3
+052599 ; roofs 0, 4, 8 (height 0x41) and 2, 6 (0x2A) (code)
+0525C9 castlesmasher_settle_stacked_level4
+0525C9 ; roofs 1, 3, 6, 8 (code)
+0525F1 castlesmasher_settle_stacked_level5
+0525F1 ; roofs 0, 6, 10, 14 (height 0x46) and 4, 8, 12 (0x2A) (code)
+052630 castlesmasher_drop_stacked
+052630 ; (piece, height): when the piece under it (piece + 1) is no longer standing and it is not itself sinking, the
+052630 ; roof drops to that piece's y - height, at most y 0xC0 (code)
+052710 castlesmasher_draw_stone_piles
+052710 ; the stone piles 0x16D9 (sprite 0x48, frame from +2) on the tower tops (code, observed by hiding them)
+0527AA castlesmasher_draw_stone_popups
+0527AA ; the pop-ups 0x16E5 (sprite record 0x1873) rise 4 pixels every third frame and end above y 0x31 (code)
+052873 castlesmasher_place_piles_level1
+052873 ; two stone piles, on the tall towers (pieces 2 and 4) (code, observed)
+05289A castlesmasher_place_piles_level2
+05289A ; three stone piles, over pieces 0, 5 and 10 (code)
+0528CA castlesmasher_place_piles_level3
+0528CA ; three stone piles at piece 11's x (code)
+0528FA castlesmasher_place_piles_level4
+0528FA ; four stone piles, over pieces 0, 5, 10 and 12 (code)
+052933 castlesmasher_place_piles_level5
+052933 ; two stone piles (the low wall, piece 2, and piece 9) (code)
+0529EC castlesmasher_free_piles
+0529EC ; switch on the level: castlesmasher_bonus_stones for each of the level's piles (code)
+052A19 castlesmasher_free_piles_level1
+052A19 ; piles 0/1 on pieces 2/4 (code)
+052A31 castlesmasher_free_piles_level2
+052A31 ; piles 0-2 on pieces 0, 5, 10 (code)
+052A50 castlesmasher_free_piles_level3
+052A50 ; piles 0-2, all on piece 11 (code)
+052A6F castlesmasher_free_piles_level4
+052A6F ; piles 0-3 on pieces 0, 5, 10, 12 (code)
+052A95 castlesmasher_free_piles_level5
+052A95 ; piles 0/1 on pieces 2 and 9 (code)
+052AAD castlesmasher_draw_soldiers
+052AAD ; the soldiers 0x16F1 (sprite 8, frame from +2) standing on the castle (code, observed by hiding them)
+052B46 castlesmasher_draw_falling_soldiers
+052B46 ; the records 0x1703: a soldier whose piece cracked falls 10 pixels at a time to y 0xC0 and lies there (frame 2)
+052B46 ; (code)
+052C4D castlesmasher_place_soldiers_level1
+052C4D ; two soldiers on the gatehouse (code, observed)
+052C7A castlesmasher_place_soldiers_level2
+052C7A ; four soldiers (code)
+052CBB castlesmasher_place_soldiers_level3
+052CBB ; five soldiers (code)
+052D09 castlesmasher_place_soldiers_level4
+052D09 ; six soldiers (code)
+052D60 castlesmasher_place_soldiers_level5
+052D60 ; four soldiers (code)
+052DA1 castlesmasher_drop_soldier
+052DA1 ; (soldier, piece): once the piece is cracked the soldier is removed and a falling soldier (0x1703) starts 16
+052DA1 ; pixels higher (code)
+052E2B castlesmasher_drop_soldiers
+052E2B ; switch on the level: castlesmasher_drop_soldier for each of the level's soldiers (code)
+052E58 castlesmasher_drop_soldiers_level1
+052E58 ; soldiers 0/1 on piece 3 (the gatehouse) (code)
+052E70 castlesmasher_drop_soldiers_level2
+052E70 ; soldiers 0/1 on piece 2, 2/3 on piece 9 (code)
+052E96 castlesmasher_drop_soldiers_level3
+052E96 ; soldiers on pieces 3, 10, 10, 12, 12 (code)
+052EC3 castlesmasher_drop_soldiers_level4
+052EC3 ; soldiers on pieces 2, 2, 9, 9, 13, 13 (code)
+052EF7 castlesmasher_drop_soldiers_level5
+052EF7 ; soldiers on pieces 5, 5, 13, 13 (code)
+0526B2 castlesmasher_stone_hit
+0526B2 ; a piece was hit: sfx 0x5B, 0x28 or 0x5A for the stone's first, second or third hit, [0x160C] += 1, and after
+0526B2 ; the third hit the stone stops; then flags, stone piles and soldiers of cracked pieces, and
+0526B2 ; castlesmasher_add_hit_score (+100 / +200 / +300 for hit 1 / 2 / 3) (code)
+# --- Dodgeball (catalog 228), eighth pass: animation, throwing, the draw list and the court. Player records (0x1E
+#     words): +1 side (0 the player's team 0x1687, 1 the computer's 0x162A), +3 the ball held (0 none), +4 frame,
+#     +5/+6 tick / ticks per frame, +0x0E/+0x0F screen x/y, +0x10-+0x12 world x/y/depth, +0x13 pose (0 standing,
+#     1 walking, 3 throwing, 4 hit, 5 cheering, 6 dejected), +0x14 animation started, +0x15 direction, +0x17 frame
+#     of the pose. Balls 0x16E4 (count [0x1750]) of 0x1B words: +1 kind, +4 held, +0x14 ball state. Draw list 0x1751:
+#     (depth pointer, object) pairs, count [0x1765] (code) ---
+040000 dodgeball_anim_lookup
+040000 ; returns 0xA2E3 + pose * 10 (same code as crazypush_anim_lookup, bank 1) (code)
+040016 dodgeball_start_anim
+040016 ; starts the player's animation from his pose's record (dodgeball_anim_lookup): frame pointer by direction +0x15,
+040016 ; counters 0, frames +0x16 and ticks +0x19 from the record (code)
+040083 dodgeball_start_pose_anim
+040083 ; for the computer's players: the pose's sprite set and frame count (switch 0xA329): 0x52 standing / walking,
+040083 ; 0x3A throwing (10 frames), 0x4A hit, 0x53 cheering, 0x44 dejected (code)
+040157 dodgeball_shrink_pair
+040157 ; moves both words of a pair one step toward 0 (code)
+0401CC dodgeball_hand_offset
+0401CC ; (&out, player): the ball's offset from the player's sprite by pose and frame (tables 0xA330-0xA372),
+0401CC ; mirrored by the direction (code; "hand" inferred from its use when a ball is held or thrown)
+0402B6 dodgeball_anim_step
+0402B6 ; (&anim): tick +1; at the frame's ticks the next frame; returns 1 on a new frame, 2 at the end (code)
+040315 dodgeball_release_ball
+040315 ; on the throwing pose's release frame (3, or 6 for the other side): sfx 0x37, the held ball leaves the hand
+040315 ; (sfx 0x38) at the world point under the hand (dodgeball_unproject) with x speed +12 or -12 by the side (code)
+040522 dodgeball_dir_from_dx
+040522 ; returns 1 for dx > 0, else 0 (code)
+040535 dodgeball_move_player
+040535 ; (player, dx, dz): no step: pose 0; else pose 1 facing by dx, the step clipped to the court half
+040535 ; (dodgeball_clip_to_court) and the screen position projected (code)
+040647 dodgeball_control_player
+040647 ; the controlled player of the player's team: A (key block +0) pressed while he holds the ball and his +0x12 is
+040647 ; not above [0x1615] starts the throw (pose 3); Left/Right/Up/Down (+2-+5) move him 4 units (code)
+040B0B dodgeball_closest_player
+040B0B ; (team, object): the team's player whose depth is closest to the object's (code)
+040BBF dodgeball_cpu_step_x
+040BBF ; a random sideways step of +/-0x10 for the computer (code)
+040BFD dodgeball_cpu_step_z
+040BFD ; a random step in depth (+/-0x10 or 0-15 units) for the computer (code)
+04112B dodgeball_ball_reset
+04112B ; the ball becomes loose: holder, height and speeds cleared, bounce count +3 = 8; for the player's balls a countdown
+04112B ; [0x1607] (rand(10) throws) then sets the ball kind +1 to 1 or 2 at random (code; what kinds 1/2 look like not
+04112B ; checked)
+0411A6 dodgeball_ball_bounce
+0411A6 ; (ball, state): ball state +0x14, speed +3 tripled, sfx 0x21 (code; "bounce" inferred)
+0411E3 dodgeball_ball_vs_team
+0411E3 ; (ball, team): a flying ball against the team's players: a player hit (dodgeball_player_hit) or a bounce off the
+0411E3 ; court edges (dodgeball_box_edge) (code)
+0416F4 dodgeball_clip_to_court
+0416F4 ; (player): keeps the player inside his half of the court (the court record 0x1613 / 0x161E, dodgeball_box_edge)
+0416F4 ; (code)
+041957 dodgeball_build_draw_list
+041957 ; fills 0x1751 with (depth pointer, object) for the players of both teams and the balls (code)
+041B3B dodgeball_sort_draw_list
+041B3B ; sorts the draw list 0x1751 by depth (selection sort) (code)
+041C60 dodgeball_unproject
+041C60 ; (&out, screen x, y): back from the screen to the world (the inverse of dodgeball_project: camera [0x160D]-
+041C60 ; [0x1611]) (code)
+041D9B dodgeball_player_at_ball
+041D9B ; (ball, team): returns the team's player standing on a loose ball, 0 if none; dodgeball_update_ball then gives
+041D9B ; him the ball (code)
+0420AF dodgeball_ball_sprite
+0420AF ; returns the ball's sprite set by kind: 0x7B normal, 0x92 kind 1, 0x91 kind 2 (code)
+0420E1 dodgeball_set_ball_state
+0420E1 ; (ball, state): the ball's sprite (dodgeball_ball_sprite) and its animation for states 0-3 (code)
+042496 dodgeball_box_edge
+042496 ; (x, y, &box): returns which edge of the box the point is on (0 left, 1 right, 2 top, 3 bottom) or -1 (code)
+04251A dodgeball_court_setup
+04251A ; the court record: camera position and scale, the court's bounds and the two halves (code)
+042C34 dodgeball_draw_shadow
+042C34 ; an object's shadow (sprite 0x8D frame 2 at its projected ground point) (code)
+042D02 dodgeball_draw_actor
+042D02 ; a player (and the ball he holds, at dodgeball_hand_offset) or a ball (dodgeball_ball_sprite) (code)
+042E82 dodgeball_draw_objects
+042E82 ; every entry of the sorted draw list: dodgeball_draw_shadow then dodgeball_draw_actor (code)
+043306 dodgeball_draw_selected_marker
+043306 ; sprite 0x8D frame 3 at the team's controlled player (+0x5C) (code)
+04333D dodgeball_draw_sign_number
+04333D ; a two-digit number on the result sign (sprite set 0x82 digits, frame 0x0A for a leading blank) (code)
+# --- Fencing (catalog 020), eighth pass: motion, hit tests, effects and the bout sequences. Fencer record fields
+#     (0x162A / 0x16AC): +2 animation frame word, +3/+4 tick / ticks per frame, +5 script position, +6 action,
+#     +0x0A forward key, +0x0B back key, +0x10 A, +0x11 B (fencing_read_keys), +0x12.. last direction keys (count
+#     +0x1D), +0x1E boxes of the frame (5 words each, count +0x46; +4 > 0 marks an attack box), +0x47 action class,
+#     +0x48/+0x49 frame x / jump speed, +0x4A / +0x4B push timers, +0x4D / +0x4F the frame word's hit kind / motion
+#     code, +0x51 1 = blade active, +0x59 touches, +0x69/+0x6A x / height, +0x6B/+0x6C/+0x6D y speed / x speed /
+#     gravity, +0x70/+0x71 fractions, +0x73 facing (1 right), +0x78 no-hit timer, +0x7B freeze timer, +0x7E-+0x81
+#     table pointers. Effects 0x1741 + 0xA*i (5): +0 in use, +1 sprite, +2/+3 frame / frames, +4 tick, +5/+6 x/y.
+#     Banner sprites 0x17CD / 0x17D7: +0 in use, +1 sprite, +2 frame, +4/+5 x/y, +6/+7 dx/dy (code, observed) ---
+046FB3 fencing_draw_hud_icons
+046FB3 ; the two helmet icons at the top (sprites 0x15D at (0x6C, 0x25) and 0x15C at (0xD4, 0x25), slots 0x40/0x41)
+046FB3 ; (code; what they show observed in a frame)
+047141 fencing_draw_scoreboard
+047141 ; the scoreboard sprites (set 0x0C frames 0-4 round (0x9F, 0x26)); the last frame depends on 2-player mode
+047141 ; [0x173B] (code)
+0471AF fencing_free_effect
+0471AF ; returns the first free effect record 0x1741 (of 5), or -1 (code)
+0471DC fencing_start_effect
+0471DC ; (x, y, kind, fencer): kind 0 a touch flash (sprite 0x121 or 0x11C by the fencer's facing, 5 frames); kind 1 a
+0471DC ; blocked-blade spark (palette 0x39 into bank 9, sprite 0x130, 4 frames) (code; looks inferred from the callers)
+0472D8 fencing_draw_effects
+0472D8 ; the effect records in sprites 0x14-0x1C at the camera position, a frame every 2 ticks, freed after the last
+0472D8 ; (code)
+0473D0 fencing_banner_set
+0473D0 ; (record, sprite, frame, x, y, dx, dy): fills a banner sprite record (0x17CD / 0x17D7) and marks it in use (code)
+047426 fencing_banner_move
+047426 ; both banner records in use: x += dx, y += dy (code)
+0474A0 fencing_banner_draw
+0474A0 ; both banner records in use, from sprite slot 0x5A (code)
+04751D fencing_seq_bout_start
+04751D ; sequence 0 ([0x1733]): banner sprite 0x13C slides in from the left (sfx 0x86) and its frame counts up, then
+04751D ; banner 0x142 (sfx 0x87, 0x88), then the bout (state 1) (code)
+047681 fencing_seq_bout_end
+047681 ; sequence 1, after the deciding touch or time-up: by the result [0x1735] sfx 0x97 (player 1 won), 0x98 (lost)
+047681 ; or 0x95 (draw) with the fencers' pose sprites (0x15E / 0x15F); then fade_out; a draw starts another bout
+047681 ; (state 0), any other result exits to the next catalog screen (code)
+047A2C fencing_seq_time_up
+047A2C ; sequence 2: banner 0x150 (sfx 0x94); sets the result [0x1735] from the touches (1 player 1 ahead, 0 behind,
+047A2C ; 2 equal), then sequence 1 (code)
+047BA8 fencing_distance
+047BA8 ; returns abs16_c(x of 0x162A - x of 0x16AC) (code)
+047BBE fencing_x_distance_to
+047BBE ; (fencer, record): abs16_c(the fencer's x - record +2) (code)
+047C13 fencing_frame_has_attack
+047C13 ; returns 1 when one of the current frame's boxes (+0x1E) is an attack box (+4 > 0); stored in +0x51 (code)
+047D34 fencing_stop_motion
+047D34 ; x / y speeds, gravity and fractions = 0 (code)
+047D96 fencing_land
+047D96 ; back to action 1 (standing) on the ground: height and speeds 0 (code)
+047DD8 fencing_set_tables
+047DD8 ; (fencer, character 0-4): the script and box table pointers +0x7E-+0x81; all five cases store the same tables
+047DD8 ; (code)
+047ED3 fencing_load_frame_boxes
+047ED3 ; copies the boxes of the current frame (+2) from the box table (+0x80, indexed through +0x81) into +0x1E, count
+047ED3 ; +0x46 (code)
+048211 fencing_frame_motion
+048211 ; (fencer, motion code): 1 moves at the frame's x speed +0x48 by the facing; 7 also jumps (y speed +0x49,
+048211 ; gravity -0x17); other codes stop it (code)
+0482BF fencing_decode_frame_word
+0482BF ; (fencer, word): +0x4D = word / 10000 (hit kind), +0x4F = word / 1000 mod 10 (motion code) (code)
+0482FC fencing_knock_back
+0482FC ; (fencer, hit kind): action 8; kind 0 slides it back (x speed 0xC8, timer +0x4A = 0x0D), kind 1 throws it back
+0482FC ; and up (x 0x100, y 0x200, gravity -0x17) (code)
+04847C fencing_blade_active
+04847C ; returns 1 when +0x51 = 1 (code)
+0484AC fencing_cpu_walk
+0484AC ; the computer walks forward (rand(100) < 50) or back (code)
+0484D7 fencing_cpu_press_b
+0484D7 ; the computer's B: fencing_press_b(0x16AC) (code)
+0484FE fencing_cpu_attack
+0484FE ; the computer's A: action 0x10 when the player is in action 0x0C or 0x0D, else action 6 (the thrust) (code)
+04889D fencing_update_facing
+04889D ; a fencer that has passed the other one by more than 5 pixels turns round (+0x73), unless its action class
+04889D ; +0x47 is 2-4 or 6-9 (code)
+048968 fencing_keep_in_bounds
+048968 ; (fencer, old x): puts the old x back when the new one leaves 0x20-0x25F or is more than 0x100 from the
+048968 ; opponent (code)
+0489EA fencing_push_apart
+0489EA ; when the fencers are closer than 0x70 and at overlapping heights (within 0x50), moves each half the overlap
+0489EA ; apart (code)
+048B21 fencing_to_screen
+048B21 ; (&out, x, height): out = (x - camera x [0x172F], 0x98 - camera y [0x1730] - height) (code)
+048B66 fencing_point_add_camera
+048B66 ; (&out, x, y): out = (x + camera x, 0x98 - y - camera y) (code)
+048E62 fencing_animate_crowd
+048E62 ; every 13 frames ([0x173D] 0-0x19) redraws the top 0x48 lines of TEXT layer 1 from map 1 or map 2 at the camera
+048E62 ; x: the crowd moves (code; "crowd" observed in the frames)
+049439 fencing_boxes_overlap
+049439 ; (&box a, &box b): returns 1 when two {x0, y0, x1, y1} boxes overlap (code)
+04949E fencing_score_touch
+04949E ; (fencer): touches +0x59 += 1, fencing_draw_touches; in a 1-player game a touch by player 1 also counts in
+04949E ; [0x173F]; the 15th touch, or any touch in sudden death, ends the bout ([0x1736] = 1, [0x173A] = 1) with
+04949E ; [0x1735] = 1 if 0x162A scored it, else 0 (code)
+0494F9 fencing_touch
+0494F9 ; (hit fencer): both freeze 8 frames (+0x7B), the hit one cannot be hit again for 60 frames (+0x78) and is knocked
+0494F9 ; back (fencing_knock_back by the scorer's hit kind), the scorer may be pushed back (x speed 0x12C, timer +0x4B),
+0494F9 ; then fencing_score_touch for the scorer (code)
+049587 fencing_blades_clash
+049587 ; (defender): a blocked attack: both freeze 8 frames and slide apart (x speed 0xA0, timers 0x0D); in a 1-player
+049587 ; game [0x1740] = 1 when the computer blocked (code)
+049710 fencing_check_hits
+049710 ; (attacker): counts down the no-hit timers, then tests the attacker's attack boxes against the opponent's boxes
+049710 ; (fencing_boxes_overlap): a guarded or parrying opponent (class 0x0B, frames 0x0B-0x0E, 0x20, 0x21) gets
+049710 ; fencing_blades_clash (sfx 0x90 / 0x91, spark), else fencing_touch with a flash (code)
+04965D fencing_update_push
+04965D ; counts the freeze timer +0x7B, then the push timers: +0x4A stops the slide, +0x4B pushes at x speed 0x64
+04965D ; against the facing (code)
+049C60 fencing_press_b
+049C60 ; B on the ground in action class 0/1: action 9, a slash with the blade swung up and over (observed), or action
+049C60 ; 0x11 when the opponent is in action 0x10 (code)
+049D10 fencing_apply_motion
+049D10 ; unless frozen: speeds, gravity and fractions move x and height; landing (height < 0) ends in fencing_land;
+049D10 ; fencing_keep_in_bounds (code)
+049DF9 fencing_press_a
+049DF9 ; A: from standing or walking (actions 1, 4, 5) on the ground action 6, the thrust with the blade straight out
+049DF9 ; (observed); from actions 0x0C/0x0D action 0x10 (code)
+049ECC fencing_frame_sfx
+049ECC ; (fencer, frame): plays the frame's sound from two 40-entry switch tables (0xDC77 / 0xDC9F; sfx 0x89-0x99) (code)
+0492C4 fencing_find_command
+0492C4 ; searches the key-sequence table 0xDAAB for the fencer's last direction keys (+0x12, count +0x1D); returns the
+0492C4 ; command through the second argument (code)
+# --- eighth pass: shared shell code and code-shape copies in bank 4 ---
+04FFB4 stub_empty_h
+04FFB4 ; empty function (returns R1 = its frame pointer + 3, never 0), at the same place after lcd_set_timing_c as bank 0's
+04FFB4 ; stub_empty_h with the same code; called by buildroad_init and motorboat_init, which test the result for 0, so their
+04FFB4 ; test always passes (code). Shared shell code, not a game routine
+0805E5 palette_scale_range
+0805E5 ; same code as bank 0 0x0953CE palette_scale_range: every colour first..last of the palette buffer [0x1FEC] scaled by
+0805E5 ; level >> 4 (code; caller beachvolleyball_init)
+05A133 map_view_cb_step_x
+05A133 ; same code as bank 0 0x06F460 map_view_cb_step_x: one horizontal step with text_wrap_rect over the 0x200 x 0x100
+05A133 ; layer, calling the far callback for the exposed column (code). Its caller 0x05A3F1 is the horizontal map_view_cb_scroll
+05A133 ; step loop (the known propagation conflict at that address)
+084789 racing_lean_offset
+084789 ; same code as rally_lean_offset (bank 1): (side, amount) -> 0, +-8, +-0x10 or +-0x18 (code; caller racing_draw_scene)
+084B02 racing_build_scale_rows
+084B02 ; same code as gtracing_build_scale_rows (bank 1): the scale rows into 0x1A11-0x1A19 from racing_depth_to_row and
+084B02 ; the table 0xCAC2 (code; caller racing_load_tables)
+084BFE racing_build_scale_rows_b
+084BFE ; the same code again for the second row set 0x1A1A-0x1A22 (code; caller racing_load_tables)
+090A30 run_course_curve_warning
+090A30 ; same code as rally_course_curve_warning (bank 1): 200 (0xC8) before the end of a course segment reads the next
+090A30 ; bend into [0x168A] = 1 and [0x168B]/[0x168C] (code; caller run_update_course)
+080ED9 run_clear_13_words
+080ED9 ; same code as rally_clear_13_words_a (bank 1): (ptr) 13 zero words (code; caller run_reset_race_vars)
+080F18 run_clear_28_words
+080F18 ; the same with 28 words (code; caller run_reset_race_vars)
+080F57 run_clear_7_words
+080F57 ; the same with 7 words (code; caller run_reset_race_vars)
+080F96 run_clear_12_words
+080F96 ; the same with 12 words (code; caller run_reset_race_vars)
+080FD5 run_clear_17_words
+080FD5 ; the same with 17 words (code; caller run_race_setup)
+08FD25 menu_frame_callback
+08FD25 ; the same 64 words as bank 0's menu_frame_callback 0x0A4547; far pointer 0x08:0xFD25 at 0xDD0D, passed to
+08FD25 ; set_frame_callback at 0x08FB02, so irq5_frame_handler calls it each vblank (code; the tracer did not follow it)
+090EBF menu_exit_callback
+090EBF ; the shape of bank 0's menu_exit_callback 0x07FDE6 (49 of the first 64 words equal; relocated calls); far
+090EBF ; pointer 0x09:0x0EBF at 0xDD0B, passed to set_exit_callback at 0x08E142 (code)
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----

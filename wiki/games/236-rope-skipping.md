@@ -40,13 +40,21 @@ Code entry points *(code, bank 2)*:
 - In the generic run the count reached 3 while A was being pressed, the tries ran out and "GAME
   OVER" appeared at frame 1600; the game then left to the menu (frame 1682, `-c 236`).
 
+*(code, bank 2, seventh pass)* RECORDS on the scroll is [0x1605] and GOAL is [0x1604]
+(`ropeskipping_draw_records_goal` 0x07B9EB). A jumps only while the girl is standing (sfx 0x38,
+`ropeskipping_jump_key` 0x084C71). She is caught when the rope reaches phase 0x0B while she is on
+the ground (sfx 0x4C, `ropeskipping_check_caught` 0x084C9C); a fall costs a try, and with none
+left the game ends (`ropeskipping_update_girl` 0x07BBDF). The rope's speed changes at random
+(`ropeskipping_update_rope_speed` 0x084B90). At the end a message shows the count, then the game
+exits to catalog + 100 (`ropeskipping_end_sequence` 0x07BEFC).
+
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives A to jump and describes watching the changing rope speed and timing the jumps.
 
 ## Controls
 
 | Button | Action |
 |--------|--------|
-| A | jump *(observed: the counter rose during A presses)* |
+| A | jump, only while standing *(observed: the counter rose during A presses; code 0x084C71)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
@@ -74,8 +82,19 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 
 ### Code map
 
-*(code, bank 2)* Only the handler `ropeskipping_main` (0x085CF2) is named so far; the symbol file has no routine
-or RAM notes for this game yet.
+*(code, bank 2)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `ropeskipping_main` / `ropeskipping_init` | 0x085CF2 / 0x085C7D | per-frame handler (states 0 set-up, 1 play, 2 end) / entry |
+| `ropeskipping_round_init` / `ropeskipping_screen_setup` | 0x084B37 / 0x07B97F | state 0 |
+| `ropeskipping_draw_records_goal` / `ropeskipping_draw_tries` | 0x07B9EB / 0x07BAD0 | RECORDS and GOAL / tries left |
+| `ropeskipping_jump_key` / `ropeskipping_check_caught` | 0x084C71 / 0x084C9C | A jumps / caught at rope phase 0x0B |
+| `ropeskipping_update_rope_speed` / `ropeskipping_draw_rope` | 0x084B90 / 0x07BBAC | rope speed and phase / drawing |
+| `ropeskipping_update_girl` / `ropeskipping_update_count` | 0x07BBDF / 0x07BDED | jump and fall, tries / jump counter |
+| `ropeskipping_end_sequence` | 0x07BEFC | state 2: end message, exit to catalog + 100 |
+| [0x1603] / [0x1604] / [0x1605] | RAM | tries / GOAL / RECORDS |
+| [0x1609] / [0x160C] | RAM | jump state (0 standing, 1 jumping, 2 caught) / rope phase |
 
 ## Open questions
 

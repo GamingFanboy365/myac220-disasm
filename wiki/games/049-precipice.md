@@ -38,9 +38,21 @@ Code entry points *(code, bank 2)*:
 - One piece at a time appears on the grid: Z, H, L and T shapes, bars and small squares, each in its own
   colour. The D-pad moves the piece (Up, Down and Left each moved it one step; Right held moved it
   several), and A drops it where it is: the counter went 00 → 01 and the next piece appeared.
-- In the generic run the counter reached 11/16 by frame 1 400. Sixteen equals the number of cells, so the
-  counter probably counts covered cells *(inferred)*; the counts did not grow by a piece's full size each
-  time, so this is not certain.
+- In the generic run the counter reached 11/16 by frame 1 400. The counter counts **pieces dropped**, not
+  covered cells *(code, `precipice_drop_piece` 0x07C26F; observed)*: with A pressed every 40 frames from
+  frame 300 and the piece never moved, [0x1603] went up by exactly one on each press (1 at frame 300 …
+  0x10 at 900, 0x11 at 940), whatever the piece's size, and then went back to 0 at frame 959 as the level
+  started again. (An earlier guess here, "covered cells", was wrong.)
+
+### Rules *(code, bank 2, seventh pass)*
+
+- A drops the piece into the grid (sfx 0x15) and adds one to the piece counter. From the 6th piece
+  on, each drop runs a path search: a depth-first walk over the filled cells from either start cell
+  to a goal cell (`precipice_path_exists` 0x07C789). When a path exists the boy walks across
+  (state 3) and the level is cleared.
+- When the pieces run out with no path, sfx 0x0F plays, the screen fades and the level starts
+  again (`precipice_drop_piece` 0x07C26F). In the run above that happened after the 17th drop.
+- The next shape is picked at random; every 5th piece comes from a second table (0x9833).
 - B pressed twice did not change the piece.
 - The [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the arrow keys to move and A to confirm; the aim is to fit the boxes together so the
   hero can walk across.
@@ -90,16 +102,21 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `precipice_level_reset` | 0x07C18C | state 0: grid, counter, boy, piece |
 | `precipice_message_state` | 0x07AB8B | state 1: banner, level clear, final |
 | `precipice_read_input` | 0x07C1FF | D-pad moves the piece, A drops it |
+| `precipice_drop_piece` | 0x07C26F | piece into the grid, counter + 1, path test from the 6th piece, restart when out |
+| `precipice_path_exists` | 0x07C789 | depth-first search over the filled cells (stack at 0x1732) |
 | `precipice_draw_counter` | 0x07AB0E | the 00/16 counter |
 | `precipice_walk_across` | 0x07AD92 | state 3: boy crosses, then level clear |
 | [0x1601] | RAM | state 0–3 |
 | [0x1602] | RAM | level, 0-based (16 levels) |
-| [0x1603] | RAM | counter shown at top right |
-| [0x1606]–[0x1608] | RAM | boy x, y, frame |
+| [0x1603] | RAM | pieces dropped (the counter at top right) |
+| [0x1606] / [0x1607] / [0x1608] | RAM | piece position x / y and shape (seventh pass; [0x1606] moved 2 px per frame with Left *(observed)*; an earlier reading as the boy's x, y and frame was wrong) |
+| 0x1612 | RAM | grid, 12 words a row |
 | [0x1982]–[0x1985] | RAM | current piece |
 | [0x1987] | RAM | message selector (0 banner, 1 clear, 2 final) |
 
 ## Open questions
 
-- What the counter counts exactly; what happens when the grid is full.
+- (Answered: the counter counts pieces dropped; with no path when the pieces run out the level
+  restarts *(code, observed)*.) Whether the 16 on the counter or the 17th drop is the intended
+  limit.
 - Can pieces be taken back? (No rotation key is read *(code)*.)

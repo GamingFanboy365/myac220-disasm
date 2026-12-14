@@ -42,6 +42,22 @@ Code entry points *(code, bank 2)*:
   blue heart may be a half-lost one *(inferred)*; health 0 or less gives the game-over message
   (sound 0x18) *(code, bank 2, `balloonshooting_draw_hud` 0x073222,
   `balloonshooting_check_game_over` 0x05C879)*.
+- *(code, seventh pass)* **What costs health:** a balloon that escapes off the top costs 1 point,
+  half a heart (`balloonshooting_move_objects` 0x05C0BF), which fits the half-blue heart seen in play.
+  Touching a harmful item costs 4 (two hearts) and starts 60 frames of blinking
+  (`balloonshooting_object_effect` 0x05CA6C).
+- *(code, seventh pass)* **Scores:** a balloon gives 10 or 20 points at random, not by colour; a
+  bonus item 30 or 40 (`balloonshooting_pop_object` 0x05CD39). **Targets** for levels 1–8: 300, 300,
+  300, 400, 400, 400, 500, 500 (`balloonshooting_check_target` 0x05CCD4, table 0x9129).
+- *(code, seventh pass)* **Items** (`balloonshooting_init_item` 0x080F97): a weapon item (sprite 0x75,
+  25 %, not offered once the weapon is at its top level) raises the weapon from one shot to three
+  in a column, then three fanned out (`balloonshooting_fire` 0x05D148); a freeze item (sprite 0x76,
+  25 %) stops all balloons for 192 frames (`balloonshooting_freeze_balloons` 0x05C991,
+  `balloonshooting_update_freeze` 0x05CA4F), probably the alarm clock *(inferred)*; the rest are
+  harmful or bonus items, with the harmful share growing with the level. Only one volley of shots
+  can be in the air at a time (`balloonshooting_no_shots_live` 0x05D11C).
+- *(code, seventh pass)* **Spawning:** a new balloon every 240 frames while at most 2 objects are
+  live; an item every 420 or 480 frames (`balloonshooting_spawn_timers` 0x080D59).
 - **8 levels**: after the eighth level clear (level [0x166C] > 7) a final message ends the game
   *(code, `balloonshooting_msg_clear_wait` 0x073668)*. Backgrounds and palettes cycle through four
   sets (level mod 4).
@@ -53,7 +69,7 @@ Code entry points *(code, bank 2)*:
 |--------|--------|
 | Left / Right | walk *(observed)* |
 | A | shoot *(observed)* |
-| B, Up, Down | no effect seen *(observed)* |
+| B, Up, Down | no effect seen *(observed)*; B's handler does nothing *(code, 0x05D43D)* |
 | Back (port C bit 11) | the shared "paused" box with resume / exit; Back at frame 800 opened it and A at 870 resumed play *(observed)* |
 
 ## Screens and modes
@@ -97,9 +113,16 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | [0x166C] | RAM | level, 0-based (8 levels) |
 | [0x166E] | RAM | health, 2 per heart |
 | [0x166F] | RAM | score (counter toward the target) |
-| 0x16B2 | RAM | 10 objects, 0x24 words each |
+| 0x16B2 | RAM | 10 objects, 0x24 words each (kind 0 balloon, 1 weapon, 2 freeze, 3 harmful, 4 bonus) |
+| `balloonshooting_pop_object` / `balloonshooting_object_effect` | 0x05CD39 / 0x05CA6C | shot or touched objects: points and effects |
+| `balloonshooting_move_objects` | 0x05C0BF | an escaped balloon costs half a heart |
+| `balloonshooting_check_target` | 0x05CCD4 | level target 300–500 |
+| `balloonshooting_fire` / `balloonshooting_no_shots_live` | 0x05D148 / 0x05D11C | weapon levels; one volley at a time |
+| `balloonshooting_freeze_balloons` / `balloonshooting_update_freeze` | 0x05C991 / 0x05CA4F | freeze 192 frames |
+| `balloonshooting_spawn_timers` / `balloonshooting_init_item` | 0x080D59 / 0x080F97 | spawn timing / item choice |
 
 ## Open questions
 
-- What the clock and the gift box do, and what costs health.
-- Scores per balloon colour.
+- Which sprite is which item (the clock is probably the freeze item, the gift box a bonus or
+  harmful item *(inferred)*). (Answered: escaped balloons and harmful items cost health; balloons
+  give 10 or 20 at random *(code)*.)

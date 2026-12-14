@@ -70,6 +70,14 @@ shadow and text, so this is not a missing sprite *(observed with `-H`)*.
   MEDIUM and HARD (`tennis_opp_roll_reposition` 0x03ECBC). Its shot type [0x1835]–[0x1837] is
   chosen from rand(100) by game state and difficulty (`tennis_opp_choose_shot` 0x03FD9C; what the
   values mean is *(inferred)*).
+- **Shot maths** *(seventh pass)*. Ball positions and speeds are 32-bit, in 1/128 pixel. A player
+  shot uses gravity 0x28 (`tennis_player_shot_params` 0x080000). Its depth speed is solved so that
+  the ball clears the net (at depth 0x15AC0) at the chosen clearance and lands at the target
+  depth, then capped at 0x1194 (`tennis_player_shot_depth` 0x080AC4,
+  `tennis_solve_net_clearing_speed` 0x059D7E). The vertical launch speed is solved so the ball
+  lands just when it reaches that depth: (target − start) / frames − gravity × frames / 2
+  (`tennis_solve_launch_speed` 0x080840). The opponent predicts the landing point by stepping a
+  copy of the ball (`tennis_opp_predict_ball` 0x03ED35).
 - **Courts.** Two routines scale a 32-bit ball speed by a percentage chosen by the court
   [0x177C] (`tennis_court_factor_a` 0x0814E7, switch table 0xB7FB, and `tennis_court_factor_b`
   0x081617, table 0xB7FF); the bounce code calls them. So the court does change the ball's
@@ -211,6 +219,9 @@ ball (0x1748–0x1759) and the opponent (0x1813–0x1824) are 32-bit velocity an
 | `tennis_opp_plan_return` / `tennis_opp_move_to` | 0x03EF43 / 0x03F04D | the opponent's run to the ball |
 | `tennis_opp_choose_shot` / `tennis_opp_hit` | 0x03FD9C / 0x03FAC2 | its shot and per-opponent sound |
 | `tennis_opp_roll_reposition` / `tennis_opp_reposition` | 0x03ECBC / 0x059C17 | 40/60/80 % chance to move to a random spot |
+| `tennis_player_shot_params` / `tennis_player_shot_depth` | 0x080000 / 0x080AC4 | shot type, gravity 0x28 / depth speed over the net, cap 0x1194 |
+| `tennis_solve_net_clearing_speed` / `tennis_solve_launch_speed` | 0x059D7E / 0x080840 | depth speed that clears the net / vertical launch speed |
+| `tennis_opp_predict_ball` | 0x03ED35 | opponent steps a copy of the ball to its depth |
 | `tennis_opp_set_anim` / `tennis_opp_animate` / `tennis_opp_anim_done` | 0x03EAB1 / 0x03EB55 / 0x03EAEA | opponent animation [0x1832] |
 | `tennis_draw_ball` / `tennis_opp_update` / `tennis_sort_sprites` | 0x05BD84 / 0x05C014 / 0x05BA06 | projection with the camera and draw order |
 | [0x1777] | RAM | game state |

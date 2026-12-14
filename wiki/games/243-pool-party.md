@@ -54,6 +54,11 @@ Code entry points *(code, bank 2)*:
 - **Jumping.** A, newly pressed while no child is in the air, makes the waiting child jump from
   deck slot [0x1627], which steps through 0–5 (`poolparty_jump_key` 0x03C55C). The HUD shows
   SUCCEED [0x1603] and SCORE [0x1604] (`poolparty_draw_hud` 0x03EBAE).
+- **Landing** *(seventh pass)*. A child that lands on a ring adds one to SUCCEED and raises SCORE,
+  with a sound, a pop-up and a reaction from the kangaroo DJ; a miss drops the child into the water
+  (`poolparty_update_jumper` 0x03C5EA). *(observed)* One landed jump gave SUCCEED 001 and
+  SCORE 00020. The game is over when none of the five children is left
+  (`poolparty_check_game_over` 0x03D93B).
 - **States** [0x1601] (through the table at 0x9D55): −1 GAME OVER banner (150 frames, sfx 0x0F),
   1 play, 2 set-up, 3 READY ! (150 frames), 4 a second banner with sfx 0x59 (*inferred*: a "go"
   sign), 5 results keys, 6 results board.
@@ -118,6 +123,11 @@ game is entered and kept only in RAM *(code)*.
 | `poolparty_game_over_banner` | 0x03D9A4 | state −1 |
 | `poolparty_preset_results` / `poolparty_sort_results` / `poolparty_rank_player` | 0x03E5D1 / 0x03E60F / 0x03E757 | the RESULTS table |
 | `poolparty_results_setup` / `poolparty_results_keys` | 0x03E448 / 0x03E507 | states 6 / 5 |
+| `poolparty_launch_jump` / `poolparty_update_jumper` | 0x03D453 / 0x03C5EA | the jump / landing: SUCCEED and SCORE, or into the water |
+| `poolparty_check_game_over` | 0x03D93B | no child left → GAME OVER |
+| `poolparty_animate_dj` / `poolparty_dj_react` | 0x03BC41 / 0x03BC93 | the kangaroo DJ |
+| `poolparty_move_rings` | 0x03BCE3 | the floating rings and tubs drift |
+| `poolparty_draw_queue` / `poolparty_update_queue` | 0x03BD41 / 0x03BF1F | children waiting on the deck |
 | [0x1601] / [0x1602] | RAM | state / round |
 | [0x1603] / [0x1604] | RAM | children who succeeded / score |
 | 0x1676 / 0x167B | RAM | results scores / children, five rows |

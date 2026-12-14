@@ -103,6 +103,7 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `parkinglot_shuffle_puzzles` | 0x06538F | puzzle order 0x1630[0..19] |
 | `parkinglot_level_reset` | 0x064B0B | cursor, move limit, vehicles of the level |
 | `parkinglot_input_glove` / `parkinglot_input_move_vehicle` | 0x064FAF / 0x0650E6 | glove mode / held-car mode |
+| `parkinglot_glove_stop` | 0x0640CC | in glove mode the D-pad sets the glove's velocity to ±2; this zeroes it when no direction is held (seventh pass) |
 | `parkinglot_update_vehicles` | 0x064634 | sliding, exit test, level clear |
 | `parkinglot_message_state` | 0x077390 | state 2 messages |
 | [0x1600] / [0x1601] | RAM | state / message sub-state |

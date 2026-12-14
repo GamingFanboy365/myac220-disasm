@@ -48,6 +48,22 @@ Code entry points *(code, bank 2)*:
   `harefighter_level_clear` 0x0510E9)*. The background map cycles through four (level mod 4)
   *(code, `harefighter_draw_background` 0x050934)*.
 
+### Rules *(code, bank 2, seventh pass)*
+
+- **Level end:** a level is cleared when the score reaches the target, 1 000 × (level number)
+  (table 0x8D4F); every enemy still standing is then defeated at once and the spears vanish
+  (`harefighter_check_target` 0x051702, `harefighter_defeat_all` 0x05162E, sfx 0x0C).
+- **The ball:** at most two balls at a time, thrown left or right along the ledge by the rabbit's
+  facing, never upward (`harefighter_throw_ball` 0x051BAE, sfx 0x15). A ball that touches an
+  enemy bursts and the enemy is defeated outright: **100** points (`harefighter_check_ball_hits`
+  0x051745). Every 3 000 points give an extra life (sfx 0x17).
+- **Enemies** walk their ledges and throw spears (`harefighter_enemy_throw` 0x050F3E). An enemy
+  near the rabbit turns toward it with a chance of (25 + 4 × level index) % each time it checks
+  (`harefighter_enemy_face_player` 0x0512B3). A spear or an enemy touching the rabbit costs a life
+  (`harefighter_check_player_hit` 0x051385, sfx 0x11).
+- After it appears the rabbit blinks for 180 frames and cannot be hurt meanwhile
+  (`harefighter_player_init` 0x05006D).
+
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) describes this title as a rabbit game in the style of the earlier "Snow Brothers"
 arcade game, where the rabbit jumps and attacks monsters. That comparison is the document's,
 not checked here.
@@ -116,9 +132,14 @@ None found. The handler was not searched for unused states.
 | [0x16C8] | RAM | lives |
 | [0x16C9] | RAM | score |
 | [0x175F]/[0x1760] | RAM | player x/y (×64) |
-| 0x177C | RAM | 10 objects, 0x21 words each |
+| 0x177C | RAM | enemies, 0x21 words each (count [0x16CF]) |
+| `harefighter_throw_ball` / `harefighter_check_ball_hits` | 0x051BAE / 0x051745 | two balls at most / +100, a life every 3 000 |
+| `harefighter_check_target` / `harefighter_defeat_all` | 0x051702 / 0x05162E | target 1 000 × level; clear the rest |
+| `harefighter_enemy_throw` / `harefighter_enemy_face_player` | 0x050F3E / 0x0512B3 | spears / turn toward the rabbit |
+| `harefighter_check_player_hit` | 0x051385 | spear or enemy costs a life |
+| `harefighter_load_ledges` / `harefighter_load_enemies` | 0x05009C / 0x050249 | per-level ledges and enemies |
 
 ## Open questions
 
-- What ends a level (all enemies defeated?). There are 8 levels *(code)*.
-- Does the spiked ball stun or kill directly, and can it be thrown upwards?
+- (Answered from code: a level ends at the score target 1 000 × level; the ball defeats an enemy
+  outright and is never thrown upward.)

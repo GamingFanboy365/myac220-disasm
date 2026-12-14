@@ -53,9 +53,9 @@ three difficulty levels with a tip before each bout.
 |--------|--------|
 | Left / Right (CHOOSE PLAYER) | move the frame *(code, `japanesesumo_select_input` 0x0B1DB9)* |
 | B (CHOOSE PLAYER) | leave to the menu *(code)* |
-| A | choose *(observed)*; attack in the bout *(from the Denver overview)* |
+| A | choose *(observed)*; attack in the bout; in a grip, five presses throw *(code, 0x09E6F9)* |
 | Left / Right | move *(from the Denver overview; not isolated)* |
-| B | grapple *(from the Denver overview; not isolated)* |
+| B | when gripped, five presses shove the COM away *(code, 0x09E6F9)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
@@ -70,6 +70,20 @@ three HUD markers); three lost rounds end the game. There are **4 stages**: the 
 is taken out and the other four wrestlers are put in random order as the opponents
 (`japanesesumo_select_input` 0x0B1DB9), and a final victory follows the fourth
 (`japanesesumo_next_stage` 0x0B1B82). B on CHOOSE PLAYER leaves to the menu.
+
+*(code, eighth pass)* After **three lost rounds** a defeat picture (frames 0x44–0x4A) plays with a
+blinking banner (set 0xFA), then the game leaves to the catalog (`japanesesumo_defeat_show`
+0x09EAD1, `japanesesumo_defeat_animate` 0x09D954, `japanesesumo_defeat_banner` 0x09EAAC). The final
+victory after stage 4 works the same way with its own picture and banner
+(`japanesesumo_victory_show` 0x0B1BAE).
+
+**Moves** *(code, eighth pass)*: when the hit boxes meet, a block pushes the attacker back, a grab
+within 0x3B pixels starts a grip, and any other attack hits: the defender loses **3** strength
+(`japanesesumo_resolve_hits` 0x09E23F). In a grip, **five A presses** throw the COM (the COM loses
+5 strength); when the player is gripped, **five B presses** shove the COM away
+(`japanesesumo_player_grip` 0x09E6F9). The COM picks stand, walk or attack at random every 0x28
+ticks and blocks when close (`japanesesumo_com_ai` 0x09E8CE); in a grip it throws or shoves, more
+likely the longer the grip lasts (`japanesesumo_com_grip` 0x09E7CF).
 
 ## Graphics
 
@@ -110,8 +124,13 @@ None found. Whether the five wrestlers differ in strength was not checked.
 | 0x162A / 0x164F | RAM | player / COM wrestler records (+0x22 strength) |
 | [0x160A] / [0x160B] | RAM | rounds won by player / COM |
 | [0x1614] / 0x161B | RAM | stage / opponent order |
+| `japanesesumo_resolve_hits` | 0x09E23F | block, grab, or hit (−3 strength) |
+| `japanesesumo_player_grip` / `japanesesumo_com_grip` | 0x09E6F9 / 0x09E7CF | five A throw / five B shove; the COM's side |
+| `japanesesumo_com_ai` | 0x09E8CE | COM choice every 0x28 ticks |
+| `japanesesumo_defeat_show` / `_defeat_animate` / `_defeat_banner` | 0x09EAD1 / 0x09D954 / 0x09EAAC | defeat picture and banner → catalog |
+| `japanesesumo_victory_show` | 0x0B1BAE | final victory picture |
 
 ## Open questions
 
-- Whether the five wrestlers differ in strength, and what screen follows the final defeat (the
-  no-input run ended on CHOOSE PLAYER). Bouts, stages and opponents are settled above *(code)*.
+- Whether the five wrestlers differ in strength. (Answered: after three lost rounds a defeat
+  picture and banner show, then the game leaves to the catalog *(code)*.)

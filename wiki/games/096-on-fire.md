@@ -34,20 +34,37 @@ Code entry points *(code, bank 1)*: case 96 of the program's main switch, at 0x0
 - In the scripted run the creature moved right, turned black (charred), and "YOU DIED!" appeared;
   LIFE dropped by one and the level restarted from the "LEVEL 01" banner. This happened four times
   (LIFE 05 → 01) in 3 000 frames, each time shortly after Right had been held.
-- Once a thin red and yellow beam was seen coming out of the creature (frame 1 875), so it can
-  probably shoot or breathe fire *(inferred from the picture and the title)*.
+- Once a thin red and yellow beam was seen coming out of the creature (frame 1 875). It was
+  first taken for a shot; from the code it is most likely the creature's burning trail (see
+  *Rules*) *(inferred)*.
 - With no input nothing moved and LIFE stayed at 05 for 3 000 frames: there is no timer.
 
-What kills the creature, what the green tiles and orange objects are, and how a level is won were
-not determined.
+### Rules *(code, bank 1, eighth pass)*
+
+- The map is 13 × 18 tiles of 16 pixels: stone, earth, **green tiles** (they burn and become fire
+  spots), **orange spiky balls** (the targets), two other object kinds not in level 1, and a kind
+  that puts fire out.
+- The creature leaves a **trail** of its last positions (0x1E long at the start, one shorter every
+  60 frames). About 0x1E frames after it first moves, the far end of the trail starts **burning**,
+  and the burning end follows the path the creature took toward it
+  (`onfire_draw_burning_end` 0x03FA57).
+- Fire spreads from the burning end, burning objects and fire spots to neighbouring green tiles,
+  spiky balls and kind-6 objects (`onfire_spread_fire` 0x03F6CF, sfx 0x8C); a kind-2 tile next to
+  the burning end puts it out (`onfire_fire_check_out` 0x03FB58, sfx 0x8B).
+- **Winning:** the level is clear when every spiky ball is burning
+  (`onfire_check_level_clear` 0x03FF24).
+- **Dying:** the creature dies when the burning end comes within 2 pixels of it, when it stands on
+  a burning tile, or next to certain burning tiles (`onfire_creature_check_death` 0x03FE1F, sfx
+  0x18). That is the charring seen in play after Right was held.
+- **Keys:** only the directions are read, singly or in diagonal pairs (eight directions;
+  `onfire_read_keys` 0x03DE22). A and B are not read.
 
 ## Controls
 
 | Button | Action |
 |--------|--------|
-| D-pad | move / turn the creature *(observed; short taps only turned it)* |
-| A | probably fire *(inferred: the beam was seen after an A press, but not reproduced)* |
-| B | no effect seen *(observed)* |
+| D-pad | move the creature in eight directions (diagonals with two keys) *(observed; short taps only turned it; code 0x03DE22)* |
+| A, B | not read *(code, 0x03DE22)*. *(observed)* With A pressed every 20 frames from frame 300 to 900 and no direction, the creature stayed at x 0x18, y 0x7E, standing (direction 8), and no fire was lit ([0x1637] stayed −1); the old guess "A probably fires" was wrong |
 | Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
 
 ## Screens and modes
@@ -96,7 +113,14 @@ None found.
 | [0x1601] / [0x1600] | RAM | screen state / frames in the state |
 | [0x1602] | RAM | level (8 levels) |
 | [0x1606] | RAM | lives (LIFE) |
+| `onfire_read_keys` | 0x03DE22 | directions only |
+| `onfire_update_objects` | 0x03E149 | targets, fire spots, objects, trail, burning end, fire |
+| `onfire_draw_burning_end` / `onfire_draw_trail` | 0x03FA57 / 0x03F878 | the burning end closes in / the trail |
+| `onfire_spread_fire` / `onfire_fire_check_out` | 0x03F6CF / 0x03FB58 | fire spreads / is put out |
+| `onfire_creature_check_death` / `onfire_check_level_clear` | 0x03FE1F / 0x03FF24 | death / all spiky balls burning |
+| 0x1639 / 0x160B / 0x1934 | RAM | map 13 × 18 / creature record / trail |
 
 ## Open questions
 
-- The rules: what is the goal, what kills the creature, and what does A do?
+- What the two object kinds not in level 1 look like. (Answered from code: burn every spiky ball;
+  the burning trail kills the creature; A is not read *(code, observed)*.)

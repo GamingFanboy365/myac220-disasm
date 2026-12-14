@@ -3274,7 +3274,7 @@
 048A44 hellmarksman_shift_enemies_y
 048A44 ; adds dy to the y (+0x0F) of every enemy record and redraws it (code)
 048ABD hellmarksman_shift_platforms_x
-048ABD ; adds dx to the x of the 5 platform records (0x198B, 0xB words) and redraws them (sprite 0x1F); level 4 only ([0x1605] == 3) (code)
+048ABD ; adds dx to the x of the 6 platform records (0x1989 + 0xB*i, x at +2 = 0x198B; loop 0..5) and redraws them (sprite 0x1F); level 4 only ([0x1605] == 3) (code)
 048B12 hellmarksman_shift_platforms_y
 048B12 ; adds dy to the platforms' y and redraws them (code)
 # --- Tower Defense (catalog 293), fourth pass. Object lists (head words, free list after each): towers
@@ -4236,7 +4236,9 @@
 0A5AA7 ; sprite upload (code)
 0A591F madball_stage_clear
 0A591F ; state 3: sfx 0x3B and the clear animation (sprites 0x4F, 0x53); then the next stage [0x1606] + 1, or after
-0A591F ; stage 5 (the sixth and last) music stop, fade_out and exit_to_catalog (code)
+0A591F ; stage 5 (the fifth and last: [0x1606] runs 1-5, shown as STAGE 1 at the start, and the per-stage tables
+0A591F ; 0xC0FF-0xC126 have 5 entries read at [0x1606] - 1) music stop, fade_out and exit_to_catalog (code; eighth
+0A591F ; pass fix, was "the sixth")
 0A5A83 madball_retry_stage
 0A5A83 ; state 4 (after a burst): SCORE [0x1605] -= the points of this stage [0x1609], then state 0 for the same stage
 0A5A83 ; (code; the observed restart with SCORE 0000)
@@ -4731,6 +4733,242 @@
 07E7F1 blocksquad_cursor_accel
 07E7F1 ; same code as towerdefense_pointer_accel: while a direction is held (+1 > 1) the speed word rises by 2 up to
 07E7F1 ; 0x30 and the step is (speed + 8) >> 3; else the block is zeroed (code; caller blocksquad_move_cursor)
+# ==== eighth pass (banks 3/4) ====
+# --- Four Boxes, eighth pass: the box in flight. Box record: +0 direction (1 from the left gate moving right,
+#     2 from the top moving down, 3 from the right moving left, 4 from the bottom moving up), +1/+2 board column
+#     x / row y (board index x * 15 + y from 0x160A), +3/+4 pixel position; [0x17D2]/[0x17D3] the pixel step in
+#     x / y (code) ---
+027EF8 fourboxes_next_gate
+027EF8 ; advances the gate counter 1-4 (wrapping to 1) and puts the new box at that gate: (0, 7), (7, 0), (14, 7)
+027EF8 ; or (7, 14) (code; boxes arriving from the four gates in turn observed)
+027E34 fourboxes_step_if_free
+027E34 ; switch on the direction (table 0xB1AA): if the next board cell ahead is empty, moves the pixel step
+027E34 ; [0x17D2] / [0x17D3] one further in that direction (code)
+09BE65 fourboxes_step
+09BE65 ; switch on the direction (table 0xB19E): moves the pixel step [0x17D2] / [0x17D3] one further without a
+09BE65 ; test (code)
+09C9B6 fourboxes_convert_position
+09C9B6 ; mode 1: pixel to cell, column = (x - 0x5D) / 16 + 1, row = (y - 0x10) / 16 + 1; mode 0: cell to pixel,
+09C9B6 ; the reverse (16-px cells, board origin 0x5D, 0x10) (code)
+04FC17 fourboxes_box_input
+04FC17 ; unless [0x17D0] = 6: switch on the direction (table 0xB196); the two keys across the path shift the box one
+04FC17 ; cell sideways and the key along the path moves it one cell ahead, each only into an empty cell (code; a
+04FC17 ; box moved down a row by Down observed)
+09BC54 fourboxes_level_banner
+09BC54 ; switch on [0x1607] (table 0xB19A): draws the level banner (sprite 0x4D) and the level number [0x1602]
+09BC54 ; (fourboxes_draw_number) shaking by a pixel with the frame count mod 3 (code)
+# --- Hell Marksman, eighth pass: the movable platforms. Records 0x1989 + 0xB*i (6): +0 state (1 free, 2 stuck
+#     against the map), +1 direction (0 left, else right), +2/+3 x/y, +4 sprite slot, +5 1 = linked to its
+#     partner, +6 the partner's index, +7 the partner's side, +9 slide timer, +0x0A slide speed. [0x1624] the
+#     platform the archer is pushing (-1 none). An arrow that sticks in a platform starts a slide (timer 1,
+#     speed 2, direction of the arrow; hellmarksman_arrows_vs_platforms) (code) ---
+03F00F hellmarksman_slide_platform
+03F00F ; while the slide timer +9 is 1..14: hellmarksman_platform_slide_blocked, then x += speed in the direction +1
+03F00F ; and the stuck arrows move with it (hellmarksman_carry_arrows); a linked partner (+5 = 1, state 1) moves too,
+03F00F ; else hellmarksman_platform_link; the timer ends at 15 (-1). So an arrow knocks a platform 28 px (code)
+046328 hellmarksman_push_platform_left
+046328 ; the archer ([0x19EA]/[0x19EB]) against the platform's right side (x + 0x1D..0x23, overlapping in y)
+046328 ; pushes it 2 px left with its stuck arrows (and its linked partner), [0x1624] = the platform; a solid map
+046328 ; cell (0x16F5 grid) on the left, or the archer in the air, stops it (state 2); returns 1 when touching
+046328 ; (code)
+046680 hellmarksman_push_platform_right
+046680 ; the mirror of hellmarksman_push_platform_left: the archer against the left side (x - 3..+3) pushes the
+046680 ; platform 2 px right (code)
+0469E0 hellmarksman_platform_slide_blocked
+0469E0 ; tests the map cells at the sliding platform's leading edge (and its partner's when linked); a solid cell
+0469E0 ; ends the slide: direction and [0x1624] reset, state 1 or 2, links +5 cleared (code; the exact branch
+0469E0 ; order inferred)
+046D0F hellmarksman_platform_link
+046D0F ; checks whether the platform's partner (i xor 1: pairs 0/1, 2/3, 4/5) touches its leading edge and sets or
+046D0F ; clears the link fields +5/+6/+7 of both (inferred from the fields written; the decompile is incomplete)
+# --- IQ Cow, eighth pass: level building, the pointer and the drawing. Screen objects are a table of up to 50:
+#     0x162C sprite, 0x165E frame, 0x1690/0x16C2 x/y, 0x16F4/0x1726 start x/y, 0x1758 kind (0x1F4 = the animated
+#     one, index [0x162B]), 0x178A state (2 = hidden), 0x17BC / 0x17EE two more words from the level data;
+#     [0x160A] object count. Cow: [0x161E]/[0x161F] x/y, [0x1626] direction code 0x190-0x194, [0x1628]/[0x1629]
+#     sprite/frame. Glove pointer [0x1615]/[0x1616] with speeds [0x1617]/[0x1618]; [0x1609] commands used (the
+#     n/10 counter) (code) ---
+09005B iqcow_level_banner
+09005B ; blinks "LEVEL" (sprite 0x37 entry 0x0A at 0x96, 0x6E) and the level digit [0x1607] for 0x55 frames
+09005B ; ([0x1608]), then state 601 (play) (code; "LEVEL 1" observed)
+090162 iqcow_set_cow_sprite
+090162 ; switch on the cow's direction code [0x1626] 0x190-0x194 (table 0x90B8): cow sprite [0x1628] = 0x13, 0x0B,
+090162 ; 0x0D, 0x0F or 0x11 (code)
+090193 iqcow_load_objects
+090193 ; copies a level's 7-word object list (sprite, frame, x, y, kind, two words) into the object table until
+090193 ; sprite -1; sets [0x160A] = the count and [0x162B] = the object of kind 0x1F4 (code)
+090285 iqcow_reset_cow
+090285 ; (level): the cow's start x, y and direction from the table 0x8BCE (3 words per level), clears the run
+090285 ; variables ([0x1606], [0x161B], [0x1624], [0x1627], [0x162A] = -1 ...) and iqcow_set_cow_sprite (code)
+0902F0 iqcow_build_level
+0902F0 ; iqcow_reset_cow, then a switch on the level (table 0x90BD, 10 levels) loads that level's object list with
+0902F0 ; iqcow_load_objects (code)
+090468 iqcow_pointer_input
+090468 ; in state 601: the D-pad accelerates the glove's speeds [0x1617]/[0x1618] up to +-6, zero at the screen
+090468 ; edges (x 0x0A-0x12B, y 0x0A-0xE0) and when released (code)
+091089 iqcow_draw_objects
+091089 ; draws every object not hidden (state 2) or with a negative frame; the kind 0x1F4 object cycles frames 0-4
+091089 ; with a pause at frame 4 (counter [0x1820]) (code)
+09113C iqcow_draw_panel
+09113C ; the bottom panel (sprite 0x30 entry 0 at y 0xC1), entries 1 and 2 while [0x1606] = 1, and the commands-used
+09113C ; number [0x1609] (sprite 0x42 digits, "10" when above 9) (code)
+09149E iqcow_draw_scene
+09149E ; iqcow_draw_panel, iqcow_draw_objects, the cow (sprite [0x1628] frame [0x1629] at [0x161E]/[0x161F]), the
+09149E ; level's extra pieces (0x0911CF) and the glove (sprite 0x6A frame [0x1613] at [0x1615]/[0x1616]) (code)
+# --- Mad Ball, eighth pass: the map object lists. Each list is spawned when its cell scrolls into view
+#     (madball_draw_map_objects -> place_*), animated and drawn each frame, and freed when it scrolls out
+#     (madball_scroll_view -> cull_*). Torches 0x1615 x / 0x1617 y / 0x1619 frame / 0x161B used (2 records,
+#     sprite 0x5B, counts per stage from 0xC10E); updrafts 0x161D x / 0x1626 y / 0x162F frame / 0x1638 used
+#     (9 records, sprite 0xAF drawn blended, counts 0xC122); hazards 0x1641 x / 0x1650 y / 0x165F frame /
+#     0x166E kind (15 records, sprite 0x98, counts 0xC113/0xC118). Coins: 0x1817 state (0 in place, 1 being
+#     taken, 2 taken), 0x180E counter (0-7 spin frames of sprite 0x46, 8-12 the pick-up) (code; torch observed
+#     on stage 3 by hiding record 0) ---
+0B6E73 madball_spawn_torch
+0B6E73 ; returns the torch record already at the cell (x, y) or takes a free one of the 2 records (0x161B = 0):
+0B6E73 ; used, cell, frame 0 (code)
+0B6EEA madball_torch_frame_step
+0B6EEA ; advances torch i's frame 0x1619 + i, wrapping after 5 (code)
+0B6F29 madball_cull_torches
+0B6F29 ; frees the torches whose cell is outside the view [0x160A]-[0x160D] and clears their sprite slots
+0B6F29 ; 0x7D + 4i.. (code)
+0927E4 madball_draw_torches
+0927E4 ; for each used torch: madball_torch_frame_step and draw_sprite_pair(0x5B) at the cell's pixel position
+0927E4 ; (tables 0xBE69 / 0xBF0A) (code; flaming wall torch observed on stage 3)
+09284E madball_place_torches
+09284E ; for the stage's torch cells (count from 0xC10E by stage) inside the view: madball_spawn_torch and draw (code)
+0B62D2 madball_spawn_updraft
+0B62D2 ; returns the updraft record at the cell or takes a free one of the 9 records (0x1638 = 0) (code)
+0B6349 madball_updraft_frame_step
+0B6349 ; advances updraft i's frame 0x162F + i, wrapping after 3 (code)
+0B6388 madball_cull_updrafts
+0B6388 ; frees the updrafts outside the view and clears their sprite slots (table 0xBFAB) (code)
+09291D madball_draw_updrafts
+09291D ; for each used updraft: madball_updraft_frame_step, draw_sprite_pair(0xAF) and semi-transparent
+09291D ; blending (sprite_set_global_blend 2, sprite_set_blend_range) (code; "updraft" inferred from 0B644A/0B64D4)
+0929B0 madball_place_updrafts
+0929B0 ; for the stage's updraft cells (count from 0xC122: stages 2 and 4 only) inside the view:
+0929B0 ; madball_spawn_updraft and draw (code)
+0B644A madball_check_updrafts
+0B644A ; a falling ball (state 1) close to a used updraft goes to state 3 (code)
+0B64D4 madball_updraft_lift
+0B64D4 ; in state 3 the y speed [0x160F] is held at no faster than -6 upward (code; the ball is carried up)
+0B5D98 madball_spawn_hazard
+0B5D98 ; returns the hazard record at the cell or takes a free one of the 15: kind 2 (stage data flag 1) starts
+0B5D98 ; on odd frame 1/3/5, kind 1 on even frame 0/2/4, chosen with rand(3) (code; two facings, inferred)
+0B5E41 madball_hazard_frame_step
+0B5E41 ; advances hazard i's frame 0x165F + i by 2, wrapping past 5 back by 4, so each kind keeps its odd or even
+0B5E41 ; frames (code)
+0B5C4C madball_cull_hazards
+0B5C4C ; frees the hazards outside the view and clears their sprite slots 0xA2 + 2i.. (code)
+092C9C madball_draw_hazards
+092C9C ; for each hazard of kind 1 or 2: madball_hazard_frame_step and draw_sprite_pair(0x98) (code; these are
+092C9C ; the records that madball_check_hazards bursts the ball on)
+092AA8 madball_place_hazards
+092AA8 ; for the stage's hazard cells (two lists, counts from 0xC113 and 0xC118) inside the view:
+092AA8 ; madball_spawn_hazard and draw (code)
+0B64ED madball_coin_counter_step
+0B64ED ; advances coin i's counter 0x180E + i; a spinning coin (0-7) wraps 8 -> 0 (code)
+0B652C madball_touch_coins
+0B652C ; every coin in place (0x1817 = 0) within 0x14 px of the ball in x and y gets counter 8, starting
+0B652C ; madball_take_coins' pick-up sequence (code)
+088ADF madball_count_taken_coins
+088ADF ; flags each of the 9 coins in state 2 (taken) at 0x186E + i and counts them in [0x1877] (code)
+086E31 madball_ball_drag
+086E31 ; on the ground (state 0) the x speed [0x160E] moves one step toward 0 each frame; in state 5 it gains -1
+086E31 ; and in state 6 +1 per frame (sloped or moving ground, inferred); in state 7 x and y speed both decay
+086E31 ; (code)
+# --- Puzzle Ball (catalog 287), eighth pass: the glove, the parts panel, the buttons and the board drawing. RAM:
+#     [0x161D] the tool in the glove (1-6 a part of the panel, numbered row by row, 7 the eraser, -1 none), [0x1626]
+#     / [0x1627] the selected part and its turn (0-3), 0x197B + 2*(n-1) part n's count and 0x197C + 2*(n-1) its turn,
+#     0x1975[n-1] 1 = panel slot n selected, [0x160F] the floor cell under the glove, [0x1610] place request,
+#     [0x1615] 1 = the part fits, [0x1CAB] / [0x1CAC] the glove is on RESET / START, [0x1619] / [0x1618] RESET /
+#     START pressed, 0x1645 the board (code) ---
+020000 puzzleball_point_in_rect_n
+020000 ; (x, y, table, n): returns 1 when the point lies in rectangle n ({x0, y0, x1, y1}) of the table (table 0xBBBF:
+020000 ; 3 START, 4 RESET, 5 ERASE) (code)
+02034E puzzleball_cell_at_point
+02034E ; (&point, table 0xB7DB): finds the floor cell whose faces (three point_in_polygon tests, puzzleball_in_face_a/b/c)
+02034E ; contain the point; returns its number, 0 for none (code)
+0202BB puzzleball_in_face_a
+0202BB ; point_in_polygon on the first 5-point face of a cell record (code)
+0202EC puzzleball_in_face_b
+0202EC ; the same with the second face (code)
+02031D puzzleball_in_face_c
+02031D ; the same with the third face (code)
+0207F8 puzzleball_fit_parts_1_2
+0207F8 ; whether parts 1 and 2 fit at the glove's cell on the board 0x1645 (puzzleball_check_fit) (code)
+020D16 puzzleball_fit_part_3
+020D16 ; the same test for part 3 (code)
+023010 puzzleball_fit_part_4
+023010 ; the same test for part 4 (code)
+020A2B puzzleball_fit_parts_5_6
+020A2B ; the same test for parts 5 and 6 (code)
+0232DA puzzleball_fit_eraser
+0232DA ; the same test for the eraser (tool 7): a removable part under the glove (code)
+023610 puzzleball_check_fit
+023610 ; the floor cell under the glove (puzzleball_cell_at_point) into [0x160F], then the tool's fit test by [0x1626]
+023610 ; (switch 0xBC0B); returns 1 when it fits (code)
+023C7A puzzleball_apply_tool
+023C7A ; per frame: [0x1615] = puzzleball_check_fit; on a place request the part is put on the board, or with the
+023C7A ; eraser the part under the glove is taken off (sfx 0x34) and goes back to the panel (sfx 0x35) (code)
+02417D puzzleball_reset_board
+02417D ; RESET: every placed part goes back to the panel counts and the board is rebuilt for the level (code)
+048B67 puzzleball_press_reset
+048B67 ; puzzleball_reset_board and [0x1619] = 0 (code)
+048B7F puzzleball_press_start
+048B7F ; START: [0x1618] = 0, [0x1617] = 1 (the ball runs), puzzleball_start_ball (code)
+048B9D puzzleball_start_ball
+048B9D ; sets the ball's start record (0x1A76) and its path through the board from the entry hole (code; the path
+048B9D ; routines it calls are not decoded)
+095E4F puzzleball_draw_room
+095E4F ; at level start: the wall tiles (sprite 0x75 frames 2/3 along the two walls) and sprite 0x83 at (0x0D, 0xE8)
+095E4F ; (code)
+095F88 puzzleball_draw_clock_face
+095F88 ; sprite 0x17 at (0xC7, 0x0F), the clock behind the time (code; observed clock position)
+096914 puzzleball_draw_erase_label
+096914 ; the eraser icon (sprite 0x73 at (0x0F, 0x11)) and the ERASE label (sprite 0x40 at (0x39, 0x15)) (code,
+096914 ; observed)
+095FAC puzzleball_draw_board
+095FAC ; per frame: the floor tiles (sprite 0x75 frames 0/1), the placed parts (puzzleball_draw_cell_part), the level's
+095FAC ; fixed blocks (puzzleball_draw_level_blocks) and sprite 0x23 (the ball, inferred) (code)
+09657E puzzleball_draw_level_blocks
+09657E ; the fixed blocks of the level [0x1603] (sprites 0x6E, 0x79; each level its own set) (code)
+097259 puzzleball_draw_cell_part
+097259 ; a part on a floor cell, sprites 0x18 / 0x19 / 0x6E by kind (code)
+096B24 puzzleball_draw_panel_frames
+096B24 ; the six panel slots (sprite 0x4D, frame 1 for the selected slot 0x1975) (code)
+096BE9 puzzleball_draw_parts_panel
+096BE9 ; the six parts (sprites 8, 0x12, 0x0A, 0x16, 9, 0x0E with their turns) in two columns at x 0xFA / 0x11B and their
+096BE9 ; counts (code, observed)
+096DCF puzzleball_draw_eraser
+096DCF ; with the eraser selected: sprite 0x70 at the glove over the floor, else on the ERASE icon (0x1F, 0x16) (code)
+096E26 puzzleball_draw_carried_part
+096E26 ; the part carried by the glove (sprite 0x71, frame [0x160A] + 2) at the glove (code)
+09719E puzzleball_draw_reset_button
+09719E ; RESET (sprite 0x7F at (0xF4, 0xD6), frame 1 while the glove is on it); when pressed puzzleball_press_reset
+09719E ; (code)
+0971FA puzzleball_draw_start_button
+0971FA ; START (sprite 0x81 at (0xF4, 0xC1), frame 1 while the glove is on it); when pressed puzzleball_press_start (code)
+0AE394 puzzleball_button_hover
+0AE394 ; [0x1CAB] / [0x1CAC] = 1 while the glove is on RESET / START (puzzleball_point_in_rect_n 4 / 3), cleared when A
+0AE394 ; is released there (code)
+0AEB4C puzzleball_ball_run
+0AEB4C ; while the ball runs: steps it along its path (counter [0x1605], sfx 0x38), sets [0x1A68] = 1 when it reaches the
+0AEB4C ; floor hole (code; that 0x1A68 means the hole is inferred from puzzleball_check_solved; path format not decoded)
+0AED45 puzzleball_ball_reset
+0AED45 ; clears the ball's run variables (0x1605, 0x1617, 0x1638-0x1641, 0x198D-0x198E, 0x1A5B-0x1A74) (code)
+0B51CF puzzleball_panel_pick
+0B51CF ; A on the parts panel: the slot under the glove ((x - 0xEB) / 0x21, (y - 0x0C) / 0x2C) is taken (its count - 1,
+0B51CF ; the previous part goes back); A again on the same part turns it (0-3; parts 2, 3 and 6 do not turn) (code)
+0B53CD puzzleball_floor_click
+0B53CD ; A elsewhere: the cell under the glove ([0x160F]) and a place request when the part fits; on the ERASE label the
+0B53CD ; carried part goes back to the panel and the eraser is taken (tool 7, sfx 0x33) (code)
+# --- eighth pass: shared shell callbacks reached only through far pointers (the tracer did not follow them) ---
+0B4E77 menu_frame_callback
+0B4E77 ; the 64 words from here are the same as bank 0's menu_frame_callback 0x0A4547; its far pointer 0x0B:0x4E77 is
+0B4E77 ; at 0xE77A and is passed to set_frame_callback at 0x0B4C54, so irq5_frame_handler calls it each vblank (code)
+0B5A8B menu_exit_callback
+0B5A8B ; the shape of bank 0's menu_exit_callback 0x07FDE6 (49 of the first 64 words equal; the rest are relocated call
+0B5A8B ; addresses); far pointer 0x0B:0x5A8B at 0xE778, passed to set_exit_callback at 0x0B3A34 (code)
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----

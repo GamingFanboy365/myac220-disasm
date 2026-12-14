@@ -68,6 +68,15 @@ the side that serves. "Net" appears on a net ball.
   4 serve, 5 computer serve, 0x0A rally, 0x0B point result, 0x0C game check, 0x14/0x15 game end
   screen, 0x1A/0x1B match result, 0x65 game won. On the match result A (sfx 0x3F) sets the exit
   catalog.
+- **Ball physics** *(seventh pass)*. The serve toss sets gravity 0x22 and an upward speed of
+  isqrt(2 × gravity × height to go), so the ball peaks exactly at the side's toss height
+  (`tabletennis_serve_toss` 0x051EF9). The serve and returns solve their speeds the same way as
+  Tennis: a depth speed that clears the net and a launch speed that lands the ball on time
+  (`tabletennis_serve_hit` 0x052445). The view is a perspective projection from an eye point onto
+  the screen plane (`tabletennis_project_point` 0x050DC2).
+- **Swing reach** *(seventh pass)*. `tabletennis_swing_reach` (0x052052) gives each swing
+  animation one of three reaches, 0x0A00, 0x0780 or 0x0500, but its case code tests a local that
+  is always 0, so every case returns its first value; the other branches are dead *(code)*.
 
 ## Controls
 
@@ -174,6 +183,9 @@ player records are 0x16ED (side 0) and 0x18EB (side 1); [0x1658] = 0 in one-play
 | `tabletennis_update_players` / `tabletennis_draw_players` | 0x05362A / 0x0519A5 | one or two players |
 | `tabletennis_game_end_screen` / `tabletennis_match_result` | 0x08D458 / 0x08D911 | states 0x14 / 0x1B |
 | `tabletennis_effects_spawn_timer` / `_spawn` / `_update` | 0x08DF4A / 0x08DD12 / 0x08DE87 | effects; the updater skips its body (unused) |
+| `tabletennis_serve_toss` / `tabletennis_serve_hit` | 0x051EF9 / 0x052445 | toss to a set height (gravity 0x22) / serve speeds |
+| `tabletennis_project_point` | 0x050DC2 | perspective projection |
+| `tabletennis_swing_reach` | 0x052052 | reach per swing animation; only the first value of each case is used |
 | [0x1657] | RAM | game state |
 | [0x16BF] | RAM | last hitter |
 | [0x169B]/[0x169C] / [0x16AB]/[0x16AC] | RAM | points / games won of the two sides |

@@ -38,6 +38,18 @@ Code entry points *(code, bank 2)*: case 55 of the program's main switch, at 0x0
 - No match was made: SCORE stayed 0 in 3 000 frames. The clock ran at real time (1:30 at frame
   250, 0:46 at frame 2 875). What happens at 0:00 or when a stack is too tall was not seen.
 
+### Matching *(code, bank 2, seventh pass)*
+
+- Each drum is one **part** of an animal. A stack makes a complete drum figure when one animal's
+  parts 2, 1 and 0 lie in order from the bottom up; animals 6 and 7 have only two parts (1, 0)
+  (`cartoonmatch_check_new_piece_match` 0x075ADE). The completed parts blink (sfx 0x17) and are
+  removed.
+- **Points:** a three-part figure scores **150**, a two-part one **100**. A figure completed by a
+  drum the player dropped scores **200** instead while the chain flag [0x175D] is set; a drop that
+  makes no match clears the flag (0x0739C6, 0x073B5C, 0x073CDA, 0x073E6C, 0x075C09).
+- New drums are picked from rand(table 0x9B49 by level) + 1, so later levels bring more animals
+  (0x063B06).
+
 ## Controls
 
 | Button | Action |
@@ -107,5 +119,6 @@ None found.
 
 ## Open questions
 
-- The match rule (how many drums of the same animal, in a stack or across stacks) and points per
-  match. (The fail conditions are the clock and the stack heights *(code)*.)
+- What sets the chain flag [0x175D] (it doubles points from the player's drops). (Answered: a match
+  is one animal's parts stacked in order, 150 or 100 points; the fail conditions are the clock and
+  the stack heights *(code)*.)

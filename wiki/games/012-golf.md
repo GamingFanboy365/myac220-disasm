@@ -58,6 +58,25 @@ The exact number of A presses per swing (power and accuracy steps) was not worke
   0x0D; the flight ends when [0x1664] reaches [0x1652] or [0x173E] is 1; on the green the putt view replaces
   the shot view.
 
+*(code, bank 0, seventh pass)*
+
+- **Pars** of holes 1–6: 4, 3, 5, 3, 4, 5 (`golf_hole_par` 0x05EABD, table 0xB754; hole 1's Par 4
+  matches the fly-over). A hole is **given up at three times par**: when the strokes reach
+  3 × par − 1 they are set to 3 × par and the hole ends (`golf_check_stroke_limit` 0x05EB04).
+- **Lies.** After a shot lands, lies 4 and 5 put the ball back where it was hit from, with one
+  penalty stroke (`golf_landing_result` 0x0926CB; which terrain they are, for example water or
+  out of bounds, is not pinned). From lie 2 the shot goes a fifth of the distance
+  (`golf_roll_shot_distance` 0x05D7E5; lie 2 as a bunker is *inferred* from its hit sound).
+- **At the cup** (`golf_cup_update` 0x07CFA3): a holed ball plays sfx 0x5D for a soft putt (power
+  up to 0x2F) or 0x5E; a ball that **lips out** plays sfx 0x6F, rolls on and play goes back to
+  the landing view.
+- **Wind** is rolled again for every hole: 3–9 mph from 12 directions 30° apart
+  (`golf_roll_wind` 0x05F48C). The first hole's "6 mph" fits.
+- **Swing power.** While A is held in the shot and putt views, `golf_swing_input` (0x05DAC1)
+  counts the states of key index 0x0A over a 0x2D-frame window and sets the power [0x171E] from
+  that count. No known button maps to key 0x0A; it may be a swing sensor, but that is
+  unconfirmed.
+
 ## Controls
 
 | Button | Action |
@@ -115,9 +134,16 @@ swing power is *(inferred)*.
 
 ## Unused content
 
-None found yet. Checked: all four characters and both hole counts are selectable. The hole
-set-up has exactly six cases, so no hole is left out *(code)*. Not checked: whether the
-characters differ in play.
+Checked: all four characters and both hole counts are selectable. The hole set-up has exactly
+six cases, so no hole is left out *(code)*. Not checked: whether the characters differ in play.
+
+**Unreachable power code** *(code, seventh pass)*: `golf_clamp_power` (0x05F57E) caps the swing
+power [0x171E] at 0x47 and then jumps straight to its epilogue (`PC = 0xF86C` at 0x05F590). The
+730 words after the jump, 0x05F592–0x05F86B, never run; they read the key-0x0A counters
+0x172E/0x172F and end by setting the power from `rand` plus 0x18. *(observed)* In a 3 000-frame
+run with A held for 40 frames every 200 frames, a break on 0x05F57E stopped at frame 542, but a
+break on 0x05F592 never did. Nothing on screen shows it. See
+[Games: unused content](../unused-content-games.md).
 
 ## Notes for ports
 
@@ -145,12 +171,22 @@ characters differ in play.
 | `golf_ball_stopped` / `golf_ball_at_hole` | 0x093DEA / 0x07BAC3 | ball at rest; within 5 of the pin |
 | `golf_play_hit_sfx` / `golf_play_sfx_by_power` | 0x05E476 / 0x05E43C | hit sound by lie, club and power |
 | `golf_draw_scorecard` | 0x05EC53 | state 0x13 |
+| `golf_hole_par` / `golf_check_stroke_limit` | 0x05EABD / 0x05EB04 | pars 4,3,5,3,4,5 / give up at 3 × par |
+| `golf_landing_result` | 0x0926CB | lies 4/5: ball back, one penalty stroke |
+| `golf_roll_shot_distance` | 0x05D7E5 | distance by club, power, rand; lie 2 a fifth |
+| `golf_cup_update` | 0x07CFA3 | holed (sfx 0x5D/0x5E) or lip-out (sfx 0x6F) |
+| `golf_roll_wind` | 0x05F48C | wind 3–9 mph, 30° steps, per hole |
+| `golf_swing_input` | 0x05DAC1 | counts key 0x0A while A is held → power |
+| `golf_clamp_power` | 0x05F57E | power at most 0x47; the rest of the body never runs |
 | [0x1690] / [0x168F] | RAM | hole / holes to play |
+| [0x1691] / [0x171E] | RAM | strokes / swing power |
 | [0x171D] | RAM | club (0x0D putter) |
 
 ## Open questions
 
 - How many presses make a swing, and what do power and accuracy depend on?
-- Does wind change between holes, and does the character's Power / Skill change the shot?
+- Which input key index 0x0A is (it sets the swing power while A is held), and does the
+  character's Power / Skill change the shot? (Answered: wind is rolled again for every hole, 3–9
+  mph *(code)*.)
 - What follows the scorecard after the last hole? Not traced.
 - (Answered: six holes are stored, cases 0–5 of `golf_setup_hole`; A skips the fly-over *(code)*.)

@@ -94,6 +94,7 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `mazecombination_shuffle_puzzles` | 0x05BC28 | puzzle order 0x1630[0..19] |
 | `mazecombination_level_reset` | 0x05B5DD | cursor, moves, board |
 | `mazecombination_read_input` | 0x05BB7B | D-pad glove, A pushes a row/column |
+| `mazecombination_glove_stop` | 0x05A4B1 | the D-pad sets the glove's velocity to ±2; this zeroes it when no direction is held (seventh pass) |
 | `mazecombination_update_blocks` | 0x05B101 | block moves, match test, move limit |
 | `mazecombination_message_state` | 0x077CA7 | state 2 messages |
 | [0x1600] / [0x1601] | RAM | state / message sub-state |
