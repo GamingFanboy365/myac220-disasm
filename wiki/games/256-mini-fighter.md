@@ -52,6 +52,29 @@ Code entry points *(code, bank 3)*:
   Judy, and large hit sparks.
 - The round was still running at frame 2 700 (timer 52); no round end was seen.
 
+### Rules
+
+*(code, bank 3, fourth pass)*
+
+- **A match is best of three rounds.** When a round ends, the fighter with more health gets the
+  round win ([0x161B] player, [0x161C] opponent); the second round win shows the match banner,
+  otherwise the next round starts (`minifighter_update_banner` 0x05589B). The round-over test
+  compares the two fighters' health, so a round that runs out of time goes to the fighter with
+  more health left.
+- **After a match:** a lost match leaves the game. A won match counts in [0x1617] and the next
+  opponent follows on the next stage ([0x161E] + 1, at most 5); after more than four match wins the
+  game leaves (`minifighter_update_banner`). So a full run is five matches *(inferred from "past 4
+  wins")*; whether an ending picture is shown before leaving was not checked.
+- **Banner voices:** each banner plays a voice sound (table 0xE76B): 0x31, 0x39, 0x33, 0x30, 0x32,
+  and for the round banner 0x35–0x38 by the round number (`minifighter_banner_voice` 0x056056;
+  that they are "ROUND n" calls is *inferred*).
+- **Input:** during a fight the player's A, B, Left, Right, Up and Down are read into the fighter's
+  key record (`minifighter_read_player_keys` 0x050361) and turned into moves by 0x050479; which
+  keys make which move was not followed. The computer picks its moves with rand(100)
+  (`minifighter_cpu_control` 0x0522A5).
+- **Hit flash:** a hit can flash the stage palette for 0x18 frames (`minifighter_start_flash`
+  0x054BF2; the large hit sparks seen in play *(inferred)*).
+
 ## Controls
 
 | Button | Action |
@@ -68,7 +91,8 @@ None. The character select is part of the game.
 ## Screens and modes
 
 Select characters → stage → ROUND 1 / FIGHT! → round *(observed)*. Round end, later rounds, a
-next opponent or an ending were not reached. The opponent is chosen at random from the four
+next opponent or an ending were not reached in play; in code a match is best of three rounds and a
+won match leads to the next opponent and stage, up to five (see Rules). The opponent is chosen at random from the four
 other fighters (`minifighter_pick_opponent` 0x05092B) *(code, bank 3)*. The round timer counts
 30 calls per displayed second; at the 2-frame wait that is 60 frames, real time, as observed
 (`minifighter_round_timer` 0x054C6A) *(code)*.
@@ -113,17 +137,22 @@ None found yet. Checked: all five fighters can be reached on the select screen.
 | `minifighter_fight_setup` | 0x054E21 | state 4: stage, fighters, timer 90 |
 | `minifighter_round_timer` / `minifighter_draw_timer` | 0x054C6A / 0x0552DD | 30 calls per second |
 | `minifighter_round_end` | 0x054678 | result poses, round wins, banners |
+| `minifighter_show_banner` / `minifighter_update_banner` | 0x054EC0 / 0x05589B | banners; round to more health, best of three, next opponent |
+| `minifighter_banner_voice` | 0x056056 | banner voices; 0x35–0x38 by round |
+| `minifighter_read_player_keys` / `minifighter_cpu_control` | 0x050361 / 0x0522A5 | player keys; computer moves |
+| `minifighter_draw_hud` | 0x05537E | health bars, names, round-win marks |
 | `minifighter_update_camera` | 0x054A48 | view centred between the fighters |
 | `minifighter_draw_fight` | 0x055C50 | stage, fighters, effects, HUD |
 | [0x1600] | RAM | state 0–5 (5 = fight) |
 | 0x1656 / 0x16DF | RAM | player / opponent fighter records |
 | [0x1618] / [0x161A] | RAM | the two fighters' characters |
-| [0x161B] / [0x161C] / [0x161E] | RAM | round wins / round wins / stage |
+| [0x161B] / [0x161C] / [0x161E] | RAM | player's round wins / opponent's round wins / stage (at most 5) |
+| [0x161D] / [0x1617] | RAM | round number / matches won |
 | [0x163B] / [0x163C] | RAM | round timer seconds / frame count |
 
 ## Open questions
 
 - Full move list and button mapping.
-- Number of rounds and opponents; is there a story or ending? (The opponent is random *(code)*;
-  the round-win and stage counters exist, but the rules that use them were not traced.)
+- Is there an ending picture after the last match? (Answered from code: best of three rounds,
+  the next opponent after each won match, at most five stages; see Rules.)
 - Exact spelling of the names (read from small sprite text).

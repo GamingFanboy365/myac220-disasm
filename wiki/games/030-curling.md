@@ -32,9 +32,12 @@ Code entry points *(code, bank 3)*:
 
 - The HUD at the top left shows **1P** and **COM** scores (both 0 in the runs) and, beside each, a
   row of small markers that count the stones left.
-- A turn starts behind the thrower, looking down the sheet. The view then switches by itself to a
-  top-down view of the house (the target circles) with a blue arrow from the bottom, and then back
-  to the thrower.
+- A turn starts behind the thrower, looking down the sheet. Pressing Left or Right switches to a
+  top-down view of the house (the target circles) with a blue arrow from the bottom; A goes back
+  to the thrower. *(Re-checked: with no input the thrower view stayed from frame 18 to frame 1500
+  (state [0x163E] = 1 throughout); Left at frame 300 gave the house view (state 5, then 6 at frame
+  320) and A at frame 500 the thrower view again (state 0 at 517, 1 at 536). An earlier note here
+  said the view switched by itself; in that run input had been given.)*
 - A vertical yellow bar appears next to the thrower; the thrower slides forward and releases the
   stone.
 - The camera follows the stone down the sheet. Two brooms work in front of it. The house comes into
@@ -43,14 +46,51 @@ Code entry points *(code, bank 3)*:
   are yellow).
 - A full end and the scoring were not followed to the end in the runs (2 700 frames).
 
+### Rules
+
+*(code, bank 3, fourth pass, unless marked)*
+
+- **One end of 8 stones a side.** The sides throw in turn; after the 16th throw the result banner
+  follows and the game returns to the menu (`curling_next_throw_or_end` 0x0AC018,
+  `curling_banner_states` 0x0A51F5). The HUD markers count the stones left.
+- **Aim:** each turn starts at a random aim, 15 − rand(30) (`curling_setup_thrower_view`
+  0x0AB63E); Left/Right turn it within −19..19, one step every 3 ticks, with a click (sfx 0x69)
+  (`curling_draw_aim_arrow` 0x0A4F20). The first Left/Right press opens the top-down house view,
+  where Left/Right held keep turning the arrow and A closes the view (`curling_aim_view_input`
+  0x0ABEF7).
+- **Power:** holding A starts the power bar, which runs up and down by 2 a tick between its ends;
+  letting go throws with the power shown (`curling_read_throw_button` 0x06713B,
+  `curling_power_gauge` 0x0A4857). *(observed: A held from frame 700 to 740 made the power
+  [0x1656] count 0, 2, 4 … 0x16 every second frame from frame 720; the thrower then slid and
+  released the stone and the follow view started at frame 924.)*
+- **Sweeping:** while the stone slides, tapping A sweeps. The sweep rate is 3, 2 or 1 when the
+  last tap was within 8, 16 or 24 ticks, else 0 (`curling_read_sweep_rate` 0x066AA3); it sets the
+  brooms' speed and the sweep sounds (`curling_set_sweep_strength` 0x066BE9). *(observed: A tapped
+  every 8 frames (4 ticks) from frame 1000 gave rate [0x1678] = 3 from frame 1002; after the last
+  tap at 1600 it fell to 2, 1 and 0 at frames 1616, 1632 and 1648.)* How much sweeping changes the
+  slide was not read (`curling_move_stones` 0x068ED8).
+- **The computer** picks a target and the power it needs at tick 40 of its turn and lets the bar
+  run up to it (`curling_com_aim` 0x0ABE9A); it sweeps at a random rate (`curling_com_sweep_rate`
+  0x066B40).
+- **Scoring:** when all stones rest, each stone's distance to the house centre is measured and the
+  stones are ranked (`curling_rank_stones` 0x065CC2); the scores count the ranked stones of each
+  side (`curling_count_score` 0x06614F). Which of the ranked stones count was not
+  read.
+- **Result:** the banner shows win, lose or draw by the two scores, with sfx 0x30, 0x31 or 0x77
+  (`curling_banner_result_setup` 0x0A4D2C; which sound goes with which result is not pinned).
+- **Two players:** the settings hand-over sets a two-player flag [0x1641]
+  (`curling_read_handoff` 0x0AB4AE); then the second player uses the second pad's key codes
+  (0x10/0x11 for Left/Right, 0x14 for A) instead of the computer. The settings screen seen so far
+  offers no two-player choice *(observed)*, so how [0x1641] is set was not found.
+
 ## Controls
 
 | Button | Action |
 |--------|--------|
-| Left / Right | aim: with Left held during the top-down view the arrow leaned left; without input it stayed straight *(observed)* |
-| A | leave the aiming view, then set the power with the yellow bar *(inferred from timing: the view changed after A at frame 330, and the bar and the throw followed A presses)* |
-| Up / A during the slide | sweeping? Not determined *(no visible difference in one run)* |
-| B | effect not determined |
+| Left / Right | aim; the first press opens the top-down house view *(observed)*; aim range −19..19 *(code)* |
+| A | in the house view: back to the thrower *(observed)*; in the thrower view: hold for the power bar, release to throw *(observed)* |
+| A (tapped) during the slide | sweep; faster tapping sweeps harder *(observed: sweep rate 3 with a tap every 8 frames; code)* |
+| B | not read by the throw or sweep routines *(code)* |
 
 ## Settings screen
 
@@ -69,8 +109,12 @@ the game reads RAM 0x0001 at 0x0AB4C3 (bank 3).
 
 ## Screens and modes
 
-Settings → thrower view → house preview → throw → stone follow → house view → computer's turn
-*(observed)*. End-of-end and end-of-game screens were not reached.
+Settings → thrower view → (Left/Right) house view for aiming → (A) thrower view → throw → stone
+follow → house view → computer's turn *(observed)*. In code the state [0x163E] is −10 set-up, −9
+banners, 0 thrower view set-up, 1 throw, 5/6 aiming in the house view, 7 follow-view set-up, 2
+stone follow with sweeping, 30 wait, 3/4 house view after the throw (A there passes the turn); after
+the 16th throw the result banner ends the game *(code, table 0xCA82)*. End-of-game screens were not
+reached in play.
 
 ## Graphics
 
@@ -99,17 +143,38 @@ None found yet. Checked: all four teams and the three difficulty values are sele
 ## Notes for ports
 
 - Logic every second frame (wait argument 2).
-- The house preview appears without input before each throw.
+- The house view for aiming opens only on a Left/Right press *(observed)*.
 - Settings hand-over through RAM 0x0000 with markers 0x03E7 / 0x0378.
 
 ### Code map
 
 *(code, bank 3)* `curling_main` (0x0AC036) is the per-frame handler; `curling_clear_work_ram`
-(0x0AB4F6) and `curling_init_graphics` (0x0ABFB6) run on entry. No game routines have been named
-yet.
+(0x0AB4F6) and `curling_init_graphics` (0x0ABFB6) run on entry.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `curling_setup_thrower_view` | 0x0AB63E | thrower view; random start aim |
+| `curling_next_throw_or_end` | 0x0AC018 | after 16 throws the result banner |
+| `curling_banner_states` / `curling_banner_result_setup` | 0x0A51F5 / 0x0A4D2C | start and result banners |
+| `curling_player_aim_input` / `curling_aim_view_input` | 0x0ABD8E / 0x0ABEF7 | aim keys; house view for aiming |
+| `curling_read_throw_button` / `curling_power_gauge` | 0x06713B / 0x0A4857 | A hold/release; power bar ±2 |
+| `curling_update_thrower` / `curling_release_stone` | 0x066A1F / 0x0667EC | slide and release |
+| `curling_read_sweep_rate` / `curling_set_sweep_strength` | 0x066AA3 / 0x066BE9 | tap rate 3/2/1; broom strength |
+| `curling_com_aim` / `curling_com_sweep_rate` | 0x0ABE9A / 0x066B40 | computer's throw and sweeping |
+| `curling_move_stones` / `curling_collide_pair` | 0x068ED8 / 0x067FA4 | stone motion and knocks |
+| `curling_rank_stones` / `curling_count_score` | 0x065CC2 / 0x06614F | distances to the house centre (0xA0, 0x6E); scores |
+| `curling_house_view_input` | 0x0ABBD3 | A passes the turn |
+| `curling_read_handoff` | 0x0AB4AE | settings words 2–5 → [0x1641], [0x1642], [0x1653], [0x1654] |
+| [0x163E] | RAM | state (table 0xCA82) |
+| [0x1651] / [0x1641] | RAM | side to throw / two-player flag |
+| [0x1664] / [0x1665] / [0x16E4] | RAM | stones thrown by each side (max 8) / throws so far |
+| [0x167C] / [0x1656] / [0x1678] | RAM | aim / power / sweep rate |
+| [0x164F] / [0x1650] | RAM | 1P / COM score |
 
 ## Open questions
 
-- Exact controls for power, curl and sweeping.
-- Number of stones and ends; scoring display.
-- Effect of the difficulty setting.
+- Whether the stone curls, and how much sweeping changes its slide.
+- The exact scoring rule after the ranking.
+- Effect of the difficulty setting (one of the hand-over words [0x1642]/[0x1653]/[0x1654]
+  *(inferred)*).
+- (Answered: one end of 8 stones a side; A hold/release for power; tapping A sweeps.)

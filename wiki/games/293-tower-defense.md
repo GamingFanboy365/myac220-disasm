@@ -41,12 +41,43 @@ when it is newly pressed, sets RAM 0x1601 to 3, which leads to the exit *(code)*
   HUD across the top: **LEVEL 01**, **LIFE 09**, **SCORE 0000** and **$ 0080**.
 - Along the bottom is a build bar: a blue **START** button and eight tower icons (a wooden tower,
   a pot, a barrel cannon and others; the dearer ones are drawn greyed out).
-- No wave was started and no tower was placed in the runs, so enemies, prices and damage were not
-  seen.
+- No wave was started and no tower was placed in the runs, so enemies and damage were not seen.
+  *(A later run: A at frame 300, Left 320–350, A at 400 and 460 opened the grass map; the bar
+  showed START and eight icons, three in colour.)*
 - *(code)* Each enemy that reaches the end of the path costs one LIFE; LIFE is kept in 0–99, and at
   0 a game-over message ends the game (`towerdefense_add_life` 0x06B21D,
   `towerdefense_move_enemies` 0x06BD2A). After a level-clear message the next level's waves and
   money are loaded.
+
+### Rules
+
+*(code, bank 3, fourth pass, unless marked)*
+
+- **Towers:** the build bar holds **eight** tower types (START plus eight icons, *observed*). Their
+  records are 6 words each in the table at 0xD16E (read from the ROM); word 0 is the price and
+  word 5 the upgrade price:
+
+  | Type (bar position) | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+  |---|---|---|---|---|---|---|---|---|
+  | Price | 20 | 30 | 50 | 120 | 140 | 200 | 300 | 450 |
+  | Upgrade | 15 | 20 | 40 | 80 | 110 | 250 | 250 | 0 |
+
+  An icon is drawn in colour when the money covers its price (`towerdefense_update_build_bar`
+  0x06ACB6 loops over types 0–7). *(observed: with $ 0080 at the start of level 1 the first three
+  icons were in colour and the other five grey, as the prices 20/30/50 vs 120 and up predict.)*
+  The fourth-pass symbol note says 7 records; the loop bound (0x06ACD7, types 0–7), the bar-slot
+  loop in `towerdefense_build_bar_slot` (0x06B054) and the eight icons on screen show 8.
+- **Building:** A on an affordable icon picks that type; A on a free map cell then builds it and
+  pays the price (`towerdefense_build_bar_click` 0x06B0C1, `towerdefense_place_tower` 0x06C0C1).
+- **Upgrade and sell:** A on a placed tower selects it and opens a panel with the upgrade price
+  and the sell price (`towerdefense_draw_tower_panel` 0x06E0F7). Upgrading pays the type's upgrade
+  price and works up to tower level 6 (`towerdefense_upgrade_tower` 0x06DD3C); selling frees the
+  cell and refunds **half the price** (`towerdefense_sell_tower` 0x06DD07).
+- **Waves** start only when A is pressed on the START button (x 9, y 0xCC, 26 × 26 pixels;
+  [0x163D] = 1).
+- **Kills:** an enemy at 0 health gives **+10 score** and money by its kind
+  (`towerdefense_destroy_enemy` 0x06CCDE). Money and score are both kept within 0–9999. Each enemy
+  carries a health bar above it (`towerdefense_draw_enemy` 0x06D813).
 
 ## Controls
 
@@ -96,6 +127,12 @@ None found.
 | `towerdefense_map_select_setup` / `towerdefense_select_map` | 0x06AF20 / 0x06E77B | SELECT MAP: first A selects, second A starts |
 | `towerdefense_game_setup` / `towerdefense_next_level` | 0x06AECD / 0x06AAA8 | object pools, path, level data, money |
 | `towerdefense_read_keys` / `towerdefense_handle_pointer` | 0x06B42A / 0x06B3C3 | A on build bar, tower or map |
+| `towerdefense_build_bar_click` / `towerdefense_update_build_bar` | 0x06B0C1 / 0x06ACB6 | pick a tower type; START; affordable icons |
+| `towerdefense_place_tower` | 0x06C0C1 | A on a free cell with a type chosen: build and pay |
+| `towerdefense_tower_panel_click` | 0x06DD83 | A on a placed tower: select; upgrade or sell buttons |
+| `towerdefense_upgrade_tower` / `towerdefense_sell_tower` | 0x06DD3C / 0x06DD07 | upgrade to level 6; half refund |
+| `towerdefense_destroy_enemy` | 0x06CCDE | +10 score, money by enemy kind |
+| `towerdefense_add_money` / `towerdefense_add_score` | 0x06B1F1 / 0x06B1D9 | both kept within 0–9999 |
 | `towerdefense_move_enemies` | 0x06BD2A | enemies along the path; at the end LIFE − 1 |
 | `towerdefense_add_life` | 0x06B21D | LIFE 0–99; at 0 game over |
 | `towerdefense_update_message` | 0x06E638 | LEVEL nn, level clear, end messages |
@@ -103,10 +140,13 @@ None found.
 | [0x1600] / [0x1601] | RAM | state 0–4 / screen transition |
 | [0x1603] / [0x1604] | RAM | level / chosen map (0/1) |
 | [0x161D] | RAM | LIFE (0–99) |
+| [0x161B] / [0x161C] | RAM | money / score (0–9999) |
+| 0xD16E | ROM table | tower types, 6 words each (price, …, upgrade price) |
 | [0x1610] / [0x1611] | RAM | message / its timer |
 | 0x1624 / [0x1648] | RAM | pointer record / enemy list head |
 
 ## Open questions
 
-- Tower list, prices and effects; number of waves and levels; what the snow map changes. (The
+- What each tower does (range, damage, shot kind) and what the eighth type, whose upgrade price is
+  0, does when upgraded; number of waves and levels; what the snow map changes. (The
   level count was not read from the code; message 3 is probably "all levels done" *(inferred)*.)

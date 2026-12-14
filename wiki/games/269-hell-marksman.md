@@ -54,6 +54,18 @@ Code entry points *(code, bank 3)*:
   at once and the twelfth shot takes the oldest. The archer's fall routine tests stuck arrows as
   floor (`hellmarksman_player_fall` 0x045C7A, `hellmarksman_check_arrow_footing` 0x0421F0), so
   the archer can stand on them.
+- *(code, fourth pass)* **Enemies** come in **7 types**, each with its own sprites and dying
+  animation (`hellmarksman_draw_enemy_type1` … `_type7`, 0x03A628–0x03C2F2). Each enemy record
+  starts with its hit points; an arrow takes 1 or 2 of them (0x047F59), and at 0 the enemy plays
+  its dying animation and is removed (`hellmarksman_draw_enemy_dying` 0x03D68E), so some enemies
+  need more than one arrow. Walking enemies step 2 pixels every 7, 10 or 12 ticks by type (table
+  0xB4DF: types 1, 4, 6 every 7; type 3 every 10; types 5, 7 every 12; type 2 does not walk this
+  way) and turn at walls, ledge ends and sometimes at random (`hellmarksman_enemy_walk_step`
+  0x042BAF, `hellmarksman_enemy_try_left` 0x042C5B).
+- *(code, fourth pass)* The scrolling levels (level index 3–7, shown as LEVEL 4–8) move the view in
+  16-pixel map steps when the archer nears an edge (`hellmarksman_scroll_left` … `_down`,
+  0x048390–0x0484E8). Only level 4 has the **moving platforms** (five records, sprite 0x1F;
+  `hellmarksman_shift_platforms_x` 0x048ABD runs only while [0x1605] = 3).
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move and A to shoot, and says the arrows both kill the devils and
 help the player reach places that cannot otherwise be reached. The stuck arrows seen in the
@@ -110,11 +122,15 @@ Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/
 | `hellmarksman_check_player_hit` / `hellmarksman_player_death` | 0x0473B4 / 0x03F4ED | half heart lost / death → game over |
 | `hellmarksman_apply_item` | 0x044FAE | item effects (types 1–6) |
 | `hellmarksman_check_level_clear` | 0x044053 | all enemies dead, no items left |
+| `hellmarksman_draw_enemy_type1`…`7` / `hellmarksman_draw_enemy_dying` | 0x03A628–0x03C2F2 / 0x03D68E | seven enemy types; dying animations |
+| `hellmarksman_enemy_walk_step` | 0x042BAF | 2 px every 7/10/12 ticks by type |
+| `hellmarksman_scroll_left` / `_right` / `_up` / `_down` / `hellmarksman_scroll_world` | 0x048390 / 0x048401 / 0x048477 / 0x0484E8 / 0x048557 | view scrolling, levels 4–8 |
+| `hellmarksman_shift_platforms_x` | 0x048ABD | moving platforms, level 4 only |
 | `hellmarksman_state_level_clear` / `_all_clear` / `_game_over` | 0x0392EF / 0x03937A / 0x03926F | states 3, 4, −1 |
 | [0x1601] | RAM | state (5 load, 2 banner, 1 play, 3 clear, 4 all clear, −1 game over) |
 | [0x1602] / [0x1603] / [0x1605] | RAM | score / health in half hearts (0–6) / level 0–7 |
 | [0x19EA] / [0x19EB] / [0x19EC] | RAM | player x / y / facing |
-| 0x1646 / 0x19F6 / 0x1ADA | RAM | enemy records / 11 arrow records (next [0x1617]) / 8 item records |
+| 0x1646 / 0x19F6 / 0x1ADA | RAM | enemy records (0x15 words; +0 hit points, +2 type 1–7) / 11 arrow records (next [0x1617]) / 8 item records |
 
 ## Open questions
 

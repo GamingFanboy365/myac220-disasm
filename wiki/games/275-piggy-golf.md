@@ -36,25 +36,56 @@ Code entry points *(code, bank 3)*:
   for the hole *(inferred)*; the first counts strokes.
 - The course is a maze of green tiled blocks with red-and-yellow rails, a palm-like tree, and a
   flag on a lower ledge at the bottom left. The ball starts at the top left.
-- Before each shot an arrow in front of the pig swings through angles; the pig then swings and the
-  ball rolls. A spiral swirl marks where the pig is placed for the next shot.
+- Before each shot an arrow in front of the pig shows the aim; the pig then swings and the ball
+  rolls. A spiral swirl marks where the pig is placed for the next shot. The arrow turns only with
+  Left/Right *(re-checked: with no direction input the aim [0x1635] stayed at 0x14 from frame 1 to
+  the shot; the earlier wording "swings through angles" came from a run with Left/Right holds)*.
+- *(observed)* A held from frame 400 to 440 filled the power counter 1, 2, 3 … one step every
+  second frame; on release the pig swung (pig state 1 at frame 442) and the ball went into the
+  hole on hole 1 (phase 2 at frame 840). A scorecard followed at once with the hole numbers
+  **1–10**, a second row **1 2 3 4 6 7 9 10 11 12** (the table at RAM 0x2170) and the hits row
+  **1 0 0 …**, and a pig with a **COMPLETED !** banner.
 - In the generic run the ball went along the top rail, down to the middle ledge and back, and
   Hits reached 12/1 by frame 2600 without holing out.
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives Left/Right to adjust the angle and A to confirm, and says the player only has to
 set the strength and angle, with obstacles along the way.
 
+### Rules
+
+*(code, bank 3, fourth pass)*
+
+- **Shot:** holding A makes the power counter run through 0..26 (shown as the gauge); letting go
+  swings with that power (`piggygolf_pig_input` 0x05A34D). The ball's speed is the aim direction
+  scaled by the power, sfx 0x15, and each shot adds one hit (`piggygolf_hit_ball` 0x059CE8).
+- **Aim:** Left/Right step the aim angle, with a 16-tick repeat while held; passing angle 13/14
+  turns the pig round to the other side of the ball (`piggygolf_set_pig_facing` 0x059E2E).
+- **Hits:** there is no stroke limit; the hits of a hole are only capped at 99
+  (`piggygolf_add_hits` 0x0598C1). A ball that leaves the screen (left of −0x20, right of 0x15F or
+  below 0x10F) is put back (`piggygolf_ball_lost` 0x059F1D, `piggygolf_reset_ball` 0x059F6B;
+  where it is put back is *inferred*: the last position). When the ball has stopped the pig is
+  placed beside it for the next shot (`piggygolf_place_pig` 0x059E7F).
+- **Holes:** **10** ([0x1603] 0–9). After each holed ball the scorecard shows; A goes on to the next
+  hole. After the tenth hole (index 9) the final scorecard shows instead, and A leaves the game
+  (`piggygolf_draw_phase` 0x05B80C, `piggygolf_scorecard_input` 0x05A507).
+- **HUD:** "Level" is the hole number and "Hits" shows the hits of the hole over the per-hole value
+  at RAM 0x2170 (`piggygolf_hole_par` 0x05989F), which is also the second scorecard row. That this
+  is par is *inferred*; the observed row 1, 2, 3, 4, 6, 7, 9, 10, 11, 12 rises steadily, so it may
+  also be something else (for example a running target).
+
 ## Controls
 
 | Button | Action |
 |--------|--------|
-| Left / Right | adjust the angle *(from the Denver overview; the arrow was seen at several angles)* |
-| A | confirm / hit *(inferred: a shot followed each A press in the generic run)* |
+| Left / Right | adjust the angle, 16-tick repeat when held *(code; Denver overview)* |
+| A | hold to fill the power, release to swing *(observed)*; on the scorecard: next hole, or leave after hole 10 *(code)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
 
-Play starts at once *(observed)*. The end of a hole was not reached.
+Play starts at once *(observed)*. Hole banner → play → holed → scorecard (*observed* for hole 1)
+→ next hole; after hole 10 the final scorecard and the menu *(code)*. In code [0x164E] is the
+phase: 0 play, 1 after the banner, 2 holed, 3 hole banner, 4 scorecard, 5 final scorecard.
 
 ## Graphics
 
@@ -76,9 +107,24 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 
 ### Code map
 
-*(code, bank 3)* `piggygolf_main` (0x05BAF5) is the per-frame handler. No other routine of this
-game has been named yet.
+*(code, bank 3)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `piggygolf_main` | 0x05BAF5 | per-frame handler |
+| `piggygolf_setup_hole` | 0x059B4C | loads hole [0x1603]: map, objects, ball and pig start |
+| `piggygolf_pig_input` | 0x05A34D | A hold power 0..26, release swings; Left/Right aim |
+| `piggygolf_hit_ball` / `piggygolf_add_hits` | 0x059CE8 / 0x0598C1 | shot; hits per hole capped at 99 |
+| `piggygolf_update_ball` / `piggygolf_check_holed` | 0x05A20F / 0x05A037 | ball stopped; holed test |
+| `piggygolf_ball_lost` / `piggygolf_reset_ball` | 0x059F1D / 0x059F6B | ball off the screen put back |
+| `piggygolf_draw_phase` / `piggygolf_scorecard_input` | 0x05B80C / 0x05A507 | banner, scorecards; A next hole or leave |
+| `piggygolf_draw_hud` / `piggygolf_hole_par` | 0x05B128 / 0x05989F | Level and Hits n/m |
+| `piggygolf_fade_states` | 0x05BA8F | fades; leave to catalog + 100 |
+| [0x1603] / [0x164E] | RAM | hole 0–9 / phase |
+| 0x1644 / 0x2170 | RAM | hits per hole / the per-hole second number |
+| 0x160A / 0x1627 | RAM | ball record / pig record (+9 state, +0x0C power, +0x0E aim) |
 
 ## Open questions
 
-- Is power set by a second press or by holding A? Is there a stroke limit?
+- What the per-hole number at RAM 0x2170 is (par is *inferred*) and where it is filled in.
+- (Answered: power is set by holding A; no stroke limit, only a cap of 99 per hole.)
