@@ -104,6 +104,11 @@ Ice Hockey's in bank 3 *(observed)*.
 6-bpp 19; most common sizes 16×32 (14), 64×64 (9), 16×16 (8)), 1 layer image and no meta-sprites.
 The run starts the game directly, so it covers only the screens reached with that input.
 
+*(code, bank 0, ninth pass)* Before the sprites are drawn, `basketball_set_ball_layer` (0x0857C7)
+clears sprites 0–0x14 and sets the sprite slot bases by the ball's depth (0x16B9/0x16BA), in
+three bands. The slot order decides what is drawn on top, so this is how the ball passes behind
+or in front of the hoop *(inferred)*.
+
 ## Sound
 
 *(observed with `MYAC_SPU_TRACE=1` and `-a`)* Loud background music throughout (many repeating
@@ -156,6 +161,7 @@ effects on top (0x13FD3B, 0x1407B5 after shots; 0x0DA0F5 and 0x0D6993 near the e
 | `basketball_goal_reached` / `basketball_update_score` | 0x085B15 / 0x085BAF | goal by level (table 0xE7B8) / COMPLETED! |
 | `basketball_points_for_streak` | 0x085C6D | 100 / 200 / 400 / 800 |
 | `basketball_move_hoop` / `basketball_set_hoop_speed` | 0x0857A2 / 0x085F01 | hoop slide / faster near the goal, sfx 0xB2 |
+| `basketball_set_ball_layer` | 0x0857C7 | sprite slot order by ball depth (ball behind or in front of the hoop, inferred) |
 | `basketball_msg_time_up_anim` / `basketball_msg_winner_begin` / `basketball_msg_completed_anim` | 0x08B031 / 0x08B0DA / 0x08B192 | after time up; 2-player winner; next level or CONGRATULATION! |
 | [0x1666] / [0x16AA] / [0x1699] / [0x169B] | RAM | game state / level 0–9 / score / goal |
 | [0x168E] / [0x168F] | RAM | clock minutes / seconds |
