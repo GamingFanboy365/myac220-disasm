@@ -61,6 +61,12 @@ Code entry points *(code, bank 3)*:
   the boss starts with energy 100 (`citybattle_init_boss` 0x037033) and fires its own shot list
   aimed at the ship. A road enemy is copied from a level table every 0x1D frames
   (`citybattle_spawn_ground_enemy` 0x035932).
+- **Enemy kinds** *(ninth pass)*. Each enemy kind has its own routine (`citybattle_enemy_kind0`
+  0x033732 … `citybattle_enemy_kind9` 0x034AE7). Kinds 0 and 1 only move; kinds 2 and 3 fire
+  kind-6 shots; kind 4 aims at the ship and fires a kind-3 shot; kind 5 moves but never fires;
+  kind 6 aims and fires two kind-3 shots; kind 7 fires kind-3 shots timed against the ship's
+  height (timing inferred); kind 8 is a large enemy firing kind-3 and kind-6 shots; kinds 8 and 9
+  die in a chain of explosions.
 
 ## Controls
 
@@ -128,6 +134,7 @@ None found yet. Not examined beyond the first part of level 1.
 | `citybattle_main` / `citybattle_init` | 0x030000 / 0x030094 | per-frame handler / set-up on entry |
 | `citybattle_load_level` | 0x03010B | state 0: palettes, 0x200 × 0xD0 map |
 | `citybattle_level_intro` | 0x030629 | state 1: LEVEL banner |
+| `citybattle_enemy_kind0` … `citybattle_enemy_kind9` | 0x033732 … 0x034AE7 | one routine per enemy kind; kind 5 never fires, 8 and 9 end in chain explosions |
 | `citybattle_state_play` | 0x0306B2 | state 2: per-frame play |
 | `citybattle_state_level_clear` | 0x030834 | state 3: next level; after level 4 → state 4 |
 | `citybattle_state_game_complete` | 0x030F83 | state 4: final banner → menu |

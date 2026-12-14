@@ -41,6 +41,15 @@ Code entry points *(code, bank 3)*:
   stands on the right; a yellow figure stands at the far left. Two red corner marks float above, and
   yellow arrows blink at three places (hints *(inferred)*).
 - A white hand cursor moves with the D-pad. Nothing was placed and nothing walked in the scripted runs.
+- *(code, bank 3, ninth pass)* **Arrows guide the walker.** The walker turns to an arrow's
+  direction when it walks into it (sfx 0x1C), and reaching the exit (a kind-1 object ahead of it)
+  ends the level (`blocksquad_walker_meet_objects` 0x07E1DA). Arrows are placed from the HUD
+  buttons: A on a button picks an arrow kind, and the arrow is made at the board cell
+  (`blocksquad_place_arrow` 0x07E911, called from `blocksquad_cursor_click` 0x07E978). A cell can
+  take an arrow only if it is on the board, not a wall and empty (`blocksquad_cell_free`
+  0x07F099). `blocksquad_take_back_arrows` (0x07E82F) removes every placed arrow and gives it back
+  to its button (called from `blocksquad_update_buttons` 0x07E872; which input triggers it was not
+  followed).
 - The [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move and A to set the direction of an arrow; the text says Peter has lost
   his rabbit and the arrows must show the way to it.
 
@@ -96,6 +105,9 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `blocksquad_move_cursor` / `blocksquad_cursor_click` | 0x07EC50 / 0x07E978 | hand cursor; A on an arrow button or board cell |
 | `blocksquad_update_walker` | 0x07E7C7 | walker follows the arrows; checks what it reached |
 | `blocksquad_level_result` | 0x07E0D0 | message when the walker reaches its goal |
+| `blocksquad_walker_meet_objects` | 0x07E1DA | arrows turn the walker (sfx 0x1C); the exit ends the level |
+| `blocksquad_place_arrow` / `blocksquad_take_back_arrows` | 0x07E911 / 0x07E82F | place an arrow / give all placed arrows back |
+| `blocksquad_cell_free` | 0x07F099 | on the board, not a wall, empty |
 | `blocksquad_update_message` | 0x07F342 | banner, then retry, next level or leave |
 | `blocksquad_draw_sprites` | 0x07F4A3 | walkers, objects, HUD, cursor, message |
 | [0x1600] / [0x1601] | RAM | state (1 set-up, 2 play) / screen transition |

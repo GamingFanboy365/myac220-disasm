@@ -69,6 +69,16 @@ Play → RESULTS (with a fixed HI-SCORE 20000 *(observed in two runs)*) → play
 
 *(observed)* Night skyline with lit windows, a crescent moon, clouds and palm trees; large detailed bus sprites in several colours.
 
+*(code, bank 1, tenth pass; each layer observed missing with its routine patched to return at
+once, catalog 65)* The scenery is three sprite layers:
+
+- **Sky:** the moon and clouds (4 records at 0x19CD) move only every other frame and are drawn
+  at half the vertical view shift, a parallax layer (`happynight_sky_update` 0x080341).
+- **Roadside:** the palm trees (4 records at 0x17FD) wrap from x −100 to 0x1A4 and take the next
+  frame from a fixed sequence (table 0xB693) each time (`happynight_roadside_update` 0x082272).
+- **Road:** the grey road and the yellow and white kerb line (6 records at 0x174F) along the
+  bottom of the screen (`happynight_road_update` 0x081F7F).
+
 ## Sound
 
 *(observed with `MYAC_SPU_TRACE=1`, `-c 65 -f 2400`, no input)* Sample starts per 300 frames: 69, 71, 75, 70, 78, 61, 76, 70;
@@ -103,6 +113,7 @@ Play → RESULTS (with a fixed HI-SCORE 20000 *(observed in two runs)*) → play
 | `happynight_flap` / `happynight_drop` / `happynight_walk_on_roof` | 0x0823CD / 0x0823A7 / 0x08245B | A, B, Left/Right |
 | `happynight_chick_update` / `happynight_count_cars_passed` | 0x080872 / 0x0817C8 | landing points, crash, street / +10 a car |
 | `happynight_item_timer` / `happynight_take_item` | 0x08212B / 0x08191D | item every 700 frames / energy −30 or full |
+| `happynight_sky_update` / `happynight_roadside_update` / `happynight_road_update` | 0x080341 / 0x082272 / 0x081F7F | scenery layers: moon and clouds (parallax) / palm trees (sequence 0xB693) / road and kerb |
 | [0x160F] / [0x1628] | RAM | energy 0–70 / car the chick stands on (−1 in the air) |
 
 ## Open questions

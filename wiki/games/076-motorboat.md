@@ -51,6 +51,9 @@ Code entry points *(code, bank 4)*:
   (`motorboat_player_touch` 0x03E0CB). The **winner is the first boat over the finish line**, not
   the one with more points (`motorboat_check_finish` 0x03FDD1). A win leads to the next race and
   after the **fourth race** an all-clear message; a loss gives GAME OVER and the menu.
+- *(code, ninth pass)* The player's speed is kept within 0..0x140 (320, the boost top speed) and
+  moves toward its target by at most 2 a frame (`motorboat_player_speed_limit` 0x03D7FB). Points
+  are shown as number pop-ups that rise 6 pixels a step (`motorboat_draw_popups` 0x07C40C).
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives Left/Right to move and A to speed up, and describes steering round obstacles and
 controlling speed as the key to winning.
@@ -104,6 +107,7 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `motorboat_player_touch` / `motorboat_cpu_touch` | 0x03E0CB / 0x03F84C | boost, bump, spin, crash, points |
 | `motorboat_check_finish` | 0x03FDD1 | first boat over the line wins |
 | `motorboat_boost_timer` | 0x03DCF9 | boost time [0x163A]; at 0 top speed [0x162E] back to 280 |
+| `motorboat_player_speed_limit` / `motorboat_draw_popups` | 0x03D7FB / 0x07C40C | speed 0..0x140, ±2 a frame toward the target / points pop-ups |
 | `motorboat_spawn_finish_object` | 0x03DF24 | once the player's distance reaches [0x160B]: an object of kind 0x0A (the finish line *inferred*) |
 | `motorboat_animate_player` / `motorboat_player_pose` | 0x03D86D / 0x03D8FA | boat pose: still, straight, steering either way, spinning (seventh pass) |
 | `motorboat_add_points` | 0x03FDFF | SCORE boxes |

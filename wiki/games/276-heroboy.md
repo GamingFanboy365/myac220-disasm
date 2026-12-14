@@ -36,15 +36,27 @@ Code entry points *(code, bank 3)*: case 276 of the program's main switch, at 0x
 - Green saucer-shaped objects on purple rings drift across. In the scripted run the boy ran into
   one: a yellow star burst, and the energy bar dropped.
 - The boy flies with his cape out (horizontal pose) at times; this was seen during held
-  directions *(observed)*, but how he reaches the windows was not determined.
+  directions *(observed)*.
+- *(code, bank 3, ninth pass)* **Flying is on A.** Holding A makes the boy fly up (y speed toward
+  −6, top at y 0x1D); without A he sinks (toward +6) back to the ground at y 0xC8
+  (`heroboy_boy_control` 0x08C395). Left / Right speed him up to 5 / 4 pixels a frame within x
+  0x27–0x118 and turn him (`heroboy_boy_left_right` 0x08C2A4). *(observed)* With A held from frame
+  300 to 400 (`-c 276`, `MYAC_WATCH=16FD`), the boy's y went from 0xC8 up to 0x1A by frame 378,
+  stayed there, and after A was let go sank back to 0xC8 by frame 472. So he reaches the upper
+  windows by holding A. How a rescue is scored was not followed.
+- *(code, ninth pass)* **Saucers** move left 2 pixels a frame with a bobbing height. Touching one
+  (within 0x2C × 0x22 pixels) plays sfx 0xE, costs 1 energy and pushes the boy back; at energy 0
+  the game ends (state 605, sfx 4) (`heroboy_update_saucers` 0x08C068). This fits the observed
+  star burst and drop of the energy bar.
 - The score stayed 00000 in both runs: nobody was rescued.
 
 ## Controls
 
 | Button | Action |
 |--------|--------|
-| D-pad | move the boy; a flying pose was seen while directions were held *(observed)* |
-| A, B | no effect determined *(observed)* |
+| D-pad | move the boy; a flying pose was seen while directions were held *(observed)*; Left/Right up to 5/4 px a frame *(code, 0x08C2A4)* |
+| A | hold to fly up, let go to sink back to the ground *(code, 0x08C395; observed: y 0xC8 → 0x1A while held)* |
+| B | no effect determined *(observed)* |
 | Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
 
 ## Screens and modes
@@ -87,10 +99,13 @@ None found.
 | `heroboy_state_play` | 0x08C552 | state 601: scroll, updates, drawing (0x08B9A3) |
 | `heroboy_draw_result` | 0x08C6AD | state 602: result screen with three numbers |
 | `heroboy_handle_fade_request` | 0x08AE07 | fade request in [0x1602] |
+| `heroboy_boy_control` / `heroboy_boy_left_right` | 0x08C395 / 0x08C2A4 | A flies up, sinks without A / Left-Right movement |
+| `heroboy_update_saucers` / `heroboy_spawn_saucer` | 0x08C068 / 0x08B0D2 | saucers: touch costs 1 energy, energy 0 ends the game / respawn |
 | [0x1605] | RAM | state 600–605 |
+| [0x16FC] / [0x16FD] / [0x1703] | RAM | boy x / y (0x1D top, 0xC8 ground) / energy |
 | [0x160B]–[0x160D] | RAM | the numbers on the result screen |
 
 ## Open questions
 
-- How a rescue is made (fly to a window and press a button?), what it scores, and what ends the
-  game (energy bar empty?).
+- How a rescue is made at a window and what it scores. (Answered: holding A flies the boy up;
+  the game ends when the energy reaches 0, one per saucer touched *(code)*.)

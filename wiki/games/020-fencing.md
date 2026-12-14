@@ -117,6 +117,17 @@ None found yet. Checked: all four characters and the three difficulties are sele
 statistics are shared with Boxing (see above), and the "OPPONENTS" label does not match what the
 choice does.
 
+**A computer check that may never be used** *(candidate, ninth pass)*. `fencing_cpu_check_record`
+(0x04855E) returns 1 when a record at 0x174B + 0x41 × [0x1631] has +5 set, the fencers are more
+than 0x81 apart and the record's +2 lies 0x64–0x95 in front of the computer fencer; the computer
+then skips its B attack and walks forward when the gap is over 0xDC (`fencing_cpu_control`
+0x0485DA) *(code)*. That record overlaps the effect list at 0x1741 and [0x1631] stays 0, so it
+looks like a check kept from other code *(inferred)*. The only call is at 0x048674, reached only
+when a fencer record's word +0x50 is 1. *(observed)* A break on 0x04855E never stopped in a
+1 500-frame bout (A at 300, Right held 320–600) or in a 3 600-frame bout with A and B taps and
+alternating Left/Right holds every 60 frames. Not shown to be unreachable (what sets +0x50 was not
+traced), so it is not listed on the unused-content page.
+
 ## Notes for ports
 
 - Logic every frame (wait argument 1).

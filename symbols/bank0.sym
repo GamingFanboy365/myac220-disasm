@@ -6018,7 +6018,7 @@
 06836D ; pick markers [0x1677], the pair flash 0x162E/0x162F and the cursor [0x1675] at (0x98, 0x70). Its argument
 06836D ; ([0x162D]) is not used (code)
 0684DE linkingpet_clear_text_rows
-0684DE ; clears ten 16-pixel text rows from y 0x30 (text_clear_span over the cells from linkingpet_text_cell) (code)
+0684DE ; clears ten 16-pixel text rows from y 0x30 (text_clear_span over the cells from text_cell_index) (code)
 068543 linkingpet_restore_tile_bg
 068543 ; (tile index): copies the board background tiles around a removed tile (28 x 28 cell at column * 28 - 9,
 068543 ; row * 28 + 12) from the layer opened at 0x1685 into 0x167C (code)
@@ -6067,9 +6067,11 @@
 069E19 ; path pieces (sprite 0x65) and pair removal with linkingpet_remove_pair and linkingpet_award_pair, level-clear
 069E19 ; and game-over banners (sprites 0x6B-0x72), rearranging (linkingpet_rearrange_board), exit_to_catalog, the score
 069E19 ; digits and the magnifier count (code)
-06E8EE linkingpet_text_cell
-06E8EE ; (x, y, w, h, px, py): text_wrap_rect on the arguments, returns x / w (code; only caller
-06E8EE ; linkingpet_clear_text_rows)
+06E8EE text_cell_index
+06E8EE ; (layer_w, layer_h, cell_w, cell_h, x, y): text_wrap_rect gives the column and row of pixel (x, y) wrapped into
+06E8EE ; the layer; returns row * (layer_w / cell_w) + column (code; the same code as bank 1 0x083CD2 text_cell_index,
+06E8EE ; compared word by word: only the call and jump targets differ; tenth pass, was linkingpet_text_cell with the
+06E8EE ; wrong comment "returns x / w"; only caller here linkingpet_clear_text_rows)
 09BFF1 linkingpet_level_init
 09BFF1 ; state 0: music 5, clears the level variables and the grid (-1), opens the board layers, draws the HUD (level
 09BFF1 ; [0x1644]) and loads the level's palettes (switch tables 0xC0F2, 0xC0F6), then linkingpet_pick_kinds (code)

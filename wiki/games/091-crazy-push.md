@@ -70,12 +70,26 @@ fighting over random items; the last one left wins.
   characters, of kind rand(5) + 1 (`crazypush_item_timer_reset` 0x026F3C, `crazypush_item_spawn`
   0x026F68). Kind 5 is a **heart**: +1 heart, at most 3. Kinds 1–4 are held for 240 frames
   (`crazypush_check_item_pickup` 0x0250ED, `crazypush_item_duration` 0x0250BA) and change the push
-  (reach and strength). What each of kinds 1–4 does in detail was not worked out.
+  (reach and strength). *(Tenth pass, code.)* Push reach: 53 pixels (0x35) with item 1, 30
+  (0x1E) with item 3, which also needs no facing, else 22 (0x16) (`crazypush_push_reach`
+  0x024B28). Items 1, 3 and 4 knock back 8 steps, the others 6 (`crazypush_push_test` 0x024C5B).
+  Item 2 doubles the walking speed (`crazypush_player_control` 0x025600,
+  `crazypush_cpu_wander_dir` 0x025AE9).
 - **Computer players** choose a target and a plan at random, walk to it and push when close
   (`crazypush_cpu_think` 0x025DEA).
+  *(Tenth pass, code.)* Half the time the target is the nearest item, otherwise (or with no item
+  on the ice) a random other character (`crazypush_cpu_pick_target` 0x025925); a computer
+  character that walks within 9 pixels of the ice edge turns back inward
+  (`crazypush_cpu_avoid_edge` 0x025B39).
+- **Water animations** *(tenth pass, code)*: seven animations at fixed points of the water, each
+  looping a few times and then hiding for a random time (`crazypush_water_anims_init` 0x024578,
+  `crazypush_draw_water_anims` 0x026BE1).
 - **End of a round.** `crazypush_last_standing` (0x02750D) finds the last character left. The end
   messages (2–6) lead to the next round, a retry or leaving the game, by kind
-  (`crazypush_message_update` 0x027269); which message goes with which ending was not pinned.
+  (`crazypush_message_update` 0x027269). *(Tenth pass, code.)* When a heart loss leaves one
+  character standing, that character wins the round (message 3); **3 round wins end the game**,
+  with message 4 if the winner is the player and 6 otherwise (`crazypush_award_round_win`
+  0x02748B).
 
 ## Controls
 
@@ -125,6 +139,10 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `crazypush_round_setup` | 0x02470E | ice set, characters, clock 170 s |
 | `crazypush_player_control` / `crazypush_cpu_update` | 0x025600 / 0x02605F | player / computer characters |
 | `crazypush_push_test` / `crazypush_push_all` | 0x024C5B / 0x024FBF | knock-back of the others |
+| `crazypush_push_reach` | 0x024B28 | reach 53 / 30 / 22 px by item |
+| `crazypush_cpu_pick_target` / `crazypush_cpu_avoid_edge` | 0x025925 / 0x025B39 | nearest item or a random character / turn back from the edge |
+| `crazypush_water_anims_init` / `crazypush_draw_water_anims` | 0x024578 / 0x026BE1 | 7 water animations at fixed points (the draw routine was formerly named `crazypush_draw_items`) |
+| `crazypush_award_round_win` | 0x02748B | round win; 3 wins end the game |
 | `crazypush_char_slide` / `crazypush_char_add_hearts` | 0x0254B7 / 0x027581 | falling in; hearts, respawn or out |
 | `crazypush_item_spawn` / `crazypush_check_item_pickup` / `crazypush_item_effect_tick` | 0x026F68 / 0x0250ED / 0x0278FD | items |
 | `crazypush_clock_tick` | 0x026FE9 | one second per 30 calls; time up |
@@ -135,5 +153,5 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 
 ## Open questions
 
-- How many rounds are there, and who wins when the clock runs out?
-- What do item kinds 1–4 do in detail? (Kind 5 is a heart *(code)*.)
+- Who wins when the clock runs out? (Answered: 3 round wins end the game; items 1–4 change reach,
+  knock-back and speed; kind 5 is a heart *(code)*.)

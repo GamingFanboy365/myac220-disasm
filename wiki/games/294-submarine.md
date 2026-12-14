@@ -41,6 +41,17 @@ Code entry points *(code, bank 3)*:
 - In **CAPTAIN** mode the bottom of the screen also shows two propeller icons at the left and two
   weapon icons with counters at the right, and holding A fired a torpedo forward (frame 340).
   SAILOR mode shows no weapons.
+- *(code, bank 3, ninth pass; icons observed with `MYAC_POKE`)* **The CAPTAIN weapons and
+  pick-ups.** The two counters are **torpedoes** ([0x1668], the icon at x 0x104) and **mines**
+  ([0x1665], the spiked-ball icon at x 0x129); firing takes one of each kind into the first free of
+  5 shot records, a torpedo from the sub's nose with a speed by the sub's tilt, a mine dropped
+  (`submarine_fire_weapon` 0x06EC4D). An "S" icon is a **shield** timer [0x165D]: while it runs,
+  hazards do nothing (`submarine_touch_shield_item` 0x09AB71, `submarine_touch_drifting_hazard`
+  0x09AF6B). There are pick-ups for each of these (`submarine_touch_torpedo_item` 0x09AA5F,
+  `submarine_touch_mine_item` 0x09AC81) and two more: a crosshair timer [0x165E]
+  (`submarine_touch_crosshair_item` 0x09AD93) and a propeller timer [0x165F], shown as the two
+  propeller icons (`submarine_touch_propeller_item` 0x09AEA3); what those two do was not pinned.
+  A hazard touched without the shield makes the sub start sinking.
 - When the submarine is hit: a yellow box "YOUR SUB SUNK!" with **YOUR SCORE** and **BEST
   SCORE** (180 and 180 in one run, at about frame 1000) and the choices **RETRY** / **QUIT**. QUIT
   went back to the level grid.
@@ -108,11 +119,13 @@ None found. Levels 2–15 of both modes were locked in a fresh run and were not 
 `submarine_update_sub` (0x06F975) moves the submarine and runs the sinking sequence;
 `submarine_update_objects` (0x09B69E) spawns objects ahead of the view and checks pick-ups with nine
 per-kind touch handlers (`submarine_check_pickups` 0x09B389); `submarine_draw_hud` (0x0A1D85)
-draws the HUD and the result box. Menu routines are listed under Screens and modes. Where
+draws the HUD and the result box. `submarine_fire_weapon` (0x06EC4D) fires a torpedo or a mine;
+the pick-up handlers are `submarine_touch_torpedo_item` / `_shield_item` / `_mine_item` /
+`_crosshair_item` / `_propeller_item` (0x09AA5F / 0x09AB71 / 0x09AC81 / 0x09AD93 / 0x09AEA3). Menu routines are listed under Screens and modes. Where
 [0x1637]/[0x1638] are raised (the unlock) was not found.
 
 ## Open questions
 
-- What do the two weapon icons and their counters in CAPTAIN mode stand for?
+- What the crosshair and propeller pick-ups do. (Answered: the counters are torpedoes and mines; "S" is a shield timer *(code)*.)
 - What raises the level limits [0x1637]/[0x1638] (reaching the end of the progress bar?), and what
   else scores besides coins. (Answered: B goes back from the grids and the board.)

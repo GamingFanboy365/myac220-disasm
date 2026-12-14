@@ -2095,7 +2095,7 @@
 065460 ; pattern as harefighter_read_settings_block)
 065FC1 bubbledestroyer_level_reset
 065FC1 ; state 0: resets 0x1603/0x1604/0x1607 (rope), 0x1633, 0x1653/0x1654/0x1656 (player), 0x1665/0x1666
-065FC1 ; and builds the level's balls (sub_065E4E) (code)
+065FC1 ; and builds the level's balls (bubbledestroyer_spawn_level_bubbles) (code)
 066091 bubbledestroyer_level_setup_screen
 066091 ; state 0: palette sets, background (bubbledestroyer_draw_background), player, HUD; fade_in;
 066091 ; [0x1620]=2 (LEVEL / READY / GO! messages) (code)
@@ -2243,7 +2243,7 @@
 085DD6 ; only calls clear_ram_1600 (code)
 0724AA dogs_level_reset
 0724AA ; state 0: resets the cursor 0x1609-0x160F, moves 0x1606 and 0x1602-0x1604, 0x1610-0x1612, and loads
-0724AA ; the level 0x1605 (dogs_level_read_data, sub_0721A5) (code)
+0724AA ; the level 0x1605 (dogs_level_read_data, dogs_place_dogs) (code)
 07239E dogs_level_read_data
 07239E ; reads the level 0x1605's data from flash with far_read_word (code)
 04F2BA dogs_level_setup_screen
@@ -2254,8 +2254,8 @@
 04F75B ; start message (sprite 0x15D) and [0x1601]=2; level clear (sprite 8, sfx 12) then [0x1601]=3; game
 04F75B ; over (sprite 0x13B, sfx 15) then exit to the menu ([0x2150] = catalog + 100) (code)
 072634 dogs_read_input
-072634 ; input_get_key: the d-pad moves the glove between platforms (sub_0726AA), A acts on the platform
-072634 ; (sub_07280B) (code; wiki: white glove, D-pad)
+072634 ; input_get_key: the d-pad moves the glove between platforms (dogs_move_glove), A acts on the platform
+072634 ; (dogs_select_dog) (code; wiki: white glove, D-pad)
 04F9CD dogs_draw_glove
 04F9CD ; draws the glove (sprite 0x13C, frame 0x160B) at 0x1609/0x160A, slot 0x4A (code)
 04F6CC dogs_draw_moves
@@ -2480,7 +2480,8 @@
 07F454 ; blinks the LEVEL banner with the number 0x1602+1 and fades in (code; wiki: LEVEL 1)
 0787DD homewardjourney_play
 0787DD ; state 2: 0x1603 == 0 -> homewardjourney_read_input; 0x1603 == 1 (goal reached) -> sfx 12 and
-0787DD ; [0x1600]=3; 0x1603 == 2 (sliding) -> [0x1600]=3 when the sheep 0x165D/0x165E leaves the screen; also
+0787DD ; [0x1600]=3; 0x1603 == 2 (sliding off the grid, set by homewardjourney_move_sheep) -> [0x1600]=3 when the
+0787DD ; sheep 0x165D/0x165E leaves the screen; also
 0787DD ; updates and draws the sheep (code)
 078885 homewardjourney_read_input
 078885 ; input_get_key on the four directions: starts the sheep sliding that way (0x165F/0x1660) (code; wiki:
@@ -2957,8 +2958,8 @@
 085196 precipice_clear_ram
 085196 ; only calls clear_ram_1600 (code)
 07C18C precipice_level_reset
-07C18C ; state 0: resets the grid (memset16), the counter 0x1603, the boy 0x1606-0x1608 and the piece
-07C18C ; variables 0x1604/0x1605, 0x160F-0x1611, 0x1982-0x1985; [0x1601]=1 (code)
+07C18C ; state 0: resets the grid (memset16), the counter 0x1603, the piece 0x1606-0x1608 (x, y, shape) and its
+07C18C ; home position 0x1604/0x1605, 0x160F-0x1611, 0x1982-0x1985; [0x1601]=1 (code)
 07A8CE precipice_level_setup_screen
 07A8CE ; state 0: black palette, TEXT maps (8 x text_draw_map_w), palette sets for the level 0x1602, counter;
 07A8CE ; then the level banner (code)
@@ -2970,11 +2971,12 @@
 07AB0E precipice_draw_counter
 07AB0E ; draws the counter 0x1603 as two digits at the top right (x 0x111, y 7), slots from 3 (code; wiki:
 07AB0E ; 00/16)
-07AD76 precipice_draw_boy
-07AD76 ; draws sprite table 0x10 frame 0x1608 at 0x1606/0x1607, slot 0x17 (code; inferred: the boy on the
-07AD76 ; bank)
+07AD76 precipice_draw_piece
+07AD76 ; draws sprite table 0x10 frame 0x1608 at 0x1606/0x1607, slot 0x17: the current piece (code; observed: the
+07AD76 ; D-pad moves 0x1606, and at frame 599 it drew frame 0x12 at (0xAB, 0x7F) in the grid; was precipice_draw_boy)
 07C1FF precipice_read_input
-07C1FF ; input_get_key: the d-pad moves the piece (0x1982-0x1985), A drops it (sub_07C26F, sub_07C407) (code;
+07C1FF ; input_get_key: the d-pad hold counters 0x1982-0x1985 move the piece (precipice_move_piece), A drops it
+07C1FF ; (precipice_drop_piece) (code;
 07C1FF ; wiki controls)
 07AD92 precipice_walk_across
 07AD92 ; state 3: moves and animates the boy across the filled grid (0x1609-0x160E), sfx; at the end sets
@@ -4508,7 +4510,7 @@
 0759AE ; (stack): puts the [0x172F] held pieces on top of the stack, [0x1730] = their count, [0x1755] = where
 0759AE ; they landed, sfx 0x25, [0x1746] = 1 (match check wanted) (code)
 0760B4 cartoonmatch_update_dropped_pieces
-0760B4 ; while the player's released pieces travel ([0x173B] = 1 or 2): steps them (0x075F28 / 0x076016) and when
+0760B4 ; while the player's released pieces travel ([0x173B] = 1 or 2): steps them (cartoonmatch_held_pieces_fall / cartoonmatch_held_pieces_rise) and when
 0760B4 ; they arrive puts them on stack [0x173F] with cartoonmatch_drop_held_pieces (code)
 0738C9 cartoonmatch_draw_all
 0738C9 ; cartoonmatch_draw_pieces, then cartoonmatch_draw_cursor (code)
@@ -5639,6 +5641,195 @@
 042BB5 savethefallen_check_barrier_switch
 042BB5 ; the player within 8 px across and 25 px above the third part ([0x16F5]/[0x16F6]) opens the barrier
 042BB5 ; ([0x16F7] = 5) (code)
+
+# ==== ninth pass (banks 2/5/6) ====
+# --- Eat Bean (catalog 234), ninth pass. Maze cells at 0x1622 (13 x 21): 1 wall, 2 bean, 3-7 a
+# --- fruit, -1 empty fruit spot (regrow timer 0x1844), -2 hazard; player x/y 0x195A/0x195B, direction
+# --- 0x195C/0x195D, stunned flag 0x1958, sprite 0x1959; enemies [0x196C] (state 0x196D, frame 0x1972, x/y
+# --- 0x197C/0x1981); cell effect [0x199A] at 0x199D/0x199E (code) ---
+057852 eatbean_wall_cell
+057852 ; (x, y, cell): for a wall cell (1): the player running into it within 15/14 px is put back and stopped (code)
+057B46 eatbean_bean_cell
+057B46 ; (x, y, cell, row, column): a bean (2) is drawn (sprite 8); the player within 2 px eats it: cell 0, +10
+057B46 ; points (score and bonus counter), sfx 0x0B, pop effect 1 (code)
+057C02 eatbean_fruit_cell
+057C02 ; (x, y, cell, row, column): an empty fruit spot (-1) grows a random fruit (3-7, sprites 0x67-0x73) after
+057C02 ; 300 ticks; eaten: +50 points, back to -1 (code)
+057DCF eatbean_hazard_cell
+057DCF ; (x, y, cell, row, column): a hazard (-2, sprite 0x66) touched: sfx 0x46, cleared, effect 2, the player
+057DCF ; stunned (0x1958 = 1) and turned back (code)
+057E91 eatbean_draw_cell_effect
+057E91 ; the effect [0x199A] (1 sprite 0x80, 2 sprite 0x84, 3 sprite 0x7A) at the cell 0x199D/0x199E until its
+057E91 ; frames end (code)
+05781F eatbean_check_gift_bonus
+05781F ; each 5000 points of the bonus counter 0x1617/0x1618: one gift more (0x161C), sfx 0x3B, gift animation
+05781F ; (0x1620 = 1) (code)
+058226 eatbean_edge_warp
+058226 ; on the stages with side exits: the player leaving past the left or right edge comes back at the other side
+058226 ; (fixed rows by stage) (code)
+0585A4 eatbean_set_player_sprite
+0585A4 ; unless stunned: player sprite 0x99 / 0x9B / 0x95 / 0x97 by moving right / left / down / up (code)
+058603 eatbean_update_enemies
+058603 ; in play: each enemy by state (switch 0xC891, 0-3) follows the route table [0x19A5] (code)
+0588AE eatbean_draw_enemies
+0588AE ; the enemies (sprite 0x25, frame 0x1972) unless in state 2 (code)
+05792B eatbean_wall_cell_part2
+05792B ; rest of eatbean_wall_cell (jumps at 0x05786C-0x0578A3): the test for x speed [0x195C] > 0 (code)
+0579EF eatbean_wall_cell_part3
+0579EF ; rest of eatbean_wall_cell (jumps at 0x05792F-0x057978): the test for y speed [0x195D] < 0 (code)
+057A9C eatbean_wall_cell_part4
+057A9C ; rest of eatbean_wall_cell (jumps at 0x0579F3-0x057A3D): the test for y speed [0x195D] > 0 (code)
+057B44 eatbean_wall_cell_part5
+057B44 ; rest of eatbean_wall_cell: the shared return (code)
+# --- Palace Guardian (catalog 263), ninth pass. Room grid 0x1713: 15 rows of 20 cells, 16 px each (cell value
+# --- 0x63 the goal); player x/y [0x161D]/[0x161E]; creatures [0x162F] of them (state 0x1630, frame 0x163A, x
+# --- 0x164E, y 0x1658, y speed 0x166C); debris 15 slots (0x16F5 used, 0x16FB/0x1701 x/y, 0x1707/0x170D speed)
+# --- (code) ---
+0621F4 palaceguardian_draw_room
+0621F4 ; every cell of the 15 x 20 grid at 0x1713: palaceguardian_update_cell and palaceguardian_draw_goal (code)
+061957 palaceguardian_update_cell
+061957 ; (x, y, cell, row, column): draws the cell (sprite 0xFE, frame from table 0x196B) and handles the player
+061957 ; stepping into it (sfx 0x39 / 0x29); reaching a goal cell (0x63) starts the win phase 0x69 (code)
+061F57 palaceguardian_draw_goal
+061F57 ; (x, y, cell): for the goal cell 0x63, sprite 0x0F cycling frames 2-3 (0-3 the first time) every 10 ticks
+061F57 ; ([0x16EB]-[0x16ED]) (code)
+061FE5 palaceguardian_spawn_debris
+061FE5 ; (record of x, y, dx, dy): into the first free of 15 debris slots (code)
+06203C palaceguardian_move_debris
+06203C ; moves each debris piece by its speed and tests it against the player (within 9 px) (code)
+062183 palaceguardian_draw_decor
+062183 ; sprite 0xE4 frame 5 at (0xB6, 0x76), palaceguardian_move_debris, then six decor sprites 0xC7 from table
+062183 ; 0xAC4C (7 words each), all with the shake offset [0x1614]/[0x1615] (code)
+062606 palaceguardian_draw_player
+062606 ; the player block (sprite 0xCC frame [0x1619]) at [0x161D]/[0x161E] with its frame (sprite 0xE4 frame 5)
+062606 ; while [0x1618] == 2, then palaceguardian_draw_sparks (code; observed: the face block in a white frame)
+06256D palaceguardian_draw_sparks
+06256D ; while [0x1621] == 1: two sprite 0x3B effects running frames 0-5 (3 ticks each) at 0x1626/0x1628 plus
+06256D ; 0x162A/0x162C (code)
+062657 palaceguardian_update_creatures
+062657 ; in play: a creature within 0xD px of the player plays sfx 0x38 and jumps (state 1, y speed -8), then falls
+062657 ; (code)
+062929 palaceguardian_draw_creatures
+062929 ; the creatures (sprite 0x37, frame 0x163A) unless gone (state 2) (code; observed: the grey horned creatures)
+062AFC palaceguardian_drop_shower
+062AFC ; while [0x1616] is set in play: up to 24 objects (sprite 0x105, kind rand(5)) start above the top at random x
+062AFC ; and fall 4 px a frame to y 0xFA (code)
+# Bubble Destroyer: bubbles are 0x23-word records at 0x1671 (count [0x1639], at most 10); +0 active, +5/+6 x/y (x64),
+# +8/+9 speed, +0xB gravity, +0xD/+0xE x limits, +0x11 size (radius table 0x8A97), +0x19 pop timer, +0x1F no-hit timer.
+# [0x1632] level (0-7), [0x1634] lives, [0x1635:0x1636] score, [0x1637:0x1638] extra-life counter.
+065DBE bubbledestroyer_init_bubble
+065DBE ; (rec, x, y, dx, dy, size): sets position x64, speed, gravity 8, x limits from the radius table 0x8A97 and marks the record active (code)
+065E4E bubbledestroyer_spawn_level_bubbles
+065E4E ; switch on the level [0x1632] (table 0x8B0E, levels 0-7): places 1-3 bubbles with bubbledestroyer_init_bubble and sets the count [0x1639] (code)
+065873 bubbledestroyer_move_bubbles
+065873 ; adds gravity to the y speed and speed to position for each active bubble; bounces off the side limits and the floor (0x3500 less the radius) (code)
+065673 bubbledestroyer_draw_bubbles
+065673 ; draws the bubbles in sprite slots 0x2F-0x39 (blinking while +0x19 counts down); clears a record when its pop timer ends and calls bubbledestroyer_check_level_clear (code)
+066190 bubbledestroyer_bubbles_hit_player
+066190 ; unless the player is already hit or protected, a bubble within 0x500 (x64) on both axes knocks the player down (animations 4/9), takes a life from [0x1634], redraws the HUD and plays sfx 0x11 (code)
+066315 bubbledestroyer_split_bubble
+066315 ; (bubble): a bubble of size 3 or less splits: it and a new record from bubbledestroyer_find_free_slot get the next size and move apart (dx -0x40 / +0x40); the smallest size pops instead (pop timer 0x1E); sfx 0x12 (code)
+0663F2 bubbledestroyer_rope_hits_bubbles
+0663F2 ; tests the rope record 0x1600 against each bubble; a hit calls bubbledestroyer_split_bubble, adds 100 to the score [0x1635] and every 3000 points gives an extra life (up to 9, sfx 0x17) (code)
+# Classic Tangram: seven pieces, x at 0x1603+i, y at 0x160A+i, orientation (0-7, eighth turns) at 0x1611+i,
+# flag 0x1618+i (set on drop and turn; a tap turns only a flagged piece); drawing order 0x1624 (7 entries, last on top). Glove at [0x161F]/[0x1620], held piece [0x1602]
+# (-1 none), action [0x1623] (1 dragged, 2 rotate, 3 picked), [0x1601] puzzle (0-9), [0x1621] solved, [0x1622] all done.
+00E463 classictangram_init
+00E463 ; system_init with the game's resource addresses, clears [0x1600]/[0x1601]/[0x1621], starts music 0x18 (code)
+00E4D4 classictangram_draw_hud
+00E4D4 ; draws the level sign, the small target picture and the silhouette for puzzle [0x1601], the glove at [0x161F]/[0x1620] (closed while A is held) and the RESTART label (code)
+00E55B classictangram_draw_pieces
+00E55B ; draws the seven pieces in the order list 0x1624; draws a highlight on a flagged piece for 15 frames (code)
+00E679 classictangram_reset_puzzle
+00E679 ; puts every piece back in the tray (start positions 0xD198/0xD19F, orientation 0), glove to (0x38, 0xB2), draws and fades in (code)
+00E6DC classictangram_pick_piece
+00E6DC ; scans the order list from the top for the piece under the glove (classictangram_glove_on_piece) and moves it to the top; returns it or -1 (code)
+00E745 classictangram_glove_on_piece
+00E745 ; (piece): per-piece, per-orientation box tests of the glove against the piece (switch tables per piece, e.g. 0xD28D); -1 when not on it (code)
+00EFEE classictangram_rotate_piece
+00EFEE ; action 2: 20-frame turn animation, then orientation (o+1)&7 and classictangram_drop_piece (code); a tap of A on a piece already out of the tray turns it 45 degrees (observed)
+00F0C6 classictangram_check_solved
+00F0C6 ; compares each piece's orientation and position with puzzle [0x1601]'s targets (0xD152, 0xD0C6/0xD10C, 7 a puzzle); within 4 pixels it snaps the piece; pieces 3 and 4, and 5 and 6, may swap target slots; returns 1 when all match (code)
+00F3BF classictangram_target_distance
+00F3BF ; (piece, slot): squared distance, as a float, between the piece and target slot of puzzle [0x1601] (code)
+00F45E classictangram_input
+00F45E ; A pressed: classictangram_pick_piece; D-pad moves the glove and, with A held, the piece; release on RESTART restarts the puzzle, else classictangram_check_solved, then drop (dragged) or rotate (tapped) (code); A-drag and A-tap seen (observed)
+00F674 classictangram_drop_piece
+00F674 ; a piece dropped with the glove over the tray goes back to its start; else it is kept inside the play area using per-orientation extents (0xD1AD, 0xD21D) (code)
+# Pirate Landing (ninth pass): sea objects are 0x19-word records at 0x1690 (6), +0 type (0-14), +1 sprite table,
+# +2/+3 32-bit x, +8 state (0 free, 1 active, 2 gone), +0xE/+0xF frames, +0x12/+0x13 screen x/y, +0x18 already hit.
+051F43 piratelanding_object_set_type
+051F43 ; (object, type): switch on the type (table 0x9BC2, 0-14) setting the sprite table (+1) and frame range (+0xE/+0xF); state 1 (code)
+052165 piratelanding_object_anim_end
+052165 ; (object): at the end of an object's animation, switch on its type (table 0x9BD1): some types are marked gone (+8 = 2), the others restart via piratelanding_object_set_type (code)
+052910 piratelanding_hit_object
+052910 ; (object): switch on the type (table 0x9BEF): sets the boat's speeds 0x1680-0x1683 and steer 0x168E (bounce, push, stop), may change the object's type with piratelanding_object_set_type and plays sfx 6/7 (code)
+052A57 piratelanding_check_object_hits
+052A57 ; tests the boat (0x1689/0x168A) against each active sea object within 0x13 pixels on both axes and calls piratelanding_hit_object once per object (+0x18) (code)
+052D5E piratelanding_place_goal
+052D5E ; when the map marker 0x1671 has passed 0x4D: turns an off-screen object into the goal (type 12) at x 0x7D00 and sets 0x1672; then frees the other far objects except types 12-14 (code)
+052E7F piratelanding_move_boat
+052E7F ; boat record 0x1677: adds the accelerations (+0xA/+0xC) to the velocities (+9/+0xB) and the velocities to the 32-bit x/y (+2/+4); used after the flight ends (code)
+053991 piratelanding_draw_waves
+053991 ; steps the wave frame 0x1625 (0-7, every 5 ticks 0x1626), moves 8 strips (32-bit x at 0x1613) by the camera speed 0x1635 with wrap-around and draws sprite 0x178 at y 0xC0 and the animated wave at y 0xB9 (code)
+# Cartoon Match (ninth pass): the player's held pieces are 4-word records at 0x16F6 ([0x172F] of them, +2 x, +3 y).
+063FCD cartoonmatch_cursor_warning
+063FCD ; while [0x1750] (set by cartoonmatch_handle_input at 0x063916): blinks sprite 0x26 at the cursor ([0x1738]/[0x1739]) with sfx 2 for about 10 frames, then clears it and calls cartoonmatch_check_all_stacks_high (code)
+075E0E cartoonmatch_move_held_pieces
+075E0E ; (dx, dy): moves the held pieces, stopping at x 0x3F-0x135 and y 0x0A-0xE5 (code)
+075EDB cartoonmatch_held_piece_fall_step
+075EDB ; (piece, stop y): puts the piece in the column of stack [0x173F] (x 0x59 + 0x34 per stack) and moves it down by [0x175B] until stop y; returns whether it arrived (code)
+075F28 cartoonmatch_held_pieces_fall
+075F28 ; ([stop y]): cartoonmatch_held_piece_fall_step for each held piece, each stop 0x10 higher; state [0x173B] = 1 (code)
+075F7D cartoonmatch_held_piece_rise_step
+075F7D ; (piece, stop y): as cartoonmatch_held_piece_fall_step, moving up by [0x175C] (code)
+076016 cartoonmatch_held_pieces_rise
+076016 ; ([stop y]): cartoonmatch_held_piece_rise_step for each held piece; state [0x173B] = 2 (code)
+075FC8 cartoonmatch_held_piece_rise_fast_step
+075FC8 ; (piece, stop y): moves the piece up by 10 x [0x175B] until stop y (code)
+076065 cartoonmatch_held_pieces_rise_fast
+076065 ; ([0x1758]): cartoonmatch_held_piece_rise_fast_step for each held piece; used by cartoonmatch_play while [0x1757] = 1 (set when released pieces meet the falling piece, 0x0638EC), then state [0x173B] = 1 (code)
+# Homeward Journey (ninth pass): 9x9 grid at 0x1606 (0 empty, 1-0xD obstacles, 0xE home, 0xF sheep start); cell
+# (row, col) at x 0x41 + 0x17*col, y 0x18 + 0x17*row. Sheep cell [0x165B]/[0x165C], pixel x/y [0x165D]/[0x165E],
+# facing [0x165F] (0-3), moving [0x1660], step counter [0x1661]; [0x1603] 0 play, 1 home reached, 2 off the edge.
+07869F homewardjourney_nop
+07869F ; empty routine, called from homewardjourney_init (code)
+078A56 homewardjourney_random_grid_turn
+078A56 ; copies the level grid 0x1606 through a local 9x9 buffer in one of four orientations picked by rand([0x2044]) % 4 (switch table 0x8A71) (code)
+078E33 homewardjourney_find_sheep
+078E33 ; finds the start cell (0xF) in the grid, sets the sheep cell and pixel position, faces it by column (> 4: 3, else 2) and clears the motion (code)
+07F168 homewardjourney_draw_grid
+07F168 ; draws obstacles (homewardjourney_draw_tile), the home (homewardjourney_draw_home) and the sheep (homewardjourney_draw_sheep) (code)
+07F290 homewardjourney_draw_tile
+07F290 ; (slot, type, x, y): sprite [0x1657], frame from the type (mod [0x1658]) (code)
+07F2C3 homewardjourney_draw_home
+07F2C3 ; (slot, x, y): sprite 0x14 with an animated sprite 0x15 on top, which rises while [0x1603] = 1 (home reached) (code)
+07F34C homewardjourney_draw_sheep
+07F34C ; sprite by facing (switch table 0x8A85: 0x1B/0x1F/0x23/0x27, 4 frames); steps the walk frame every 8 ticks while moving, with sfx 0xE (code)
+08493C homewardjourney_look_ahead
+08493C ; (direction, row, col): the cell one step that way (switch table 0x8A75): 0 empty or start, 1 obstacle, 2 home, 3 off the grid (code)
+084A2B homewardjourney_move_sheep
+084A2B ; (direction): moves the sheep 1 pixel a frame; every 0x17 pixels steps its cell and asks homewardjourney_look_ahead (switch table 0x8A7D): empty keeps going; an obstacle stops it (home reached if home is next to it in another direction); home ends the level; off the grid sets [0x1603] = 2 (code)
+# Dogs (ninth pass): five dogs, 10-word records at 0x1697 (+0 sprite, +1 frame, +2 first slot, +3 palette, +4/+5 x/y,
+# +8 colour pair (high byte / low byte), +9 platform); platform records of 0x10 words from 0x163B (+0 low byte: occupied).
+0721A5 dogs_place_dogs
+0721A5 ; reads the level 0x1605's five dog entries (table 0x93EC, 5 a level) and sets each dog's sprite slot and palette by colour (switch table 0x94D4), marking its platform occupied (code)
+04F9F2 dogs_draw_dogs
+04F9F2 ; draws the five dogs (sprite, frame, x/y, slot from their records) and sets their palettes (code)
+0726AA dogs_move_glove
+0726AA ; moves the glove [0x1609]/[0x160A] by the hold counters 0x160C-0x160F (one per direction): 2 pixels a frame at first, up to 6 after about 40 frames (code)
+07280B dogs_select_dog
+07280B ; A: finds the dog within about 14 pixels of the glove; with none selected yet ([0x1603] = 0) selects it if one of its platform's neighbours is free (sfx 0x1C) or refuses (sfx 0x1D); then moves it to the free platform (x by switch table 0x94D9) (code)
+0729D0 dogs_all_dogs_home
+0729D0 ; returns 1 when the two bytes of word +8 are equal for all five dogs (code; inferred: every dog on its own colour)
+07C407 precipice_move_piece
+07C407 ; moves the current piece [0x1606]/[0x1607] by the hold counters 0x1982-0x1985 (2 pixels a frame at first, up to 6), kept within 0x69 / 0x5A of the grid centre [0x1604]/[0x1605] (code); Right moved it 2 pixels a frame (observed)
+07C677 precipice_cell_is_open
+07C677 ; (cell): 1 when the cell is inside the 12 x 12 work grid 0x16A2 and holds 1 (filled, not yet visited) (code)
+07C6F7 precipice_mark_dead_end
+07C6F7 ; (cell): 0x16A2[row * 12 + column] = 3 when precipice_path_exists backs out of it (code)
+07C721 precipice_step_cell
+07C721 ; (cell, direction 1-4): moves the cell one step (switch table 0x9838) (code)
 
 # --- end of game-internal routines ---
 

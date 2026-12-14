@@ -2075,7 +2075,7 @@
 065018 ; state 1: slides the banner (sprite 0x80) and the two-digit wave number (sprite 0x81) across the
 065018 ; centre (x in 0x1606), then airdefense_set_state(2) (code)
 0650DE airdefense_play_input
-0650DE ; state 2: A (key 6), Left and Right (input_get_key) move and fire the gun (sub_065829, sub_06550D)
+0650DE ; state 2: A (key 6), Left and Right (input_get_key) move and fire the gun (airdefense_fire, airdefense_set_cannon_speed)
 0650DE ; (code)
 065F77 airdefense_check_wave_end
 065F77 ; state 2: when the enemy counts 0x1616, 0x1618 and 0x1619 are all 0, next wave (sub_064FF2(1),
@@ -2099,7 +2099,7 @@
 03B0EB balanceball_clear_ram
 03B0EB ; only calls clear_ram_1600; called by balanceball_init (code)
 03B0C4 balanceball_level_setup
-03B0C4 ; state 0 (0x1600): board set-up (sub_03B1A1: TEXT maps and walls) and sub_03C0ED, clears
+03B0C4 ; state 0 (0x1600): board set-up (balanceball_load_board: TEXT maps and walls) and balanceball_draw, clears
 03B0C4 ; 0x160A-0x160E; balanceball_main then sets state 100 (LEVEL banner) (code)
 03AB85 balanceball_level_banner
 03AB85 ; state 100: blinks LEVEL (sprite 0x1D frame 10) and the number 0x1602+1 (one or two digits) at the
@@ -2228,16 +2228,16 @@
 08B9E8 ; palette sets, 0x161B/0x161C, [0x1FEF] (code)
 0688EA earthshaker_init
 0688EA ; earthshaker_main each frame: on screen entry (0x214E == 0) ppu_init, resource_init, clear_ram_1600,
-0688EA ; two memset16, set-up calls (sub_068856, sub_06972A, sub_068F43), exit_overlay_allow, music (code)
+0688EA ; two memset16, set-up calls (sub_068856, sub_06972A, earthshaker_init_beetles), exit_overlay_allow, music (code)
 068A38 earthshaker_read_input
 068A38 ; earthshaker_main each frame: the D-pad and A (input_get_key 0-3 and 6, 25 reads with
-068A38 ; sub_0689E3/sub_068A13) into the key words 0x160C-0x1611 (code)
+068A38 ; earthshaker_hold_key/sub_068A13) into the key words 0x160C-0x1611 (code)
 087ED8 fishkiller_init
 087ED8 ; fishkiller_main each frame: on screen entry (0x214E == 0) ppu_init, resource_init, clear_ram_1600,
 087ED8 ; two memset16, sub_087E1D, sub_087E8D, exit_overlay_allow, music; sets 0x1604 and the table
 087ED8 ; 0x17D9-0x17E1 (code)
 087FFC fishkiller_read_input
-087FFC ; fishkiller_main each frame: reads the D-pad (input_get_key 0-3, 28 reads with sub_087FD7/sub_087FA7)
+087FFC ; fishkiller_main each frame: reads the D-pad (input_get_key 0-3, 28 reads with sub_087FD7/fishkiller_hold_key)
 087FFC ; into 0x160B-0x160E (code)
 04CC9D flythroughflowers_init
 04CC9D ; flythroughflowers_main on screen entry (screen_entered() == 0): make_u32 resource pointers,
@@ -2431,15 +2431,15 @@
 08EE41 ; play state 5: blinks message sprite 0x35 for 90 frames, then exit (mode 2) (code)
 
 # --- Button Jumper (catalog 424). buttonjumper_main runs buttonjumper_draw, buttonjumper_read_input and
-#     buttonjumper_update every frame. RAM: pad grid 0x160C (7 rows of 9), [0x1607] pads, [0x173A] the girl's
+#     buttonjumper_update every frame. RAM: pad grid 0x160C (7 rows of 9), [0x1607] items (5-word records at 0x168A), [0x173A] the girl's
 #     state (high byte) and step, [0x1743]/[0x1744] her position, [0x1745]/[0x1746] the hop target,
 #     [0x174D]/[0x174E] the stage digits (code) ---
 07E206 buttonjumper_screen_setup
 07E206 ; called by buttonjumper_init: both TEXT maps cleared, sprite buffer clear, palette set, TEXT layer and
 07E206 ; map (code)
 07E245 buttonjumper_load_stage
-07E245 ; (flag): with 0 clears the pad grid 0x160C and builds it from the table at 0x9F1D, counting the pads in
-07E245 ; [0x1607]; called on entry, by the drawing routines and by buttonjumper_update (code)
+07E245 ; (flag, stage): with 0 clears the grid 0x160C and the item list 0x168A and builds them from the table at 0x9F1C
+07E245 ; (0x7E words a stage), counting the items in [0x1607]; called on entry, by the drawing routines and by buttonjumper_update (code)
 07E8B2 buttonjumper_update
 07E8B2 ; switch on the girl's state ([0x173A] >> 4, 0-5): hops towards the target pad ([0x1743]/[0x1744] step
 07E8B2 ; to [0x1745]/[0x1746]), sinking pads, restart, sfx 0x1E/0x1F; the exit path stops the music and calls
@@ -2560,7 +2560,7 @@
 026012 ; A/B (keys 6/7) into the key code/state [0x161C]/[0x161D]; the D-pad moves the arrow [0x1622]/[0x1623]
 026012 ; with a speed [0x1626]/[0x1627] that grows while held (code)
 025FCA cylinders_play_keys
-025FCA ; on the key code: A released -> cylinders_click; B -> back to SELECT LEVEL (mode 0); then sub_024C60 (code)
+025FCA ; on the key code: A released -> cylinders_click; B -> back to SELECT LEVEL (mode 0); then cylinders_cursor_cell (code)
 025F51 cylinders_click
 025F51 ; A in phase 1: on the valve (x 0xFB-0x121, y 0x24-0x4A) with no cylinder held the valve starts turning
 025F51 ; ([0x18D3] = 1, sfx 0x32); else cylinders_pick_up, or cylinders_drop while one is held ([0x161E] == 1)
@@ -3430,7 +3430,7 @@
 08A790 ; (rect, pt): rect {x0, y0, x1, y1} of 32-bit values; 1 when x0 <= x <= x1 and y0 <= y <= y1 (code; only caller
 08A790 ; telescopepole_arrow_on_pole)
 0960EF ipow32
-0960EF ; (base32, n): base^n by repeated mul32 from 1; callers earnstars_cursor_on_piece (squares) and 0x04D641 (Fly
+0960EF ; (base32, n): base^n by repeated mul32 from 1; callers earnstars_cursor_on_piece (squares) and flythroughflowers_update_chaser (Fly
 0960EF ; Through Flowers) (code)
 
 # --- Polar Bear (catalog 439), holes and hits. Hole records 0x160B (4 x 0xB words: [+0] occupant kind 1-9,
@@ -3507,7 +3507,7 @@
 0786D7 ; the kind-3 records: a springboard compresses and throws the player up ([0x1667]) (code; springboards from
 0786D7 ; the level pictures)
 079EBD fullmoonnight_update_player
-079EBD ; the player each frame: animation and form ([0x161D]/[0x161E]), movement and platforms (0x07A1D0), the
+079EBD ; the player each frame: animation and form ([0x161D]/[0x161E]), movement and platforms (fullmoonnight_move_player), the
 079EBD ; potion, teleport, key and door, spike and enemy tests (code)
 07A970 fullmoonnight_drink_potion
 07A970 ; with B pressed ([0x168D]) on the ground: a potion (kind 4) of type 0x0A or 0x0B that overlaps the player is
@@ -3566,7 +3566,7 @@
 092AB7 ; the first of Up, Down, Left, Right, A that is pressed or held: its Windows-style virtual-key code (0x26,
 092AB7 ; 0x28, 0x25, 0x27, 0x41) in [0x1986] and its input_get_key state in [0x1987] (code)
 090E5A bubbleshooter_level_select
-090E5A ; state 0: bubbleshooter_select_reset, bubbleshooter_draw_level_select, bubbleshooter_select_stub (code)
+090E5A ; state 0: bubbleshooter_select_reset, bubbleshooter_draw_level_select, bubbleshooter_select_input (code)
 0909EF bubbleshooter_select_reset
 0909EF ; on the screen's first frame: [0x1604]/[0x1605] = 0 (code)
 090AFD bubbleshooter_draw_level_select
@@ -3576,8 +3576,9 @@
 090A08 ; (value, x offset): one or two digits (sprite 0x84) of a level number in the selector (code)
 090AD0 bubbleshooter_draw_launcher_select
 090AD0 ; the launcher pointer (sprite 0xF0, 0xA3) on the level-select screen (code; observed: the wheel at the bottom)
-090DE3 bubbleshooter_select_stub
-090DE3 ; empty routine (jumps to its own return) (code)
+090DE3 bubbleshooter_select_input
+090DE3 ; level-select keys: jumps over 10 untraced words to bubbleshooter_select_input_part2 (0x090DF4) (code; the
+090DE3 ; eighth-pass "empty routine" was wrong)
 0938EA bubbleshooter_play
 0938EA ; state 1: bubbleshooter_level_init, bubbleshooter_handle_input, bubbleshooter_draw_play,
 0938EA ; bubbleshooter_play_step (code)
@@ -3609,7 +3610,7 @@
 07F2E2 ; clear, 8 = lost, inferred)
 03AAE9 bubbleshooter_play_step
 03AAE9 ; on the first frame bubbleshooter_pick_next_bubble and bubbleshooter_load_shot; then the shot logic
-03AAE9 ; (0x03982D), bubbleshooter_draw_next_bubble and bubbleshooter_draw_shot (code)
+03AAE9 ; (bubbleshooter_shot_logic), bubbleshooter_draw_next_bubble and bubbleshooter_draw_shot (code)
 035E93 bubbleshooter_load_shot
 035E93 ; clears the shot record 0x17DA and puts the next bubble [0x1614] in it (position [0x1994]/[0x1995]);
 035E93 ; [0x1615] = 1 asks for a new next bubble (code)
@@ -3631,7 +3632,7 @@
 0944F7 bubbleshooter_stop_sfx
 0944F7 ; sound_stop_channel on channels 0-5 (code)
 # --- Balloon Archer (catalog 422), sixth pass. Archer record 0x1614 (0x11 words; [+8]/[+9]/[+0xA] arrows left of
-#     the three kinds, [+0xE] kind in use), arrows in flight: 9 records of 0xE words at 0x1625 ([0x1605] set while
+#     the three kinds, [+0xE] kind in use), arrows in flight: 10 records of 0xE words at 0x1625 ([0x1605] set while
 #     one flies); pop effects: 20 x 8 words at 0x19CC (count [0x1609]); shards: 24 x 10 words at 0x1A6C (count
 #     [0x160A]); balloons left [0x1607], popped [0x1612] (digits 0x160C-0x160E), needed (digits 0x160F-0x1611)
 #     (code) ---
@@ -3659,7 +3660,7 @@
 049E19 ; (a): a + 360 if a < 0, a - 360 if a > 359 (code)
 049E3E balloonarcher_update_arrows
 049E3E ; while [0x1605]: steps each of the 9 arrow records at 0x1625 and tests it against balloons
-049E3E ; (balloonarcher_arrow_hit_balloons) and the level's other objects (0x04A45B, 0x04C356) (code)
+049E3E ; (balloonarcher_arrow_hit_balloons) and the level's other objects (balloonarcher_arrow_vs_walls_blocks, balloonarcher_arrow_vs_slanted_walls) (code)
 04A082 balloonarcher_arrow_hit_balloons
 04A082 ; (arrow): tests the arrow against the balloon list; a hit calls balloonarcher_hit_balloon (code)
 04B83E balloonarcher_hit_balloon
@@ -3800,16 +3801,17 @@
 # --- Air Defense (catalog 420), sixth pass. [0x1602] wave (1-99), [0x1603] score, [0x1604] best score this
 #     session, cannon record 0x1633, shells 12 entries at 0x1714 (code) ---
 09560B airdefense_update_play
-09560B ; state 2 each frame: six update routines (0x06513D, 0x066788, 0x0651E9, 0x065541, 0x0662E9,
+09560B ; state 2 each frame: six update routines (airdefense_move_formation, airdefense_update_strike, airdefense_animate_enemies, airdefense_update_cannon, airdefense_update_capsules,
 09560B ; airdefense_update_shells) (code)
 0955F7 airdefense_draw_play
 0955F7 ; airdefense_draw_enemies, airdefense_draw_cannon, airdefense_draw_shells and two more drawing routines
-0955F7 ; (0x066246, 0x066758) (code)
+0955F7 ; (airdefense_draw_capsules, airdefense_draw_strike) (code)
 064C5C airdefense_draw_hud_frame
 064C5C ; the HUD frames at the top: the four diamonds' frame and the Score label (code; observed: removing it hides
 064C5C ; them)
-064F1B airdefense_draw_score
-064F1B ; the score [0x1603] (at most 9999) as four digits (sprite 0x76) at the top right (code; observed)
+064F1B airdefense_add_score
+064F1B ; (points): adds to the score [0x1603], kept within 0-9999, and draws it as four digits (sprite 0x76) at the
+064F1B ; top right; called with 0 at 0x064BC9, and at 0x065C27 and 0x0668EA (code; observed)
 065291 airdefense_draw_enemies
 065291 ; the descending enemies by wave (code; observed: removing it hides the red skull creatures at the top)
 065485 airdefense_draw_cannon
@@ -3820,7 +3822,7 @@
 065861 ; first free entry of the 12 shells at 0x1714 (code)
 065978 airdefense_update_shells
 065978 ; moves the shells of 0x1714 and tests them against the enemies; a hit lowers the wave's enemy counts
-065978 ; [0x1616]-[0x1619], adds to the score (airdefense_draw_score is redrawn) and plays sfx (code)
+065978 ; [0x1616]-[0x1619], adds to the score (airdefense_add_score) and plays sfx (code)
 064FF2 airdefense_next_wave
 064FF2 ; wave [0x1602] + 1, kept within 1-99 (code; "WAVE 01" at the start)
 064A9E airdefense_update_best
@@ -3867,8 +3869,8 @@
 05EE5B ; copies the next piece's 9 cells into the falling piece record, sets its start position and draws it
 05EE5B ; (code; "next" is inferred as for colorfulbox_make_next_piece)
 05EF06 colorfulbox_update_piece
-05EF06 ; the falling piece each frame: tests it (0x05F485, 0x05F945), locks it with colorfulbox_lock_piece, redraws
-05EF06 ; it with colorfulbox_draw_piece (code); what the two tests check is not pinned down
+05EF06 ; the falling piece each frame: tests it (colorfulbox_piece_collides, colorfulbox_filled_below), locks it with
+05EF06 ; colorfulbox_lock_piece, redraws it with colorfulbox_draw_piece (code)
 
 # ==== seventh pass (banks 2/5) ====
 07C1C1 colorfulbox_init_stub
@@ -3888,7 +3890,7 @@
 0802C6 ; reaches the hole (code; observed: patched out, the chain is not drawn)
 0807A6 colorstoneloops_pick_next_colour
 0807A6 ; once the shot is gone: the NEXT colour [0x1933]/[0x1934] moves to [0x1935]/[0x1936] ([0x196D] = 1) and a new
-0807A6 ; NEXT colour is picked by rand from those still in the chain (0x080EA5) (code; observed: patched out, the
+0807A6 ; NEXT colour is picked by rand from those still in the chain (colorstoneloops_rand_chain_colour) (code; observed: patched out, the
 0807A6 ; shooter's marbles differ)
 0807FC colorstoneloops_take_new_marble
 0807FC ; when [0x196D] = 1 (set by colorstoneloops_pick_next_colour): the new colour [0x1935]/[0x1936] becomes the
@@ -3928,7 +3930,7 @@
 06AC0F ; level 1)
 06AC27 gigicooking_draw_bowl
 06AC27 ; container 0x1641 by [0x1617]: its animation (gigicooking_anim_step), the item in it (table 0x16B9) and
-06AC27 ; sounds (0x06BC40) (code; observed: patched out, the mixing bowl and its contents are gone)
+06AC27 ; sounds (gigicooking_bowl_anim_sfx) (code; observed: patched out, the mixing bowl and its contents are gone)
 06AC83 gigicooking_draw_bowl_2
 06AC83 ; container 0x164B by [0x1618], the same code as gigicooking_draw_bowl (code; second bowl inferred; not seen
 06AC83 ; on level 1)
@@ -4148,15 +4150,17 @@
 05C2E1 ; (state 0x25F), or on stage 4 message 2 + sfx 8 (state 0x260) (code)
 059EF3 pinball_bumper_5c
 059EF3 ; object sprite 0x5C: on contact (pinball_distance) sfx 0x4A, pushes the ball away (pinball_vec_scale),
-059EF3 ; adds points from the table at data 0xE1BA (index +0x1E) and shows a pop-up (code; "bumper" inferred)
+059EF3 ; adds points from the table at data 0xE1BA (index +0x1E) and shows a pop-up (code; "bumper" inferred); on stage 1
+059EF3 ; this is the plant pot (observed)
 05A0D2 pinball_bumper_89
 05A0D2 ; object sprite 0x89: same scheme as pinball_bumper_5c (code)
 05A26F pinball_bumper_75
 05A26F ; object sprite 0x75: same scheme as pinball_bumper_5c (code)
 05A44E pinball_bumper_6a
-05A44E ; object sprite 0x6A: same scheme as pinball_bumper_5c (code)
+05A44E ; object sprite 0x6A: same scheme as pinball_bumper_5c (code); stage 1: the two shovels (observed)
 05A646 pinball_bumper_32
-05A646 ; object sprite 0x32: contact, bounce and points like pinball_bumper_5c, with more states (code)
+05A646 ; object sprite 0x32: contact, bounce and points like pinball_bumper_5c, with more states (code); stage 1:
+05A646 ; the two dogs (observed)
 05AA30 pinball_bumper_23
 05AA30 ; object sprite 0x23: contact, bounce and points like pinball_bumper_5c, with more states (code)
 05AE1A pinball_bumper_1e
@@ -4169,12 +4173,783 @@
 05B81F ; object sprite 0x78: contact, bounce and points like pinball_bumper_5c, with more states (code)
 05BB6E pinball_target_1b
 05BB6E ; object sprite 0x1B: on contact sfx 0x4A and points but no bounce; then its own hit states (code;
-05BB6E ; "target" inferred)
+05BB6E ; "target" inferred); stage 1: the blue balloon (observed)
 05BE21 pinball_target_72
-05BE21 ; object sprite 0x72: as pinball_target_1b (code)
+05BE21 ; object sprite 0x72: as pinball_target_1b (code); stage 1: the pink balloon (observed)
 05C08E pinball_target_08
 05C08E ; object sprite 8: on contact sfx 0x4A, points, state 2; then animates and moves through states 3-4
-05C08E ; (code)
+05C08E ; (code); stage 1: the red star (observed)
+
+# ==== ninth pass (banks 2/5/6) ====
+# --- Air Defense (catalog 420), ninth pass. Enemies: 30 records of 7 words at 0x1642 (+0 in use, +1 colour
+# --- 0-3, +2 animation 0-2, +3 frame, +4 tick, +5/+6 first/last frame), a formation of 5 columns x 6 rows
+# --- placed from [0x160E]/[0x1610] (0x32 and 0x28 px apart); [0x1616]-[0x1619] enemies left per colour.
+# --- Cannon record 0x1633: +0 shell colour, +1 firing, +2/+3 x/y, +4/+5 speed, +6/+7 acceleration, +8/+9
+# --- frame and tick, +0xC power-up kind, +0xD reload. Shell queue [0x1608]-[0x160B]; capsules 5 records of
+# --- 6 words at 0x178C ([0x161F] on from wave 2, interval [0x1620], timer [0x1621], count [0x1622]) (code) ---
+064CA2 airdefense_setup_wave
+064CA2 ; (from airdefense_game_setup and airdefense_next_wave): colours in play [0x1607] (1 on wave 1, 2 to wave 4,
+064CA2 ; 3 to wave 7, then 4), formation start and sway, descent speed [0x1614] from table 0x8A6D by wave; waves
+064CA2 ; 1-16 take their formation from 16 layouts (switch 0x8A9B), later waves random colours; fills 0x1642 and
+064CA2 ; the colour counts; capsules from wave 2 (code)
+06513D airdefense_move_formation
+06513D ; play update: the formation x [0x160E] sways between random limits ([0x1611] sub-steps, speed [0x1613]
+06513D ; turned at each end) and y [0x1610] creeps down by [0x1614] hundredths a frame (code)
+0651E9 airdefense_animate_enemies
+0651E9 ; play update: every 4 ticks each enemy's frame steps through +5..+6; animation 2 (hit) ends by freeing the
+0651E9 ; record, the others loop (code)
+0653EE airdefense_set_enemy_anim
+0653EE ; (enemy, animation 0-2): frame range colour * 10 + 0-3, 4-6 or 7-9; first frame into +3 (code)
+06550D airdefense_set_cannon_speed
+06550D ; (x acceleration, x speed, y acceleration, y speed) into cannon record +6/+4/+7/+5; airdefense_play_input
+06550D ; uses x speed -5 / +5 for Left / Right and 0 otherwise (code)
+065541 airdefense_update_cannon
+065541 ; play update: moves the cannon (x kept within 0x14-0x12C), reloads after +0xD frames taking the next colour
+065541 ; from airdefense_next_shell_colour, runs the firing animation and fires by the power-up kind (switch 0x8AAF):
+065541 ; one shell, fast shells (speed -15, 5 shots [0x1632]), three shells spreading (-4, 0, +4), a colour-4 shell,
+065541 ; or (kind 8) the strike of [0x162B]; sfx 3 (code)
+065829 airdefense_fire
+065829 ; A in play (airdefense_play_input): if not firing and reloaded, sets the firing flag and the first firing
+065829 ; frame (code)
+065D39 airdefense_next_shell_colour
+065D39 ; shifts the queue [0x1608]-[0x160B], draws a new colour 0-3 at random weighted by [0x161B]-[0x161E] and
+065D39 ; redraws the four queue gems (sprite 0x8F at x 0x17, 0x29, 0x3B, 0x4E, y 0x15) (code; observed: the four
+065D39 ; diamonds at the top left change colour as shells are fired)
+066246 airdefense_draw_capsules
+066246 ; the falling capsules of 0x178C (sprite 0x18, frame kind - 4) (code)
+0662E9 airdefense_update_capsules
+0662E9 ; every [0x1620] frames a capsule of random kind 4-8 drops from y -0x16 at a random x, bouncing between x 10
+0662E9 ; and 0xFA; touching the cannon gives its kind to cannon +0xC (kind 7 also loads colour 4, kind 4 sets 5
+0662E9 ; fast shots), sfx 5 (code)
+066758 airdefense_draw_strike
+066758 ; sprite 0x45 frame [0x162C] at [0x162E]/[0x162F] while [0x162B] is set (code)
+066788 airdefense_update_strike
+066788 ; play update while [0x162B]: frames 0x2A-0x2F (4 ticks each); each enemy inside the strike's column box is
+066788 ; hit (animation 2, score 20 - y / 32, its colour count lowered) (code)
+# --- Balloon Archer (catalog 422), ninth pass. Archer record 0x1614: +0 1 while A is held, +1 facing (1 right,
+# --- 2 left), +2 aim angle 0-359, +3/+4 turn acceleration and speed, +5/+6 shot power and its step, +0xB
+# --- delay before the next kind, +0xC bow sprite base. Object groups: 9-word records at 0x16B1 (+0 used,
+# --- +3 list, +4 count, +5..+8 bounding box): the balloons 0x16DE and the blocks 0x18A0 (5 words: +0 used,
+# --- +1 state, +2 sprite slot, +3/+4 x/y; count [0x1608]). Walls: 5-word records at 0x1B66 (+0 kind,
+# --- +1..+4 x1, y1, x2, y2; count [0x160B]): kinds 1-4 top/bottom/right/left sides of a box, 5-8 slanted (code).
+049478 balloonarcher_update_archer
+049478 ; turns the aim +2 by the turn speed (kept within -5..5, wrapping 0-359); the facing +1 flips between
+049478 ; right and left as the aim passes 90 / 270 degrees (balloonarcher_set_bow_sprite); while A is held
+049478 ; (+0 == 1) the power +5 swings between 0x96 and 0x1F4; counts down +0xB, then
+049478 ; balloonarcher_pick_arrow_kind (code)
+04973D balloonarcher_fire_arrow
+04973D ; (angle): first free of the 10 arrow records at 0x1625: speed from the power +5 split by sin_deg/cos_deg,
+04973D ; gravity step 7, start at the bow tip, kind +0xE and facing from the archer; [0x1605] += 1 (code)
+0498FC balloonarcher_move_arrows
+0498FC ; each arrow whose stop flag +2 is clear: adds gravity to y speed, moves it (fixed point +0xC/+0xD), turns
+0498FC ; its picture to the flight direction (balloonarcher_vector_angle, angle_to_frame, tip tables
+0498FC ; 0x90C2-0x9137) and frees it once out of the field, [0x1605] -= 1 (code)
+049B2D balloonarcher_vector_angle
+049B2D ; (dx, dy, facing): angle of the vector in degrees, in steps of 5, from |dy| * 1000 / |dx| against a
+049B2D ; tangent table of thresholds, by quadrant (code)
+049DB6 balloonarcher_set_bow_sprite
+049DB6 ; (archer): bow sprite base +0xC by facing and arrow kind: 0x1AB / 0x1F7 facing right, 0x1D1 / 0x21D
+049DB6 ; facing left (kinds 1-2 / 3) (code)
+04A45B balloonarcher_arrow_vs_walls_blocks
+04A45B ; (arrow, ...): against each wall of kinds 1-4 (balloonarcher_segments_cross): the arrow is put at the
+04A45B ; crossing, its speed reflected (balloonarcher_reflect_speed), facing reset (balloonarcher_set_arrow_facing),
+04A45B ; sfx 0x11; then the block groups of 0x16B1: inside a group's box, the four sides of each block are tested
+04A45B ; and a hit goes to balloonarcher_arrow_hits_block (code)
+04C356 balloonarcher_arrow_vs_slanted_walls
+04C356 ; the same for the slanted walls (kinds 5-8): the arrow bounces off with sfx 0x11 (code)
+04B463 balloonarcher_segments_cross
+04B463 ; (&points): 32-bit cross-product test of the arrow's step against a wall or block side; returns 1 and
+04B463 ; the crossing point, 0 for parallel or missing segments (code)
+04BFE9 balloonarcher_reflect_speed
+04BFE9 ; (&vx, &vy, wall): reflects the speed vector off the wall line (unit normal via isqrt32, fixed point)
+04BFE9 ; (code)
+04B340 balloonarcher_set_arrow_facing
+04B340 ; (arrow, facing): when the facing changes, sprite base 0x1D1 (left) or 0x1AB (right), frame from the
+04B340 ; flight angle and the tip offsets (code)
+04BB3D balloonarcher_arrow_hits_block
+04BB3D ; (block, arrow, point, side): by block state (switch 0x9EAE): 0 -> 1 (cracked) and the arrow is gone;
+04BB3D ; 1 and 2 -> the block breaks (pop sprite 0x4B frames 0-4 or 5-9), [0x1608] - 1, and the arrow's stop flag
+04BB3D ; +2 is set with sfx 0x10; 3 -> the arrow is put at the hit point with +2 set, sfx 0x0F (code; observed
+04BB3D ; level 7: the blue ice blocks round the archer are state 3, the brown wooden blocks state 2)
+04AF1B balloonarcher_level3_move_balloons
+04AF1B ; level 3: every balloon runs round one of three nested rectangles (x 0x76-0x116 / y 0x26-0xB2, 0x86-0x106 /
+04AF1B ; 0x3A-0x9E, 0x96-0xF6 / 0x4E-0x8A) 2 px a frame, down the left side and up the right (code)
+04B200 balloonarcher_level4_move_balloons
+04B200 ; level 4: the same round one rectangle x 0x7E-0x10E / y 0x38-0x98 (code)
+04C8E0 balloonarcher_walls_level8
+04C8E0 ; level 8 walls: two boxes 0x30 x 0x10 (x 0x3E and 0xBE, y 0xC0-0xD0) of four sides each; [0x160B] = 8
+04C8E0 ; (code)
+04CA07 balloonarcher_walls_level9
+04CA07 ; level 9: four slanted walls (kinds 5-8) in a diamond; [0x160B] = 4 (code)
+04CA9E balloonarcher_walls_level10
+04CA9E ; level 10: one slanted wall (0xB6, 0xB4)-(0x106, 0x66) (code)
+04CACD balloonarcher_walls_level12
+04CACD ; level 12: a tall thin box at x 0x127-0x137 from y 0x1B to 0xCB (its bottom side reaching to x 0xD3) (code)
+04CB64 balloonarcher_walls_level13
+04CB64 ; level 13: a tall thin box x 0x126-0x136, y 0x11-0xD1 (code)
+04CBFB balloonarcher_walls_level15
+04CBFB ; level 15: two slanted walls in a V (code)
+04CC4C balloonarcher_walls_level16
+04CC4C ; level 16: a floor at y 0xC3 from x 0x36 to 0x127 and a wall at x 0x126 from y 0 to 0xC4 (code)
+# --- Balance Ball (catalog 421), ninth pass. Ball 32-bit x [0x1633]/[0x1634], y [0x1635]/[0x1636], speeds
+# --- [0x161B]/[0x161C] and [0x161D]/[0x161E]; board slope angles [0x1629]/[0x162A] (set per level). Board
+# --- segments: 12-word records (+2 group, +3..+6 x1, y1, x2, y2, +7 type, +8 side, +0xA other group) loaded
+# --- into the list at [0x1642] (count [0x1643]); the active ones at [[0x1644]] (count at [0x1644] + 3) (code).
+03AC35 balanceball_ball_appear
+03AC35 ; state 4: the ball and its shadow (sprite 8 frames 0/1) fade in (blend from [0x1610] = 0x3F, -2 a frame),
+03AC35 ; then state 1; on level 6 ([0x1602] == 5) also the extra sprites 0x1A, 0x12 and 0x0A (code)
+03AE2C balanceball_state3_stub
+03AE2C ; state 3: returns at once (code)
+03B1A1 balanceball_load_board
+03B1A1 ; (level): TEXT maps from table 0x8ACC, the ball's start, [0x1610] = 0x3F, then per level (switch 0x9092, 18
+03B1A1 ; cases) the 7-word records at 0x1645 (count [0x180C]) and the slope angles; calls
+03B1A1 ; balanceball_load_segments (code)
+03BFD2 balanceball_read_dpad
+03BFD2 ; Left/Right (keys 2/3) add -0x200 / +0x200 to the x speed, Up/Down (keys 0/1) to the y speed (code)
+03C0ED balanceball_draw
+03C0ED ; level 6 extras (as balanceball_ball_appear), then in states 1 and 2 the ball with its blended shadow (code)
+03C2DC balanceball_load_segments
+03C2DC ; reads the 9-word segment records of the level [0x1602] from the far table 0x1D:F0A5 (far_read_word) into the
+03C2DC ; list at [0x1642], [0x1643] = count (code)
+03C64E balanceball_check_segments
+03C64E ; for each active segment by type (switch 0x90A4): 9 walls (balanceball_wall_bounce), 1 edges
+03C64E ; (balanceball_ball_over_edge), 2 switches of the current group: when touched they become edges or swap the
+03C64E ; active group (balanceball_toggle_group) (code)
+03C77D balanceball_ball_over_edge
+03C77D ; (segment, mode): when the ball is within 4 of the segment and inside its box, by the segment's side
+03C77D ; (switch 0x90AE) the ball past it sets state 2 (it falls); returns 2 then (code)
+03C86E balanceball_toggle_group
+03C86E ; (segment): swaps the segment's group with its other group, turns its side, and rebuilds the active list
+03C86E ; from the segments of the new group (code)
+03C98C balanceball_apply_forces
+03C98C ; the segment tests, then the slope pulls (balanceball_x_slope_pull / y) and the speed limits on
+03C98C ; [0x161B] and [0x161D] (code)
+03CD14 balanceball_x_slope_pull
+03CD14 ; the x acceleration from the slope angle [0x1629] (sin_deg / cos_deg, angle capped at 45 degrees), at most
+03CD14 ; 0x200 (code)
+03CDBA balanceball_y_slope_pull
+03CDBA ; the same for y from [0x162A] (code)
+03CE60 balanceball_ball_in_box
+03CE60 ; (x1, y1, x2, y2): 1 when the ball is inside the box, 2 within its x range only, 3 within its y range
+03CE60 ; only, else 0 (code)
+03CF37 balanceball_wall_bounce
+03CF37 ; (segment): ball against a wall: by the side (switch 0x90BA) the speed across it is reversed and cut, or
+03CF37 ; stopped below a minimum; sfx 0x0D on a bounce; [0x1819] = 5 (code)
+03D183 balanceball_line_distance
+03D183 ; (x1, y1, x2, y2): distance from the ball ([0x1627]/[0x1628] = its position) to the line through the
+03D183 ; two points (32-bit cross product over the length) (code)
+03D5E0 balanceball_count_frames
+03D5E0 ; 32-bit play frame count [0x181C]/[0x181D] + 1 (code)
+# --- Button Jumper (catalog 424), ninth pass. [0x1605] screen phase: 0 stage change (old and new grids
+# --- slide, offset [0x174F] 0..0x7E), 1 play, 2 all 20 stages cleared. Grid cells (2 words, 7 rows of 9 from
+# --- 0x160C): low byte of word 0 the pad type (1-3 ordinary pads, counted in [0x160A]; 4-8 special; 9 start
+# --- pad at [0x1749]/[0x174A]; 0xA goal pad at [0x174B]/[0x174C]), high byte its state; word 1 animation step
+# --- (low byte) and item index (high byte, 0xFF none). Items: 5-word records at 0x168A ([0x1607] of them):
+# --- +0 timer (low) and mode (high: 0 still, 1 hopping, 2 thrown), +1 row/column, +2/+3 throw step, +4 count.
+# --- The next stage's grid is at 0x16A3 with items at 0x1721 ([0x1608]) (code) ---
+053F0C buttonjumper_draw_pads
+053F0C ; phase 1: draws every cell of the grid at 0x160C by pad type (switch 0xA9A1, 0-10) with sprite 0x8D etc.
+053F0C ; and the per-row positions of table 0xA8F4; advances each pad's sink/rise step and counts finished pads
+053F0C ; in [0x160B] (code)
+055337 buttonjumper_draw_stage_change
+055337 ; phase 0: draws the old and the next grid offset by [0x174F] with their items (buttonjumper_draw_cell_item,
+055337 ; buttonjumper_draw_next_cell_item); at [0x174F] > 0x7E sets phase 1 and, if the stage was cleared, steps
+055337 ; [0x1604], the digits [0x174D]/[0x174E], loads the stage and puts the girl on the start pad; after stage 20
+055337 ; sets phase 2 and keeps the time in [0x1602]/[0x1603] (code)
+0560D7 buttonjumper_draw_item_hopping
+0560D7 ; (sprite, frame, x, y, item): item mode 1, bobs with the girl's hop step [0x1741]; when she lands on its
+0560D7 ; cell (step 16) it is thrown in her direction [0x1747] (mode 2), otherwise its timer counts down and at 0 the cell
+0560D7 ; under it is rewritten and [0x160B] counted (code)
+056356 buttonjumper_draw_item_thrown
+056356 ; (sprite, frame, item): item mode 2, drawn at the cell position plus count [+4] times the step [+2]/[+3]
+056356 ; (code)
+0564B9 buttonjumper_draw_item
+0564B9 ; (sprite, frame, x, y, item): by the item's mode 0/1/2 draw_sprite_pair, buttonjumper_draw_item_hopping or
+0564B9 ; buttonjumper_draw_item_thrown (code)
+05655C buttonjumper_draw_items
+05655C ; phase 1: every item record at 0x168A with a timer, sprite by row (switch 0xA9D5: 0x97, 0xA6, 0xC1, 0xDC,
+05655C ; 0xF7, 0x109), frame from the timer; advances count [+4] (code)
+056777 buttonjumper_draw_cell_item
+056777 ; (row, column, x, y, frame): the item record of the current grid on that cell, sprite by row (switch
+056777 ; 0xA9DC); for buttonjumper_draw_stage_change (code)
+056900 buttonjumper_draw_next_cell_item
+056900 ; (row, column, x, y, frame): the same for the next stage's items at 0x1721 ([0x1608] records, switch
+056900 ; 0xA9E3) (code)
+056A89 buttonjumper_draw_girl
+056A89 ; the girl (sprite 0x18 at [0x1743]/[0x1744]) by her state (switch 0xA9EA, 0-5), with blended frames and
+056A89 ; the second switch 0xA9F0 for the hop frames from table 0x9ED4 (code)
+056DBC buttonjumper_draw_clear_time
+056DBC ; (x, y): "TIME" (sprite 0x22 frame 4) and the clear time [0x1602]/[0x1603] as minutes:seconds in sprite
+056DBC ; 0x32 digits (frames / 60) (code)
+0570FA buttonjumper_draw_all_clear
+0570FA ; phase 2: message sprite 0x22 frame 3 at (0xA0, 0x46), then buttonjumper_draw_clear_time below it (code)
+07E7D9 buttonjumper_set_items_mode
+07E7D9 ; (mode): every item with a timer that is not thrown (mode 2) gets this mode and count 0; buttonjumper_update
+07E7D9 ; calls it with 1 in three places where it sets the girl's step to 2 (code)
+# --- Bubble Shooter (catalog 423), ninth pass: the shot and the grid. Grid cells 0x17F1 + row * 9 + col (low
+# --- 5 bits colour, 0x20 burst/fall flag), occupancy bits per row at 0x1616 (rows up to [0x1611]), visited
+# --- copy at 0x1643, work queue 0x1670 ([0x1670] read, [0x1671] count, packed row/col entries from 0x1672);
+# --- [0x160E] first row shown, [0x160F]/[0x1610] ceiling drop; score [0x1604]/[0x1605] (code).
+03982D bubbleshooter_shot_logic
+03982D ; play phases 3/4 (from bubbleshooter_play_step): switch on the shot state (table 0xCA26): moves the shot
+03982D ; (bubbleshooter_shot_wall_bounce, bubbleshooter_shot_grid_cell), sticks it to the grid on contact, bursts
+03982D ; clusters and the special bubbles' neighbours (sfx 0x19, 0x1B), drops what hangs free, phase 8 with sfx
+03982D ; 0x16 when the grid reaches the bottom, then the next bubble (code)
+036492 bubbleshooter_shot_wall_bounce
+036492 ; the flying shot against the side walls (x 0x56 / 0xEB): put on the wall at the crossing point, x step
+036492 ; reversed; in two cases the shot ends there and the next one is loaded (bubbleshooter_drop_unconnected,
+036492 ; bubbleshooter_load_shot) (code)
+036813 bubbleshooter_shot_touch_point
+036813 ; (&out, cell x, cell y): with isqrt32 distances, the point where the shot first touches a grid bubble
+036813 ; along its path; 685 words at 0x036E62-0x03710E are never reached (loc_03710F continues it) (code)
+03710F bubbleshooter_shot_touch_point_part2
+03710F ; continuation of bubbleshooter_shot_touch_point after the untraced words (its return) (code)
+037114 bubbleshooter_shot_direction_to
+037114 ; (&points, ...): unit vector between two points (isqrt32, scaled by 512) into the shot's step
+037114 ; [0x17E8]/[0x17E9] (code)
+037508 bubbleshooter_shot_grid_cell
+037508 ; the shot's pixel position (+6/+7) to grid row/column and offsets (+0x10-+0x13 of record 0x17DA), and the
+037508 ; up to six neighbouring cells to test, as pairs at 0x1988 (code)
+037CF3 bubbleshooter_cell_to_xy
+037CF3 ; (&out, row, col): screen x = 0x58 (+8 on odd rows) + col * 16, y from 0xAC, the row, [0x160E] and the
+037CF3 ; ceiling [0x160F]/[0x1610] (code)
+037D9E bubbleshooter_queue_same_colour
+037D9E ; (row, col, colour): each of the six neighbours of the cell holding that colour and not yet visited is
+037D9E ; marked in 0x1643 and queued at 0x1670 ([0x1671] + 1) (code)
+038435 bubbleshooter_find_cluster
+038435 ; (row, col, colour): clears the queue and visited map, queues the cell and grows the same-colour
+038435 ; cluster (bubbleshooter_queue_same_colour); returns 1 for three or more bubbles, else 0 (code)
+038516 bubbleshooter_burst_cluster
+038516 ; adds the cluster size (the queue length) to the score and empties every queued cell: colour cleared,
+038516 ; burst flag 0x20 set, occupancy bit cleared (code)
+038FEC bubbleshooter_drop_unconnected
+038FEC ; copies the occupancy bits to 0x1643, walks from the top row through all connected bubbles
+038FEC ; (bubbleshooter_queue_cell, bubbleshooter_queue_neighbours) and drops the rest
+038FEC ; (bubbleshooter_drop_marked); [0x1613] = first non-empty row (code)
+0386BE bubbleshooter_queue_cell
+0386BE ; (row, col): queues the cell at 0x1670 and clears it from the 0x1643 copy (code)
+0389B9 bubbleshooter_queue_neighbours
+0389B9 ; (row, col): queues every occupied neighbour still in the 0x1643 copy, whatever its colour (code)
+038E66 bubbleshooter_drop_marked
+038E66 ; every bubble left in the 0x1643 copy (not hanging from the top) falls: score + 1 each, cell flagged 0x20
+038E66 ; and emptied; sfx 0x19 (code)
+0391AD bubbleshooter_burst_neighbours
+0391AD ; (colour, row, col, value): for a special bubble, its up to six neighbours that match are emptied with
+0391AD ; the burst flag, score + 1 each (code)
+# --- Colorful Box (catalog 425), ninth pass. Well record (pointer at [0x183E]): +6 rows of 11 cells (13 rows),
+# --- +5 top filled row, +0x95/+0x96 well origin, falling piece at +0xBF (+1 turn, +2..+0xA cells, +0xB side
+# --- speed, +0xC fall speed, +0xD/+0xE position), key states at +0xE9 (code) ---
+05ED7F colorfulbox_draw_well
+05ED7F ; (record): clears sprites 0-0x8E and draws every filled cell (sprite 8, frame colour - 1) 0x11 px apart
+05ED7F ; from the well origin +0x95/+0x96 (code)
+05F192 colorfulbox_piece_controls
+05F192 ; (record): from the key states at +0xE9: side speed +-0x14 on a press, +-0x64 while held; fall speed from
+05F192 ; table 0xCB1A by level, 0x64 while Down is held (switch 0xCCD7); a rotate press calls
+05F192 ; colorfulbox_rotate_piece (code)
+05F2DE colorfulbox_rotate_piece
+05F2DE ; (record): the next turn (3 wraps to 0) of the piece's shape from table 0xCA42 (shape * 36 + turn * 9);
+05F2DE ; taken and redrawn only if all its cells are inside the well and on empty cells (code)
+05F485 colorfulbox_piece_collides
+05F485 ; (piece, well): 1 when a filled cell of the 3x3 piece is outside rows 0-12 / columns 0-10 or on a filled
+05F485 ; well cell, else 0 (code)
+05F945 colorfulbox_filled_below
+05F945 ; (well, column, row): 1 when any cell below that row in that column is filled, else 0 (code)
+05F986 colorfulbox_nop
+05F986 ; returns at once; called from colorfulbox_update and colorfulbox_push_up_row (code)
+05FE96 colorfulbox_clear_row_if_full
+05FE96 ; (record, row): when that row has all 11 cells filled, the rows above move down one (mem_copy) and, when
+05FE96 ; record +1 is 1, an effect 0x26 and sfx 0x23; used by colorfulbox_update_cube_drop (code)
+07C735 colorfulbox_state3_banner
+07C735 ; state 3: blended backdrop (sprite 0x30) and message sprite 0x2B frame 3 sliding in from the left; after
+07C735 ; 0x32 frames state 2; the set_state calls found pass 0, 1, 2, 4 and 6, none 3 (code)
+07CB8E colorfulbox_draw_height_meter
+07CB8E ; (record): finds the highest filled row (+5, 12 when empty), then the side panel (sprite 0x20 frames 0-2) and
+07CB8E ; one meter block (frame 5) per filled row height; after each lock and at a new game (code)
+094BEA colorfulbox_set_gauge_time
+094BEA ; (record): gauge time +0xA3 from table 0xCB87 by level, 0xC8 above level 20; at a new game (code)
+# --- Color Stone Loops (catalog 442), ninth pass. Chain marbles are parallel arrays indexed by marble:
+# --- next 0x1605, previous 0x1669, state 0x16CD, item kind 0x1731 (1-3), colour 0x1795, path cell x 0x17F9
+# --- and y 0x185D (pixels = cell * 4), animation 0x18C1. [0x192B] is the front marble (nearest the hole
+# --- [0x1928]/[0x1929]), [0x192A] the rear one (the chain enters at [0x1926]/[0x1927]). Path maps: one
+# --- direction code 1-8 per cell, 0x51 cells a row, 0x134D words per group of four levels, forward map at
+# --- [0x197A]/[0x197B], backward map at [0x197C]/[0x197D] (code).
+08F755 colorstoneloops_path_cell_addr
+08F755 ; (group, y, x): 32-bit far address group * 0x134D + y * 0x51 + x + [0x197A] of the forward path map
+08F755 ; (code)
+08F7E0 colorstoneloops_back_path_cell_addr
+08F7E0 ; the same in the backward path map [0x197C] (code)
+08F30F colorstoneloops_path_distance
+08F30F ; (a, b): number of path cells from marble a forward to marble b (code)
+08F44A colorstoneloops_cell_distance
+08F44A ; (x, y, marble): number of path cells from cell (x, y) forward to the marble (code)
+08F6F2 colorstoneloops_chain_entering
+08F6F2 ; 1 while the rear marble is still near the entry (levels 1-4: x <= 0x4C; 5-12: x <= 3; 13-16: y <= 3)
+08F6F2 ; and [0x1973] is not 1 (code)
+08F6C9 colorstoneloops_find_free_index
+08F6C9 ; returns the first of the five entries of 0x1967 that holds a marble index (indices freed when the
+08F6C9 ; chain is pulled back off the path) (code)
+08F29C colorstoneloops_free_item_slot
+08F29C ; returns the first of the five item slots (flags 0x1953) that is free (code)
+08F2C4 colorstoneloops_find_item_slot
+08F2C4 ; (marble): the item slot (flag 0x1953 = 1) that belongs to the marble (0x1958) (code)
+080B6E colorstoneloops_pull_back_step
+080B6E ; moves every marble one cell back along the backward path map, redrawing it (sprite 0x19, item sprite
+080B6E ; 0x162); a marble reaching the entry is unlinked, its index kept in 0x1967 and [0x192F] - 1; the last one
+080B6E ; ends the pull ([0x1952] = 0) (code)
+080E82 colorstoneloops_pull_back_chain
+080E82 ; after a burst ([0x1952] = 1): colorstoneloops_pull_back_step on each frame for 20 frames after [0x196C],
+080E82 ; then [0x1952] = 0 (code)
+080EA5 colorstoneloops_rand_chain_colour
+080EA5 ; returns a rand colour among the level's colour count (table 0xEE56) that is still in the chain (up to 20
+080EA5 ; tries; any colour when the chain is empty) (code)
+0821FB colorstoneloops_find_hit_marble
+0821FB ; the chain marble the shot [0x193C]/[0x193D] touches (within 16 px, squared distance <= 0x100); returns
+0821FB ; its index, -2 when none, -1 when the shot is past the front marble (code)
+082491 colorstoneloops_insert_shot_marble
+082491 ; puts the shot marble into the chain at the marble hit [0x1948]: finds the cells for it along the path
+082491 ; and marks the marbles to push forward (state 2), the new one state 1 (code)
+0828CF colorstoneloops_push_chain_forward
+0828CF ; (from): moves the marbles from the given one forward one cell each (redrawn) until the gap is closed
+0828CF ; (colorstoneloops_path_distance <= 3); sets [0x192C] when the front marble reaches the hole (code)
+082B3A colorstoneloops_insert_point_step4
+082B3A ; moves the insertion cell [0x1949]/[0x194A] four cells forward along the path (code)
+08679B colorstoneloops_burst_match
+08679B ; after a plain marble lands ([0x1942]): counts same-coloured neighbours both ways (gaps of at most 4
+08679B ; cells); three or more burst over a few frames (sprites 0xB3, 0x115, 0x177), sfx 0x59, points
+08679B ; min([0x1972] + 3, 6) * (count - 1) shown with sprite 0x185 and added to the score [0x1602]; then
+08679B ; the pull-back ([0x1952] = 1) (code)
+086D25 colorstoneloops_burst_match_special
+086D25 ; the same for a marble of item kind 1 (extra sprite 0x17C over the burst) (code)
+08F2F7 colorstoneloops_end_pause
+08F2F7 ; clears the flag [0x1950] 40 frames after it was set ([0x1951]); while it is set the chain is not drawn
+08F2F7 ; or moved by colorstoneloops_draw_chain (code)
+093AEC colorstoneloops_draw_progress
+093AEC ; sprite 0x0B at (0x8B, 0x0B) with frame 0-9 by [0x1925] against the thresholds of table 0xEE6D (code)
+# --- Cylinders (catalog 429), ninth pass: drawing and flow helpers (code).
+0447FF cylinders_draw_outlets
+0447FF ; the outlets on the top pipe: sprite 0x37 with the frame (number) from the 3-word records at 0x18D8;
+0447FF ; [0x1605] = sprites used (code; observed: the teal outlets with numbers)
+044AEF cylinders_draw_outlets_first
+044AEF ; first drawing step of cylinders_draw: cylinders_draw_outlets, then [0x1606] = [0x1605] (code)
+044893 cylinders_draw_grid_cells
+044893 ; sprite 0x2E3 for each grid cell (frame from bits 8-11 of the cell word at 0x162C + row * width + col)
+044893 ; (code)
+044B6F cylinders_draw_water
+044B6F ; the running water (sprite 0x68, frame by the stream's length / 3 or / 6) with splashes (sprite 0xA1) at
+044B6F ; rand(20) offsets; each new falling drop counts [0x160C] up (switch 0xBBA4 on the stream direction) (code)
+048501 cylinders_draw_falling_drops
+048501 ; the falling drops (sprite 0x67) at the packed x/y words 0x18F3 + 2n, each falling faster by 2 per
+048501 ; frame (0x18F4 + 2n); a drop that lands is removed and [0x160C] - 1; sets bit 1 of [0x160D] (code)
+046001 cylinders_draw_held_cylinder
+046001 ; the cylinder held at the arrow ([0x1621]): body sprite 0x1C3 or 0xC7 by its orientation (switch 0xBBE2),
+046001 ; end pieces 0xFF / 0x137 / 0x129 / 0xF1, level marks frame 0x0D by its value mod 10 (code)
+046C68 cylinders_draw_cylinders
+046C68 ; the cylinders on the grid and in the tray (sprites 0x1C3, 0x1D1, 0xC7, 0xD5 and their ends, by type
+046C68 ; switch 0xBC06); while the water runs it also steps each cylinder's filling (0x02267E, 0x02221B,
+046C68 ; 0x04690C) (code)
+024C60 cylinders_cursor_cell
+024C60 ; the cell under the arrow: 27-px cells of the grid from (0x13, 0x1E) or of the tray from (0xDE, 0x55)
+024C60 ; (point_in_rect); sets the highlight box [0x1628]-[0x162B] and handles taking / laying the held
+024C60 ; cylinder ([0x161E] = 1, piece flags 0x20) (code)
+022156 cylinders_pack_stream_key
+022156 ; (n, a, b, c): [0x1615 + n] = a << 12 | b << 6 | c (code)
+0221C2 cylinders_stream_key_diff
+0221C2 ; (n, m): low 12 bits of key n minus those of key m (code)
+# --- Earth Shaker (catalog 428), ninth pass. Beetles: 7-word records at 0x162B ([0x1709] of them; +0 colour
+# --- 1-4, +1 state, +2/+3 x/y, +4 direction 0-7, +5 turn timer, +6 points kind); colour odds in percent
+# --- [0x170C]/[0x170B]. Items: 5 records of 5 words at 0x16EF (+0 kind 1-4, +1 state, +2/+3 x/y, +4 timer).
+# --- Ninja record 0x1612: +1 charge [0x1613], +3 wave size [0x1615], +7/+8 position, +9 frame, item slots
+# --- from +0xF (0x1621, 5 of 2 words) (code) ---
+050908 earthshaker_move_draw_beetles
+050908 ; from earthshaker_draw_play: each beetle by state (switch 0xB4F8) and colour (switch 0xB4FC): random turns
+050908 ; among 8 directions (switch 0xB500), steps, sprites 0xC7/0xCF/0xD7/0xDF/0xEB with blended effects; beaten
+050908 ; ones are re-created with earthshaker_respawn_beetle (code)
+052A18 earthshaker_draw_ninja
+052A18 ; by the ninja's action [0x1612] (switch 0xB54C, 0-4): the shadow (sprite 0x120, blended), the ninja (sprite
+052A18 ; 0x123, frame +9) and the charge circle and shock wave sprites (code)
+053151 earthshaker_draw_items
+053151 ; the items of 0x16EF by kind (switch 0xB555: sprites 0x133, 0x130, 0xC3, 8): shown for 0x3B frames, then
+053151 ; blinking (every 20 frames) until 0x77, then gone; in state 3 the "10" rises over 8 frames
+053151 ; (earthshaker_draw_points); sfx 0x31 on pick-up (code)
+053874 earthshaker_set_charge_colour
+053874 ; while the ninja charges (action 3): the wave size [0x1615] from table 0xB55D by the charge [0x1613] plus
+053874 ; the collected items (slots 0x1621, kinds 1-4 switch 0xB562), and one of four palettes (sets 0x23, 0x26,
+053874 ; 0x29, 0x2C) by which item kinds are held (code)
+0689E3 earthshaker_hold_key
+0689E3 ; (key code): stores it in the free slot 0x160E or 0x1610 unless already held; pair of
+0689E3 ; earthshaker_release_key (code)
+068F43 earthshaker_init_beetles
+068F43 ; game start: the beetle records with colours by rand(100) against [0x170C]/[0x170B] and positions at the
+068F43 ; edges (switch 0xB576) (code)
+069583 earthshaker_respawn_beetle
+069583 ; (beetle): new colour by the same odds, state 4, timer 0x14, start at a random edge (switch 0xB592) (code)
+069B92 earthshaker_drop_item
+069B92 ; (point): the first free item slot of 0x16EF gets kind rand / 64 + 1 (1-4) at that point, clamped to the
+069B92 ; floor bounds of table 0xB4B8; called by earthshaker_update when a beetle is beaten (code)
+09400C earthshaker_within_radius
+09400C ; (x0, y0, x1, y1, r): 32-bit test of dx * dx + dy * dy against r * r; earthshaker_update counts a beetle
+09400C ; as hit by the shock wave when it returns non-zero (code)
+# --- Fish Killer (catalog 430), ninth pass. Player record 0x160F: +0 growth stage 0-2, +1 action (switch
+# --- 0xCE35, 0-10: 4 eating, 0xA growing), +6 fish eaten towards the next stage; fish lists of 9-word records
+# --- (+1 low nibble state: 2 eaten, 3 biting, 4 off; +7/+8 position) at 0x163E, 0x16C5, 0x1731, 0x178B;
+# --- floating items 3 records of 6 words at 0x17AF (+0 kind 1-5, +1 moving, +2/+3 position) (code) ---
+06002B fishkiller_eat_fish
+06002B ; (list 0-2): a fish of that list touching the player's mouth box is eaten (state 2): score
+06002B ; fishkiller_fish_points into [0x1609]/[0x160A], player action 4; when the eaten count +6 reaches the level's
+06002B ; threshold (tables 0xCD1B-0xCD1D) sfx 0x36, action 0xA (grow) and the next list's fish are spawned; at the
+06002B ; third threshold state 4 (level clear), state 7 on a timed level (code)
+0607E1 fishkiller_bitten_by
+0607E1 ; (list 1-3): returns 1 when a fish of that list (bigger than the player) overlaps him; the fish goes to
+0607E1 ; state 3 and the player gets a push (+0xE) away from it (code)
+060D0C fishkiller_collect_items
+060D0C ; the player's box 0x162E against the items of 0x17AF: sfx 0x34 and by kind (switch 0xCE30): POWER [0x1618]
+060D0C ; up to the next full cell, [0x1617] = 60, or fishkiller_clear_screen_fish (code)
+06CBC5 fishkiller_respawn_off_fish
+06CBC5 ; fish in state 4 (off) of the lists the player may meet (0x178B always, 0x1731 from growth 2, 0x16C5 from
+06CBC5 ; growth 1) are re-created by fishkiller_spawn_fish; called when the kind-4 item leaves the screen (code)
+06CCB7 fishkiller_clear_screen_fish
+06CCB7 ; every bigger fish inside the view (camera + 0x5A..0x12C, + 0x46..0xDC) is set to state 4 (off) and sent
+06CCB7 ; away from the player (code)
+06D628 fishkiller_place_fish_list
+06D628 ; (list 2 or 3): adds the camera position [0x17E2]/[0x17E3] to every fish of 0x1731 or 0x178B; after their
+06D628 ; spawn when the player grows (code)
+074A22 fishkiller_draw_number
+074A22 ; (position record, value): the value in sprite 0x38 digits, 6 px apart, advancing the record's x; used by
+074A22 ; three fish drawing routines for the points shown when a fish is eaten (code)
+087FA7 fishkiller_hold_key
+087FA7 ; (key code): stores it in the free slot 0x160B or 0x160D unless already held; pair of
+087FA7 ; fishkiller_release_key (code)
+091265 fishkiller_spawn_items
+091265 ; each empty item slot of 0x17AF gets, by rand, kind 5 or a random kind 1-4 rising from y 0x17C (code)
+091347 fishkiller_update_items
+091347 ; called by fishkiller_update_fish: the items rise 2 px a frame (sprite 0xD8 with a blended halo) and vanish
+091347 ; above the top; kind 4 instead crosses to the right and calls fishkiller_respawn_off_fish beyond x 500; then
+091347 ; fishkiller_spawn_items (code)
+# --- Full Moon Night (catalog 432), ninth pass: player movement and helpers. Player x/y [0x1611]/[0x1612],
+# --- speeds [0x1617]/[0x1618] and their limits [0x1619]/[0x161A], remainders [0x161B]/[0x161C] (positions move by
+# --- speed / 200), form [0x161E] (box size index from forms 0/1, tables 0xD746/0xD747) (code).
+0756D3 fullmoonnight_draw_blink_message
+0756D3 ; while the timer [0x1602] runs ([0x1607] counts down): draws sprite [0x1603] frame [0x1604] at
+0756D3 ; [0x1605]/[0x1606] during the first half of each [0x1608]-frame period (code)
+075722 fullmoonnight_line_orientation
+075722 ; (x1, y1, x2, y2): atan2_deg of the line, then 1 or 2 by whether it is nearer 0/180/360 degrees or
+075722 ; 90/270 degrees (code)
+0757F4 fullmoonnight_move_by_speed
+0757F4 ; (vx, vy, div, &x, &y, ...): adds speed / div to the positions and keeps the remainders (code; used for
+0757F4 ; the zombies)
+0758FE fullmoonnight_clamped_add
+0758FE ; (a, b, limit, div): b + a / div kept within -limit..limit (code)
+07595A fullmoonnight_update_facing
+07595A ; (speed, &facing): facing 1 above speed 100, 0 below -100; returns 1 when it changed (code)
+075997 fullmoonnight_platform_contact
+075997 ; (platform segment, x, y, vx, vy, w, h): tests the player's box against a platform line (horizontal or
+075997 ; slanted, fullmoonnight_line_orientation); returns the side touched (0-4; 2 standing on it) (code)
+075EAC fullmoonnight_make_foot_box
+075EAC ; (&box, x, y, w, h): box (x - w/2, y - h, x + w/2, y) for an object whose y is its feet (code)
+075F10 fullmoonnight_make_centred_box
+075F10 ; (&box, x, y, w, h): box centred on x/y (code)
+075F86 fullmoonnight_make_spike_box
+075F86 ; (&box, x, y, dir, w, h): spike box growing up (2), down (3), left (0) or right (1) from x/y (code)
+0760DB fullmoonnight_make_edge_segment
+0760DB ; (&seg, x, y, step, side): a 16-px side segment of a springboard (top for side 2, left 0, right 1), its
+0760DB ; height from the compression table 0xD75E, with its orientation (code)
+076212 fullmoonnight_set_beast_box
+076212 ; (n): box entry n of the list at [0x1662] from the beast record n ([0x1649] + 0x11 * n): position +3/+4,
+076212 ; size +0x10/+0xF (code)
+0762A6 fullmoonnight_set_beast_speed
+0762A6 ; (beast, vx, vy): +0xB = vx, +0xC = vy (fullmoonnight_beast_act sets -300/+300 to walk) (code)
+07A110 fullmoonnight_transform_step
+07A110 ; after a potion ([0x160F] == 40): counts the change animation ([0x1615] to [0xCE9A], [0x1610]) and then
+07A110 ; sets the new form's value into [0x160F] (table 0xCEB6); fullmoonnight_update_player stops for it (code)
+07A168 fullmoonnight_form_box_index
+07A168 ; returns 1 for forms 0 and 1, else 0 (the index into the size tables 0xD746/0xD747) (code)
+07A183 fullmoonnight_clamp_x_speed
+07A183 ; (index): x speed limit 800, or 600 for index 1 while [0x168C] is set (fullmoonnight_clamped_add) (code)
+07A1D0 fullmoonnight_move_player
+07A1D0 ; moves the player by its speeds against the level's platforms (fullmoonnight_platform_contact) and
+07A1D0 ; springboards: landing stops the fall, sides stop the x speed; extra floors at y 0xE1 when [0x160A] is 11
+07A1D0 ; and at y 0xCB left of x 0x4D when it is 9 (code)
+08B71C fullmoonnight_friction
+08B71C ; (speed, rate): the x speed change: -200 * rate above 200 * rate, +200 * rate below -200 * rate, else
+08B71C ; -speed (to 0) (code; fullmoonnight_update_player also adds 200 to the y speed each frame)
+# --- Fly Through Flowers (catalog 431), ninth pass. Round objects: records of 5 words from 0x165B (x, y,
+# --- kind 0x165D, state 0x165E (0 gone), counter 0x165F), count per round at 0x1646 + round. Kinds seen
+# --- (observed, round 13 with MYAC_POKE 1616=4 and Up presses): 0 pink flower, 3 island in the corners,
+# --- 4 flying saucer, 5 brown pine cone, 6 hot-air balloon; 8 and 9 appear in rounds 8 and 6.
+04D46D flythroughflowers_draw_bobbing_object
+04D46D ; (sprite count, index): draws kinds 0-2, 8 and 9 (switch on the kind, table 0xCE4F: sprite list 0x178F
+04D46D ; for kind 0 (the pink flower), sprites 0x4E, 0x4C, 0x0C, 0xDC); every 8th frame states 2/3 move it 1 px
+04D46D ; down/up between counter -1 and +1 (code; observed: the flowers bob in states 2 and 3)
+04D641 flythroughflowers_update_chaser
+04D641 ; kind 3 (the corner islands, observed): every 3rd frame, while the bar [0x1604] is above 19 and no
+04D641 ; hit/clear is running, steps 2 px (5 px when its counter is 0x32) toward the creature along the line
+04D641 ; dx/dy over isqrt(dx^2 + dy^2), kept inside x 10-0x136 / y 10-0xE6; drawn as sprite 0xCF with a frame
+04D641 ; 0-4 by direction (code)
+04DDE4 flythroughflowers_draw_saucer
+04DDE4 ; kind 4 in state 1: draws sprite list 0x1795 at the object (code; observed: the flying saucer)
+04F1D8 flythroughflowers_animate_saucer
+04F1D8 ; kind 4 in states 2-7: sprite list 0x176D + 2 * counter (counter capped at 0x15); every 3rd frame
+04F1D8 ; counter and state + 1, back to state 1 after state 7 (code)
+04DE20 flythroughflowers_update_pine_cone
+04DE20 ; kind 5 (sprite 0xC6, frames 0-7 every other frame): states 4/5/6/7 move it 4 px right/left/up/down;
+04DE20 ; it turns back when an island (kind 3) is within 24 px (squared distance <= 600, through
+04DE20 ; flythroughflowers_object_dist_sq); gone (state 0) once off the screen (code; observed: the brown pine
+04DE20 ; cones in the flower rows)
+04E0C0 flythroughflowers_draw_balloon
+04E0C0 ; kind 6: sprite 0x2E, frame [0x162E] 0-1 changing every 10 frames, palette set 0x10 (code;
+04E0C0 ; observed: the hot-air balloon)
+04E11D flythroughflowers_draw_kind7_closed
+04E11D ; kind 7 in state 1: sprite 0x30 frame 0 (code)
+04F47D flythroughflowers_animate_kind7
+04F47D ; kind 7 in states 2/3: sprite 0x30 with the counter as frame, blended; every 3rd frame state 2 counts
+04F47D ; up to 3 (then state 3) and state 3 back to 0 (then state 1) (code)
+04E15A flythroughflowers_object_dist_sq
+04E15A ; (a, b): 32-bit squared distance between round objects a and b (code)
+04F0F4 flythroughflowers_creature_dist_sq
+04F0F4 ; (object): 32-bit squared distance from the object to the creature [0x160F]/[0x1610] (code)
+04F55E flythroughflowers_shot_dist_sq
+04F55E ; (object): 32-bit squared distance from the object to the shot [0x178C]/[0x178D] (code)
+04E74D flythroughflowers_x_step
+04E74D ; (speed): clamps the speed to -120..120, adds it to the x remainder [0x1615] and returns the whole
+04E74D ; pixels (sum / 20), keeping sum mod 20 (code)
+04E78E flythroughflowers_y_step
+04E78E ; as flythroughflowers_x_step for y, remainder [0x1618] (code)
+04F290 flythroughflowers_draw_pickup_effect
+04F290 ; (object [0x160B]) while [0x1620] is set: two sprites by kind (6: 0xBA/0xD7, 7: 0xB5/0xD5, 8: 0xB5/0xD6
+04F290 ; and [0x160C] = the object; else 0x52/0xD6), the second 25 px higher, fading out over 5 steps
+04F290 ; [0x1633]; then [0x1620] = 0 (code)
+04F394 flythroughflowers_draw_split_effect
+04F394 ; (object [0x160C]) while [0x1622] is set: two copies of sprite 0x50 / 0x4F / 0x51 (kind 0 / 1 / 2)
+04F394 ; moving apart from 0x161D/0x161E and fading over 4 steps [0x1621]; kinds 1 and 2 with [0x1631] = 1
+04F394 ; swap the flags [0x1608]/[0x1609]; then [0x1622] = 0 (code)
+04F642 flythroughflowers_flowers_gone
+04F642 ; returns [0x161A] = 1 when no flower (kind 0) is left (flythroughflowers_play then fills the bar
+04F642 ; [0x1604] one step a frame up to 30); also [0x1630] = 1 when an island is within 23 px of the
+04F642 ; creature (squared distance <= 0x211) (code)
+04F8EF flythroughflowers_draw_shot_explosion
+04F8EF ; (object [0x160D] hit by the shot) while [0x1626] is set: sprite 0x84 frame [0x1632], sfx 0x3B on
+04F8EF ; frame 1, fading; after frame 5 [0x1626] = 0 (code)
+# --- Gigi Cooking (catalog 443), ninth pass: missions and the play phases. [0x1603] level, [0x1604] mission,
+# --- [0x1605] missions in the level (table 0xEF82), [0x160B] dishes in the mission (1-4, table 0xEFA0 by the
+# --- mission's running number), [0x160C] tool under the cursor, [0x160D] cooking step, [0x1609] elapsed time
+# --- (the Time bar; 0x151 is the end), [0x1606] score. Slide arrays of 3 words (pos, target, step) at 0x16CD,
+# --- 0x16D0, 0x16D3, 0x16D6, 0x16D9, 0x16DC; flying-food records of 7 words at 0x16DF, 0x16E6, 0x16ED, 0x16F4.
+06A2FC gigicooking_mission_number
+06A2FC ; returns the running mission number: the missions of all earlier levels (table 0xEF82) plus [0x1604]
+06A2FC ; (code)
+06A348 gigicooking_first_dish_index
+06A348 ; returns the sum of the dish counts (table 0xEFA0) of all earlier missions: the current mission's first
+06A348 ; entry in the dish table 0xF02F (code)
+06A440 gigicooking_pick_food
+06A440 ; (rec, table, &slot, code): code > 100 picks food slot code - 100, else rand(code); copies the 10-word
+06A440 ; record table + slot * 10 into rec (code)
+06A493 gigicooking_setup_dishes
+06A493 ; (dishes 1-4): clears the six container records and the four order records from 0x1669; then for each
+06A493 ; dish (switch, falling through) picks the food of the bowl 0x164B, 0x1637, 0x1641 and the pan 0x162D
+06A493 ; (gigicooking_pick_food, slots 0x1618/0x1616/0x1617/0x1615) and its order picture (records 0x1687,
+06A493 ; 0x167D, 0x1673, 0x1669) (code)
+06A599 gigicooking_setup_slide_in
+06A599 ; (dishes): clears the slide arrays and sets, per dish, the containers to slide in to their places
+06A599 ; (from 0 at step 4, or from 0x140 at step -7) (code)
+06A619 gigicooking_setup_slide_out
+06A619 ; (dishes): the same arrays set to slide the containers out of the screen (to 0x190 or -0x32, step +-7)
+06A619 ; (code)
+06AEB3 gigicooking_slide_not_done
+06AEB3 ; (pos, target, step): 1 while pos + step has not passed the target (0 for step 0) (code)
+06AEFA gigicooking_slide_containers
+06AEFA ; (dishes): moves each used slide by its step (gigicooking_slide_not_done), snapping to the target;
+06AEFA ; returns 1 when all have arrived (code)
+06AD7F gigicooking_draw_empty_containers
+06AD7F ; (dishes): draws the used containers with frame 1 at their slide positions (switch, falling through)
+06AD7F ; (code)
+06ADE1 gigicooking_draw_sliding_dishes
+06ADE1 ; (dishes): draws the containers and the food records 0x16A5-0x16C3 on them at their slide positions
+06ADE1 ; (code)
+06B190 gigicooking_end_wait
+06B190 ; play phase check: once [0x1613] is 100 counts [0x1614] to 5, then state 2 (round end); no write of
+06B190 ; 100 to [0x1613] was found, so it always returns 0 (code)
+06B1BD gigicooking_update_clock
+06B1BD ; unless the last mission's steps are all done: [0x160A] counts to table 0xEF64[level], then the time
+06B1BD ; [0x1609] + 1; past 0x118 sfx 0x66 every 5 ticks; past 0x150 time is up: state 3, the sad chef
+06B1BD ; (record 0xF253), message 0xF27B, sfx 0x67, returns 1 (code)
+06B27F gigicooking_check_dishes_done
+06B27F ; phase 0 with all steps done: once the container animations of all the dishes have ended (switch on
+06B27F ; [0x160B]), phase 1, cursor off, gigicooking_setup_slide_out and message record 0xF285 (code)
+06B309 gigicooking_use_tool
+06B309 ; a few frames after A ([0x1614] counts to 5): switch on the step [0x160D]; when the tool under the
+06B309 ; cursor [0x160C] is the one the food needs (table 0xEF09), the container starts its cooking animation, the
+06B309 ; step flag 0x160E.. is set, gigicooking_play_tool_sfx and score + 20; a wrong tool shows the "no" message
+06B309 ; 0xF28F, adds 30 to the time (capped 0x151) and plays sfx 0x63 (code; observed: +20 per step)
+06BBDA gigicooking_play_tool_sfx
+06BBDA ; (channel): the sound of tool [0x160C] 0-6: sfx 0x5B, 0x5E, 0x5D, 0x5C, 0x61, 0x62, 0x5F (code)
+06B496 gigicooking_move_food
+06B496 ; (7-word record: +2 state, +3/+4 x/y, +5/+6 target): steps 2 px along the longer axis toward the target
+06B496 ; and the other axis in proportion (mul32/div_s32); returns 1 on arrival (code)
+06B7B0 gigicooking_launch_cooked_food
+06B7B0 ; when the cooking animation in the pan 0x162D (or 0x1637) ends: next animation (table 0xF36B / 0xF483)
+06B7B0 ; and a flying-food record 0x16DF (0x16ED) starts above the container toward (0x73, 0x91) / (0x64, 0xB9)
+06B7B0 ; (code)
+06B84E gigicooking_update_flying_food
+06B84E ; (switch on [0x160B]) moves the flying-food records (gigicooking_move_food); at the first stop they are
+06B84E ; re-aimed at the plate 0x1655 / 0x165F, at the second the plate takes the food picture (0xF609 /
+06B84E ; 0xF663) and the record is cleared (code)
+06B923 gigicooking_next_mission
+06B923 ; mission done: [0x1604] + 1; after the last mission state 2 with bonus (0x152 - time) / 3 added to the
+06B923 ; score, the happy chef (0xF249), message 0xF267, sfx 0x65; else resets the steps, picks the next dishes
+06B923 ; and slides them in (code)
+06BB85 gigicooking_frame_check_noop
+06BB85 ; (rec, index): compares the record's frame with tables 0xEF15/0xEF18 but both outcomes return the same:
+06BB85 ; no effect (code)
+06BC40 gigicooking_bowl_anim_sfx
+06BC40 ; (rec, channel): sounds on given frames of the bowl animations by sprite (0xEA, 0xFD, 0x109, 0x119):
+06BC40 ; sfx 0x61, 0x62, 0x60 (code)
+# --- Ice Cream (catalog 435), ninth pass. Per counter (4): customer sprite record 0x1629 + 6 * n and animation
+# --- 0x160D + 7 * n (+0 sprite, +1/+2 x/y, +3 frame list of (frame, ticks) pairs, +4 count, +5 index, +6
+# --- tick), customer state [0x1659 + n]; served dishes 0x166C + 5 * n (+0 state 0-9, +1 frame, +2/+3 x/y,
+# --- +4 tick) with their slide record 0x1641 + 6 * n; seller animation at 0x1606 (code) ---
+07D295 icecream_draw_anim
+07D295 ; (slot, animation record): sprite +0 at +1/+2 with the frame of list +3 at index +5 (code)
+07D310 icecream_step_anim
+07D310 ; (animation record): tick +6 up to the current pair's tick count, then the next index, wrapping at +4
+07D310 ; (code)
+07D386 icecream_draw_sprite_record
+07D386 ; (slot, record of sprite, frame, x, y) (code)
+07D3C7 icecream_slide
+07D3C7 ; (slide record): position +2 += speed +4, stopping at the end +5; returns 1 when it got there (code)
+07D441 icecream_draw_seller
+07D441 ; the dishes on the counters above the seller's (sprite 0x14), the seller (sprite 8, frame counter * 3,
+07D441 ; at table 0xDB6B by counter [0x1667]) unless she is moving, and her animation 0x1606 (code)
+07D58F icecream_draw_customer
+07D58F ; (counter): by customer state (switch 0xDC8F, 0-5) the customer's sprite record and animation (code)
+07D5DB icecream_set_customer_state
+07D5DB ; (counter, state 0-5): switch 0xDC95 loads the customer's look (rand(4) of table 0xDB91), position and
+07D5DB ; animation from the tables at 0xDBFD/0xDC15/0xDBD5 for that state; called by icecream_update_customers
+07D5DB ; (code)
+07D9B8 icecream_draw_dish
+07D9B8 ; (counter): the counter's dish by its state (switch 0xDCA1; sprite 0x14), and the empty plate of 0x1641
+07D9B8 ; (code)
+07DA57 icecream_update_dishes
+07DA57 ; play update, per counter (switch 0xDCAB): the seller's serve puts a dish on her counter, the dish slides
+07DA57 ; along it (icecream_slide); one that reaches the end with no customer falls (state 9): popup -100 (sprite
+07DA57 ; 0xAA), the combo [0x1669] reset, sfx 0x41 as it drops (code)
+# --- Monkey Brothers (catalog 436), ninth pass. Object records keep 32-bit x/y and speeds in 1/64 px
+# --- (code).
+040314 monkeybrothers_init_view
+040314 ; (view): view record: +0 = 0, +2 = the start height from the level [0x165A] ((level + 3) * 56 + 0x71)
+040314 ; (code)
+04049B monkeybrothers_move_object
+04049B ; (obj): 32-bit x += x speed (+6), y += y speed (+7); returns 1 once it is off the field (y above
+04049B ; -0x1E00 or x outside -0x8C0..0x58C0), else 0 (code)
+0439E1 monkeybrothers_move_objects
+0439E1 ; moves the records of the object lists (monkeybrothers_move_object) and frees those that leave the
+0439E1 ; field (code)
+043E49 monkeybrothers_boxes_overlap32
+043E49 ; (&pair of 32-bit boxes): 1 when they overlap, else 0 (code)
+043F64 monkeybrothers_player_hits_object
+043F64 ; (player, obj): tests the player's box (+0x1D..+0x22) against the object's three boxes (+9..+0x1A) with
+043F64 ; monkeybrothers_boxes_overlap32; 1 on any hit (code)
+044430 monkeybrothers_spawn_c
+044430 ; spawner C (every 400 frames): first free record of the 0x1A1C list ([0x16BB] entries, 0x12 words): kind 5,
+044430 ; start from the player's shelf and the random 0x16C0 (code)
+04450C monkeybrothers_spawn_d
+04450C ; spawner D (every 200 frames): first free record of the 0x1AD0 list ([0x16BC] entries, 0x26 words): kind 7,
+04450C ; on the player's shelf +-1 (rand), entering from the left (x -0x8C0, speed +0x14) or the right (0x58C0,
+04450C ; -0x14) by bit 0 of 0x16C0 (code)
+0446A7 monkeybrothers_spawn_thrown
+0446A7 ; (pos): first free record of the 0x1B8E list (0xC words): kind 8, sprite 0xC0, 0x780 to the side of the
+0446A7 ; position with x speed -200 or +200; called while an object is drawn (monkeybrothers_draw_object) (code)
+040BEF monkeybrothers_draw_player
+040BEF ; the player's monkeys (sprite 0x53 frames from table 0xDCBF, the trail slots blended, sprite 0x8F above)
+040BEF ; (code)
+07395C monkeybrothers_draw_simple_object
+07395C ; (obj): sprite list 0x1C04 + 2 * frame at the object's position (>> 6) relative to the view (code)
+0739EC monkeybrothers_draw_object
+0739EC ; (obj): by kind and state (switch tables 0xDDE3 / 0xDDE8): sprite list 0x1C06, sprite 0x3A frames from
+0739EC ; 0xDD19, blending; a kind-4 object at frame 0x2B / 0x14 flags its fruit (0x16C7 + 11 * n); may throw a
+0739EC ; kind-8 object (monkeybrothers_spawn_thrown) (code)
+# --- Bank 5 odds and ends, ninth pass: continuation labels after untraced dead words, Telescope Pole and Dudu
+# --- Rush helpers (code) ---
+074EFE fishkiller_timed_level_end_part2
+074EFE ; rest of fishkiller_timed_level_end after the jump at 0x074EDC over 32 untraced words (code)
+075020 fishkiller_timed_level_end_part3
+075020 ; rest of fishkiller_timed_level_end after the jump at 0x074FFE over 32 untraced words (code)
+090DF4 bubbleshooter_select_input_part2
+090DF4 ; rest of bubbleshooter_select_input after the jump at 0x090DE8: with the box open ([0x1601] == 0) and a
+090DF4 ; key pressed ([0x1987] == 1): Left/Right (0x25/0x27) step the level [0x1600] within 1-15 and set the arrow
+090DF4 ; [0x160C] to -1/+1; A (0x41) starts play ([0x1601] = 1, [0x1602] = 1, 0x1606/0x1607 = -1) (code)
+0911EA cylinders_level_select_input_part2
+0911EA ; rest of cylinders_level_select_input after the jump at 0x0911DE over 10 untraced words (code)
+0628DC telescopepole_pole_axis
+0628DC ; (pole): 0 for pole kinds 1, 2, 5, 6, 9, 10, 1 for kinds 3, 4, 7, 8, 11, 12, else 3; called by
+0628DC ; telescopepole_arrow_on_pole for each of 12 poles (code; that the groups are two directions is inferred)
+0850BC dudurush_hide_offscreen_items
+0850BC ; (ledge): once the ledge's right half has scrolled past x 0 (width table 0xAA19 by kind), both its item
+0850BC ; slots get x -1000 (code)
+08512E dudurush_switch_ledge
+08512E ; toggles the current ledge 0x1657 between 0 and 1; called when the boy reaches the other ledge (0x1613 =
+08512E ; 1) (code)
+# --- Pass Maze Road (catalog 437), ninth pass. The field is 3 rows of 8 cells in three layers: 0x1609 the
+# --- combined board (low nibble 1 a fixed hole; non-zero is fatal), 0x1621 cells that slide a row with every
+# --- vertical move (0x10 / 0x20, by direction; spare row 0x1631), 0x1639 cells that open and close (bit 0)
+# --- with every vertical move (high byte 0x100 / 0x200 their look). Left/Right moves change nothing (code) ---
+08E13A passmazeroad_slide_cells
+08E13A ; end of a vertical move: the cells of 0x1621 move one row up (0x10) or down (0x20), wrapping through the
+08E13A ; spare row 0x1631 (code)
+08E275 passmazeroad_toggle_cells
+08E275 ; end of a vertical move: flips bit 0 of every non-zero cell of 0x1639 (code)
+08E2F4 passmazeroad_merge_board
+08E2F4 ; end of a vertical move: rebuilds 0x1609 from its fixed holes (low nibble) plus the cells of 0x1621 and
+08E2F4 ; 0x1639 (code)
+083355 passmazeroad_draw_cells
+083355 ; the board of 0x1609 at rest: fixed holes, the two open/close looks (sprites 0x0E, 0x0D) and sliding cells
+083355 ; (sprite 0x12); by passmazeroad_draw_board and for horizontal moves (code)
+0830B7 passmazeroad_draw_holes
+0830B7 ; during a vertical move: only the fixed holes of 0x1609 (sprite 0x0F) (code)
+082F51 passmazeroad_draw_sliding_cells
+082F51 ; during a vertical move: the cells of 0x1621 offset by [0x1665] * 10 px (sprites 0x22 down, 0x11 up, the
+082F51 ; wrapping ones also at the other edge) (code)
+082E1E passmazeroad_draw_toggle_cells
+082E1E ; during a vertical move: the cells of 0x1639 (sprites 0x0E / 0x0D by look, 0x10 when bit 0 is clear) (code)
+083193 passmazeroad_draw_ball_moving
+083193 ; the ball (sprite 0x0B) offset by [0x1665] * 10 px in the move direction (switch 0xDF73 on key code
+083193 ; 0x25-0x28), with depth changes at the niches (code)
+083599 passmazeroad_draw_ball
+083599 ; the ball at rest at row/column [0x1663]/[0x1664] (frame 1, the sad face, in phase 6); not in phases 3 and 5
+083599 ; (code; observed: the sad face after falling into a hole)
+0836F1 passmazeroad_draw_swirl
+0836F1 ; the goal swirl (sprite 8 at [0x1655]/[0x1656] = 0x12C, 0x26) cycling frames 0-2 every 4 ticks (code;
+0836F1 ; observed: the swirl at the top right)
+# --- Return Capsule (catalog 440), ninth pass. Object records (5 words from 0x1629): +0/+1 cell x/y, +2 kind
+# --- (switch 0xE65B: 0 capsule, index in [0x1604]; 1 goal pad; 2, 3 blocks; 4 numbered block; 5 and 6 a warp
+# --- pair, indexes [0x160C]/[0x160D]), +3 active/state, +4 frame or orientation; count per level at
+# --- 0x1616 + level (code) ---
+072477 returncapsule_animate_capsule
+072477 ; (object): frame 0-4, one step every 6 frames (code)
+0724C6 returncapsule_animate_goal
+0724C6 ; (object): goal pad frames 1-6, every 6 frames; returncapsule_draw_board starts it (frame 1, [0x1611] = 1)
+0724C6 ; once no active kind-4 object is left (code)
+072515 returncapsule_count_down_block
+072515 ; (object): a numbered block in state 2: every 15 frames the digit (sprite 0x41, 6 - frame) counts down;
+072515 ; after 6 steps state 1 (burst) (code; observed: pink blocks showing 6 on level 12)
+0726D4 returncapsule_draw_block_burst
+0726D4 ; (object): state 1: burst sprite 0x2F, sfx 0x1B on its first frame, the object is switched off after
+0726D4 ; frame 6; [0x160B] = 1 while it runs (code)
+072584 returncapsule_animate_warp_a
+072584 ; (object): kind 5 frames 0-3, every 6 frames (code)
+0725D3 returncapsule_animate_warp_b
+0725D3 ; (object): kind 6 frames 0-3, every 6 frames (code)
+072783 returncapsule_check_warp
+072783 ; while both warp objects are active: the capsule standing on one is moved to the cell of the other
+072783 ; ([0x160C] <-> [0x160D]); called by returncapsule_control after each step (code)
+07288A returncapsule_switch_off_neighbours
+07288A ; (object): objects with frame 2-5 on the four cells next to it are switched off (+3 = 0); its own frame
+07288A ; becomes 1, sfx 0x53 (code)
+072988 returncapsule_deflect
+072988 ; (object, direction 0-3): sfx 0x54; by the object's orientation (+4, switch 0xE645) the incoming direction
+072988 ; is turned by a right angle into one of the move flags [0x1605]-[0x1608] (code)
+072A29 returncapsule_tick_clock
+072A29 ; called by returncapsule_draw_clock: [0x1614] counts 30 ticks a second into [0x1612] seconds and [0x1613]
+072A29 ; minutes (code)
 
 # --- end of game-internal routines ---
 

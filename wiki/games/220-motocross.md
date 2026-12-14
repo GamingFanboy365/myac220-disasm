@@ -48,6 +48,13 @@ Code entry points *(code, bank 4)*:
   rate measured above *(inferred)*. At 0:00:00 before the goal the game shows time over and
   returns to the menu; reaching the finish flag clears the course. There are **3 courses**, then
   an all-clear sign.
+- *(code, bank 4, ninth pass)* **Course 1 is short.** When the course [0x1603] is 1 the clock
+  starts at 0:50 and the course length is 0x3D40; any other course gets 1:30 and 0x7BC0
+  (`motocross_reset_race` 0x087F4F). The observed 00:50:00 on the first course matches, and
+  `MYAC_WATCH=1603` shows 1 at the start *(observed)*.
+- *(code, ninth pass)* **Ramps and crashes.** When the bike meets an obstacle, kind 4 (on course
+  1) or kind 8 (on the others) is a ramp that launches a jump (sfx 0x1A); any other kind starts a
+  crash (rider action 6, sfx 0x1A) (`motocross_check_obstacle` 0x088335).
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives Left to slow down, Right to accelerate, A to jump, B + Up for one stunt and
 B + Down for another.
@@ -97,10 +104,11 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `motocross_read_keys` / `motocross_control` | 0x090633 / 0x090748 | Left/Right, A jump, B + Up/Down stunt |
 | `motocross_scroll` | 0x087D9F | scrolling by the speed |
 | `motocross_update_clock` | 0x08327B | clock − 1 frame per frame; 0 before the goal → time over |
+| `motocross_reset_race` / `motocross_check_obstacle` | 0x087F4F / 0x088335 | clock and length per course (0:50 / 1:30) / ramp jump or crash |
 | `motocross_fuel_can` | 0x083869 | +5 seconds |
 | `motocross_check_finish` / `motocross_draw_progress` | 0x083947 / 0x0833C0 | finish flag; progress bar |
 | `motocross_state_time_over` / `_course_clear` / `_all_clear` | 0x0830BA / 0x083165 / 0x0831E8 | states 3, 4, 5 |
-| [0x1603] | RAM | course 0–2 |
+| [0x1603] | RAM | course 1–3 (1 at the start, *observed*) |
 | [0x164B]:[0x164C]:[0x164D] | RAM | clock min : s : frames |
 | [0x164F] / [0x164E] | RAM | progress / course length |
 | [0x163F] / [0x1647] | RAM | rider action (6 crash) / scroll speed |

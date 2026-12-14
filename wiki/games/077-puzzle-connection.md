@@ -16,7 +16,9 @@ checked directly.
 
 A puzzle with towers and links on an isometric sand clearing: a crystal tower, a chain of small
 blue domed pylons joined by white links, and a blue stepped pyramid *(observed)*. The way to play
-was not found: nothing on the board changed under any input tried. Program 0x42 also runs
+is only partly known: A on a piece picks it up and releasing A on another cell tries a move
+*(code)*; A on the crystal tower did change the board and the score *(observed)*, but a complete
+move was not made (see Gameplay). Program 0x42 also runs
 [Swim](024-swim.md), [Build Road](072-build-road.md), [Transmover](079-transmover.md),
 [Balloon Boy](070-balloon-boy.md), [Crazy Fighter](071-crazy-fighter.md),
 [Jumping Boy](075-jumping-boy.md), [Rescue Pets](078-rescue-pets.md),
@@ -39,13 +41,27 @@ Code entry points *(code, bank 4)*:
   stepped pyramid. Pine trees ring the clearing.
 - A white glove moves over the clearing with the D-pad. A and B presses on the pylons, the links
   and empty ground changed nothing, and ENERGY stayed 5/5 in two runs (2 400 and 900 frames).
+- *(code, bank 4, ninth pass)* **Moving pieces.** `puzzleconnection_glove_input` (0x04D778): the
+  D-pad moves the glove 2–10 pixels a frame, faster the longer it is held. A newly pressed on a
+  cell whose kind is 6 picks up the piece there ([0x185B] = 1, sfx 0x65, a pop-up); releasing A on
+  another cell tries the move. The exact move rule was not decoded.
+- *(observed, ninth pass)* With the glove placed on the crystal tower (`MYAC_POKE="1855=64@300-305;1856=96@300-305"`,
+  `-c 77`) a tap of A at frame 310 set [0x185B] to 1, SCORE went from 00000 to 00100 and the
+  tower and the pyramid were drawn differently. Holding A and moving Right, Up or Down, then
+  releasing, changed neither ENERGY nor the state [0x1601] within 500 frames, so a complete move
+  was not seen. That the earlier runs saw no effect fits: A only acts on a kind-6 cell, and the
+  pylons and links are not one.
+- *(code, ninth pass)* **Cell energy** (`puzzleconnection_cell_energy` 0x04FCD6, by the kind of
+  the cell): kinds 1 and 5 cost 1 energy, kind 2 gives 5 and kind 3 gives 10 (not above the
+  maximum), kind 4 raises the maximum by 5, kind 6 refills the energy.
 
 ## Controls
 
 | Button | Action |
 |--------|--------|
 | D-pad | move the glove *(observed)* |
-| A, B | no visible effect *(observed)* |
+| A | on a piece (cell kind 6): pick it up; release A on another cell to try the move *(code, 0x04D778)*. On the crystal tower: score +100 and the board redrawn *(observed)*; on pylons, links and ground nothing *(observed)* |
+| B | no visible effect *(observed)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
@@ -89,10 +105,15 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `puzzleconnection_state_out_of_energy` | 0x04DD10 | state 6: energy 0 → stage restarts |
 | `puzzleconnection_state_game_complete` | 0x04DC5E | state 4: final banner → menu |
 | [0x1601] / [0x1600] / [0x1602] | RAM | state / frames in the state / stage |
+| `puzzleconnection_glove_input` | 0x04D778 | glove, A pick-up and release-to-move |
+| `puzzleconnection_cell_energy` | 0x04FCD6 | energy by cell kind (1, 5 cost 1; 2 +5; 3 +10; 4 max +5; 6 refill) |
+| `puzzleconnection_cell_at_point` / `puzzleconnection_cell_to_screen` | 0x04E134 / 0x04E255 | glove point to cell / cell to screen (staggered rows) |
 | [0x1862] / [0x1863] | RAM | ENERGY maximum / left (5) |
+| [0x1855]/[0x1856] / [0x185B] | RAM | glove x/y / a piece is being moved |
 
 ## Open questions
 
-- What ENERGY is spent on, whether pylons are placed or rotated, and what links the crystal tower
-  to the pyramid; the input routine has not been named. (Failing or running out of energy only
+- What a move does to the links between the crystal tower and the pyramid (the move rule in
+  0x04D778 was not decoded). (Partly answered: A picks up a kind-6 piece and releasing A tries a
+  move; the energy per cell kind *(code)*.) (Failing or running out of energy only
   restarts the stage *(code)*.)

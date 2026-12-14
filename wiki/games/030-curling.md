@@ -67,8 +67,23 @@ Code entry points *(code, bank 3)*:
   last tap was within 8, 16 or 24 ticks, else 0 (`curling_read_sweep_rate` 0x066AA3); it sets the
   brooms' speed and the sweep sounds (`curling_set_sweep_strength` 0x066BE9). *(observed: A tapped
   every 8 frames (4 ticks) from frame 1000 gave rate [0x1678] = 3 from frame 1002; after the last
-  tap at 1600 it fell to 2, 1 and 0 at frames 1616, 1632 and 1648.)* How much sweeping changes the
-  slide was not read (`curling_move_stones` 0x068ED8).
+  tap at 1600 it fell to 2, 1 and 0 at frames 1616, 1632 and 1648.)*
+- **Stone physics** *(ninth pass)*. Positions and speeds are 32-bit with 6 fraction bits. Each
+  frame the velocity takes the acceleration and the position the velocity (`curling_move_stones`
+  0x068ED8). There is no friction until the stone passes z 0x4E200; from then on (and after a
+  collision) the braking is 12 against the direction of motion (`curling_set_friction` 0x067BF6;
+  that the stone keeps its release speed before that point is *(inferred)*: nothing else writes
+  the acceleration).
+- **How much sweeping helps** *(ninth pass)*: by the sweep strokes counted ([0x16E0]), friction is
+  skipped one frame in 8 for 2–3 strokes, one in 6 for 4–5 and one in 4 for 6 or more; 0–1 strokes
+  skip nothing (`curling_set_sweep_skip` 0x068DBD).
+- **Out of play** *(ninth pass)*: a stone with |x| above 0x2BC0 or z beyond 0x5A938 is taken out
+  of play, at once past a side, after a short countdown past the back (`curling_check_out_of_play`
+  0x068DF4).
+- **The sheet** *(ninth pass, from the line positions in the code, in z units / 64)*: near tee 350,
+  near hog line 850, far hog line 4750, far tee 5500, back line 5718. In the house view a stone more
+  than 75 pixels from the centre (0xA0, 0x64) is rated as outside the house when its reaction sound
+  is chosen (`curling_rate_throw` 0x065B01).
 - **The computer** picks a target and the power it needs at tick 40 of its turn and lets the bar
   run up to it (`curling_com_aim` 0x0ABE9A); it sweeps at a random rate (`curling_com_sweep_rate`
   0x066B40).
@@ -162,6 +177,9 @@ None found yet. Checked: all four teams and the three difficulty values are sele
 | `curling_read_sweep_rate` / `curling_set_sweep_strength` | 0x066AA3 / 0x066BE9 | tap rate 3/2/1; broom strength |
 | `curling_com_aim` / `curling_com_sweep_rate` | 0x0ABE9A / 0x066B40 | computer's throw and sweeping |
 | `curling_move_stones` / `curling_collide_pair` | 0x068ED8 / 0x067FA4 | stone motion and knocks |
+| `curling_set_friction` / `curling_set_sweep_skip` | 0x067BF6 / 0x068DBD | braking 12 from z 0x4E200 / sweeping skips friction 1 frame in 8, 6 or 4 |
+| `curling_check_out_of_play` | 0x068DF4 | out past |x| 0x2BC0 or z 0x5A938 |
+| `curling_rate_throw` | 0x065B01 | house view: outside 75 px, nearest, or else; picks the reaction sound |
 | `curling_rank_stones` / `curling_count_score` | 0x065CC2 / 0x06614F | distances to the house centre (0xA0, 0x6E); scores |
 | `curling_house_view_input` | 0x0ABBD3 | A passes the turn |
 | `curling_read_handoff` | 0x0AB4AE | settings words 2–5 → [0x1641], [0x1642], [0x1653], [0x1654] |
@@ -173,7 +191,7 @@ None found yet. Checked: all four teams and the three difficulty values are sele
 
 ## Open questions
 
-- Whether the stone curls, and how much sweeping changes its slide.
+- Whether the stone curls. (Answered: sweeping skips friction one frame in 8, 6 or 4 *(code)*.)
 - The exact scoring rule after the ranking.
 - Effect of the difficulty setting (one of the hand-over words [0x1642]/[0x1653]/[0x1654]
   *(inferred)*).

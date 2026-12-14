@@ -54,17 +54,30 @@ Code entry points *(code, bank 1)*:
 - When a piece is selected ([0x16B4]), markers are drawn on the squares it can move to
   (`bigshotchecker_draw_move_targets` 0x04F6E5, *inferred* from the routine's use of the piece's
   diagonal neighbours).
-- **Winning and losing:** the side that cannot move loses. When none of the CPU's pieces can move
-  (each piece tested with `bigshotchecker_piece_can_move` 0x04EBE8, diagonal steps and jumps), the
+- **Winning and losing:** the side that cannot move loses. At the start of the CPU's turn, when
+  the CPU has no move (`bigshotchecker_cpu_find_move` 0x04EF61 finds none for pieces 0–11), the
   human wins: state 3 plays sfx 4 and blinks a banner for 90 frames
-  (`bigshotchecker_check_cpu_stuck` 0x04F587, `bigshotchecker_win_banner` 0x04CB20). When the
-  human has no legal move, the CPU wins: state 4, sfx 5, a banner for 90 frames
-  (`bigshotchecker_check_human_stuck` 0x04F55A, `bigshotchecker_lose_banner` 0x04CBA8). That a side
-  with no pieces left also has no move is *inferred*.
-- **Counters:** two RAM counters, capped at 999: [0x16FC] = human wins = CPU losses and [0x16FD] =
-  CPU wins = human losses. Each is drawn in two places of the panel
-  (`bigshotchecker_draw_counters` 0x04FA91), so "CPU win" always equals "HUMAN lose". They live in
+  (`bigshotchecker_check_cpu_stuck` 0x04F55A, `bigshotchecker_win_banner` 0x04CB20). At the start
+  of the human's turn, when none of the human's pieces 12–23 can move (each tested with
+  `bigshotchecker_piece_can_move` 0x04EBE8, diagonal steps and jumps), the CPU wins: state 4, sfx
+  5, a banner for 90 frames (`bigshotchecker_check_human_stuck` 0x04F587,
+  `bigshotchecker_lose_banner` 0x04CBA8). That a side with no pieces left also has no move is
+  *inferred*. *(Tenth pass.)* Earlier passes had the two routine names the other way round; the
+  rules were right. *(observed)* With no input (the human to move), a break on 0x04F587 stops at
+  frame 79 and a break on 0x04F55A never stops in 900 frames.
+- **Counters:** two RAM counters, capped at 999: [0x16FC] = **CPU wins** = human losses and
+  [0x16FD] = **human wins** = CPU losses (`bigshotchecker_check_human_stuck` 0x04F587 adds to
+  [0x16FC], `bigshotchecker_check_cpu_stuck` 0x04F55A to [0x16FD]) *(code, tenth pass; earlier
+  passes had them swapped)*. *(observed)* With `bigshotchecker_piece_can_move` patched to return 0
+  (`MYAC_PATCH="1:0x04EBE8=0x9240,0x9A90"`), so that the human cannot move, [0x16FC] went from 0
+  to 1 at frame 78 (written at 0x04F5C0) and [0x16FD] stayed 0. Each counter is drawn in two
+  places of the panel (`bigshotchecker_draw_counters` 0x04FA91), so "CPU win" always equals "HUMAN
+  lose". They live in
   RAM only; nothing is saved.
+- **The computer always captures when it can** *(code, tenth pass)*: `bigshotchecker_cpu_find_move`
+  (0x04EF61) tries its pieces with four searches in order: a capture, a step that guards a
+  threatened piece, a safe step, then any step (table 0xB5BA). Whether the human is forced to
+  capture was not read.
 
 ## Controls
 
@@ -113,12 +126,13 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `bigshotchecker_read_input` | 0x04C65E | glove moves with repeat |
 | `bigshotchecker_cursor_cell` | 0x04EBB7 | board cell under the glove |
 | `bigshotchecker_piece_can_move` | 0x04EBE8 | diagonal steps and jumps of a piece |
-| `bigshotchecker_check_cpu_stuck` / `_check_human_stuck` | 0x04F587 / 0x04F55A | the side that cannot move loses |
+| `bigshotchecker_check_cpu_stuck` / `_check_human_stuck` | 0x04F55A / 0x04F587 | the side that cannot move loses (names swapped in the tenth pass) |
+| `bigshotchecker_cpu_find_move` | 0x04EF61 | CPU move: a capture if it can, else a guarding step, a safe step, any step (table 0xB5BA) |
 | `bigshotchecker_win_banner` / `_lose_banner` | 0x04CB20 / 0x04CBA8 | states 3 and 4 |
 | `bigshotchecker_draw_counters` | 0x04FA91 | the four panel numbers from two counters |
 | [0x16AE] / [0x16AF] | RAM | glove x / y |
 | [0x16B2] | RAM | board word under the glove |
-| [0x16FC] / [0x16FD] | RAM | human wins / CPU wins (max 999) |
+| [0x16FC] / [0x16FD] | RAM | CPU wins / human wins (max 999) |
 
 ## Open questions
 

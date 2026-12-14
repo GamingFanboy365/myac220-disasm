@@ -39,7 +39,10 @@ Code entry points *(code, bank 3)*:
   blocks, alone at first and later joined into V shapes and diamond rings. Red hearts can be
   picked up.
 - HUD: a digital stopwatch at the top centre that counts up about 17 units per 100 frames
-  (tenths of a second at real time, *inferred*), **LEVEL 1** at the top right, two vertical
+  (tenths of a second at real time; *(code, ninth pass)*: the level time [0x1600] counts 30 game
+  ticks per shown second and is drawn as seconds and tenths, and at the 2-frame wait 30 ticks
+  are one real second (bank 3 header notes; the result box in `glideobject_draw_popup` 0x080B7E
+  uses the same 30 ticks a second)), **LEVEL 1** at the top right, two vertical
   gauges at the sides, a horizontal progress bar with a chequered flag at the bottom left and a
   heart with five red segments at the bottom right.
 - The progress bar filled slowly; the health segments fell from five to two by frame 2600. The
@@ -141,6 +144,8 @@ started waves: 0x1B3EA8, 0x1D13D0, 0x1ABD76.
 
 ## Open questions
 
-- What the left-hand gauge shows; whether A does anything in play (it is read on the clear
+- What the left-hand gauge shows (*(code, ninth pass)*: while the glider is in mode 2 it shows a
+  countdown of that mode's timer [0x162A], `glideobject_draw_mode2_timer` 0x08136A; what mode 2
+  is was not found); whether A does anything in play (it is read on the clear
   screen). The right-hand gauge (speed from height) and the second page (levels 16–25) are
   settled above *(code)*.

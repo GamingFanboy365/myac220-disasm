@@ -42,8 +42,26 @@ Code entry points *(code, bank 4)*:
 - The board is a small structure of brown brick cells (roughly 8 × 4, with a step at the top
   right) in front of a rocky canyon; faceted gems of the four colours sit in some cells.
 - A red arrow pointer moves cell by cell; a green dashed frame marks the cell under it. Holding
-  A put green corner marks on the gem under the pointer (selected *(inferred)*), but pressing a
-  direction while holding A, or A then a direction, did not visibly move a gem.
+  A put green corner marks on the gem under the pointer. In the first runs, pressing a direction
+  while holding A, or A then a direction, did not visibly move a gem.
+- *(code, bank 4, ninth pass)* **Moving a gem.** Pressing A on a resting gem picks it (sfx 5).
+  While A is held, Left or Right moves the gem one cell to that side if the cell there is empty
+  (sfx 0x2B), and the pointer follows; arrows beside the gem show the free sides
+  (`superbrick_pointer_input` 0x067A6C, `superbrick_draw_move_arrows` 0x06782E). Without A the
+  pointer moves freely. *(observed)* With the pointer placed on the green gem of level 1 that has
+  an empty cell to its right (`MYAC_POKE="161B=B5@305-308;161C=68@305-308"`, `-c 223`), A held
+  from frame 320 to 400 and Right pressed at 340–343, the gem moved one cell right and the pointer
+  x went from 0xB5 to 0xC6. The earlier "no move" was most likely a gem with no empty cell beside
+  it *(inferred)*.
+- *(code, ninth pass)* **Clearing.** A resting gem with a gem of the same kind above, below, left
+  or right: both vanish (`superbrick_mark_matches` 0x067EC4). A vanishing gem scores, lowers its
+  colour's MISSION count and the gems still wanted; at 0 the level is clear (banner 0x65, or 0x66
+  after level 12, sfx 2) (`superbrick_draw_gem` 0x067CBE). Gems fall into empty cells below them,
+  with sfx 0x2D on landing (`superbrick_gem_fall` 0x068152). There are 12 levels (the level tables
+  at 0x9EE7 / 0x9EF3).
+- *(code, ninth pass)* **BONUS** starts at 300 and counts down in play; at 0 the game shows banner
+  0x69, with sfx 4 (`superbrick_bonus_clock` 0x08614A). What that banner leads to was not
+  followed.
 - B restarted the level (BONUS back to 0300).
 
 ## Controls
@@ -51,14 +69,15 @@ Code entry points *(code, bank 4)*:
 | Button | Action |
 |--------|--------|
 | D-pad | move the pointer *(observed)* |
-| A | select the gem under the pointer *(observed: corner marks while held)* |
+| A | pick the gem under the pointer (corner marks while held) *(observed)*; with A held, Left/Right move the gem one cell into an empty cell *(code, 0x067A6C; observed)* |
 | B | restart the level *(observed)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
 
-LEVEL n → play *(observed)*. No gem move, clear, mission completion or time-out of the bonus was
-seen.
+LEVEL n → play *(observed)*. A gem move was seen (ninth pass); a clear, mission completion or
+time-out of the bonus was not. In code: a cleared mission shows the clear banner (0x65, 0x66
+after the last of 12 levels), and BONUS 0 shows banner 0x69 *(code)*.
 
 ## Graphics
 
@@ -83,9 +102,20 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 *(code, bank 4; Gold Miner template)* `superbrick_main` (0x068E18) is the per-frame handler;
 `superbrick_init` (0x08588D) runs on entry (music 8); `superbrick_play_frame` (0x068DF9) is state 0
 of [0x1601]; `superbrick_handle_fade_request` (0x085824) runs fades from [0x1600]. The gem and
-mission routines have not been named.
+mission routines named in the ninth pass:
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `superbrick_pointer_input` | 0x067A6C | pointer; A picks a gem, A held + Left/Right moves it |
+| `superbrick_draw_move_arrows` | 0x06782E | arrows on the free sides of the picked gem |
+| `superbrick_mark_matches` | 0x067EC4 | touching gems of one kind vanish |
+| `superbrick_draw_gem` | 0x067CBE | gem drawing; a vanished gem scores and lowers the mission count |
+| `superbrick_gem_fall` | 0x068152 | gems fall into empty cells (sfx 0x2D) |
+| `superbrick_bonus_clock` | 0x08614A | BONUS countdown; banner 0x69 at 0 |
+| [0x161B]/[0x161C] / [0x1628] | RAM | pointer x/y / a gem picked |
+| [0x1611] / [0x1616] / [0x1606] / [0x18F3] | RAM | SCORE / BONUS / level / gems still wanted |
 
 ## Open questions
 
-- How a gem is moved (push into gaps? gravity?); what clears gems; whether the bonus counts into
-  the score.
+- Whether the bonus counts into the score, and what banner 0x69 (BONUS 0) leads to. (Answered:
+  A held + Left/Right moves a gem; touching gems of one kind vanish; gems fall *(code, observed)*.)

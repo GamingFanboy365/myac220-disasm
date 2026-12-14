@@ -57,7 +57,12 @@ Code entry points *(code, bank 1)*: case 87 of the program's main switch, at 0x0
   beads keep coming at the back while the level's count lasts; colours come in runs of 1–4 of the
   same colour (`colorbeadloops_pick_feed_colour` 0x0B2A03). **Every 35th bead is a special one**
   (`colorbeadloops_feed_bead` 0x0B2A76); special beads remove their group by their own test
-  (`colorbeadloops_match_special` 0x07B65D; their exact effect is *(inferred)*).
+  (`colorbeadloops_match_special` 0x07B65D; their exact effect is *(inferred)*). *(Tenth pass,
+  code.)* Every 35th fed bead is of kind 2 or 3. Removing a group that holds a kind-2 bead shows
+  an **aiming guide** for 300 frames: 6 dots along the path a shot would take
+  (`colorbeadloops_draw_aim_guide` 0x0B309B, drawn by `colorbeadloops_aim_update` 0x0B3375). What
+  kind 3 does was not followed. A shot passes straight through a group of 3 or more that is about
+  to be removed (`colorbeadloops_hit_bead_usable` 0x0B3501).
 - **Shooting.** A fires the bead in the fish's mouth along one of 72 aim directions, 5 degrees
   apart (`colorbeadloops_fire` 0x0B32C3). The next bead is the colour of a random bead in the chain
   once there are more than 5, else a random colour (`colorbeadloops_pick_next_bead` 0x0B3003). A
@@ -133,6 +138,7 @@ dropped for the simpler turn left / turn right *(inferred)*. Listed in
 | `colorbeadloops_match_remove` / `_match_special` | 0x07B905 / 0x07B65D | three or more removed |
 | `colorbeadloops_chain_update` / `_chain_advance` / `_chain_close_gap` | 0x0B2DA6 / 0x07C0FC / 0x07C891 | chain movement, chain reactions |
 | `colorbeadloops_feed_bead` / `_feed_update` | 0x0B2A76 / 0x0B2E0C | new beads; every 35th special |
+| `colorbeadloops_draw_aim_guide` / `colorbeadloops_hit_bead_usable` | 0x0B309B / 0x0B3501 | 6-dot aiming guide after a kind-2 special / shots pass through a group about to go |
 | `colorbeadloops_add_score` | 0x07B0E5 | points; a life every 5000 |
 | `colorbeadloops_danger_update` | 0x0B2754 | hole picture, warning within 150 steps |
 | `colorbeadloops_chain_sink` / `_game_over_sequence` / `_level_clear_sequence` | 0x07BFAF / 0x0B2B8C / 0x0B2923 | life lost / game over / level won |
@@ -143,5 +149,5 @@ dropped for the simpler turn left / turn right *(inferred)*. Listed in
 
 ## Open questions
 
-- What the special beads (the "T" and arrow symbols) do exactly, and the points per group.
+- What the kind-3 special bead does, which symbol ("T" or arrow) is which kind, and the points per group. (Answered: a kind-2 special shows a 6-dot aiming guide for 300 frames *(code)*.)
 - (Answered: 16 levels on four tracks; a life every 5000 points; B does nothing *(code, observed)*.)

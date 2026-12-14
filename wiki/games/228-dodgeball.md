@@ -75,6 +75,9 @@ second player [0x16B8] took pose 4 at frame 307, written by `dodgeball_player_hi
 Balls: after a ball goes loose, a countdown of a random 0–9 throws picks a kind 1 or 2 at random
 for the player's balls, drawn with sprite sets 0x92 / 0x91 instead of the normal 0x7B
 (`dodgeball_ball_reset` 0x04112B, 0x0420AF) *(code; what the two kinds do was not traced)*.
+Each round starts with **four balls** of radius 8, two per side, placed 0x50 and 0xA0 in from
+the left and right lines at the middle depth (`dodgeball_place_balls` 0x042769) *(code, ninth
+pass)*.
 
 ## Graphics
 
@@ -118,6 +121,7 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `dodgeball_start_pose_anim` | 0x040083 | pose sprite sets: 0x52 stand/walk, 0x3A throw, 0x4A hit, 0x53 cheer, 0x44 dejected |
 | `dodgeball_release_ball` | 0x040315 | throw: ball leaves the hand on the release frame, x speed ±12 |
 | `dodgeball_ball_reset` | 0x04112B | loose ball; random kind 1 / 2 for the player's balls |
+| `dodgeball_place_balls` | 0x042769 | round set-up: four balls, two per side, 0x50 and 0xA0 in from the lines |
 | `dodgeball_project` | 0x041CF5 | perspective projection |
 | `dodgeball_update_ball` | 0x042180 | ball flight, hits, catches |
 | [0x1600] | RAM | state: 1 round set-up, 2 play |

@@ -40,7 +40,10 @@ argument 1 (runs every frame, 384 catalog reads in 400 frames *(observed)*). Slo
 4. A shot: after A presses the power arc moved, the golfer swung, the camera followed the ball
    from behind, then cut to an overhead view of the landing spot.
 
-The exact number of A presses per swing (power and accuracy steps) was not worked out.
+The exact number of A presses per swing (power and accuracy steps) was not worked out. *(Observed,
+ninth pass, `MYAC_WATCH=1689`.)* A tap of A at frame 450 followed by A held 550–600 started the
+swing (state 0x0E) at frame 601, the frame A was released; holds of 40 frames every 200 frames
+with no tap before them never swung in 12 000 frames.
 
 ### Holes and states
 
@@ -49,11 +52,26 @@ The exact number of A presses per swing (power and accuracy steps) was not worke
 - **Six holes.** `golf_setup_hole` (0x0A4F3C) switches on the hole [0x1690] through the table at
   0xB7C8 with cases 0–5: each sets the hole's map pointers, view limits and pin position
   ([0x1678]/[0x167A]). So the data holds exactly the six holes that the 3/6 setting can reach.
-- **Holing out.** On the green the ball is holed when it is within 5 units of the pin on both axes
-  (`golf_ball_at_hole` 0x07BAC3); the putt state then goes to state 0x12 (holed) and on to the
-  scorecard (state 0x13, `golf_draw_scorecard` 0x05EC53).
+- **Holing out** *(corrected in the ninth pass)*. Coming within 5 units of the pin on both axes
+  (`golf_ball_at_hole` 0x07BAC3) does not hole the ball by itself: it only sends the putt into a
+  **cup close-up**, state 0x12 (`golf_cup_setup` 0x07BB06). There the ball rolls against the cup
+  and either falls in (result [0x165D] 1 or 3) or rolls past and lips out (result 0 or 2)
+  (`golf_cup_collide` 0x07BD84). The close-up ends when the ball stops, drops below the rim or
+  leaves the screen area (`golf_cup_check_end` 0x07C9A2); a holed ball goes on to the scorecard
+  (state 0x13, `golf_draw_scorecard` 0x05EC53), a lipped-out one back to the landing view (see
+  "At the cup" below) *(code)*. Earlier passes read state 0x12 as "holed". *(observed)* With
+  `golf_ball_at_hole` patched to always return 1 (`MYAC_PATCH="0:0x07BAC3=0x9241,0x9A90"`) and the
+  putt view forced (`MYAC_POKE="1689=15@400"`), a putt entered state 0x12 at frame 676, the result
+  [0x165D] stayed 0, and the game went back to the landing view (state 0x0C) at frame 918, not to
+  the scorecard.
+- **Cup close-up details** *(code, ninth pass)*. On entering the close-up the ball's rolling speed
+  is scaled by a fraction taken from fixed bands of the pin distance and the putt strength
+  (`golf_cup_speed_factor` 0x07C4D2, `golf_cup_place_ball` 0x07C768).
+- **Putt assist** *(code, ninth pass)*. A putt whose strength [0x1724] is up to about 0x10 past
+  the distance band it falls in is cut back to that band's top value (0x0C, 0x18, 0x20, … 0x50)
+  (`golf_putt_trim_strength` 0x093A97, called by `golf_start_putt` 0x093B8A).
 - **Game states** [0x1689]: 0 hole set-up, 0x0A fly-over, 0x0B overhead aim view, 0x14/0x0D shot
-  view, 0x0E swing, 0x0F flight, 0x0C landing view, 0x15/0x10 putt view, 0x11 putt, 0x12 holed,
+  view, 0x0E swing, 0x0F flight, 0x0C landing view, 0x15/0x10 putt view, 0x11 putt, 0x12 cup close-up,
   0x13 scorecard (switch table 0xB6CC). The swing state ends when the swing animation passes frame
   0x0D; the flight ends when [0x1664] reaches [0x1652] or [0x173E] is 1; on the green the putt view replaces
   the shot view.
@@ -75,6 +93,11 @@ The exact number of A presses per swing (power and accuracy steps) was not worke
   scenery sprites, the green and the pin; beyond distance 0x347 the pin is out of sight.
   `golf_ambient_sfx` (0x05E4FA) keeps a looping sound and random ambient sounds going, and
   `golf_show_scorecard` (0x05F30C) shows the scorecard at the end of a hole.
+  *(Ninth pass, code.)* In flight the ball sprite gets smaller with depth: frame = depth / 0x50, up
+  to 10; the shadow is drawn only up to depth 0x190 (`golf_flight_ball_frame` 0x09CBB4,
+  `golf_flight_shadow_frame` 0x09CC2F). After landing, the shot distance is shown as the distance
+  / 4, or 3/4 of that on the green, followed by a unit sprite (`golf_landing_roll_step`
+  0x091EDA).
 - **At the cup** (`golf_cup_update` 0x07CFA3): a holed ball plays sfx 0x5D for a soft putt (power
   up to 0x2F) or 0x5E; a ball that **lips out** plays sfx 0x6F, rolls on and play goes back to
   the landing view.
@@ -113,7 +136,7 @@ at 0x0A4E18 shortly after start.
 ## Screens and modes
 
 Settings → fly-over → shot view ↔ overhead aim view → ball-flight view → landing view
-*(observed)* → on the green the putt view → holed → scorecard *(code)*. Later holes and the end
+*(observed)* → on the green the putt view → cup close-up → scorecard, or back to the landing view after a lip-out *(code)*. Later holes and the end
 of the round were not reached in the emulator.
 
 ## Graphics
@@ -176,7 +199,12 @@ break on 0x05F592 never did. Nothing on screen shows it. See
 | `golf_state_overhead_view` | 0x0401DA | state 0x0B: aim view |
 | `golf_load_shot_view` / `golf_load_putt_view` | 0x09C850 / 0x09373B | states 0x14 / 0x15 |
 | `golf_swing_anim_done` / `golf_putt_anim_done` / `golf_flight_done` | 0x09CBA1 / 0x093991 / 0x09CC97 | state changes in the shot |
-| `golf_ball_stopped` / `golf_ball_at_hole` | 0x093DEA / 0x07BAC3 | ball at rest; within 5 of the pin |
+| `golf_ball_stopped` / `golf_ball_at_hole` | 0x093DEA / 0x07BAC3 | ball at rest; within 5 of the pin → cup close-up (state 0x12) |
+| `golf_cup_setup` / `golf_cup_place_ball` / `golf_cup_speed_factor` | 0x07BB06 / 0x07C768 / 0x07C4D2 | close-up set-up; ball speed scaled by distance and strength bands |
+| `golf_cup_collide` / `golf_cup_check_end` | 0x07BD84 / 0x07C9A2 | ball against the cup (result 1/3 in, 0/2 out) / end of the close-up |
+| `golf_start_putt` / `golf_putt_trim_strength` | 0x093B8A / 0x093A97 | putt start; strength trimmed to the band top |
+| `golf_flight_ball_frame` / `golf_flight_shadow_frame` | 0x09CBB4 / 0x09CC2F | ball size by depth / shadow up to depth 0x190 |
+| `golf_landing_roll_step` | 0x091EDA | landing view; shot distance readout |
 | `golf_play_hit_sfx` / `golf_play_sfx_by_power` | 0x05E476 / 0x05E43C | hit sound by lie, club and power |
 | `golf_draw_scorecard` | 0x05EC53 | state 0x13 |
 | `golf_hole_par` / `golf_check_stroke_limit` | 0x05EABD / 0x05EB04 | pars 4,3,5,3,4,5 / give up at 3 × par |

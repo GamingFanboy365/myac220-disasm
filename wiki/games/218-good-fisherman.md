@@ -34,8 +34,24 @@ Code entry points *(code, bank 4)*: case 218 of the program's main switch, at 0x
 - HUD: a gold "$" sign with a four-digit money count (0000) at top left, a stopwatch at top right
   whose dial fills in yellow as time passes, and a stack of coloured fish with a count (**04**)
   at bottom left, probably the number of fish still to catch *(inferred)*.
-- Holding Down lowers the hook on its line; it rose back up afterwards. No fish was hooked in the
-  runs, so the money count stayed 0000 and the fish count 04.
+- In the first runs, holding Down seemed to lower the hook on its line; it rose back up
+  afterwards. No fish was hooked in those runs, so the money count stayed 0000 and the fish count
+  04. The ninth pass shows the hook is on A, not Down (below).
+- *(code, bank 4, ninth pass)* **The hook is on A.** Pressing A drops the hook 2 pixels a frame
+  (sfx 0xD); when A is let go, or the hook reaches y 0xE1, it comes back up 2 pixels a frame to y
+  0x26 (`goodfisherman_hook` 0x070974). **Left and Right move the boat** (sfx 0xC, between x −0x1E
+  and 0x104) unless a fish is on the hook (`goodfisherman_move_boat` 0x07088A). A caught fish adds
+  its value (from its level record) to the money (`goodfisherman_add_money` 0x070AB6).
+- *(observed, ninth pass, `-c 218`)* With A held from frame 450 to 650, the hook y ([0x1633]) went
+  from 0x26 down 2 pixels a frame; the hook state ([0x1637]) went 1 (going down) at 450, 3 (a
+  fish on it) at 569 and back to 0 at 834; at 836 the fish count ([0x1766]) fell from 4 to 3 and
+  the money ([0x1620]) went from 0 to 0x1E (30). With Down held from 450 to 650 the hook stayed
+  at y 0x26. With Right held from 450 to 500 the boat x ([0x162C]) went from 0x5E to 0x79.
+- *(code, ninth pass)* **Time and levels.** The clock beeps (sfx 1) at 30, 60 … 240 ticks left; at
+  0 it plays sfx 3 and shows the time-up banner (`goodfisherman_clock` 0x070769). A level is clear
+  when no fish are left, with sfx 2 and the level-clear banner, a different banner after level 8
+  (`goodfisherman_fisher_anim` 0x0707C3); there are 8 levels ([0x1608] 1–8). What follows the
+  time-up banner was not followed.
 - The stopwatch dial filled in about 1 400 frames and then started again from empty, with no
   message (in the scripted run). In the run with no input a "!" appeared in the stopwatch near
   frame 3 000. What the end of the time does was not determined.
@@ -44,9 +60,10 @@ Code entry points *(code, bank 4)*: case 218 of the program's main switch, at 0x
 
 | Button | Action |
 |--------|--------|
-| Down | lower the hook *(observed)* |
-| A | the hook came back up while A was held *(observed; may be "reel in" or just the line returning)* |
-| Up, B, Left, Right | no clear effect seen *(observed)* |
+| A | hold to lower the hook; let go to bring it back up *(code, 0x070974; observed: a fish hooked and landed with A held 450–650)*. An earlier run saw the hook rise while A was held, probably a fish on it or the hook at its lowest point *(inferred)* |
+| Left / Right | move the boat, not while a fish is on the hook *(code, 0x07088A; observed: boat x 0x5E → 0x79 with Right)* |
+| Down | no effect: the hook stayed up with Down held *(observed, ninth pass)*; an earlier run had read Down as lowering the hook |
+| Up, B | no clear effect seen *(observed)* |
 | Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
 
 ## Screens and modes
@@ -75,10 +92,20 @@ None found.
 
 *(code, bank 4; Gold Miner template)* `goodfisherman_main` (0x0713CC) is the per-frame handler;
 `goodfisherman_init` (0x07016E) runs on entry (music 3); `goodfisherman_play_frame` (0x07135D) is
-state 0 of [0x1602]; `goodfisherman_handle_fade_request` (0x070000) runs fades from [0x1601]. The
-fishing and timer routines have not been named.
+state 0 of [0x1602]; `goodfisherman_handle_fade_request` (0x070000) runs fades from [0x1601].
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `goodfisherman_hook` | 0x070974 | A lowers the hook (to y 0xE1), released it comes up (to 0x26) |
+| `goodfisherman_move_boat` | 0x07088A | Left/Right move the boat |
+| `goodfisherman_clock` | 0x070769 | time countdown, beeps, time-up banner 0x67 |
+| `goodfisherman_fisher_anim` | 0x0707C3 | fisher's pose; level clear when no fish is left |
+| `goodfisherman_add_money` / `goodfisherman_fish_state` | 0x070AB6 / 0x070B43 | fish value to money / swim, hooked, caught, gone |
+| [0x1603] / [0x1608] / [0x1620] / [0x1766] | RAM | time left / level 1–8 / money / fish still to catch |
+| [0x162C] / [0x1632]/[0x1633] / [0x1637] | RAM | boat x / hook x/y / hook state (0 up, 1 down, 2 up, 3 a fish on it) |
 
 ## Open questions
 
-- How is a fish hooked and landed, what is each fish worth, and is 04 the target?
-- What happens when the stopwatch runs out?
+- What each fish is worth (one was 30), and what follows the time-up banner. (Answered: hold A to
+  lower the hook; a level ends when no fish are left, so 04 is the count still to catch *(code,
+  observed)*.)

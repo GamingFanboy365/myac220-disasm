@@ -48,6 +48,12 @@ Code entry points *(code, bank 4)*:
   `jumpingboy_level_vars` 0x0649E6). Objects give +10 points, or +20 or +30 points and one coin
   (`jumpingboy_collect` 0x06541B). Falling off the bottom costs a life; at TIME 000 or with no
   lives left the game is over and returns to the menu. After level 6 an all-clear sign shows.
+- *(code, bank 4, ninth pass)* **Item boxes** (sprite 0x90, the frame is the kind;
+  `jumpingboy_update_item_boxes` 0x00F0BE), touched by the boy, with sfx 0x4B: kind 0 gives a life
+  (up to 9); kind 1 gives a power-up ([0x1636] = 1, the boy drawn with a blinking sprite set), and
+  that box comes back 0x168 ticks later; kind 2 enables a spinning second jump ([0x1637] = 1).
+  *(observed)* With the routine hidden, the green box on level 1 is not drawn. Which kind the
+  letter box seen on level 1 is was not checked.
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move and A to jump, with the aim of collecting what the scene asks
 for by jumping.
@@ -98,6 +104,8 @@ Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/
 | `jumpingboy_read_keys` | 0x087120 | D-pad, A, B; the boy's control |
 | `jumpingboy_collect` | 0x06541B | +10; +20 and a coin; +30 and a coin |
 | `jumpingboy_check_fall` | 0x066081 | fell off: life − 1, game over at 0 |
+| `jumpingboy_update_item_boxes` | 0x00F0BE | item boxes: life, power-up (box returns after 0x168 ticks), spin jump |
+| [0x1636] / [0x1637] | RAM | power-up on / spin jump on |
 | `jumpingboy_update_time` | 0x00E1C9 | TIME − 1 every 60 frames; 000 → game over |
 | `jumpingboy_draw_coins` | 0x00E39F | coin goal reached → level clear / all clear after 6 |
 | `jumpingboy_state_game_over` / `_level_clear` / `_all_clear` | 0x00DEDE / 0x00DF5A / 0x00DFCB | states 4, 5, 6 |
@@ -108,4 +116,5 @@ Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/
 
 ## Open questions
 
-- What the letter box gives. (33 coins is level 1's goal, and TIME 000 ends the game *(code)*.)
+- Which item kind the letter box on level 1 is. (Answered: item boxes give a life, a power-up or
+  a spin jump *(code)*; 33 coins is level 1's goal, and TIME 000 ends the game *(code)*.)

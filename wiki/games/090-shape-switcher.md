@@ -47,10 +47,29 @@ Code entry points *(code, bank 1)*:
   run).
 - *(code, bank 1)* Each D-pad key sets the ball's velocity ([0x1621]/[0x1622]) within the field
   (y 0x0F–0xD1) (`shapeswitcher_read_input` 0x0BBA72); the ball then moves by that velocity, and
-  the maze cell under it (11-pixel cells) is passed to five cell handlers (0x0BB0FF, 0x0BB33C,
-  0x0BB408, 0x0BB5A2, 0x0BB1C2) (`shapeswitcher_check_tiles` 0x0BB80A); what each handler does
-  was not followed. The clock counts 30 game frames per second (`shapeswitcher_update_timer`
-  0x0BF762), which is real time at the 2-frame wait and matches the observed timer.
+  each maze cell, with the ball's distance from it, is passed to five cell handlers
+  (`shapeswitcher_check_tiles` 0x0BB80A). The maze is 99 cells, 11 per row, each **0x17 (23)
+  pixels square** from (0x11, 0x15) *(code, tenth pass; earlier passes read "11-pixel cells",
+  but 11 is the number of cells in a row)*. *(observed)* In the level 1 screenshot the 11 columns
+  span about 253 pixels, 23 each. The clock counts 30 game frames per second
+  (`shapeswitcher_update_timer` 0x0BF762), which is real time at the 2-frame wait and matches the
+  observed timer.
+- *(code, tenth pass)* **The cell handlers:**
+  - Colour tiles (cells 2–4) give the ball one of three colours, shape tiles (cells 5–7) one of
+    three shapes (sfx 0x5E); the first visit of each such tile scores 10
+    (`shapeswitcher_cell_colour` 0x0BB33C, `shapeswitcher_cell_shape` 0x0BB408).
+  - Gates (cells 10–39, 30 kinds) open for a ball of the right shape, the right colour, or both;
+    the first opening of a gate scores 15 (sfx 0x81), and a gate closes again after the ball has
+    left it (`shapeswitcher_cell_gate` 0x0BB5A2, `shapeswitcher_gate_open` 0x0BB4D8). This fits
+    the observed SCORE 0015 after the first gate.
+  - A wall or a closed gate next to the ball stops a D-pad key toward it
+    (`shapeswitcher_cell_wall` 0x0BB1C2).
+  - On the goal cell, with time left, the ball stops (sfx 0x13) and the score gets a bonus of
+    (start time − time left) × 10 (`shapeswitcher_cell_goal` 0x0BB0FF). As written, the slower
+    run gets the bigger bonus.
+- *(code, tenth pass)* **13 levels**; TIME starts at 30 seconds on level 1 and 60 on levels 2–13
+  (table 0xCB5E, `shapeswitcher_level_start` 0x0BFB51). After the goal effect, message 0x65 is shown, or 0x66 after level 13
+  (`shapeswitcher_ball_effect` 0x0BB9E7).
 
 ## Controls
 
@@ -93,7 +112,8 @@ the fade request in [0x1600] (90 in, 91 out).
 |---|---|---|
 | `shapeswitcher_update_ball` | 0x0BBB5C | input, tile handlers, position += velocity |
 | `shapeswitcher_read_input` | 0x0BBA72 | D-pad → ball velocity |
-| `shapeswitcher_check_tiles` | 0x0BB80A | cell under the ball → five handlers |
+| `shapeswitcher_check_tiles` | 0x0BB80A | 99 cells of 23 px, 11 per row → five handlers |
+| `shapeswitcher_cell_goal` / `_cell_colour` / `_cell_shape` / `_cell_gate` / `_cell_wall` | 0x0BB0FF / 0x0BB33C / 0x0BB408 / 0x0BB5A2 / 0x0BB1C2 | goal bonus / colour tiles 2–4 / shape tiles 5–7 / 30 gate kinds / walls stop the ball |
 | `shapeswitcher_draw_ball` | 0x0BB977 | the ball (sprite sets 0xBB, 0xB3) |
 | `shapeswitcher_draw_level` / `_draw_score` / `_draw_time` | 0x0BF57B / 0x0BF5B9 / 0x0BF6C7 | LEVEL, SCORE, TIME MM:SS |
 | `shapeswitcher_update_timer` | 0x0BF762 | 30 frames, then seconds − 1 |
@@ -102,5 +122,6 @@ the fade request in [0x1600] (90 in, 91 out).
 
 ## Open questions
 
-- What the hourglass (extra time?), triangle and arrow tiles do; whether the ball really changes
-  shape; what follows GAME OVER.
+- Which of the observed tiles (hourglass, triangle, arrow) are colour, shape or gate cells, and
+  what follows GAME OVER. (Answered: the ball takes shapes and colours from tiles, gates need a
+  shape, a colour or both *(code, tenth pass)*.)

@@ -2961,7 +2961,8 @@
 08A78A crazytank_draw_enemies
 08A78A ; draws enemy tanks and their explosions; an enemy whose explosion has ended frees its slot (code)
 07CBF6 crazytank_draw_shells
-07CBF6 ; draws the shells for the four directions (code)
+07CBF6 ; draws the live shells by their kind 1-4 (switch on +0 - 1, table 0xC182; tenth pass: the cases are shell kinds,
+07CBF6 ; not directions) (code)
 0B3F75 crazytank_draw_items
 0B3F75 ; draws the items lying on the map (code)
 
@@ -3825,8 +3826,8 @@
 0A315E ; state 403: banner (sprite 0x13) for a few steps, then state 404 (code)
 0A31B6 cafeteria_state_game_over
 0A31B6 ; state 404: GAME OVER banner (sprite 0x24), then state 406 (leave) (code)
-# --- Throw the Coins (catalog 285), fifth pass: the screen states and the play pass. SCORE [0x162C], MISSION
-#     [0x1603] (code) ---
+# --- Throw the Coins (catalog 285), fifth pass: the screen states and the play pass. LEVEL [0x162C] (the last
+#     level in [0x1603]), SCORE [0x162A], MISSION [0x162B] (code; corrected in the tenth pass) ---
 0738C8 throwthecoins_setup_screen
 0738C8 ; state [0x1601] = 0: blank palettes, TEXT map, sprite 0x7B, palette sets; then the music starts (code)
 0767E3 throwthecoins_level_banner
@@ -3845,8 +3846,10 @@
 0742B1 ; moves the thrown coin in 3D (cos1000_deg / sin1000_deg through 0x07672C, mul32 / div_s32) (code; "flight"
 0742B1 ; inferred)
 0764A6 throwthecoins_level_result
-0764A6 ; end of a level ([0x160C] = 1): banner 0xA5 frame 4 when [0x1602] is set, else frame 0 when SCORE [0x162C] >=
-0764A6 ; MISSION [0x1603] (cleared) or frame 5 (failed), with sfx 0x1B / 0x05 (code)
+0764A6 ; end of a level ([0x160C] = 1): banner 0xA5 frame 4 with sfx 0x1B when the mission was missed ([0x1602] = 0);
+0764A6 ; else frame 0 after the last level (LEVEL [0x162C] = [0x1603]) or frame 5 with sfx 0x05 (level cleared). Then
+0764A6 ; a missed mission or the last level leaves to the menu (catalog + 100), a cleared one goes on to LEVEL + 1
+0764A6 ; (code; tenth pass corrected the variables: [0x162C] is LEVEL, SCORE is [0x162A])
 # --- Jumping Ball (catalog 288), fifth pass: START banner, items and HUD pieces ([0x162B] state, [0x17A8] score)
 #     (code) ---
 084D49 jumpingball_draw_hud_frame
@@ -5383,6 +5386,667 @@
 0B3AB7 ; main(): main_init, then each frame handoff_write_and_launch, system_service, input_scan, exit_overlay_poll,
 0B3AB7 ; battery_sample and, unless the exit overlay is open, the switch on get_catalog_number (table 0x800B, 0..0x18A)
 0B3AB7 ; to the game handlers (case blocks 0x0B3AE3-0x0B3D8A) (code; called only from crt0_reset at 0x00F864)
+# ==== tenth pass (banks 3/4) ====
+# --- Airborne Alien (tenth pass): the fall. [0x160A] phase (0 the saucer comes down, 1 pause, 2 release, 3 the
+#     fall, 4 failing, 10 reached the goal), [0x160D]/[0x160E] the creature's x / y on screen, [0x160F] x step,
+#     [0x161C] view scroll, [0x161D] its limit, [0x1616] the bar (0 down to -0x92 = out), [0x1607] SCORE.
+#     Level objects: 0x1621 + i kind, 0x1789 x, 0x16D5 frame (-1 gone), 0x183D / 0x18F1 half sizes, 0x19A5 state,
+#     0x1A59 second frame. Star bursts: 10 slots 0x1B0E, two stars each, x 0x1B18, y 0x1B40, speeds 0x1B68 /
+#     0x1B90 (code) ---
+08EC3D airbornealien_object_visible
+08EC3D ; returns 0 when a level object lies off screen: x beyond 0x136 / 0x104 / 0x10E by kind (wide kinds 0x17,
+08EC3D ; 0x0F, 0x10), or y outside -0x0A..0xFA (code; callers airbornealien_draw_scene, airbornealien_update_objects)
+08F04D airbornealien_player_vs_blocks
+08F04D ; reads each block of the level (far_read, 7 words: kind, x, y, ..., half width, half height) against the
+08F04D ; creature: touching kind 0x3E8 starts the failure (phase 4); landing on a block's top stands it there
+08F04D ; ([0x1613] = 1, pose 7, the rise [0x1610] ended); a block's side stops Left / Right ([0x1614] / [0x1615])
+08F04D ; (code)
+08F340 airbornealien_player_input
+08F340 ; Left / Right set the x step [0x160F] to -2 / +2 (unless blocked); key 0 pressed while not standing starts
+08F340 ; a rise ([0x161A] = 1, [0x1610] = 4, sfx 0x23) that scrolls the view back up (map_view_scroll_y on 0x1BBE);
+08F340 ; keeps x within 0x16..0x129, then airbornealien_player_vs_blocks; returns the new x (code)
+08F455 airbornealien_play_phase
+08F455 ; switch on the phase [0x160A] (table 0xB20D): the saucer comes down, drops the creature, then the fall:
+08F455 ; the view scrolls 2 px a frame until its limit, the pose animates and the bar [0x1616] runs down (out ->
+08F455 ; phase 4); phase 4 ends in state 0x25F (FAILED!, sfx 0x1B); phase 10 plays sfx 5 and sets state 0x25A
+08F455 ; (level clear), or 0x25B after level 5 (code; FAILED! and the retry observed in the wiki article)
+08F5AE airbornealien_animate_pickup
+08F5AE ; object kinds 0 / 26: frames 0-2 while waiting; once taken (state 1) a burst up to frame 4, then gone (-1)
+08F5AE ; (code)
+08F646 airbornealien_move_pacer
+08F646 ; object kinds 49 / 51: walks 2 px a step between x 0 and 0x140, turning at the ends, animated by 0x1A59; it
+08F646 ; stops (state 0) when level with a point of its level record (code; what the object is not checked)
+08F84F airbornealien_spawn_stars
+08F84F ; (x, y): takes a free burst slot of the ten at 0x1B0E and starts two stars there with random speeds
+08F84F ; (x -1..-3 / +1..+3, y -4..-7) (code)
+08F905 airbornealien_update_objects
+08F905 ; for each level object on screen: switch on kind - 0x0B (table 0xB218) animates it; touching the creature
+08F905 ; (switch table 0xB259): kind 10 is collected (sfx 0x22, SCORE up, airbornealien_spawn_stars); kinds 0 / 26
+08F905 ; refill the bar (sfx 0x25); kinds 49 / 51 / 62 / 64 hurt (sfx 0x24, bar down, out -> phase 4); kind 12 is
+08F905 ; the goal (phase 10) (code)
+08FBB3 airbornealien_update_stars
+08FBB3 ; moves the stars of each burst with gravity; the burst ends when both have passed y 0xFA (code)
+# --- Anti Gravity Robo (tenth pass). Robot: [0x1630]/[0x1631] sprite position, [0x1632]/[0x1633] the body
+#     point used in the tests, pose flags [0x1644]-[0x1649] / [0x164B], walk frame [0x1642] (table 0x9F58);
+#     bounce [0x1635] with speed [0x1638]; moving platforms: x pairs 0x16C2, y pairs 0x16C8, motion 0x16DA
+#     (1 right, 2 left, 3 down, 4 up, 5 / 6 diagonal), end points 0x16CE / 0x16D4; springs: x / y pairs 0x16EC /
+#     0x16F2, side 0x16F8; items: 11 slots, x 0x1734, y 0x173F, frame 0x174A, present 0x1755; SCORE [0x1652]
+#     (code) ---
+070E8B antigravityrobo_robot_update
+070E8B ; the robot's per-frame group: antigravityrobo_draw_robot, antigravityrobo_bounce, antigravityrobo_fall, the
+070E8B ; left / right moves, antigravityrobo_player_input, antigravityrobo_check_hazards (code)
+07106A antigravityrobo_draw_robot
+07106A ; sets the body point from the sprite position by the gravity [0x164C] and draws the robot (sprite slots
+07106A ; 0x53-0x54) in the pose its flags give, upright (tables 0x43 / 0x36 / 0x3A / 0x32) or upside down (0x19 /
+07106A ; 0x0C / 0x10 / 0x08); steps the walk frame every 4 frames (code)
+071789 antigravityrobo_bounce
+071789 ; while a spring bounce runs ([0x1635] = 1): moves the robot away from the floor by speed [0x1638] / 5,
+071789 ; the speed falling by 1 a frame; at 0 the bounce ends and the robot falls again (code)
+0718E5 antigravityrobo_explode_and_retry
+0718E5 ; the destroyed robot's explosion (sprite 0x4C frames from 0x9F67 / 0x9F77 by the side it hit); when it ends:
+0718E5 ; fade_out, level and TIME set for a retry, state 2, pose flags cleared (code; caller
+0718E5 ; antigravityrobo_state_destroyed)
+071BE9 antigravityrobo_moving_platforms
+071BE9 ; draws the moving platforms (sprite 0x6A frame 3) and moves each by its motion code 0x16DA, carrying the
+071BE9 ; robot standing on one (antigravityrobo_scroll_left / _right, or y); switch on level - 3 (table 0xA3FC) turns
+071BE9 ; them round at their end points (code)
+0721D5 antigravityrobo_springs
+0721D5 ; draws the springs (sprite 0x6A) of the level; the robot landing on one (on the side matching the gravity)
+0721D5 ; starts a bounce ([0x1635] = 1) with a per-level strength 0x16-0x24 and plays sfx 0x14 (code)
+072379 antigravityrobo_draw_blocks
+072379 ; switch on level - 2 (table 0xA402): draws the level's fixed blocks (x 0x16FE, y 0x1710, sprite 0x6A frames
+072379 ; 4 / 6) (code)
+0724BA antigravityrobo_collect_items
+0724BA ; draws the items (sprite 0xA7) and takes one the robot overlaps (box by gravity): sfx 8, item gone, a score
+0724BA ; pop-up started at its place ([0x164D]-[0x1651], [0x1657] = 1) (code)
+07269E antigravityrobo_draw_decor
+07269E ; draws six more level pieces (x 0x1760, y 0x1766, frame 0x176C, sprite 0x6A) (code)
+072700 antigravityrobo_score_popup
+072700 ; adds the item value to SCORE [0x1652] once, floats the pop-up (sprite 0x89) for 0x32 frames, then draws SCORE
+072700 ; with 1-3 digits at x 0x10C-0x120, y 0x0A (code)
+# --- Crazy Tank (tenth pass): shells, the enemy AI and map effects. Shell records 0x17E7 + 14 * i: +0 kind 1-4,
+#     +1 owner (0 player), +2 owner's index, +4/+5 x / y, +7 direction 0-3, +9 state (2 gone, 3 exploding),
+#     +0x0B 1 = cancelled by another shell, +0x0C frame. Enemy records 0x1772 + 0x27 * i: +2 1 = alive, +3/+4 x / y,
+#     +5/+6 cell row / column, +8 direction, +0x11 1 = hit, +0x18 hit points, +0x21-0x24 direction weights,
+#     +0x25/+0x26 last cell where it chose (code) ---
+07A774 crazytank_shell_blast_map
+07A774 ; (shell): by its direction (switch table 0xC152) damages the two or three map cells ahead of the shell
+07A774 ; (hit points - 1; brick kills counted in [0x161D]; the base tile class 0x18 takes [0x173B] - 1), and the
+07A774 ; player's tank inside the blast box loses armour [0x1763] (sfx 0x43) (code; caller crazytank_shell_collide)
+07B882 crazytank_shell_vs_shells
+07B882 ; works out the shell's tail and tip by its direction and kind (switch tables 0xC162 / 0xC166) and, for every
+07B882 ; other live shell, tests the two paths with crazytank_segments_cross; crossing shells both explode
+07B882 ; (state 3, frame 3, +0x0B = 1) (code)
+07C062 crazytank_draw_shell_kind1
+07C062 ; shell kind 1: the shell (frames 0x1C11 + 2 * direction) while flying, then its burst (sprite pairs 0x96 /
+07C062 ; 0x93 / 0x8D / 0x90 by direction, table 0xC16E); a burst marks the enemies it reached as hit (+0x11) and
+07C062 ; frees the owner's fire lock 0x175C (code)
+07C2B4 crazytank_draw_shell_kind2
+07C2B4 ; the same for kind 2 (frames 0x1C29) (code)
+07C513 crazytank_draw_shell_kind3
+07C513 ; the same for kind 3 (frames 0x1C41, burst table 0xC176) (code)
+07C772 crazytank_draw_shell_kind4
+07C772 ; kind 4: a beam drawn in up to three pieces (sprites 0x47 / 0x44 / 0x3E / 0x41 by direction, tables
+07C772 ; 0xC17A / 0xC17E) growing with its frame, gone after frame 5 (code)
+089427 crazytank_enemy_turn
+089427 ; (enemy, direction): switch on the new direction (table 0xC42A): snaps the tank to its cell centre, turns
+089427 ; it and keeps the turn only if crazytank_tank_can_move allows it (else restores direction and position)
+089427 ; (code)
+089792 crazytank_enemy_move
+089792 ; moves each live enemy by its speed in its direction (switch table 0xC42E), tracking its cell, stopped by
+089792 ; solid tiles (tile under it kept in +0x1F) and by other tanks (crazytank_tank_can_move) (code)
+089DFC crazytank_enemy_choose_direction
+089DFC ; for an enemy at a cell centre: switch on its direction (table 0xC432) sets the four direction weights
+089DFC ; (+0x21-0x24) from the level, (100 - (2 * level + 4)) / 3 each for the other directions and the rest for
+089DFC ; going on, then picks one by rand(100) (code; the level makes enemies turn more often, inferred)
+08A3AB crazytank_enemy_follow_hints
+08A3AB ; for each live enemy reaching a new cell: reads the hint grid 0x1622 (four directions per cell) and with a
+08A3AB ; chance of 2 * level + 0x0A (or + 0x32 for a reverse) turns it that way (crazytank_enemy_turn) (code; the
+08A3AB ; hint grid's source not traced)
+09F12B crazytank_segments_cross
+09F12B ; (a0, a1, b0, b1): returns 1 when the segment a0-a1 crosses b0-b1 (code; only caller
+09F12B ; crazytank_shell_vs_shells; the arithmetic is inferred from the inputs and how the result is used)
+09F7A9 crazytank_fortify_base
+09F7A9 ; the base-wall item: saves the map cells around the base (0x1A45 + ... into 0x1ABD-0x1AD4) and replaces
+09F7A9 ; them with a stronger tile chosen by the level (above 3, 6, 9) with 2 hit points (code; caller
+09F7A9 ; crazytank_item_timers)
+09FF0C crazytank_restore_base_wall
+09FF0C ; puts the saved cells around the base back and clears the save (code; callers crazytank_item_pickup,
+09FF0C ; crazytank_item_timers)
+0A8849 crazytank_update_big_blasts
+0A8849 ; the ten big blast records 0x186F (row, column, frame; count [0x161C]): sprite 0x7E frames 0-6; on the first
+0A8849 ; frame every cell in the blast square loses a hit point and the player (armour) and enemies (+0x18) inside
+0A8849 ; it are damaged (code)
+0A8C74 crazytank_tank_can_move
+0A8C74 ; (who, index): returns 0 when the tank would come within 16 px of another tank (enemies and, unless it is
+0A8C74 ; destroyed, the player) (code; callers crazytank_move_player, crazytank_enemy_turn, crazytank_enemy_move)
+0A9327 crazytank_break_tiles
+0A9327 ; scans the 14 x 20 map for tiles whose hit points have run out: clears them, starts a small blast record
+0A9327 ; (0x1857, up to 8, count [0x161F]) and plays sfx 0x45 on a free channel by the tile kind (code)
+0A805C crazytank_draw_level_pieces
+0A805C ; while [0x174A] = 1 draws up to seven pieces at the positions 0x173C/0x173D (two words each, -1 = none)
+0A805C ; with sprite 0x7C (levels 1-6), 0x4A (7-9) or 0x4C (10-12), then sprite 0x21 at (0, 0xE0); keeps the
+0A805C ; sprite count in [0x1607] (code; what the pieces show not checked)
+# --- Four Boxes (tenth pass): board helpers. Board cells: 0 empty, -2 the frame around the 15 x 15 board,
+#     small values box colours, 7..0x27 five-step animation codes ((v - 7) mod 5 = step) (code) ---
+027F82 fourboxes_box_start_cell
+027F82 ; puts the box at the cell of its gate by its direction +0: 1 -> (0, 7), 2 -> (7, 0), 3 -> (14, 7),
+027F82 ; 4 -> (7, 14) (code; caller fourboxes_move_box)
+09BE96 fourboxes_cell_ahead
+09BE96 ; (direction, col, row): switch (table 0xB1A2) returns the board cell next to (col, row) in that direction,
+09BE96 ; -3 for a bad direction (code)
+09BF9A fourboxes_mark_connected
+09BF9A ; flood fill: from the start cell marks in a second 15 x 15 grid every box joined to it through filled
+09BF9A ; neighbours (repeated scans), then turns the marks into 2 (code; caller fourboxes_update)
+09C218 fourboxes_shift_marked
+09C218 ; switch on the direction (table 0xB1A6): moves every marked box (mark 2) one cell along it when the cell
+09C218 ; ahead is empty (fourboxes_cell_ahead = 0), and removes one that runs into the frame (-2); returns 4 when
+09C218 ; something moved, else 5 (code)
+0B5E85 fourboxes_step_vanish_anim
+0B5E85 ; advances every cell in an animation (7..0x27) one step; a finished one becomes empty and the frame cells
+0B5E85 ; (row / column 0 and 14) are reset to -2; returns 1 while animating, 4 after a cell finished (code)
+0B5FC7 fourboxes_step_merge_anim
+0B5FC7 ; advances every cell in an animation one step (returns 2); a finished one becomes the box colour
+0B5FC7 ; (v - 11) / 5 + 1 (returns 0) (code)
+# --- Hero Boy (tenth pass). Windows: 30 entries, x 0x16B1 + i, y 0x16CF + i, fire frame 0x1693 + i, 0x1675 + i
+#     1 = burning; four buildings (x 0x1617 + b, window range from the table 0xA756), two people per building:
+#     0x162B + 2b + k kind, 0x1633/0x163B x/y, 0x1643 frame, 0x164B state (1 waiting, 2 picked up), 0x1653 the
+#     window; carried people 0x1660[5] state, 0x165B kind, 0x1665 frame, 0x166A/0x166F x/y; [0x1607]:[0x1608]
+#     SCORE, [0x160E]:[0x160F] best score, [0x1612] 1 = two people per building (code) ---
+08AF41 heroboy_place_people
+08AF41 ; (building, extra): for each of its 1 or 2 people picks a kind (rand(0x190) / 100 into 0xA752) and a random
+08AF41 ; window of the building's range (not the other person's), marks that window burning and puts the person
+08AF41 ; there in state 1 (code; callers heroboy_setup_level, heroboy_scroll_street)
+08B335 heroboy_hide_offscreen_sprites
+08B335 ; (first, last): clears each sprite of the range whose x (heroboy_get_sprite_pos) is left of -0x40 or right
+08B335 ; of 0x140 (code; caller heroboy_draw_buildings)
+08B721 heroboy_draw_fires
+08B721 ; draws the flames (sprite 0x0B, frame 0x1693 + i) at every burning window on screen (code; caller
+08B721 ; heroboy_draw_scene)
+08B9B9 heroboy_scroll_street
+08B9B9 ; per frame: moves the background pieces 0x1625, windows, flames (animated) and the four buildings one pixel
+08B9B9 ; left; a building that leaves the screen jumps 0x55A px ahead, gets new random fires and new people
+08B9B9 ; (heroboy_place_people) (code; the looping street of the wiki article)
+08BBEF heroboy_rescue_people
+08BBEF ; for each person at a window: animates it and drains the energy [0x1703] (0 -> state 0x25D, sfx 4); the
+08BBEF ; boy in the air touching one carries it ([0x1702] = 2, a carried-person slot 0x1660); a carried person
+08BBEF ; follows him, and when he lands (y > 0xA9) it is set down (sfx 8, SCORE + 30) and walks off to the left
+08BBEF ; (code)
+08C279 heroboy_count_play_time
+08C279 ; counts the 32-bit frame counter [0x1610]:[0x1611]; at 1500 frames sets [0x1612] = 1 (two people per
+08C279 ; building from then on) (code)
+08C5C7 heroboy_end_banner
+08C5C7 ; the energy-out banner: after 0x32 frames ([0x1606]) keeps the better of SCORE and the best score
+08C5C7 ; [0x160E]:[0x160F], sets state 0x25A (the result screen) and palette set 0x2D; draws sprite 0x0A at the
+08C5C7 ; centre meanwhile (code)
+# --- IQ Cow (tenth pass): the play-state routines. [0x1606] 1 while the cow runs (GO pressed), [0x1612] the
+#     object held by the glove (0 none), [0x1620]:[0x1621] the cow's 32-bit y, [0x1624]/[0x1625] its x step / y
+#     speed, [0x1622]/[0x1623] its touch box, [0x1627] 1 = the cow stopped, [0x1822] the step of a scripted move,
+#     [0x1605] 0x25A = level won (code) ---
+09035D iqcow_restart_level
+09035D ; (level): iqcow_reset_cow, shows hidden objects again (state 2 -> 0) and puts the movable kinds (0x1F7,
+09035D ; 0x1F8, 0x1F9, 0x1FD, 0x1FE) back at their start x / y with frame 0 (0x1F7 frame 1) (code; caller
+09035D ; iqcow_pointer_click)
+09057D iqcow_pointer_click
+09057D ; A (input_get_key(6) = 3) on a command tile (kind 0x1F5) picks it up into the glove ([0x1612], sfx 0x0B);
+09057D ; releasing drops it on the nearest cell of the 16 x 9 grid (18 px cells from 0x19, 0x1A) or sends it back
+09057D ; to its start when it overlaps another object or the cow; A on the button at 0xC0, 0xD2 starts the cow
+09057D ; ([0x1606] = 1, sfx 6) and on the one at 0xF3, 0xE0 stops it and restarts the level (iqcow_restart_level)
+09057D ; (code)
+090B63 iqcow_move_cow
+090B63 ; animates the cow (frame [0x1629] every 5 or 8 frames by direction), stops it ([0x1627] = 1) outside
+090B63 ; x 0x1A-0x127 / y 0x18-0xAA, and while running switch on the direction 0x190-0x194 (table 0x90C7) sets the
+090B63 ; step (up / down speed 0x320, left / right 1 px, stop) and the touch box from 0x8BC6; then moves it, y as a
+090B63 ; 32-bit value >> 10 (code)
+090C96 iqcow_cow_meet_objects
+090C96 ; animates the object kinds 0x1FE / 0x1F9 and moves the held tile with the glove, then for each object the cow
+090C96 ; touches: switch on its kind - 0x1F4 (table 0x90CC): arrows turn the cow (direction by the tile's sprite
+090C96 ; 0x4F / 0x27 / 0x35 / 0x64), walls stop it, switches set the overlay [0x160E] (sfx 8 / 0x0A), lifts and
+090C96 ; doors move with the cow ([0x161D]), kind 0x1FB starts the scripted move ([0x1822] = 1); the goal plays
+090C96 ; sfx 5 and sets [0x1605] = 0x25A (code)
+0911CF iqcow_draw_level_overlays
+0911CF ; switch on the level (table 0x90D7): draws the scenery pieces that stand in front of the cow (sprite pairs
+0911CF ; 0x63, 0x4C, 0x21, 0x66) only while the cow's y [0x161F] is above them, giving the depth (code)
+0914F6 iqcow_scripted_move
+0914F6 ; steps the scripted move [0x1822] 1..10 (table 0x90E1) with the per-level limits from 0x9087 (own rows for
+0914F6 ; levels 8 and 9): the cow climbs / walks to each limit in turn; the last step at x > 0x11D wins the level
+0914F6 ; (sfx 5, [0x1605] = 0x25A) (code)
+# --- Jumping Ball (tenth pass): the block stacks. Ten columns of 20 px from x 0x2D: height 0x1758 + c, cells
+#     0x1708 + 8c + k (kind), x 0x1668 + 8c + k, y 0x16B8 + 8c + k; falling blocks: 5 slots, 0x1639 kind
+#     (0 free), 0x1643 x, 0x164D y, 0x1657 column; [0x1661]/[0x1662] lowest column height / index,
+#     [0x1663]/[0x1664] highest; [0x17AC] the column limit (7), [0x17AD] (4); [0x162F] ball y speed, [0x1632]
+#     1 = crushed (code) ---
+084E35 jumpingball_new_game
+084E35 ; fade_in, srand from the frame count, ball and view values from the table 0xBC70, empty stacks with one
+084E35 ; base cell each, score 0, limits [0x17AC] = 7 / [0x17AD] = 4, then state 1 (START!) (code)
+085219 jumpingball_check_crushed
+085219 ; ends the run (state 4) when jumpingball_count_columns_at_max is 10 and the floor count [0x1665] is below
+085219 ; 0x32 - [0x17AC] (code)
+085947 jumpingball_ball_rise
+085947 ; while the ball moves up (y speed < 0): adds the speed and, past the scroll line ([0x1638] = 1), scrolls
+085947 ; the world (jumpingball_scroll_world) instead of moving the ball (code)
+085986 jumpingball_ball_fall
+085986 ; gravity down to the top of the column under the ball (jumpingball_column_top_y); on landing redraws the
+085986 ; height (jumpingball_draw_height_digits), breaks the block under it (jumpingball_break_top_block) and keeps
+085986 ; the ball near the line 0xF0 - 20 * [0x17AD] by scrolling 1-2 px (code)
+085A8E jumpingball_ball_vs_blocks
+085A8E ; keeps the ball between x 0x2D and 0xE1 and against the sides of falling and stacked blocks; a falling
+085A8E ; block landing on the ball while it stands on a column crushes it ([0x1632] = 1, sfx 0x3C); landing on a
+085A8E ; falling block stands on it (code)
+085D29 jumpingball_column_top_y
+085D29 ; (x): the y of the top of the column under x, taking the higher neighbour when x is within 4 px of the
+085D29 ; next column (code)
+085D8D jumpingball_break_top_block
+085D8D ; (x): the top block of the column the ball stands on (or the neighbour it overlaps): kinds above 1 are
+085D8D ; removed (cell cleared, height - 1, sprite cleared); returns the kind (code)
+085EDB jumpingball_spawn_blocks
+085EDB ; every 20 frames, unless all columns are full: picks a column (random, or the lowest when the stacks
+085EDB ; differ by more than 4) whose stack plus falling blocks is below the limit, and drops a block of kind
+085EDB ; jumpingball_pick_block_kind above the screen, spaced 20 px from others in the same column (code)
+086020 jumpingball_pick_block_kind
+086020 ; kind 1 normally; once the stacks are high enough, rand(0x63) = 10 / 20 / 30 / 40 / 50 (switch table
+086020 ; 0xBCA7) gives kinds 4, 4, 3, 3, 2 (code)
+08607D jumpingball_drop_blocks
+08607D ; draws each falling block (sprite 0x41, frame kind + 4) and moves it down 4 px (code)
+0860DB jumpingball_land_blocks
+0860DB ; a falling block that reaches the top of its column joins the stack (cell kind, 20 px above), the column
+0860DB ; grows, jumpingball_find_low_high_columns; when the highest column passes [0x17AD] + 1 and the ball is
+0860DB ; not crushed, jumpingball_drop_bottom_row (code)
+086228 jumpingball_draw_stacks
+086228 ; draws every stacked block above the floor (sprite 0x41, frame kind - 1) (code)
+0862E2 jumpingball_falling_in_column
+0862E2 ; (column): the number of falling blocks headed for it (code)
+08632D jumpingball_count_full_columns
+08632D ; the number of columns whose stack plus falling blocks has reached the limit [0x17AC] (code)
+086373 jumpingball_count_columns_at_max
+086373 ; the number of columns whose stack height is the limit [0x17AC] (code)
+0863B4 jumpingball_find_low_high_columns
+0863B4 ; finds the lowest ([0x1661]/[0x1662]) and highest ([0x1663]/[0x1664]) column and their difference
+0863B4 ; [0x1666] (code)
+08640C jumpingball_drop_bottom_row
+08640C ; removes the bottom cell of every column (the stacks move down a cell), counts it in [0x1665] and clears
+08640C ; the block sprites 0x23-0x87 for redrawing (code)
+08692D jumpingball_shake_view
+08692D ; jumpingball_scroll_view(-4) or (+4) by the frame parity [0x17A9] (code; caller jumpingball_ball_crushed)
+08694B jumpingball_scroll_world
+08694B ; (dy): scrolls both TEXT layers by dy and moves every falling block, stacked block, item and HUD marker
+08694B ; with them (code)
+086B29 jumpingball_draw_height_digits
+086B29 ; draws the height step [0x1635] as up to two digits (sprite 0x1C at 0xFF-0x113, 0x22), from the fifth
+086B29 ; step on as tens and fives (code)
+# --- Mini Fighter (tenth pass) ---
+050B92 minifighter_draw_select_portraits
+050B92 ; draws the five fighters of the select screen (records of 0x19 words from [0x163A] + 7, palettes 8-12),
+050B92 ; the one under the cursor *(0x1612 + 8) last so it is on top (code; caller minifighter_draw_select)
+051A3F minifighter_spawn_projectile
+051A3F ; (fighter): sets its projectile record +0x44 by character (switch table 0xE4FC: states 2, 3, 4, 5, 0) with
+051A3F ; the fighter's facing, x +- 0x30 and y - 0x24 (code; caller minifighter_update_fighter)
+052858 minifighter_command_to_move
+052858 ; (command, current move, facing): switch on the command (table 0xE652, 17 cases; sub-tables 0xE663,
+052858 ; 0xE67F, 0xE69B by the current move) returns the move number to start, or -1 (code; caller
+052858 ; minifighter_player_moves)
+0535D4 minifighter_face_each_other
+0535D4 ; turns each fighter (facing +0x15) towards the other by their x (+0x17), but only while its move allows
+0535D4 ; turning (0x0535AD: moves 0, 5, 6, 0x0C) (code; called from minifighter_main)
+053B3C minifighter_hit_strength
+053B3C ; returns a value for a hit by the attacker's move (+1: 0x1F-0x22 / 0x25 specials, 0x0C) and the
+053B3C ; defender's state: 4 / 6 / 8 / 0x0A or 0x0E / 0x10 / 0x12 / 0x14 (code; used as the damage in
+053B3C ; minifighter_apply_hit, inferred)
+054159 minifighter_move_hit_class
+054159 ; switch on move - 3 (table 0xE6B4): moves 3, 9, 0x0A, 0x18 -> 1, 0x1F / 0x20 -> 3, 0x21 / 0x22 -> 2, else 0
+054159 ; (code; caller minifighter_projectile_contacts)
+054184 minifighter_character_hit_effect
+054184 ; switch on the character (table 0xE6D4): effect state 9, 7, 6, 1, 8 for the projectile record when it
+054184 ; hits (code; passed to minifighter_effect_set_state)
+0547B6 minifighter_effect_palette
+0547B6 ; returns palette set 0x27 for character 0, else 0x0F (as a 32-bit value) (code; passed to load_palette_set2)
+0557F0 minifighter_draw_stage_props
+0557F0 ; draws the stage pieces listed at 0x163D (count at +0x18, 3 words each) moved by the camera
+0557F0 ; [0x1768]/[0x1769] (code)
+055AF3 minifighter_draw_shadow
+055AF3 ; (x, y, slot): the fighter's shadow (sprite 0x340) on the floor (y 0xF2), a smaller frame as the fighter
+055AF3 ; rises above y 0xDD / 0xC9 / 0xB5, drawn half-transparent (code)
+055EAA minifighter_hit_sfx
+055EAA ; the sound for a hit by the attacker's character (three tables 0xE71C / 0xE721 / 0xE726 by the hit's
+055EAA ; kind) (code; the result goes to minifighter_play_sfx)
+# --- Over Maze (tenth pass). [0x1612] level (0-based; 11 levels), [0x1615] 0 waiting for a key, 1 running,
+#     2 at the goal; the moving square: [0x161B]/[0x161C] x / y from the 32-bit [0x161D]:[0x161E] / [0x161F]:
+#     [0x1620] >> 10, velocity [0x1621]:[0x1622] / [0x1623]:[0x1624], [0x1625] its leg of the route; goal
+#     [0x162B]/[0x162C]; [0x1616]/[0x1617] the D-pad shift; obstacles (count [0x162D]): x 0x1642, y 0x164C, half
+#     sizes 0x167E / 0x1688, frame 0x1638, 32-bit velocities 0x1692 / 0x16A6 and fractions 0x1656 / 0x166A;
+#     markers (count [0x16BA]) 0x16CF / 0x16BB / 0x16C5; [0x1628] the LIFE bar (0x0D = empty); SCORE
+#     [0x1609]:[0x160A] (code) ---
+0948D9 overmaze_load_level_objects
+0948D9 ; (level record): copies its obstacles (7 words each: x, y, half width, half height, 32-bit x / y
+0948D9 ; velocity, frame) and the three-word markers from the table 0xAE53 (9 words a level) into the work tables
+0948D9 ; (code; caller overmaze_setup_level)
+094C00 overmaze_draw_hud
+094C00 ; draws LEVEL and its two digits (sprite 8 at 0x8C-0xCD, 0x19), the LIFE bar (sprite 0x74 frame [0x1628])
+094C00 ; and SCORE as five digits (sprite 0x27 at 0xFB-0x127, 0xDA) (code)
+094F1A overmaze_draw_obstacles
+094F1A ; switch on level - 2 (table 0xB021): draws the level's obstacle pieces (sprites 0x15 / 0x31) at their
+094F1A ; positions (code)
+0954E6 overmaze_move_world
+0954E6 ; the D-pad sets the shift [0x1616] / [0x1617] (up to 3 px, 0 when released) and, while running, moves every
+0954E6 ; marker and obstacle by it; then moves the obstacles by their velocities (fixed point, >> 10) and calls the
+0954E6 ; level's own routine (switch on level - 2, table 0xB02F) (code; so the D-pad shifts the maze around the
+0954E6 ; square, which keeps its own course)
+095103 overmaze_level2_update
+095103 ; level 2: once obstacle 0 is above y 0x6C and obstacle 4 has stopped, stops all four obstacles (code)
+095150 overmaze_level4_update
+095150 ; level 4: moves the ring piece round a rectangle: switch on its leg [0x1632] (table 0xB02B) turns it at
+095150 ; each corner (velocity 0x514 in x or y) (code)
+095276 overmaze_level5_update
+095276 ; level 5: once the square's x passes 0xDF it turns onto its second leg (velocity x 0x400, y 0x800) (code)
+09529B overmaze_level6_update
+09529B ; level 6: stops obstacle 4 at its end and turns the square at x 0xFD / y 0x48 (velocities 0x1800) (code)
+095318 overmaze_level7_update
+095318 ; level 7: stops obstacle 5 when it meets obstacle 3 (code)
+095350 overmaze_level10_update
+095350 ; level 10: turns the square at x 0xF0 / y 0x42 and makes pairs of obstacles bounce off each other
+095350 ; (reverses the y velocity on contact) (code)
+0957C8 overmaze_level9_update
+0957C8 ; level 9: the square follows the route table 0xAEBF by the counter [0x162A]; a hit is a distance
+0957C8 ; (isqrt32) of 0x0D or less from obstacle 0: the level restarts, sfx 0x13, LIFE bar + 1, full -> sfx 4 and
+0957C8 ; state 0x25E (game over) (code)
+0958BD overmaze_level11_update
+0958BD ; level 11: the same round hit test against obstacles 0 and 1, then moves the square by its velocity (code)
+095A77 overmaze_update_square
+095A77 ; any key starts the square ([0x1615] = 1); within 3 px of the goal: SCORE + 1000, sfx 5, state 0x25D
+095A77 ; (COMPLETED!) or 0x25A after the last level; touching an obstacle's box restarts the level (sfx 0x13, LIFE
+095A77 ; bar + 1, full -> game over 0x25E); then moves the square (code; COMPLETED! and SCORE 01000 observed in the
+095A77 ; wiki article)
+# --- Silversphere (tenth pass). [0x1607] level (1-9), [0x1609] TIME, [0x160C] SCORE (max 999), the board:
+#     0xE4 tiles at 0x1624 (positions 0x1708 / 0x17EC; tile 0 water, 1 floor, 3 wall), the ball: [0x161B]/[0x161C]
+#     x / y, step [0x161D]/[0x161E] (+-2), roll direction [0x1621] 0x190 up, 0x191 down, 0x192 left, 0x193 right,
+#     0x194 stopped, frame [0x161F], [0x1619] its fate (0 rolling, 1-3 sinking, 4 in the ring, 5 blown up);
+#     objects (count [0x1614], up to 40): kind 0x18D0 (0x4D crate, 0x2B second block kind, 0x31 marker, 0x7C /
+#     0x93 movers), frame 0x18F8, x 0x1920, y 0x1948, speed 0x1970 / 0x1998, state 0x19C0; [0x19FC] the object
+#     being pushed; plates [0x19EB]/[0x19EC] (tile 0x87) and [0x19EE]/[0x19EF] (0x8F) with pressed flags
+#     [0x19ED] / [0x19F0]; the ring [0x19F2]/[0x19F3] (0x39) with state [0x19F1]; three blasts at 0x19FD (code) ---
+076F5A silversphere_reset_level_state
+076F5A ; (level): TIME from the level table 0x919B (7 words a level), the ball at its start, step / fate / frames
+076F5A ; cleared, no pushed object, blasts off; palette set 6 (code; caller silversphere_setup_level)
+07700F silversphere_load_level_map
+07700F ; (part): copies the 0xE4 tiles into 0x1624 and the objects (7 words: kind, frame, row, column, speeds,
+07700F ; state) with x = col * 16 + 0x0E, y = row * 16 + 0x0E; remembers the plates (0x87, 0x8F) and the ring
+07700F ; (0x39) (code)
+0773A3 silversphere_step_frame
+0773A3 ; (direction, frame): frame + 1 (wrapping 7 -> 0) for a positive direction, else - 1 (0 -> 7) (code)
+0773FA silversphere_player_input
+0773FA ; while the ball is free: Up / Down / Left / Right set the step (+-2) and the direction 0x190-0x193 (a press
+0773FA ; turns a ball rolling the other way to a stop); keeps it within x 0x0F..0x12D, y 0x0F..0xBD and turns the
+0773FA ; rolling frame (silversphere_step_frame) (code)
+0775CE silversphere_stop_on_tile
+0775CE ; (x, y, tile): the ball exactly on a tile centre stops unless its key is still held ([0x1621] = 0x194)
+0775CE ; (code)
+0776A1 silversphere_ball_vs_board
+0776A1 ; for each tile under or next to the ball: walls (tile 3) stop it; on water (tile 0) it starts sinking
+0776A1 ; ([0x1619] = 1); a pushed crate (0x4D) that reaches water sinks and turns the tile into floor (sfx 0x0D);
+0776A1 ; on level 5 and the 0x90F1 cells a crate is stopped there (code)
+077CA8 silversphere_ball_fate
+077CA8 ; switch on the fate [0x1619] (table 0x9C86): sinking (sfx 0x0D, palette set 0x31, frames 0-6) and then
+077CA8 ; state 0x260 (FAIL!); in the ring the spin frames up to 0x22 (code; FAIL! observed in the wiki article)
+077D3C silversphere_update_blasts
+077D3C ; animates the tile frames 0x1A0C and the three blasts (frames 0x1A06 up to 0x0A); once the ball is gone
+077D3C ; the state becomes 0x260 (code)
+077E00 silversphere_object_blocked
+077E00 ; (axis, object): returns 1 when another live object (other than kinds 0x4D, 0x31, 0x2B) lies next to it
+077E00 ; in the push direction [0x19E9] (axis 1 vertical, 2 horizontal) (code)
+077FF9 silversphere_update_crate
+077FF9 ; kind 0x4D, switch on its state (table 0x9C8C): 0 resting - the ball rolling into it pushes it one tile
+077FF9 ; (state 2 vertical, 3 horizontal) unless it is blocked; two crates meeting stack (frames 6 / 9); 1 sunk
+077FF9 ; (frames 0-3); 2 / 3 sliding with the ball for 6 steps (code)
+0786C1 silversphere_update_ring
+0786C1 ; switch on the ring state [0x19F1] (table 0x9C9B): it opens once both plates are pressed (sfx 0x0C) and
+0786C1 ; spins; the ball within 1 px of it is taken in ([0x1619] = 4, sfx 0x0C) and SCORE += TIME * 2 + 10; at the
+0786C1 ; end sfx 5 and state 0x25A, or 0x25B after level 9 (code)
+07882D silversphere_follow_route
+07882D ; (step, object, count, table): when the object reaches the current waypoint of the route table, takes the
+07882D ; next one's speeds; after count waypoints returns -1 (code)
+078926 silversphere_update_mover
+078926 ; kinds 0x7C / 0x93: switch on the level (table 0x9CA6) moves them back and forth or along routes
+078926 ; (silversphere_follow_route, tables 0x9147-0x9187); touching the ball blows both up (sfx 0x0E, [0x1619] =
+078926 ; 5); a mover meeting another object or a crate blows them up too (code)
+078FC6 silversphere_check_plate_a
+078FC6 ; a crate (0x4D) pushed onto the plate at [0x19EB]/[0x19EC] presses it ([0x19ED] = 1, sfx 0x0C); moving off
+078FC6 ; releases it (code)
+07921D silversphere_check_plate_b
+07921D ; the same for the 0x2B block on the plate at [0x19EE]/[0x19EF] ([0x19F0]) (code)
+0795C9 silversphere_update_block
+0795C9 ; kind 0x2B: the ball pushing it sets its speed to the ball's step, it slides until silversphere_object_blocked
+0795C9 ; or the board edge stops it, and the ball follows behind (code)
+07993E silversphere_update_objects
+07993E ; for each object by kind: 0x4D silversphere_update_crate, 0x7C / 0x93 silversphere_update_mover, 0x2B
+07993E ; silversphere_update_block; then the two plates and the ring (code)
+0799BD silversphere_count_time
+0799BD ; unless the ball is in the ring: TIME - 1 every 0x1E frames ([0x160B]), sfx 0x0F below 10, at 0 sfx 0x10 and
+0799BD ; state 0x25E (TIME UP) (code; TIME UP observed in the wiki article)
+079A0C silversphere_draw_ball
+079A0C ; draws the ball's shadow (sprite 0x62) and the ball (sprite [0x161A], frame + [0x1620]; 0x12 more while
+079A0C ; sinking), behind the scenery in one corner of the board, and the effect sprite 0x88 (code)
+079ABB silversphere_draw_score_time
+079ABB ; SCORE as three digits at x 0xB2-0xCA and TIME as two at 0x107 / 0x112, y 0xDE (frames from 0x1A17) (code)
+079E8A silversphere_stack_crates
+079E8A ; on level 8, at set-up: a crate under a marker (0x31) gets frame 9, others 6 (code)
+079FB4 silversphere_draw_hud_frame
+079FB4 ; (slot, level): the HUD labels (sprites 0x38, 0x4C, 0x61, 0x90), the level number (sprite 0x57) and the
+079FB4 ; objects except markers (frames from 0x1A53) (code; called from silversphere_main)
+# --- Gliding Apple Girl, Block Squad, Cafeteria (tenth pass) ---
+00FF26 glidingapplegirl_view_y
+00FF26 ; returns the signed 10-bit field of [0x1648] (the vertical scroll that glidingapplegirl_scroll moves by dy)
+00FF26 ; + 0x0D; the scroll and the update compare it with 1 / 2 to stop the view at its limit (code)
+07D058 blocksquad_set_word_pair
+07D058 ; (p, a, b): p[1] = a, p[0] = b; blocksquad_palette_fill_all uses it to store two table addresses (code)
+07DB60 blocksquad_cursor_hidden
+07DB60 ; returns [0x1625]; while it is non-zero the hand cursor is neither moved nor drawn. Nothing in the game's
+07DB60 ; code writes it (code)
+07E1AD blocksquad_walker_active
+07E1AD ; returns 0 when the walker's state +0x14 is 2, 3 or 4 (stopped by a hazard or the goal), else 1 (code;
+07E1AD ; callers blocksquad_walker_follow_arrows, blocksquad_walker_meet_objects)
+0A21E2 cafeteria_clear_sprite_range
+0A21E2 ; (range): sprite_clear_range(range[0], range[1]) (code; caller cafeteria_clear_unused_sprites)
+0A2479 cafeteria_set_diner_velocity
+0A2479 ; (diner): switch on its direction code 0x3E8-0x3EC (table 0x8B95): up / down / left / right / stop; the
+0A2479 ; speed is 0x200 + (level [0x1608] - 1) * 0x50 into the velocity [0x16C1 + i] (x) / [0x16CB + i] (y), and
+0A2479 ; the walking frame [0x1667 + i] from the table 0x8AC4 (code)
+0A2785 cafeteria_place_dish
+0A2785 ; puts a diner's dish at the diner: [0x16D5 + slot] = x - 0x14, [0x16DF + slot] = y - 0x1E (slot = record
+0A2785 ; +4) (code; caller cafeteria_update_diners; cafeteria_draw_scene draws from these)
+0A2C21 cafeteria_animate_scenery
+0A2C21 ; the 8 scenery sprites (x, y, sprite in the table 0x8ACE): each frame [0x162F + i] flips 0 -> 1 after 100
+0A2C21 ; frames and back after 10 (counters [0x1637 + i]) (code; cafeteria_draw_scene draws them)
+# --- City Battle and Bomb Chain Unlimited (tenth pass) ---
+0310B7 citybattle_scroll_backdrop
+0310B7 ; moves sprites 8-15 left by the scroll speed [0x1608] and x [0x1611]; once x has gone off the left it
+0310B7 ; restarts at x 0x141 with the next shape [0x1610] from the 100-entry table 0xC7B7 (index [0x16D7]) and redraws
+0310B7 ; the sprite pair 0x140; switch on the shape's height class (table 0xC8FC, then 0xC900 / 0xC90C / 0xC918)
+0310B7 ; hides the unused sprites of the shape (code; what the shapes show not checked)
+0A0836 bombchainunlimited_draw_exploding_bomb
+0A0836 ; (cell {col, row, phase}): draws the countdown digits of a lit bomb (cell value - 100) at 0x74 + 20 * col,
+0A0836 ; 0x3B + 20 * row, flashing with the result timer [0x166D] / 5, sfx 0x19; at step 5 blasts the neighbours
+0A0836 ; (bombchainunlimited_blast_cells), empties the cell (0xFF), sets chain flag bit 1 and plays sfx 0x1A (code)
+0A0F78 bombchainunlimited_drop_bomb
+0A0F78 ; (cell pointer): puts the bomb in the hand [0x1605] on a board cell: an empty cell takes it; two bombs of the
+0A0F78 ; same tens digit whose units add up to at most 7 merge (sum + 1); two of equal units (both below 20) become
+0A0F78 ; 20 + units; otherwise the bomb goes back to its tray slot 0x1658 + [0x1606]. Clears the hand (code)
+# --- Submarine (tenth pass). Enemy subs: 5 records of 0xC4 words at 0x167D (+0 state: 1 moving, 2 firing,
+#     0x0A sinking; +2/+3 x / y, +0x0E/+0x0F half sizes) each with 20 bubble records of 9 words from +0x10;
+#     the player's bubble trail: 20 records of 9 words at 0x1A51; sea creatures: 4 records of 0x12 words at
+#     0x1BB9 (+1 kind, +2 sprite, +3/+4 x / y, +5/+6 half sizes, 32-bit velocity +7 / +9); vent bubbles: 20
+#     records of 9 words at 0x1B05; the rock map: [0x167C] = 0xD887, up to 0x21A entries of 4 words (kind,
+#     frame, x, y); [0x2154] the frame counter, [0x1641]/[0x1642] the view's vertical offset (code) ---
+06EE73 submarine_update_enemy_subs
+06EE73 ; for each enemy sub: moves it with the scroll and its velocity, animates and moves its bubbles, lets it
+06EE73 ; blow new bubbles every other frame, and checks the player's torpedoes (0x1BB9 records in state 1)
+06EE73 ; against it: a hit plays sfx 0x4D and sends it down (state 0x0A, gone after 0x1388 of fall) (code)
+06F6D3 submarine_update_bubbles
+06F6D3 ; every 5 frames starts a bubble of the 20 at 0x1A51 behind the sub (offset by its x speed), then animates
+06F6D3 ; (frames 3-5) and floats every bubble up until it leaves the top (code; caller submarine_update_sub)
+09A168 submarine_spawn_creature
+09A168 ; clears the one-at-a-time flag [0x167A] and starts a creature in a free 0x1BB9 slot at x 0x15E +
+09A168 ; rand(0x32): 85 % of the time a kind from the table 0xD813 (rand([0x166E]), 8 words each: sprite, frame,
+09A168 ; half sizes, 32-bit velocity, turned round half the time), else a still one from 0xD7FB; kinds 8 / 9 take
+09A168 ; their palette (0x0B or 0x0E) by the level's parity (code)
+09A408 submarine_spawn_big_creature
+09A408 ; once per run ([0x1672] = 1): starts a creature of kind 4 or 5 from the table 0xD813 (code)
+09A5D5 submarine_update_vent
+09A5D5 ; while the vent runs ([0x1673] = 1): every 8 frames a bubble rises from near x [0x1674] at the bottom;
+09A5D5 ; bubbles animate (frames 3-5), rise (-0x800) and vanish at the top; one touching the sub pushes it up
+09A5D5 ; ([0x167B] = -0x800, easing back to 0) (code)
+09B58A submarine_draw_creatures
+09B58A ; draws each live creature (its sprite pair) and, once hit (state 2), its burst sprite 0x0B (code)
+09B63A submarine_draw_vent_bubbles
+09B63A ; draws the vent bubbles (sprite_put_clipped, frames from 0x1C48) (code)
+0A123C submarine_reset_rock_map
+0A123C ; [0x1669] = 0 and the rock map pointer [0x167C] = 0xD887 (code; caller submarine_setup_level)
+0A124A submarine_clear_vent_bubbles
+0A124A ; frees the 20 vent bubble records at 0x1B05 (code; caller submarine_setup_level)
+0A149E submarine_rocks_collide
+0A149E ; for each rock of the map near the view (boxes 16 x 16, 8 x 8 or 16 x 8 by kind): bursts the trail
+0A149E ; bubbles it touches, sinks enemy subs (state 0x0A, sfx 0x4D), turns creatures round, and on touching the
+0A149E ; sub (no shield [0x165D]) bounces it back by 0x1388, plays sfx 0x4D and starts its sinking ([0x1657] = 1)
+0A149E ; (code)
+0A19BC submarine_draw_rocks
+0A19BC ; draws the rocks of the map within the view (sprite_put_clipped, frames from 0x1C0C) and the 0x32
+0A19BC ; scenery pieces of the table 0xDDA3 (animated every 8 frames; kinds 0-4 drawn half-transparent with
+0A19BC ; sprite_set_blend_range) (code)
+0A1BEC submarine_draw_seabed
+0A1BEC ; draws the ceiling and floor strips (11 sprites of 32 px, frame 0x1C0C) scrolled with the view
+0A1BEC ; [0x163D]:[0x163E], restarts the map after 0xF4F px, and calls submarine_draw_rocks and
+0A1BEC ; submarine_rocks_collide (code)
+# --- Throw the Coins (tenth pass). [0x162C] LEVEL, [0x1603] the last level, [0x162A] SCORE, [0x162B] MISSION
+#     (the HUD reads them in this order), [0x1602] 1 = SCORE >= MISSION; stock counts [0x1643]-[0x1645] (from
+#     the table 0xB2B3, 4 words a level), [0x1646] throws left (10), [0x1633] the chosen type 1-3, [0x1648] the
+#     thrown type; the boy [0x1634]/[0x1635] at one of 14 spots (table 0xB2E3), [0x1627] facing, [0x1631] his pose;
+#     [0x1625] aim angle step, [0x1626] power; the throwable [0x163E]/[0x163F], [0x1640] its distance (code) ---
+07391A throwthecoins_animate_scenery
+07391A ; every 5 frames steps sprite 0x73 frames 0-3 at (0xD3, 0x51) and 4-7 at (0x2E, 0x17) (code; the fountain
+07391A ; water, inferred)
+073C1D throwthecoins_draw_boy_group
+073C1D ; draws the boy (throwthecoins_draw_boy), while aiming the power bar and aim dots
+073C1D ; (throwthecoins_draw_power_bar), and the stock (throwthecoins_draw_stock) (code)
+073C46 throwthecoins_next_spot
+073C46 ; moves the boy to the next spot: table 0xB2E3[(throws + LEVEL - 1) mod 14], facing right left of x 0xA0;
+073C46 ; sets the throw origin, and at a level's first throw the stock from 0xB2B3 and 10 throws (code)
+073D07 throwthecoins_draw_boy
+073D07 ; switch on the pose [0x1631] (table 0xB2F1): standing, winding up, throwing (with the held item), the two
+073D07 ; result poses (20 frames each); draws sprite 0x65 frames by the facing (code)
+073F5C throwthecoins_draw_held_item
+073F5C ; draws the chosen throwable (sprite 0x0D, frame type - 1) in the boy's hand by his facing (code)
+0740BF throwthecoins_cycle_type
+0740BF ; (forward): moves the chosen type [0x1633] to the next (1) or previous type that has stock left, wrapping
+0740BF ; round (code; the red arrow moved by Left / Right in the wiki article)
+074176 throwthecoins_draw_power_bar
+074176 ; draws the power bar (sprite 0x85, frame [0x1626]) beside the boy, on his facing side, with the aim dots
+074176 ; (throwthecoins_draw_aim_dots) (code)
+075FC7 throwthecoins_draw_throwable
+075FC7 ; draws the flying item by its type, spinning (frame [0x1641] / 8), from a larger to a smaller sprite set
+075FC7 ; as its distance [0x1640] passes 0xBD and 0x10D (0x43 / 0x3B / 0x33 or 0xC4 / 0xBC / 0xB4), then the
+075FC7 ; landed sprite 0x71 (code)
+076112 throwthecoins_score_throw
+076112 ; a throw that lands in the pot: inner zone ([0x1620] = 1) type 1 / 2 / 3 adds 8 / 6 / 3 to SCORE, outer
+076112 ; zone (2) 10 / 8 / 5 ([0x161F] = the points shown, sfx 0x28); throws left - 1, sfx 0x25; then the boy
+076112 ; moves on (code)
+0761E6 throwthecoins_draw_splash
+0761E6 ; the splash at the pot (around 0x9A, 0x68): sprites 0x4B, 0xCC and 0xA0 for 10 steps (one every 3 frames),
+0761E6 ; then [0x1609] = 0 (code)
+076470 throwthecoins_check_level_end
+076470 ; with no throws left: [0x1602] = 1 when SCORE >= MISSION, and the level ends ([0x160C] = 1); else the next
+076470 ; throw is allowed (code)
+0765C9 throwthecoins_poll_input
+0765C9 ; calls throwthecoins_handle_input unless the boy is walking or a throw is running (code)
+0765E1 throwthecoins_walk_boy
+0765E1 ; walks the boy 5 px a step from his old spot towards the new one, then allows the next throw (code)
+07664A throwthecoins_angle_for_spot
+07664A ; (angle): adds a correction by the boy's spot x (0x23..0x11D: +0x14 down to -0x19) (code)
+07672C throwthecoins_start_flight
+07672C ; the throw: angle 5 * [0x1625] degrees (mirrored past 0x12), corrected by throwthecoins_angle_for_spot,
+07672C ; speed from the power; velocity [0x1668] / [0x166C] from cos1000_deg / sin1000_deg (code)
+0768B9 throwthecoins_draw_points_popup
+0768B9 ; the points [0x161F] of a throw rising over the landing spot (sprite 0x1C digits for the outer zone,
+0768B9 ; 0x10 for the inner) until [0x161E] reaches its end (code)
+076A80 throwthecoins_draw_type_arrow
+076A80 ; draws the marker arrow (sprite 0xAB) over the chosen type in the stock, bobbing 2 px every 4 frames, on
+076A80 ; the side away from the boy (code; inferred from the positions)
+076B54 throwthecoins_draw_aim_dots
+076B54 ; four dots (sprite 8 frame 0) and an end mark (frame 1) along the aim angle from the boy, 0x28 px apart
+076B54 ; (code)
+# --- Tower Defense (tenth pass): the remaining template helpers ---
+06A55C towerdefense_set_word_pair
+06A55C ; (p, a, b): p[1] = a, p[0] = b (same code as blocksquad_set_word_pair; caller towerdefense_palette_fill_all)
+06A55C ; (code)
+06BC6A towerdefense_step_point
+06BC6A ; (out, point, speed): by the point's direction word +2 (1 down, 0 up, 2 left, else right) returns the
+06BC6A ; point moved by speed in out (x, y) (code; caller towerdefense_move_enemies)
+06BD09 towerdefense_enemy_kind_6_7_9
+06BD09 ; returns 1 for enemy kinds 6, 7 and 9 (code; towerdefense_spawn_waves and towerdefense_move_enemies treat
+06BD09 ; these kinds apart; what sets them apart on screen not checked)
+06BFB4 towerdefense_tower_kind_6_or_7
+06BFB4 ; returns 1 for tower types 6 and 7 (code; towerdefense_tower_set_anim and towerdefense_update_towers give
+06BFB4 ; them their own animation handling)
+06C217 towerdefense_shot_line_init
+06C217 ; (line, dx, dy): line[0] = dx, line[1] = dy and line[2] = the error term from the larger of |dx|, |dy| (code;
+06C217 ; caller towerdefense_tower_fire; towerdefense_shot_step_line walks it)
+06C275 towerdefense_tower_shot_origin
+06C275 ; (out, tower): the tower's position (+0x12, +0x13) moved 8 px towards its facing +0x0C (0 up, 1 down, 3 right)
+06C275 ; (code; caller towerdefense_tower_fire)
+06C8CF towerdefense_shot_step_line
+06C8CF ; Bresenham step of a shot along its line record +0x0A {dx, dy, error}: moves x (+8) or y (+9) one pixel at a
+06C8CF ; time, twice per call, along the major axis first (code; caller towerdefense_update_shots)
+06D689 towerdefense_draw_list_find_slot
+06D689 ; (key point): walks the draw-order list [0x1644] (each node's object point +0x12 or +0x10 by its type +2) for
+06D689 ; the first node that sorts after the key by y, then x; returns the node before it, or 0 (code; caller
+06D689 ; towerdefense_sort_draw_list)
+# --- Water Rescue (tenth pass). [0x1600] frame counter; windows: 0x28 of them (x / y from 0x9CB8 / 0x9CDF via
+#     0x9D69 / 0x9D90), 0x1619 + w 1 = burning, 2 = a passenger; fires: 5 slots, 0x1679 active, 0x1674 frame,
+#     0x166F start frame, 0x167E window; passengers: 7 slots, 0x1656 state (1 waving, 2 jumped), 0x1648 frame,
+#     0x164F colour 0-2, 0x165E window; the jumper: [0x1665]/[0x1666] x / y, [0x1688] 1 falling / 2 bouncing,
+#     [0x168B] the landing result; boats x 0x1605 + i, [0x168D] the ship's bob offset (code) ---
+0AA800 waterrescue_sway_background
+0AA800 ; every 10 frames moves the background sprites 0x0F-0x1E by 4 px and 0x1F-0x26 by 8 px, to the right for
+0AA800 ; 0xC0 steps ([0x1616]) and back (direction [0x1617]) (code; what those sprites show not checked)
+0AA887 waterrescue_animate_flag
+0AA887 ; every 8 frames flips sprite 0x0C (slot 0x85, at x 0x98, the ship's y + 0x12) between frames 0 and 1
+0AA887 ; (code; the red flag of the wiki article, inferred)
+0AA8C7 waterrescue_update_fires
+0AA8C7 ; every 8 frames animates each fire (sprite 9, frames 0-2) at its window; a fire burns out after 0x1E0
+0AA8C7 ; frames and frees its window (code)
+0AA9DE waterrescue_update_passengers
+0AA9DE ; every 8 frames animates each waving passenger (sprite 0x36, frames from 0x9EF5, palette 8 + colour); after
+0AA9DE ; 0x3B steps, if nobody is falling, the passenger jumps: becomes the jumper at its window ([0x1688] = 1)
+0AA9DE ; (code)
+0AAD79 waterrescue_draw_catch_effect
+0AAD79 ; after a catch ([0x166C] = 1): sprite 0x19 frames 0-5 rising above the catching boat, half-transparent
+0AAD79 ; at the end (code)
+0AAE2A waterrescue_cycle_palette
+0AAE2A ; every 0x96 frames: palette set 0x2F, and 0x4B frames later 0x32 (code; the flashing lights, inferred)
+0AAEF0 waterrescue_bounce_jumper
+0AAEF0 ; a jumper that hit a boat's edge ([0x1688] = 2, result 9 or -9) flies over 17 steps along the arc tables
+0AAEF0 ; 0x9D21 / 0x9D45 (right) or 0x9D33 / 0x9D57 (left), then is tested against the boats again
+0AAEF0 ; (waterrescue_boat_under_jumper, waterrescue_resolve_landing) (code)
+0AB065 waterrescue_rock_ship
+0AB065 ; bobs three pairs of sprites (0x37-0x3C) and, every 8 frames by the step [0x1695] (switch table 0x9F37),
+0AB065 ; moves the ship (sprites 0-0x0E), its fires, passengers and flag up or down 1 px, [0x168D] = the offset (code)
+0B348B waterrescue_spawn_passenger
+0B348B ; every 0x50 frames puts a passenger in a free slot at a random free window, colour rand(3) (code)
+0B3508 waterrescue_spawn_fire
+0B3508 ; every 0x28 frames lights a fire in a free slot at a random free window (code)
+0B3575 waterrescue_fall_jumper
+0B3575 ; moves the falling jumper (sprite 0x5E, palette by colour) down; at y 0xAE tests the boats: no boat -> the
+0B3575 ; splash ([0x1669] = 1), the edge of one (9 / -9) -> the bounce ([0x1688] = 2, sfx 0x11), a boat -> the catch
+0B3575 ; ([0x166C] = 1); the passenger slot and window are freed (code)
+0B37CA waterrescue_free_passenger_slot
+0B37CA ; returns the first passenger slot that is neither waving nor jumping, or 7 (code)
+0B3802 waterrescue_free_fire_slot
+0B3802 ; returns the first fire slot not burning, or 5 (code)
+0B383A waterrescue_pick_free_window
+0B383A ; returns a random window (rand(0x28)) that is free and has a position (code)
+0B3883 waterrescue_boat_under_jumper
+0B3883 ; for each boat present: |boat x - jumper x| <= 0x0F returns the boat; <= 0x19 returns -9 or 9 (the edge,
+0B3883 ; by side); none returns -2 (code)
+0B38E6 waterrescue_resolve_landing
+0B38E6 ; after a bounce: a boat -> the catch, another edge -> bounce again (sfx 0x11), nothing -> the splash (code)
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----

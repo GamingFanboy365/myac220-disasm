@@ -71,6 +71,30 @@ follows (`robotwar_play_b_frame` 0x03BA4B). Each tank destroyed gives +5
 (`robotwar_enemy_shell_hits` 0x032936); tanks fire every 85–234 frames
 (`robotwar_enemy_fire_timer` 0x034ADA).
 
+*(Tenth pass, code.)* **The last opponent ("boss")** has 25, 30, 35 and 40 hit points on stages
+1–4 (`robotwar_setup_stage1` … `4`); each shell that hits it gives +5 points and makes it blink
+for 30 frames, and at 0 it explodes (`robotwar_boss_shell_hits` 0x0398EC). It chases where the
+player was up to 30 frames ago for 300 frames, then rests for 100 (`robotwar_boss_chase`
+0x03861F). Its attacks:
+
+- Stages 1 and 3: every 50 frames attack 1, three volleys of two shells from its two guns at 5
+  pixels a frame (`robotwar_boss_fire_twin` 0x03A075), or attack 2, one shell aimed at the player
+  in one of 8 directions that bursts after 130 (0x82) pixels (`robotwar_boss_fire_at_player`
+  0x03A3B6) (`robotwar_play_b_attack_0` 0x03B033, `robotwar_boss_shells_update` 0x03B437).
+- Stages 2 and 4: every 100 frames one of 8 shells in all directions, 4 diagonal shells or 4
+  straight shells (`robotwar_play_b_attack_10` 0x03B282, `robotwar_boss10_fire_8way` 0x039B57,
+  `_fire_diagonal` 0x039D79, `_fire_straight` 0x039EF7).
+
+*(Tenth pass, code.)* **Tanks and shells.** Every 50 frames tanks 0 and 2 head for where the
+player was 30 frames ago, offset by +40 and −60 pixels, while tank 1 turns at random
+(`robotwar_enemies_update` 0x037C6C, `robotwar_enemy_head_for_player` 0x030AD7). Enemy shells
+move 4 pixels a frame (2 diagonally) (`robotwar_enemy_fire` 0x0332C3,
+`robotwar_enemy_shells_update` 0x033001). A tank that the player touches is held for 90 frames
+(`robotwar_enemy_block_player` 0x03787B). The player's tank moves 2 pixels a frame in 8
+directions and its shells 6 pixels a frame (`robotwar_read_dpad` 0x03BF50,
+`robotwar_player_shells_update` 0x03C27D). Some obstacle boxes stop shells, others only block
+movement (word 4 of each box).
+
 ## Graphics
 
 *(observed)* A dark steel frame round a blue grid floor lit from the top left; small tank sprites
@@ -111,6 +135,10 @@ Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/
 | `robotwar_enemies_update` / `robotwar_enemy_spawn` | 0x037C6C / 0x030000 | 3 tanks at a time; 20 or 25 per stage |
 | `robotwar_enemy_shell_hits` / `robotwar_enemy_fire_timer` | 0x032936 / 0x034ADA | +5 a tank / shots every 85–234 frames |
 | `robotwar_play_b_frame` | 0x03BA4B | the stage's last opponent; stage clear |
+| `robotwar_boss_shell_hits` / `robotwar_boss_chase` | 0x0398EC / 0x03861F | boss hit points (25–40), +5 a hit / chase 300 frames, rest 100 |
+| `robotwar_play_b_attack_0` / `robotwar_play_b_attack_10` | 0x03B033 / 0x03B282 | boss attacks on stages 1/3 / 2/4 |
+| `robotwar_enemy_head_for_player` / `robotwar_enemy_block_player` | 0x030AD7 / 0x03787B | tanks 0 and 2 chase / a touched tank is held 90 frames |
+| `robotwar_enemy_shells_update` / `robotwar_player_shells_update` | 0x033001 / 0x03C27D | enemy shells 4 px a frame / player shells 6 px a frame |
 | [0x1624] / [0x1604] / [0x1623] | RAM | tanks sent / tanks per stage / last-fight flag |
 | `robotwar_draw_hud` | 0x03CE0A | STAGE, SCORE, LIFE |
 | [0x1618] | RAM | stage 1–4 (5 = leave) |
@@ -121,4 +149,5 @@ Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/
 
 - What the stage's last opponent looks like. (Answered: 20 tanks on stage 1, 25 on stages 2–4,
   then a last fight; LIFE 0 is the last tank; 4 stages *(code)*.)
-- Do the cyan pads or grey blocks do anything (cover, power-ups)?
+- Do the cyan pads or grey blocks do anything (cover, power-ups)? (Partly answered: some obstacle
+  boxes stop shells, others only block movement *(code)*; which boxes are which was not mapped.)

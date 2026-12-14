@@ -559,7 +559,7 @@
 039DA5 crazymoto_race_setup
 039DA5 ; race sub-state 5: runs the per-race set-up routines, [0x1896] = 0, [0x1757] = 0, next sub-state 10 (code; emulator, catalog 252 run: frame 1)
 039DC9 crazymoto_race_intro
-039DC9 ; race sub-state 10: loads palettes (one of four sets picked by rand), draws two banner sprites (0x033876),
+039DC9 ; race sub-state 10: loads palettes (one of four sets picked by rand), copies parts of two palettes (crazymoto_load_palette_part),
 039DC9 ; fade_in(2), [0x1641] = -1, next sub-state 15 (code; emulator, catalog 252 run: frame 2)
 039E63 crazymoto_countdown
 039E63 ; race sub-state 15: queues sound 0xE5, draws the 3-2-1 sprite 0x1A6 once a second ([0x1641] / 60) with
@@ -660,7 +660,7 @@
 00AE76 ; (bike): half widths [+0x21]/[+0x22] from the attack [+0x27]/[+0x28] and lean [+8] (swapped when leaning the
 00AE76 ; other way) (code; same job as racing_kart_set_width 0x05A567)
 00B2B5 crazymoto_cpu_set_width
-00B2B5 ; (bike): by crazymoto_bike_scale_step, one of 0x00B2FB/0x00B5AA/0x00B858/0x00BB04, which write the half widths
+00B2B5 ; (bike): by crazymoto_bike_scale_step, one of crazymoto_cpu_width_scale0/crazymoto_cpu_width_scale1/crazymoto_cpu_width_scale2/crazymoto_cpu_width_far, which write the half widths
 00B2B5 ; [+0x21]/[+0x22] (code)
 00BB5B crazymoto_player_crash_reset
 00BB5B ; when the crash ends: clears [0x175D]/[0x175E] and [0x187D]-[0x187F], moves x back toward the road, [0x1A32] =
@@ -787,7 +787,8 @@
 0326C5 ; crazymoto_scenery_pick_next, then pairs of crazymoto_add_scenery at x 0xFEC8/0x138, depths 0xA0, 0x154, 0x1E0
 0326C5 ; ... (code; like racing_place_start_scenery 0x08B3E3)
 032761 crazymoto_scenery_pick_next
-032761 ; picks the next roadside scenery kind and spacing by rand; may load a palette set and draw a banner (0x033876)
+032761 ; picks the next roadside scenery kind and spacing by rand; may load a palette set and part of a palette
+032761 ; (crazymoto_load_palette_part)
 032761 ; (code; like racing_scenery_pick_next 0x08B4CD)
 032926 crazymoto_add_scenery
 032926 ; (kind, x, depth): crazymoto_alloc_scenery, fills it, row from crazymoto_depth_to_row (code; like
@@ -1336,6 +1337,189 @@
 031823 ; empty routine called once by whatgoestogether_init (code)
 032E0E sound_quiz_init_stub
 032E0E ; empty routine called once by sound_quiz_init (code)
+
+# ==== ninth pass (banks 2/5/6) ====
+# --- crazymoto (catalog 252), ninth pass: the animation state machine and the computer riders.
+# --- Animation state [+0x1E] (previous [+0x1D], tick [+0x1C], frame counter [+0x11]), chosen each frame by
+# --- crazymoto_player_anim_select / crazymoto_cpu_anim_select: 0 stopped, 1 pulling away (speed > 0 after 0,
+# --- until [+0x11] > 2), 2 slowing to a stop, 3 riding, 4/5 leaning (player: lean [+8] < 0 / > 0, i.e. Left /
+# --- Right; computer: [+7] > 0 / < 0), 6-0xD attacks ([+0x27] = 1; kind [+0x28] 0-3 on side a -> 6, 8, 0xA,
+# --- 0xC, 4-7 on side b -> 7, 9, 0xB, 0xD; switch 0x9042 / 0x901E), 0xE/0xF hit by an attack of kind 0-2 on
+# --- side a/b, 0x10/0x11 hit by kind 3 ([+0x25] = 1, [+0x26] the attacker's kind; switch 0x904A / 0x9026),
+# --- 0x12 the player finished first, 0x13 finished in another place. Computer riders only attack when
+# --- crazymoto_bike_scale_step <= 2. Player frame routines alternate sprite sets 0x580 / 0x633, the computer
+# --- ones flip flag [+0x10] 0 / 1 (code; observed, player [0x1894]: 1 on pressing A, 3 riding, 4 with Left,
+# --- 5 with Right, 6 and 8 on B) ---
+00DF9A crazymoto_anim_pull_away
+00DF9A ; (bike): the player's frame routine for animation state 0x1 (crazymoto_player_animate, switch 0x902E) (code)
+00E049 crazymoto_anim_stopping
+00E049 ; (bike): the player's frame routine for animation state 0x2 (crazymoto_player_animate, switch 0x902E) (code)
+00E0F8 crazymoto_anim_ride
+00E0F8 ; (bike): the player's frame routine for animation state 0x3 and the default case (crazymoto_player_animate, switch 0x902E) (code)
+00E1B5 crazymoto_anim_lean_left
+00E1B5 ; (bike): the player's frame routine for animation state 0x4 (crazymoto_player_animate, switch 0x902E) (code)
+00E2A4 crazymoto_anim_lean_right
+00E2A4 ; (bike): the player's frame routine for animation state 0x5 (crazymoto_player_animate, switch 0x902E) (code)
+00E393 crazymoto_anim_attack0_a
+00E393 ; (bike): the player's frame routine for animation state 0x6 (crazymoto_player_animate, switch 0x902E) (code)
+00E46A crazymoto_anim_attack0_b
+00E46A ; (bike): the player's frame routine for animation state 0x7 (crazymoto_player_animate, switch 0x902E) (code)
+00E541 crazymoto_anim_attack1_a
+00E541 ; (bike): the player's frame routine for animation state 0x8 (crazymoto_player_animate, switch 0x902E) (code)
+00E690 crazymoto_anim_attack1_b
+00E690 ; (bike): the player's frame routine for animation state 0x9 (crazymoto_player_animate, switch 0x902E) (code)
+00E7DF crazymoto_anim_attack2_a
+00E7DF ; (bike): the player's frame routine for animation state 0xA (crazymoto_player_animate, switch 0x902E) (code)
+00E92E crazymoto_anim_attack2_b
+00E92E ; (bike): the player's frame routine for animation state 0xB (crazymoto_player_animate, switch 0x902E) (code)
+00EA7D crazymoto_anim_attack3_a
+00EA7D ; (bike): the player's frame routine for animation state 0xC (crazymoto_player_animate, switch 0x902E) (code)
+00EBCC crazymoto_anim_attack3_b
+00EBCC ; (bike): the player's frame routine for animation state 0xD (crazymoto_player_animate, switch 0x902E) (code)
+00ED1B crazymoto_anim_hit_a
+00ED1B ; (bike): the player's frame routine for animation state 0xE (crazymoto_player_animate, switch 0x902E) (code)
+00EF19 crazymoto_anim_hit_b
+00EF19 ; (bike): the player's frame routine for animation state 0xF (crazymoto_player_animate, switch 0x902E) (code)
+00F121 crazymoto_anim_hit_hard_a
+00F121 ; (bike): the player's frame routine for animation state 0x10 (crazymoto_player_animate, switch 0x902E) (code)
+00F301 crazymoto_anim_hit_hard_b
+00F301 ; (bike): the player's frame routine for animation state 0x11 (crazymoto_player_animate, switch 0x902E) (code)
+00F4E1 crazymoto_anim_finish_first
+00F4E1 ; (bike): the player's frame routine for animation state 0x12 (crazymoto_player_animate, switch 0x902E) (code)
+00F5BB crazymoto_anim_finish_placed
+00F5BB ; (bike): the player's frame routine for animation state 0x13 (crazymoto_player_animate, switch 0x902E) (code)
+00CDC2 crazymoto_cpu_anim_stopped
+00CDC2 ; (bike): a computer rider's frame routine for animation state 0x0 (crazymoto_cpu_animate, switch 0x900C) (code)
+00CDE8 crazymoto_cpu_anim_pull_away
+00CDE8 ; (bike): a computer rider's frame routine for animation state 0x1 (crazymoto_cpu_animate, switch 0x900C) (code)
+00CE63 crazymoto_cpu_anim_stopping
+00CE63 ; (bike): a computer rider's frame routine for animation state 0x2 (crazymoto_cpu_animate, switch 0x900C) (code)
+00CEDE crazymoto_cpu_anim_ride
+00CEDE ; (bike): a computer rider's frame routine for animation state 0x3 and the default case (crazymoto_cpu_animate, switch 0x900C) (code)
+00CF53 crazymoto_cpu_anim_lean_a
+00CF53 ; (bike): a computer rider's frame routine for animation state 0x4 (crazymoto_cpu_animate, switch 0x900C) (code)
+00CFEF crazymoto_cpu_anim_lean_b
+00CFEF ; (bike): a computer rider's frame routine for animation state 0x5 (crazymoto_cpu_animate, switch 0x900C) (code)
+00D08B crazymoto_cpu_anim_attack0_a
+00D08B ; (bike): a computer rider's frame routine for animation state 0x6 (crazymoto_cpu_animate, switch 0x900C) (code)
+00D125 crazymoto_cpu_anim_attack0_b
+00D125 ; (bike): a computer rider's frame routine for animation state 0x7 (crazymoto_cpu_animate, switch 0x900C) (code)
+00D1BF crazymoto_cpu_anim_attack1_a
+00D1BF ; (bike): a computer rider's frame routine for animation state 0x8 (crazymoto_cpu_animate, switch 0x900C) (code)
+00D28A crazymoto_cpu_anim_attack1_b
+00D28A ; (bike): a computer rider's frame routine for animation state 0x9 (crazymoto_cpu_animate, switch 0x900C) (code)
+00D355 crazymoto_cpu_anim_attack2_a
+00D355 ; (bike): a computer rider's frame routine for animation state 0xA (crazymoto_cpu_animate, switch 0x900C) (code)
+00D420 crazymoto_cpu_anim_attack2_b
+00D420 ; (bike): a computer rider's frame routine for animation state 0xB (crazymoto_cpu_animate, switch 0x900C) (code)
+00D4EB crazymoto_cpu_anim_attack3_a
+00D4EB ; (bike): a computer rider's frame routine for animation state 0xC (crazymoto_cpu_animate, switch 0x900C) (code)
+00D5B6 crazymoto_cpu_anim_attack3_b
+00D5B6 ; (bike): a computer rider's frame routine for animation state 0xD (crazymoto_cpu_animate, switch 0x900C) (code)
+00D681 crazymoto_cpu_anim_hit_a
+00D681 ; (bike): a computer rider's frame routine for animation state 0xE (crazymoto_cpu_animate, switch 0x900C) (code)
+00D7FF crazymoto_cpu_anim_hit_b
+00D7FF ; (bike): a computer rider's frame routine for animation state 0xF (crazymoto_cpu_animate, switch 0x900C) (code)
+00D987 crazymoto_cpu_anim_hit_hard_a
+00D987 ; (bike): a computer rider's frame routine for animation state 0x10 (crazymoto_cpu_animate, switch 0x900C) (code)
+00DAE3 crazymoto_cpu_anim_hit_hard_b
+00DAE3 ; (bike): a computer rider's frame routine for animation state 0x11 (crazymoto_cpu_animate, switch 0x900C) (code)
+# --- crazymoto computer riders (bikes 1-5), ninth pass. Bike record fields used: [+3] depth relative to the
+# --- player, [+6] target speed, [+0xB] screen row (0 off screen), [+0xD] driving kind, [+0xE] ahead of the
+# --- player, [+0x24] end-of-course drive, [+0x2E] attack wait, [+0x2F] course distance (code) ---
+00BCA9 crazymoto_cpu_drive_kind0
+00BCA9 ; driving kind 0: once ahead of the player by more than 0xA0 the target speed becomes bike * 16 + 0xDC and
+00BCA9 ; the kind 1; other targets (from 0x15E) while the player is fast ([0x187B] > 0x167); speed steps by 1 to
+00BCA9 ; the target (code)
+00BD72 crazymoto_cpu_drive_kind1
+00BD72 ; driving kind 1: back to kind 0 once behind the player by more than 0xA0; speed steps to the target (code)
+00BDE1 crazymoto_cpu_drive_kind2
+00BDE1 ; driving kind 2: as kind 0 with the limit 0xF0 and target bike * 32 + 0xB4 (other targets, 0x15E / 0x182,
+00BDE1 ; while the player is fast), then kind 3 (code)
+00BEA4 crazymoto_cpu_drive_kind3
+00BEA4 ; driving kind 3: back to kind 2 once behind the player by more than 0xA0 (code)
+00BF13 crazymoto_cpu_drive_kind4
+00BF13 ; driving kind 4: target speed by the course distance [+0x2F] against the course marks [0x1854]/[0x1857]
+00BF13 ; (code)
+00BFAB crazymoto_cpu_drive_kind5
+00BFAB ; driving kind 5: as kind 4 with other targets (0x128 / 0x168 based) (code)
+00C067 crazymoto_cpu_drive_kind6
+00C067 ; driving kind 6: as kind 5 with the marks [0x1855]/[0x1857] (code)
+00C0F8 crazymoto_cpu_drive_kind7
+00C0F8 ; driving kind 7: target speed [0x185E] + the player's speed / 8 (keeps pace with the player) (code)
+00C157 crazymoto_cpu_drive_kind8
+00C157 ; driving kind 8: speed set to [0x185F] (code)
+00C1B0 crazymoto_cpu_drive_kind9
+00C1B0 ; driving kind 9: target speed capped at 0x140 (code)
+00C214 crazymoto_cpu_avoid_player
+00C214 ; level with the player (depth -0x40..1) and not attacking: within 0x40 of the player's x the rider moves aside
+00C214 ; (6 or 4 px a frame), kept inside the road (+-0x138) (code)
+00C313 crazymoto_cpu_try_attack
+00C313 ; after the wait [+0x2E]: an on-screen rider with speed > 0x3F, near the player (scale step <= 2), on the
+00C313 ; course between distance 0x1F4 and [0x185D], may start an attack by rand (attack [+0x27]/[+0x28]) (code)
+00C569 crazymoto_cpu_bump_next_bike
+00C569 ; (step): on screen, against the next bike of the depth-sorted list 0x174B: when x overlaps by the half widths
+00C569 ; and depth by at most 0x10, both are pushed 10 px apart, their speeds traded (+-0x10) and the other's bump
+00C569 ; flag [+0x2A] set (code; as crazymoto_bikes_bump does for the player)
+00C6AA crazymoto_cpu_steer_to_lane
+00C6AA ; (step): on screen and faster than 0x7F: lean [+4] towards the rider's lane (x by bike number and scale) (code)
+00C733 crazymoto_cpu_curve_speed
+00C733 ; speed steps to the target, less a quarter of the bend strength |[0x1867]| (code)
+00C7E6 crazymoto_cpu_wait_for_player
+00C7E6 ; off screen, ahead of the player and the player crashed ([0x175D] > 0): speed = target / 4 (code)
+00C81C crazymoto_cpu_check_course_end
+00C81C ; course distance >= [0x185C]: [+0x24] = 1 (the end-of-course drive) (code)
+00C843 crazymoto_cpu_end_drive
+00C843 ; with [+0x24]: steers to its lane and slows by 4 (above 0x80) or 2 down to 0 (code)
+00C90D crazymoto_cpu_apply_drift
+00C90D ; on screen: moves x [+2] by 2 px a frame out of the drift [+4] (code)
+00C977 crazymoto_cpu_keep_on_road
+00C977 ; in a bend ([0x186B] > 1, direction [0x1865] 1/2) clamps x to the road edges shifted by the bend (code)
+00CA17 crazymoto_cpu_advance
+00CA17 ; course distance [+0x2F] += speed / 64 (remainder in [+0xC]); at the course length [0x185B]
+00CA17 ; crazymoto_record_finish once ([+0x20] = 1) (code)
+00CAA0 crazymoto_cpu_update_depth
+00CAA0 ; depth [+3] moves by (speed - the player's speed [0x187B]) / 64 (remainder in [+0xF]); the bump flag [+0x2A]
+00CAA0 ; (code)
+00CB6F crazymoto_cpu_count_ahead
+00CB6F ; [+0xE] = 1 and [0x175F] + 1 when the rider's distance is beyond the player's ([0x18A5]); [0x175F] gives the
+00CB6F ; player's place (crazymoto_record_place); after the player's finish [+7] = [0x1752] (code)
+033ADC crazymoto_bike_screen_row
+033ADC ; [+0xB] = crazymoto_depth_to_row(depth [+3], &[+0xA]) for bike [0x1759] (code)
+00B2FB crazymoto_cpu_width_scale0
+00B2FB ; (bike): half widths [+0x21]/[+0x22] for scale step 0, by attack and lean (code)
+00B5AA crazymoto_cpu_width_scale1
+00B5AA ; (bike): the same for scale step 1 (code)
+00B858 crazymoto_cpu_width_scale2
+00B858 ; (bike): the same for scale step 2 (code)
+00BB04 crazymoto_cpu_width_far
+00BB04 ; (bike): scale step 3 and above: half widths 0xE/0x11 (0x13/0x12 when [+7] != 0), swapped by the sign of [+7]
+00BB04 ; (code)
+# --- crazymoto set-up and road helpers, ninth pass ---
+0261F9 crazymoto_build_bike_scale_table
+0261F9 ; from crazymoto_load_tables: the 12 depth rows of table 0x19FD (end mark [0x1A08] = 0x7F) read by
+0261F9 ; crazymoto_bike_scale_step, from the row table 0x89D2 (code)
+026310 crazymoto_build_scenery_scale_table
+026310 ; the rows of table 0x1A09 ([0x1A11] = 0x7F) read by crazymoto_scenery_scale_step (code)
+026410 crazymoto_build_item_scale_table
+026410 ; the rows of table 0x1A12 ([0x1A1D] = 0x7F) read by crazymoto_item_scale_step (code)
+026522 crazymoto_build_scenery_b_scale_table
+026522 ; the 20 entries of table 0x1A1E read by crazymoto_scenery_scale_step_b, from table 0x8D8E (code)
+0271D4 crazymoto_player_box
+0271D4 ; (x, y, &x0, &x1, &y0, &y1): the player's box around (x, y), widened to one side when leaning (animation state
+0271D4 ; [0x1894] 4 or 5); for crazymoto_draw_player_bike (code)
+033876 crazymoto_load_palette_part
+033876 ; (palette, offset, first, count): palette_load of the palette, then copies count of its colours from first
+033876 ; into the palette buffer at offset; at the race intro and when the scenery changes (code)
+0276C0 crazymoto_animate_road
+0276C0 ; each race frame: the player's advance [0x1847] accumulates in [0x1850]; every 4 steps (at most 3 a frame)
+0276C0 ; crazymoto_road_frame_step; [0x1A32] = 1 (code; that the frames are the road surface is inferred)
+034185 crazymoto_road_frame_step
+034185 ; (n): frame [0x1CCD] += n (mod 8); the TEXT map of that frame from the list at 0x1BFF + 0xBD into
+034185 ; [0x1C0D]/[0x1C0E] and the changed rows redrawn (code)
+033D2A crazymoto_add_road_frame
+033D2A ; (resource): adds a tilemap resource to the 8-entry frame list at 0x1BFF + 0xBD ([0x1CCC] entries); from
+033D2A ; crazymoto_course_setup (code)
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
 # Names copied from other banks' hand-written names to routines with
