@@ -5557,6 +5557,702 @@
 0B0EB7 ; (sprite set): time-up sequence in five steps [0x160B] (FAILED!, then GAME OVER as seen), then [0x1601] = 1 (code; wiki
 0B0EB7 ; observed FAILED! / GAME OVER)
 
+# ==== sixth pass (bank 1) ====
+# --- herculeanguy (sixth pass): the whole game.  Level header 0x167D (14 words from table 0xA1D2 + level * 14: +0/+1 grid origin x/y,
+#     +2 [0x167F] columns, +3 [0x1680] rows, +4 block table offset, [0x1683] blocks, [0x1684]/[0x1686] map offset/length, +0xA/+0xC enemy table
+#     offset/count, +0xD player start cell).  Map 0x1606: one nibble per cell (bit 2 block, bit 3 enemy; bits 0/1 from the level data, walls
+#     (inferred)).  Blocks 0x168B (0xF words: +3 used, +5/+6 velocity, +7 cell, +0xD/+0xE pixel x/y), player 0x1663 (0x1A words: +3 cell,
+#     +6 action 0 stand/1 walk/2 push/3 level won, +8 direction 0-3 = Up/Down/Left/Right, +0x11/+0x12 pixel x/y, +0x13/+0x14 velocity, +0x16 power-up,
+#     +0x17 its timer), enemies 0x1A10 ([0x1BB4] x 0x2A words: +6 state 0 alive/1 dying/2 dropped item, +0x1D removed, +0x1E carried by a block,
+#     +0x1F kind or item kind), all on a depth-sorted doubly linked draw list [0x1BB5].  Lives [0x165F], level [0x1660] (0-7), score
+#     [0x1661]/[0x1662] (32-bit, max 99999), message [0x1650] (code) ---
+050000 herculeanguy_dlist_insert_after
+050000 ; (list, after, node): links node (+0 next, +1 prev) into the list after 'after', or at the head when the list is empty (code)
+050139 herculeanguy_dlist_remove
+050139 ; (list, node): unlinks node from the doubly linked list (code; callers pass the draw list 0x1BB5)
+050397 herculeanguy_level_theme
+050397 ; (level): 0 for levels 0-2, 1 for 3-5, 2 above; herculeanguy_level_setup stores it in [0x165E], which picks palettes, background and
+050397 ; enemy graphics (code)
+050458 herculeanguy_cell_to_xy
+050458 ; (out, cell): out = pixel centre (cell % [0x167F] * 16 + [0x167D] + 8, cell / [0x167F] * 16 + [0x167E] + 8) (code)
+05049E herculeanguy_cell_to_x
+05049E ; (cell): cell % [0x167F] * 16 + [0x167D] + 8 (code)
+0504BD herculeanguy_cell_to_y
+0504BD ; (cell): cell / [0x167F] * 16 + [0x167E] + 8 (code)
+05051D herculeanguy_drawlist_find_pos
+05051D ; (y): walks the draw list [0x1BB5] and returns the last record whose y (+0xE block, +0x12 player, +0x1C enemy by type +2) is below y (code)
+0505F6 herculeanguy_drawlist_insert
+0505F6 ; (rec, y): herculeanguy_drawlist_find_pos then herculeanguy_dlist_insert_after into [0x1BB5] (code)
+050618 herculeanguy_cell_is_empty
+050618 ; (cell): 1 when bits 0-2 of the cell's nibble in the map 0x1606 are clear, else 0; a sliding block stops before a cell that is not empty
+050618 ; (code)
+050735 herculeanguy_cell_is_walkable
+050735 ; (cell, enemies_block): 1 when bits 1 and 2 are clear and, if enemies_block, bit 3 too (code)
+05097A herculeanguy_cell_set_flag
+05097A ; (cell, bit, value): sets or clears bit 'bit' of the cell's nibble in 0x1606 (switch on (cell & 3) * 4 + bit) (code)
+050B4E herculeanguy_load_level_header
+050B4E ; (level): memcpy16(0x167D, 0xA1D2 + level * 14, 14) (code)
+050B68 herculeanguy_blocks_init
+050B68 ; clears 0x168B, then [0x1683] blocks from the 5-word entries at 0xA305 + [0x1681]: cell, sprite, pixel centre, map bit 2, draw list (code)
+050CD8 herculeanguy_map_init
+050CD8 ; clears 0x1606 (0x3C words) and copies [0x1686] words from 0xAA30 + [0x1684] (code)
+050D38 herculeanguy_player_init
+050D38 ; clears 0x1663, start cell from header +0xD, pixel centre, facing 1 (down), herculeanguy_player_anim_start, draw list (code)
+050E06 herculeanguy_add_lives
+050E06 ; (n): [0x165F] += n, clamped to 0..9 (code)
+050E27 herculeanguy_game_vars_init
+050E27 ; clears 0x165E-0x1662, lives [0x165F] = 3, score 0 (code; called once by herculeanguy_main on entry)
+050E4A herculeanguy_burst_start
+050E4A ; (x, y, on): record 0x1655: on, sprite set 8, 4 frames of 4 ticks at x, y (code; started where a block breaks) (inferred: a dust burst)
+050E97 herculeanguy_burst_update
+050E97 ; advances the 0x1655 animation and switches it off after its last frame (code)
+050EF4 herculeanguy_enemy_pick_target
+050EF4 ; (enemy): from a direction (herculeanguy_wander_dir_lookup) picks a cell 4-7 cells away (rand), clamped to the grid, as the wander target
+050EF4 ; +0x27 (cell) / +0x28 / +0x29 (code)
+051009 herculeanguy_enemy_mode_tick
+051009 ; (enemy): counts +0x23 down; at 0 chooses mode +0x22 = rand(2) for rand(4)+4 steps; mode 0 walks a wander route (new target every step,
+051009 ; four legs) (code; herculeanguy_enemy_choose_step chases the player in the other mode)
+0510C3 herculeanguy_enemies_init
+0510C3 ; clears 0x1A10, [0x1BB4] = header +0xC enemies from the 5-word entries at 0xA242 + header +0xA: sprite, kind +0x1F, cell, map bit 3,
+0510C3 ; first mode, draw list (code)
+05125A herculeanguy_add_score
+05125A ; (id, x, y, points): adds to a live popup of the same id this frame, else opens one of the two 7-word popups at 0x1642; then 32-bit
+05125A ; score [0x1661]/[0x1662] += points, capped at 99999 (code)
+0513C6 herculeanguy_score_popups_update
+0513C6 ; each live popup rises by table 0xAC2F and ends after 11 frames (code)
+051457 herculeanguy_level_setup
+051457 ; clears burst and popups, empties the draw list, [0x165E] = herculeanguy_level_theme([0x1660]), then header, map, blocks, enemies and
+051457 ; player (code; state 1 of herculeanguy_main)
+05148C herculeanguy_next_sfx_channel
+05148C ; [0x1603] alternates 0/1 and is returned: every sound_play_sfx call of the game takes its channel from here (code)
+0514AC herculeanguy_player_anim_lookup
+0514AC ; (action, dir): 32-bit animation entry from the table at RAM 0x2169 (init-data) + action * 8 + dir * 2 (code)
+0514D0 herculeanguy_player_anim_start
+0514D0 ; (player): restarts the animation for action +6 (switch 0-3: frame counts 1, 6, 3, and the cheer) (code)
+051560 herculeanguy_anim_step
+051560 ; (anim, ticks): adds ticks; returns 0 (no change), 1 (next frame) or 2 (animation done) (code)
+0515BF herculeanguy_player_update
+0515BF ; power-up timer +0x17 (power 2 cycles its overlay frame), animation; at the push frame calls herculeanguy_player_push; back to stand
+0515BF ; after the push (code)
+0516D0 herculeanguy_enemy_anim_lookup
+0516D0 ; (theme, kind, action): entry 0xAC3E + theme * 0x18 + kind * 0xC + action * 3 (code)
+051704 herculeanguy_enemy_anim_start
+051704 ; (enemy): animation by state +6: alive from herculeanguy_enemy_anim_lookup, dying 4 frames of sprite set 8 (code)
+0517AA herculeanguy_no_other_enemy_alive
+0517AA ; (enemy): 0 if another record is still alive (state 0, not removed), else 1 (code)
+05180E herculeanguy_enemies_state_update
+05180E ; dropped items vanish after 600 frames (+0x23 > 0x257); a dying enemy's animation ends with a 50% chance (rand(100) < 50) to drop item
+05180E ; rand(4) (sprite set 0x76), but only while other enemies are alive; otherwise it is removed (code)
+05194D herculeanguy_dir_from_delta
+05194D ; (dx, dy): 3 right, 2 left, 1 down, 0 up, 4 none (code)
+051988 herculeanguy_block_at_cell
+051988 ; (cell): the used block record whose cell +7 is cell, or 0 (code)
+0519E3 herculeanguy_dir_to_velocity
+0519E3 ; (out, dir, speed): out[0]/out[1] = +-speed on the axis of dir (code)
+051A3D herculeanguy_block_break
+051A3D ; (block): 50 points (herculeanguy_add_score id 1), off the draw list, map bit 2 cleared, burst at its position, record cleared,
+051A3D ; sound_play_sfx(0x2B) (code)
+051A97 herculeanguy_player_push
+051A97 ; (player): block in the faced cell? sound_play_sfx(0x17); if the cell behind it is inside the grid and empty the block slides at 8 pixels
+051A97 ; a frame, else it breaks (herculeanguy_block_break) (code; answers the wiki's push question: blocks slide until they hit something)
+051B26 herculeanguy_player_control
+051B26 ; keys 0x1BB6: A (key state 3) starts a push (action 2); a direction walks one cell if walkable, in 16 steps, or 8 with power-up 1
+051B26 ; (speed) (code)
+051D5A herculeanguy_drawlist_sort_up
+051D5A ; (rec, y): moves rec towards the head of the draw list while the record before it is lower (code)
+051DEA herculeanguy_drawlist_sort_down
+051DEA ; (rec, y): moves rec towards the tail while the next record is higher (code)
+051E99 herculeanguy_xy_at_cell_centre
+051E99 ; (x, y): 1 when both are at a cell centre ((x - [0x167D]) % 16 = 8 and the same for y) (code)
+051ED3 herculeanguy_cell_step
+051ED3 ; (out, pos, dir): pos (cell, column, row) moved one cell in dir (code)
+051F69 herculeanguy_enemy_remove
+051F69 ; (enemy): +0x1D = 1 and off the draw list (code)
+051F83 herculeanguy_player_collect_items
+051F83 ; dropped items within 13 pixels of the player: kind 0 one life (sfx 0x2C), 1 2000 points, 2 power-up 1 for 200 frames, 3 power-up 2 for
+051F83 ; 180 frames (sfx 0x2A); the item is removed (code)
+0520E8 herculeanguy_player_move
+0520E8 ; applies the walk velocity, re-sorts the draw list, takes the new cell when the steps run out, then herculeanguy_player_collect_items (code)
+0521A2 herculeanguy_block_catch_enemies
+0521A2 ; (block): alive enemies within 15 pixels of the sliding block get +0x1E = 1 and the block's velocity, and leave the map (bit 3) (code)
+0522A4 herculeanguy_enemy_kill
+0522A4 ; (enemy): stops it, state 1 (dying), 1000 points (code)
+0522E4 herculeanguy_kill_caught_enemies
+0522E4 ; every enemy with +0x1E set: herculeanguy_enemy_kill; one sound_play_sfx(0x2B) if any (code; called when a block stops)
+052350 herculeanguy_blocks_update
+052350 ; moves sliding blocks; at each cell centre moves map bit 2 on and stops the block before a cell that is not empty, killing the enemies it
+052350 ; carries (code)
+052488 herculeanguy_check_level_end
+052488 ; no enemy alive or dying: player action 3, message 2 (or 4 after the eighth level, [0x1660] + 1 > 7); player within 8 pixels of an alive enemy:
+052488 ; with power-up 2 the enemy dies, else sound_play_sfx(0x18, 2) and message 3 (lives left) or 5 (game over) (code)
+052690 herculeanguy_enemies_move
+052690 ; moves walking enemies by their fixed-point step (0x400 = one pixel) and snaps them to the cell at the end; carried enemies move with
+052690 ; the block (code)
+052994 herculeanguy_enemies_ai
+052994 ; alive enemies that stand still choose their next step (herculeanguy_enemy_choose_step with the player) and turn (code)
+052A56 herculeanguy_wander_dir_lookup
+052A56 ; (a, b): word of table 0xACA6 + a * 4 + b (code)
+052B26 herculeanguy_xy_in_grid
+052B26 ; (col, row, dims): 1 when 0 <= col < dims[0] and 0 <= row < dims[1] (code; dims = 0x167F)
+052B64 herculeanguy_pos_in_grid
+052B64 ; (pos, dims): the same for pos+1/pos+2 (code)
+052BA9 herculeanguy_dir_towards
+052BA9 ; (from, to): direction of the larger axis difference (0-3), 4 when equal (code)
+052C40 herculeanguy_pos_add
+052C40 ; (out, pos, delta): column/row plus delta, cell index updated by +-[0x167F] (code)
+052CD1 herculeanguy_enemy_path_try
+052CD1 ; (from, to, out, last, axis): walks up to 4 cells from 'from' towards 'to' along one axis over walkable cells (bit 3 counts), result
+052CD1 ; and status in out (code)
+052E65 herculeanguy_enemy_path_nearest
+052E65 ; (from, to, out, last): of the walkable neighbour cells, the one nearest to 'to' (squared distance, start 30000) (code)
+052FD2 herculeanguy_enemy_choose_step
+052FD2 ; (enemy, player): within 5 cells (|dx| + |dy|) of the player, or in chase mode, paths towards the player, else towards its wander
+052FD2 ; target; takes 20 frames per cell (velocity 0x4000 * d / 20) and moves its map bit 3 (code)
+053273 herculeanguy_draw_block
+053273 ; (block, n): draw_sprite_pair(+0xA, +0xC, +0xD, +0xE); returns the new sprite count (code)
+0532C3 herculeanguy_draw_player
+0532C3 ; (player, n): shadow (set 0x3F), body, and set 0x7A over it while power-up 2 runs (code)
+053388 herculeanguy_enemy_sprite_lookup
+053388 ; (theme, kind, dir): entry 0xACB6 + theme * 0x28 + kind * 0x14 + dir * 5 (code)
+0533BC herculeanguy_draw_enemy
+0533BC ; (enemy, n): alive enemies from herculeanguy_enemy_sprite_lookup; items blink in their last frames (+0x23 >= 0x210) (code)
+0534DB herculeanguy_draw_objects
+0534DB ; walks the draw list [0x1BB5] and draws each record by type +2 (block, player, enemy) (code)
+05357A herculeanguy_draw_number5
+05357A ; (value32, x, y, n): five digits, centred, sprite set 0x43, widths 0xAD2E (code)
+053740 herculeanguy_draw_number2
+053740 ; (value, x, y, n): one or two digits, set 0x43 (code)
+05384F herculeanguy_draw_hud
+05384F ; set 0x40 frames 0-2 (labels), lives [0x165F] at x 0x59, level [0x1660] + 1 at 0xA1, score at 0xFD, all at y 0x1B (code; wiki: LIFE,
+05384F ; LEVEL, SCORE)
+05394A herculeanguy_burst_draw
+05394A ; draws the 0x1655 burst while on (code)
+053997 herculeanguy_draw_number4
+053997 ; (value, x, y, n): up to four digits without leading zeros, set 0x43 (code; used for the points popups)
+053C13 herculeanguy_score_popups_draw
+053C13 ; draws the points of the live popups (code)
+053C7D herculeanguy_draw_level_label
+053C7D ; (level, frame, x, y, n): two frames of sprite set 0x16 (frame * 9 + 8 and frame * 9 + level), centred with widths 0xAD38 (code)
+053D85 herculeanguy_message_start
+053D85 ; (kind): clears 0x1650-0x1654, [0x1650] = kind (0 none); kinds 1-5 take their step-time tables 0xAD60-0xAD6E; two kinds play sfx 4
+053D85 ; (code; while [0x1650] != 0 herculeanguy_input_allowed blocks play)
+053DFD herculeanguy_message_update
+053DFD ; draws message [0x1650] (level label, sprite sets 0x15, 0x11, 0x0C, 0x3A) and steps it; at its end: 3 -> one life less and the level
+053DFD ; restarts, 4/5 -> leave ([0x1601] = 3), 2 -> next level ([0x1660] + 1) (code)
+053FBE herculeanguy_draw_frame
+053FBE ; background by theme [0x165E] (text_draw_map_w), objects, burst, popups, HUD, message; clears the sprites left from the last frame
+053FBE ; ([0x1602]) (code)
+# --- colorbeadloops (sixth pass): level flow, the bead chain, the shooter.  Screen state [0x1600]: 0 entry, 1 play, 2 chain falling into
+#     the hole, 3 restart or next level, 4 game over; play phase [0x1633]: 0 LEVEL banner and fast feed, 1 GO!, 2 play.  Level [0x1631]
+#     1-16 (four tracks of four levels), lives [0x1632] (heart, sprite set 0xE0), 32-bit score at [0x2195] + 2 (0x165C), track path: far
+#     pointer at [0x2195] (0x165A), one (x, y) per step, track length [0x162A].  Beads: 7-word records at 0x165E (+0 link flags / sprite slot,
+#     +1 step on the path, +2/+3 x/y, +4 colour (high byte) / kind (bits 4-7) / animation (bits 0-3), +5 previous, +6 next), chain head
+#     [0x218F], free list [0x218E], removed beads [0x2190].  Aim [0x1603] 1-72, next bead [0x1615] colour / [0x1616] kind, shot [0x1608]/[0x1609]
+#     with velocity [0x1604]-[0x1607] and state [0x160C] (0 ready, 1 flying, 2 being inserted) (code) ---
+07B0E5 colorbeadloops_add_score
+07B0E5 ; (n, x, y): points n * 10 shown as "+nn" (sprite set 0xC8) at x, y; adds to [0x164B] and the score; every 5000 points one life more
+07B0E5 ; ([0x1632] + 1, sound_play_sfx(0x14, 1)); redraws the score with colorbeadloops_draw_number (code; wiki saw +30 / +50)
+07B3BE colorbeadloops_removal_update
+07B3BE ; animates the removed beads [0x2190] (frames from table 0xC8C6), then colorbeadloops_add_score and colorbeadloops_bead_free_removed;
+07B3BE ; when the chain is empty the level is won ([0x1638] = 1, [0x1631] + 1) (code)
+07B65D colorbeadloops_match_special
+07B65D ; the match test used instead of colorbeadloops_match_remove when the inserted bead was a special one ([0x1645] = 1): removes the group
+07B65D ; with colorbeadloops_chain_remove_group, sound_play_sfx(0x7B, 0), [0x1614] = 1 (code) (guess: the special beads' effect)
+07B905 colorbeadloops_match_remove
+07B905 ; counts the beads of the inserted bead's ([0x2192]) colour touching it on both sides; three or more: colorbeadloops_chain_remove_group,
+07B905 ; sound_play_sfx(0x7B, 0), [0x1614] = 1 (code)
+07BCA6 colorbeadloops_shot_draw_step
+07BCA6 ; moves the bead being inserted by [0x1611]/[0x1612] and draws it (sprite set 0x99, slot 0x6D) (code)
+07BCD9 colorbeadloops_insert_shot_bead
+07BCD9 ; takes a record (colorbeadloops_bead_alloc), gives it the shot's colour [0x1610] / kind [0x1627] and path step [0x160E] and links it into
+07BCD9 ; the chain at [0x2193]; [0x2192] = the new bead, sound_play_sfx(0x7A, 3) (code)
+07BFAF colorbeadloops_chain_sink
+07BFAF ; state 2: every bead moves 6 steps on into the hole and disappears at [0x162A]; when the chain is gone one life less: state 3, or 4 at
+07BFAF ; no lives (code)
+07C0FC colorbeadloops_chain_advance
+07C0FC ; pushes the chain on by [0x161B] from its back, closing up beads that touch; the head reaching [0x162A] starts state 2 (sound_play_sfx(0x7E, 2))
+07C0FC ; (code)
+07C4A6 colorbeadloops_chain_open_gap
+07C4A6 ; while a bead is inserted: beads ahead of the insertion point [0x2193] move on by [0x1618] / [0x161A] to make room, then the chain
+07C4A6 ; advances (code)
+07C816 colorbeadloops_chain_update_forward
+07C816 ; chain frame while no gap closes: three steps of colorbeadloops_chain_open_gap after a hit ([0x160F]), then colorbeadloops_insert_shot_bead
+07C816 ; and the match test, else colorbeadloops_chain_advance (code)
+07C891 colorbeadloops_chain_close_gap
+07C891 ; after a removal the beads behind the gap are pulled back by [0x161C] (-3) until they touch the front part; if the colours there match,
+07C891 ; the match test runs again (chain reaction) (code)
+07CCAB colorbeadloops_chain_open_gap_back
+07CCAB ; colorbeadloops_chain_open_gap for the frames in which a gap is closing (code)
+07D45A colorbeadloops_chain_update_back
+07D45A ; as colorbeadloops_chain_update_forward while a gap closes ([0x160D] = 1): colorbeadloops_chain_open_gap_back, insertion, match test,
+07D45A ; colorbeadloops_chain_close_gap (code)
+0B201A colorbeadloops_load_aim_table
+0B201A ; far_read(flash 0x00C8CE, RAM 0x1D6C, 0x90): the 72 (x, y) offsets of the bead in the fish's mouth (code; the game also reads the
+0B201A ; same words at 0xC8CE through the boot window)
+0B208B colorbeadloops_setup_track1
+0B208B ; background map 0, fish at (0xB8, 0x84), hole (set 0xC3) at (0xE1, 0xA9), [0x164A] colours, track length 0x625, path at 0x1F8078 (code)
+0B2133 colorbeadloops_setup_track2
+0B2133 ; map 1, fish (0xBD, 0x6E), hole (0x4E, 0xA1), length 0x3B6, path 0x1F8CBF (code)
+0B21DB colorbeadloops_setup_track3
+0B21DB ; map 2, fish (0xA5, 0x7A), hole (0x66, 0xBA), length 0x52E, path 0x1F9FEB (code)
+0B2283 colorbeadloops_setup_track4
+0B2283 ; map 3, fish (0xB0, 0x81), hole (0xB9, 0x66), length 0x5E3, path 0x1F9428 (code)
+0B2454 colorbeadloops_level_setup
+0B2454 ; resets chain, shot and phase variables, random next bead, LEVEL number (set 0xD6); switch on level [0x1631] 1-16: palette,
+0B2454 ; colours [0x164A] 4-7, feed rate [0x1647]/[0x1649] and bead count [0x1623], one of the four track set-ups; music 0x18 (code)
+0B2754 colorbeadloops_danger_update
+0B2754 ; the hole's frame (set 0xC3, 0-4) follows the distance of the chain head to the end; within 150 steps [0x1650] = 1 and warning
+0B2754 ; sound_play_sfx(0x7D, 2) (code)
+0B2923 colorbeadloops_level_clear_sequence
+0B2923 ; music off, blinking text (set 0xBA frame 4, sound_play_sfx(4, 5)), then state 3 (next level); after level 16 frame 5 and back to the
+0B2923 ; menu (code)
+0B2A03 colorbeadloops_pick_feed_colour
+0B2A03 ; colour of the next fed bead: repeats the last colour [0x1634] for a run of 1-4 ([0x1648]) beads, then rand([0x164A]) (code)
+0B2A76 colorbeadloops_feed_bead
+0B2A76 ; adds a bead at the back of the chain (step [0x161E] + 0x50): colour from colorbeadloops_pick_feed_colour or rand, every 35th
+0B2A76 ; ([0x1623] % 0x23 = 0) a special kind rand(2) + 2; [0x1623] - 1; sound_play_sfx(0x78, 0) (code)
+0B2B8C colorbeadloops_game_over_sequence
+0B2B8C ; state 4: music off, sound_play_sfx(5, 5), blinking set 0xBA frame 6, then exit_to_catalog after 80 frames (code)
+0B2C06 colorbeadloops_go_banner
+0B2C06 ; phase 1: set 0xBA frames 7 and 8 (GO!), then phase 2 (play) with chain speed [0x161B] = 1 (code; wiki: "GO!")
+0B2CA1 colorbeadloops_level_banner
+0B2CA1 ; phase 0: blinking LEVEL (set 0xBA frame 3) and number (set 0xEA) (code; wiki: "LEVEL 1")
+0B2D4C colorbeadloops_intro_feed
+0B2D4C ; phase 0: feeds a bead every 4 frames at speed 4 until 30 are out, then phase 1 (code)
+0B2DA6 colorbeadloops_chain_update
+0B2DA6 ; colorbeadloops_chain_update_forward, or colorbeadloops_chain_update_back while a gap closes ([0x160D]) (code)
+0B2DC6 colorbeadloops_removal_and_win_check
+0B2DC6 ; colorbeadloops_removal_update while [0x1614] = 1; the level-clear sequence once [0x1638] = 1 (code)
+0B2E0C colorbeadloops_feed_update
+0B2E0C ; phase 2: feeds new beads at the back while beads remain to come ([0x1623] >= 0) (code)
+0B2FBA colorbeadloops_abs
+0B2FBA ; (v): |v| (code)
+0B3003 colorbeadloops_pick_next_bead
+0B3003 ; next bead: the colour of a random bead of the chain once there are more than 5, else rand([0x164A]); kind 0 (special) every 35th (code)
+0B32C3 colorbeadloops_fire
+0B32C3 ; A pressed with the shot ready: velocity from table 0xC95E for aim [0x1603], sound_play_sfx(0x7C, 4), shot = next bead, start at the
+0B32C3 ; mouth; colorbeadloops_pick_next_bead; mouth animation [0x1654]/[0x1655] (code)
+0B3375 colorbeadloops_aim_update
+0B3375 ; Left/Right (and Up/Down in the matching quadrants) turn the aim [0x1603] 1-72 (5 degrees a step); draws the fish (set 8) and the bead in
+0B3375 ; its mouth; the 0x98 effect for 300 frames after [0x163A] (code; answers the wiki: Up/Down also turn the fish)
+0B367C colorbeadloops_shot_hit_test
+0B367C ; finds the chain bead within reach of the shot and the neighbour to insert next to ([0x2193]; hit bead [0x2194]) (code)
+0B3999 colorbeadloops_shot_start_insert
+0B3999 ; works out the path step [0x160E] where the shot goes in and flies it there in 3 frames ([0x1611]/[0x1612], [0x160F] = 3, [0x160C] = 2)
+0B3999 ; (code)
+0B3E71 colorbeadloops_shot_update
+0B3E71 ; moves the flying shot (tenths in [0x160A]/[0x160B]); on a hit sound_play_sfx(0x79, 0) and colorbeadloops_shot_start_insert; off
+0B3E71 ; screen the shot is lost ([0x160C] = 0) (code)
+0C589D colorbeadloops_chain_find_gaps
+0C589D ; walks the chain, marks beads not touching the one before (gap > 16 steps) and sets [0x2191] / [0x160D] = 1 at the first gap (code)
+0C596C colorbeadloops_chain_clear_marks
+0C596C ; clears the low 6 bits of +0 of every bead (code)
+0C598D colorbeadloops_segment_mark
+0C598D ; (bead): marks the beads from bead up to the next gap (code)
+0C5A40 colorbeadloops_chain_remove_group
+0C5A40 ; (first, last, ...): unlinks the run into the removed list [0x2190], [0x1653] - count, sets up closing the gap ([0x160D], [0x1624])
+0C5A40 ; (code)
+0C5BF6 colorbeadloops_bead_alloc
+0C5BF6 ; pops a record from the free list [0x218E] (0 when empty) (code)
+0C5C23 colorbeadloops_bead_free_removed
+0C5C23 ; appends the removed list [0x2190] to the free list and empties it (code)
+# --- jackadventure (sixth pass): the whole game (template of herculeanguy).  Level [0x1604] 0-3 (header 0xEE1E + level * 6 in [0x1612]),
+#     lives [0x1605] 0-9, score [0x1606] 0-9999, event [0x160A] (1 level start, 2 level clear, 3 all clear, 4 life lost, 5 game over; play is
+#     frozen while it is set), keys 0x160C (A, B, Left, Right, Up, Down).  Player 0x1663 (+3/+4 x/y, +6 [0x1669] action, 7-9 = hit/dying,
+#     +0xC/+0xD velocity, +0xE in the air, +0xF [0x1672] goal reached).  Objects: 0x17-word records in a pool at 0x168A, active list [0x1673],
+#     free list [0x1674] (+2 sprite set, +4 frame, +5/+6 x/y, +0x11 kind 0-14); camera x [0x1658], level width [0x1657] (code) ---
+0600F7 jackadventure_dlist_push_front
+0600F7 ; (list, node): links node at the head of a doubly linked list (+0 next, +1 prev) (code)
+060139 jackadventure_dlist_remove
+060139 ; (list, node): unlinks node (code; the same code as herculeanguy_dlist_remove)
+060285 jackadventure_pool_init
+060285 ; (list, base32, ..., n, size): pushes n records of 'size' words from base onto the free list (code; called with 16 records of 0x17 words)
+060397 jackadventure_pool_base_reset
+060397 ; [0x1608] = 0x8A, [0x1609] = 0: offset of the object pool in 0x1600 (code; screen state 0 of jackadventure_main)
+0603A5 jackadventure_level_bg
+0603A5 ; (level): 1 for even levels, 0 for odd ones: the background / palette choice kept in [0x1603] (code)
+0603FE jackadventure_scroll_init
+0603FE ; (bg): clears the scroll record 0x1613 (0x50 words), layer 0x200 x 0x100, level width header +4 * 320, and the background layer set-up
+0603FE ; for bg 0 or 1 (code)
+06050E jackadventure_player_init
+06050E ; clears 0x1663 (0x10 words) and sets the first animation (jackadventure_player_set_anim(0, 0)) (code)
+060536 jackadventure_set_level_header
+060536 ; (level): [0x1612] = 0xEE1E + level * 6 (code)
+060550 jackadventure_objects_init
+060550 ; empties the active/free lists 0x1673/0x1674 and fills the free list with jackadventure_pool_init (code)
+0605B9 jackadventure_level_setup
+0605B9 ; pool offset, level header, background, scroll record, player, objects (code; state 1 of jackadventure_main)
+0605E9 jackadventure_add_score
+0605E9 ; (n): [0x1606] += n, clamped to 0..9999 (code)
+06060C jackadventure_add_level
+06060C ; (n): [0x1604] += n, clamped to 0..3 (code)
+06062D jackadventure_add_lives
+06062D ; (n): [0x1605] += n, clamped to 0..9; a loss sets event 4, or 5 at no lives (code)
+060669 jackadventure_player_alive
+060669 ; 0 while the player action [0x1669] is 7, 8 or 9, else 1 (code; jackadventure_read_keys reads no keys while 0)
+06068A jackadventure_goal_reached
+06068A ; returns [0x1672] (code)
+060704 jackadventure_next_sfx_channel
+060704 ; steps [0x1607] (wraps after 15) and returns it: the channel of the game's sound effects (code)
+060722 jackadventure_player_anim_lookup
+060722 ; (action, facing): entry 0xEF5A + action * 6 + facing * 3 (code)
+060745 jackadventure_player_set_anim
+060745 ; (action, facing): loads the animation record from jackadventure_player_anim_lookup (frame time 4, or 8 when facing is set) (code)
+0607DE jackadventure_anim_step
+0607DE ; (anim, ticks): 0 no change, 1 next frame, 2 animation done (code; as herculeanguy_anim_step)
+06083D jackadventure_player_anim_update
+06083D ; steps the player animation; hit actions 7 -> 8; below the water line (jackadventure_player_in_water) one life less
+06083D ; (jackadventure_add_lives(-1), sound_play_sfx(0x8D)) (code)
+060955 jackadventure_object_anim_lookup
+060955 ; (kind, dir): entry 0xEF96 + kind * 6 + dir * 3 (code)
+060978 jackadventure_object_kind_from_id
+060978 ; (id32): switch on the level's object id (0-0xBE) to the kinds 0, 1, 2, 6, 7, 8, 0xA-0xD (code)
+0609D3 jackadventure_object_set_anim
+0609D3 ; (obj, kind, dir): animation from jackadventure_object_anim_lookup, random counters +6 (rand(10) + 4 or + 8, rand(4) + 2) by kind (code)
+060ADD jackadventure_camera_follow
+060ADD ; camera [0x1658] = player x - 0xA0, clamped to 0..level width - 320 (code)
+060B4C jackadventure_read_level_column
+060B4C ; (i): far_read of the 8 object slots of screen column i (0x1FD8F2 + header) into 0x1675 (code)
+060BCA jackadventure_read_object_entry
+060BCA ; (i): far_read of the 13-word object entry i (0x1FD0DF + header + 2) into 0x167D (code)
+060C4C jackadventure_set_spawned
+060C4C ; (i, v): 0x1613[i] = v, the "object i is on screen" flag (code)
+060C93 jackadventure_object_alloc
+060C93 ; pops a record from the free list [0x1674] and clears it (0x17 words); 0 when empty (code)
+060CEC jackadventure_objects_despawn
+060CEC ; active objects more than 320 pixels from the camera go back to the free list and lose their spawned flag (code)
+060DC8 jackadventure_objects_spawn
+060DC8 ; for the screen columns at the camera: reads the slot lists and entries, allocates every object not yet spawned, sets its kind and
+060DC8 ; animation and adds it to the active list (code)
+060FE4 jackadventure_point_in_rect
+060FE4 ; (pt, rect): 1 when the point is inside (code)
+06103F jackadventure_rects_overlap
+06103F ; (a, b): 1 when the two rectangles (x0, y0, x1, y1) overlap (code)
+06109E jackadventure_point_rect_edges
+06109E ; (pt, rect): bit flags of the rectangle edges the point lies on (code)
+061159 jackadventure_object_contact
+061159 ; (pos, obj): contact flags of pos against the object's box (code)
+061285 jackadventure_solid_contacts
+061285 ; ORs the contact flags of pos against every solid active object (code)
+0612E3 jackadventure_platform_contact
+0612E3 ; (pos, dy): when falling onto an object of the platform kinds, puts pos on its top and returns 4 (code)
+061482 jackadventure_move_with_collision
+061482 ; (pos, dx, dy): moves pos one pixel at a time against platforms and solid objects; returns 1 while in the air (code)
+061826 jackadventure_player_change_anim
+061826 ; (anim, action, facing): restarts the animation only when action or facing changes (code)
+061859 jackadventure_platform_top_rect
+061859 ; (obj, out): box (x, y - 4, x + 0x32, y) (code)
+0618A8 jackadventure_object_box_by_frame
+0618A8 ; (obj, out): hit box by animation frame (+4 - 2, 8 cases), relative to x/y (code)
+061AC8 jackadventure_object_box_by_kind
+061AC8 ; (obj, out): hit boxes of kinds 3 and 5 by frame (code)
+061C78 jackadventure_player_box
+061C78 ; (player, out): the player's hit box, taller or shorter by action and facing (code)
+061DCD jackadventure_player_in_water
+061DCD ; y [0x1667] > 0xCF: clamps it to 0xD0 and returns 1 (code; wiki: walking into the water costs a life)
+061DE5 jackadventure_object_touch
+061DE5 ; (obj, box): 1 when the box overlaps the object's box (code)
+061EB7 jackadventure_player_hit
+061EB7 ; (action): player action 7 (hit) with sound_play_sfx(0x18), or 9 (into the water) with sound_play_sfx(0x8D) (code)
+061EF8 jackadventure_player_collisions
+061EF8 ; goal reached and standing: event 2, or 3 after the fourth level; water: action 9; dangerous objects: action 7; pick-ups: 100 points
+061EF8 ; (sound_play_sfx(0x2C)) or 1000 points and the goal flag, and the object is freed (code)
+06209D jackadventure_player_clamp_x
+06209D ; keeps the player x between 20 and the level width - 20 (code)
+0620CF jackadventure_player_control
+0620CF ; Down crouches (action 6); Left/Right walk; A jumps (vy = -10) when on the ground; jackadventure_move_with_collision; gravity +1 a
+0620CF ; frame up to 9 (code; confirms the wiki: A jumps, Up does nothing)
+06234D jackadventure_object_anim_loop
+06234D ; (obj): next frame every +0x14 ticks, looping over +0x12 frames (code)
+0623AA jackadventure_object_drift_left
+0623AA ; (obj): x -= 2 (code)
+0623C3 jackadventure_object_patrol
+0623C3 ; (obj): walks between the limits +9 and +0xA and turns at each end (jackadventure_object_set_anim) (code)
+062461 jackadventure_object_on_screen_a
+062461 ; (obj): 1 when x - (camera + 0x2C) is within the screen (code)
+0624B5 jackadventure_object_cycle_a
+0624B5 ; (obj): animation with a countdown +0x16 that switches kinds 2-5; sound_play_sfx(0x8F) when on screen (code)
+0625CD jackadventure_object_on_screen_b
+0625CD ; (obj): as jackadventure_object_on_screen_a with offset 0x1D (code)
+062621 jackadventure_object_cycle_b
+062621 ; (obj): kinds 8 <-> 9 and 0xD <-> 0xE alternate after a countdown; sound_play_sfx(0x8E) on frame 2 of kind 9 when on screen (code)
+06273E jackadventure_objects_update
+06273E ; switch on each active object's kind (0-14) to its update routine (code)
+0627B2 jackadventure_draw_objects
+0627B2 ; draws the active objects relative to the camera, state 0 first, then state 1 (code)
+06285B jackadventure_draw_player
+06285B ; draw_sprite_pair of the player record relative to the camera (code)
+0629CA jackadventure_draw_lives
+0629CA ; LIFE label (set 0x24 frame 1 at 0x14, 0x13) and two digits (set 0x3B) (code; wiki: LIFE 03)
+062AB1 jackadventure_draw_score
+062AB1 ; SCORE label (set 0x24 frame 2 at 0xFC, 0x12) and four digits (code; wiki: SCORE 0000)
+062BD6 jackadventure_draw_level
+062BD6 ; LEVEL label (set 0x24 frame 0 at 0x11, 0xD1) and the digit at 0x46 (code; wiki: LEVEL 1)
+062C36 jackadventure_draw_level_banner
+062C36 ; (n): set 0x2B frame 5 and digit n, centred at y 0x74 (code)
+062CCB jackadventure_event_update
+062CCB ; draws the event [0x160A] (level banner, sets 0x24 frames 3-6) blinking; sfx 4/5 for some; after 0x3A frames: 2 -> next level, 4 ->
+062CCB ; level restart, 3/5 -> leave ([0x1601] = 3) (code)
+062DFD jackadventure_scroll_background
+062DFD ; scrolls TEXT layer 0 at half the camera speed, wrapping at the layer width (text_set_scroll_deferred) (code)
+062E4E jackadventure_draw_frame
+062E4E ; background, objects, player, LIFE, SCORE, LEVEL, event; clears the sprites left from the last frame ([0x1602]) (code)
+# --- crazypush (sixth pass): round set-up, the four characters, items, HUD and messages.  Round [0x1603], ice set [0x1604] (round & 1),
+#     ice rectangle [0x160A]-[0x160D], clock [0x160E] in seconds, keys 0x1610.  Characters: four 0x25-word records (+1 out of the round,
+#     +2 computer-driven, +3 direction 0-7, +4 hearts (3), +7 held item / +8 its timer, +9 action (7/8 falling into the water, 9 coming
+#     back), +0x10-0x13 knock-back, +0x14-0x16 walk vector, +0x1B/+0x1C x/y) (code) ---
+02445E crazypush_start_position
+02445E ; (out, i): start point i (0-3) of the round: the ice centre plus or minus fixed offsets, one per corner (code)
+02470E crazypush_round_setup
+02470E ; (round): ice set [0x1604] = round & 1 and its rectangle, four characters (3 hearts, character 0 the player, start corners), clock
+02470E ; [0x160E] = 0xAA (170 s = the 02:50 the wiki saw), message 1, item timer (code)
+02491D crazypush_atan_lookup
+02491D ; (ratio): 0 for ratio <= 0, 45 above 63, else table 0xD0B3 (code)
+024940 crazypush_atan2_deg
+024940 ; (x0, y0, x1, y1 as 32-bit): angle 0-359 of the vector from the 64 * ratio table lookup by octant (code)
+024AE9 crazypush_angle_to_dir8
+024AE9 ; (deg): ((deg - 158) mod 360) / 45: one of eight directions (code)
+024B11 crazypush_char_busy
+024B11 ; (char): 1 while its timer +6 runs (code)
+024B51 crazypush_dir_opposite
+024B51 ; (dir): (dir + 4) & 7 (code)
+024B6F crazypush_dir_turn
+024B6F ; (dir, cw): dir +- 2 modulo 8 (a quarter turn) (code)
+024BAC crazypush_dir_to_vector
+024BAC ; (out, dir): unit step (-1/0/1, -1/0/1) for the 8 directions (code)
+024C5B crazypush_push_test
+024C5B ; (pusher, target, item): target within reach (radius by item) in front of the pusher: knock-back along the angle between them
+024C5B ; (crazypush_atan2_deg), 6 or 8 steps by the pusher's item (code)
+024FBF crazypush_push_all
+024FBF ; (pusher, item): crazypush_push_test against the three other active characters (code)
+02502C crazypush_item_in_reach
+02502C ; (char, item): 1 when the item is within 16 pixels (code)
+0250BA crazypush_item_duration
+0250BA ; (kind): 0xF0 frames for kinds 1-4 (code)
+0250ED crazypush_check_item_pickup
+0250ED ; (char): picks up an item in reach (sound_play_sfx(0x13)); kind 5 gives a heart (crazypush_char_add_hearts(+1)), the other kinds are held
+0250ED ; (+7) for 240 frames (code; wiki: a heart item)
+025172 crazypush_chars_overlap
+025172 ; (a, b): 1 when the squared distance is at most 0x144 (18 pixels) (code)
+0251F6 crazypush_char_blocked
+0251F6 ; (char): 1 when it overlaps another active character (code)
+02524B crazypush_char_move
+02524B ; (char, dx, dy, speed): moves one pixel at a time, stops against other characters and picks up items on the way (code)
+0254B7 crazypush_char_slide
+0254B7 ; (char, knocked): applies the knock-back or walk vector; a character that ends outside the ice rectangle falls in (action 8, or 7 on
+0254B7 ; the other ice set) (code)
+025600 crazypush_player_control
+025600 ; character 0: D-pad in 8 directions with a speed ramp [0x1616] up to 8, A pressed -> push / use item (code)
+025803 crazypush_ai_table_lookup
+025803 ; (rec): word of table 0xD1AA at rec[0] + rec[1] (code)
+025907 crazypush_coin_flip
+025907 ; rand(100) < 50 (code)
+025DB3 crazypush_char_active
+025DB3 ; (char): 0 when out of the round or in action 7, 8 or 9 (falling / returning), else 1 (code)
+025DEA crazypush_cpu_think
+025DEA ; one computer character: chooses a target and a plan (rand, crazypush_ai_table_lookup), walks towards it and pushes when close (code)
+02605F crazypush_cpu_update
+02605F ; for the computer characters: timer +6, crazypush_cpu_think (code; called by crazypush_main after crazypush_player_control)
+0260C4 crazypush_draw_hearts
+0260C4 ; (n, x, y, slot): three hearts, set 0x10 frame 0 for the ones left and frame 2 for the lost ones (code; wiki: hearts turn blue)
+0261CA crazypush_portrait_frame
+0261CA ; (i): portrait frame 2, 6, 0, 4 for characters 1-4 (code)
+0261F9 crazypush_draw_portraits
+0261F9 ; the four corner panels: portrait (set 8), name (set 0x11F), frame (set 0x0C), hearts and the held item (set 0x1D5) (code; wiki:
+0261F9 ; 1P, COM 1-3)
+0263FC crazypush_draw_clock
+0263FC ; (seconds, x, y, slot): MM:SS with sprite set 0x13 (frame 10 = colon) (code)
+0265E1 crazypush_draw_round
+0265E1 ; (round, x, y, slot): ROUND label (set 0x13 frame 0x0B) and two digits (code)
+02673D crazypush_draw_top_hud
+02673D ; set 8 frame 2 at (0x79, 9), clock [0x160E] at (0xA0, 0x22), round [0x1603] at (0xA0, 0x12) (code)
+0269A2 crazypush_draw_chars
+0269A2 ; for each character: marker sprite (+0x18) and body by action/direction (code)
+026A94 crazypush_draw_round_banner
+026A94 ; (round, slot, blink): set 0xD3 at (0x6D, 0x6C) and the round digits (sets 0xE1, 0xD7) (code)
+026B5E crazypush_draw_message
+026B5E ; draws the running message (round banner and its sprite) (code)
+026BE1 crazypush_draw_items
+026BE1 ; draws the item records lying on the ice (code)
+026C55 crazypush_draw_frame
+026C55 ; background by ice set, items, characters, message, top HUD, portraits; clears the sprites left from the last frame (code)
+026CDF crazypush_point_in_rect
+026CDF ; (x, y, rect): 1 when inside (code; used with the ice rectangle 0x1606)
+026D31 crazypush_find_free_item
+026D31 ; first item record whose timer +6 has run out, or 0 (code)
+026D76 crazypush_items_update
+026D76 ; counts the items' lifetimes down and steps their animation (code)
+026E1A crazypush_item_random_position
+026E1A ; (pos): random point in the inner rectangle [0x160A]-[0x160D] away from the active characters (code)
+026F3C crazypush_item_timer_reset
+026F3C ; [0x172D] = rand(0xF0) + 0x78 frames until the next item (code)
+026F50 crazypush_item_clear
+026F50 ; clears a 12-word item record (code)
+026F68 crazypush_item_spawn
+026F68 ; when [0x172D] runs out: a free record gets kind rand(5) + 1, sprite set 0x1D5 frame (kind - 1) * 2, a random position and a lifetime of
+026F68 ; 100 (code; wiki: hammer, letter and heart icons)
+026FE9 crazypush_clock_tick
+026FE9 ; every 30 calls (one second) [0x160E] - 1; at 0 message 5 (time up) (code; matches the clock seen at about real time)
+0270BD crazypush_message_start
+0270BD ; (kind): message record: 1 round start, 2/3/4/5/6 end messages with their sprites; sound_play_sfx(4) or (5) for some (code)
+027269 crazypush_message_update
+027269 ; steps the message; at its end: next round ([0x1603] + 1, reload), retry, or leave ([0x1601] = 3) by kind (code)
+027330 crazypush_anim_lookup
+027330 ; (action): entry 0xD23F + action * 3 (code)
+027346 crazypush_char_sprite_lookup
+027346 ; (char, action, dir): word of table 0xD25D + char * 0xA0 + action * 0x10 + dir * 2 (code)
+02737C crazypush_char_set_anim
+02737C ; (char): sprite and animation for its action and direction (code)
+027435 crazypush_char_spot_blocked
+027435 ; (char): 1 when another active character overlaps it (code)
+0274C7 crazypush_char_index
+0274C7 ; (char): its index 0-3 (code)
+02750D crazypush_last_standing
+02750D ; counts the characters still in the round; returns the last one when only one is left, else 0 (code)
+027581 crazypush_char_add_hearts
+027581 ; (char, n): hearts +4 += n (max 3); at 0 the character is out, else it comes back at a free start corner (code)
+02769C crazypush_cpu_pick_plan
+02769C ; (char): new plan: turn, opposite or keep direction (rand(100) % 3), with random timers (code)
+02773A crazypush_char_anim_update
+02773A ; steps the action animation: push frames call crazypush_push_all, sfx 0x82/0x83 on frame 2 of actions 3/5; at the end the next action
+02773A ; (after falling in: one heart less, crazypush_char_add_hearts(-1)) (code)
+0278FD crazypush_item_effect_tick
+0278FD ; (char): counts the held item's time +8 down and drops it at 0 (code)
+027935 crazypush_chars_update
+027935 ; for each character: starts a new action's animation with its sound (sfx 0x85, 0x5A, 0x82, 0x84, 0x86 for actions 4-9), then
+027935 ; crazypush_char_anim_update and crazypush_item_effect_tick (code)
+0279F4 crazypush_char_choose_action
+0279F4 ; (char, pressing, ...): action 5 or 6 (push, by item), 3 (walk) or 4 (stand) from its state (code)
+027B24 crazypush_dir_from_vector
+027B24 ; (dx, dy): direction 0-7 from the signs (code)
+# --- trackracing (sixth pass): car states, track objects per race.  Cars: player 0x1604 and opponents 0x1617 + i * 0x13 (i = 0-2):
+#     +0 sprite set, +1 heading frame, +5/+6 map x/y, +7-+0xA saved position (32-bit), +0xB/+0xC screen x/y, +0xD state ([0x1611] for the
+#     player) 0 normal, 1 boost pad, 2 and 3 the two pick-up effects, 4 = 1 + 2, 5 = 1 + 3, 6 spin, 7 crash, 8 on the finish line,
+#     +0xE state timer, +0x10 laps.  Most routines below are chosen by race [0x1602] (0-3) through a switch (code) ---
+04145D trackracing_cars_screen_pos
+04145D ; screen x/y (+0xB/+0xC) of the player and the three opponents = map position - camera [0x167C]/[0x167D] (code)
+0414D2 trackracing_player_state_run
+0414D2 ; switch on the player's state +0xD (0-8) to the nine trackracing_car_state_* routines (code)
+04154B trackracing_opponents_state_run
+04154B ; the same switch for each opponent (code)
+0415F8 trackracing_car_state_normal
+0415F8 ; state 0: draws the car when on screen (code)
+04169B trackracing_car_state_boost
+04169B ; state 1 (entered on a pad, trackracing_pad_test): overlay sprite set 0x120 (frame + 0xB) under the car for 90 frames, then state 0
+04169B ; (code) (inferred: a speed boost)
+0417C7 trackracing_car_state_shield
+0417C7 ; state 2: overlay set 0x14B (frame [0x16C0] * 12 + heading) around the car, sound_play_sfx(0x4E, 2) on entry, 90 frames (code)
+0417C7 ; (inferred: the shield pick-up the wiki saw)
+0418F1 trackracing_car_state_star
+0418F1 ; state 3: palettes flash between sets 0x29-0x32 and the normal 0x56-0x5F, sound_play_sfx(0x5E, 2), 90 frames (code) (inferred: the
+0418F1 ; star pick-up)
+041AED trackracing_car_state_boost_shield
+041AED ; state 4: both overlays 0x120 and 0x14B (code)
+041C75 trackracing_car_state_boost_star
+041C75 ; state 5: overlay 0x120 and the palette flash (code)
+041ECF trackracing_car_state_spin
+041ECF ; state 6: the car slides along its old heading (angle table 0xB84F, cos/sin / 250) while its frame turns through all headings (code)
+041ECF ; (inferred: spun out after a hit)
+0420CF trackracing_car_state_crash
+0420CF ; state 7: sound_play_sfx(0xF, 2), crash frames (+0x18) with set 0x140 over the car, small moves back and forth (code) (inferred)
+042572 trackracing_car_state_finish_line
+042572 ; state 8: drives the car over the line along its heading, lap +0x10 + 1 with per-lap values 0x7530/0x6D60/0x6590/0x5DC0; after the last
+042572 ; lap the race ends: state 3 (won) or 8 (lost) of trackracing_main, by the finishing order [0x1706] (code)
+045121 trackracing_draw_scenery
+045121 ; draws the race's 50-58 scenery sprites (tables 0xBDD1, 0xBE99, 0xBF61, 0xC029 by race) that are near the screen (code)
+0455E7 trackracing_track_objects_init
+0455E7 ; switch on the race to trackracing_track_objects_init_r1-r4 (code)
+045610 trackracing_track_objects_init_r1
+045610 ; 5-word track object records from table 0xC111 (code)
+0456BC trackracing_track_objects_init_r2
+0456BC ; the same from table 0xC12D (code)
+04574B trackracing_track_objects_init_r3
+04574B ; the same for race 3 (code)
+0457F7 trackracing_track_objects_init_r4
+0457F7 ; the same for race 4 (code)
+0458A3 trackracing_draw_track_objects
+0458A3 ; switch on the race to trackracing_draw_track_objects_r1-r4 (code)
+0458DC trackracing_draw_track_objects_r1
+0458DC ; draws the used track object records that are near the screen (code)
+0459B2 trackracing_draw_track_objects_r2
+0459B2 ; as trackracing_draw_track_objects_r1 for race 2 (code)
+045A88 trackracing_draw_track_objects_r3
+045A88 ; as trackracing_draw_track_objects_r1 for race 3 (code)
+045B5E trackracing_draw_track_objects_r4
+045B5E ; as trackracing_draw_track_objects_r1 for race 4 (code)
+045EBF trackracing_draw_pads
+045EBF ; switch on the race to trackracing_draw_pads_r1-r4 (code)
+045EF8 trackracing_draw_pads_r1
+045EF8 ; sprite set 0x138 (frame [0x16BF], animated) at the race's pad points, e.g. map x 0x38 and 0x19C (code)
+045FB3 trackracing_draw_pads_r2
+045FB3 ; as trackracing_draw_pads_r1 for race 2 (code)
+046070 trackracing_draw_pads_r3
+046070 ; as trackracing_draw_pads_r1 for race 3 (code)
+04612C trackracing_draw_pads_r4
+04612C ; as trackracing_draw_pads_r1 for race 4 (three pads) (code)
+04629D trackracing_check_pads
+04629D ; switch on the race to trackracing_check_pads_r1-r4 (code)
+0462C6 trackracing_check_pads_r1
+0462C6 ; trackracing_pad_test for the player and each opponent against the race's pads (e.g. (0x38, 0xD7) and (0x19C, 0xC8)) (code)
+04633E trackracing_check_pads_r2
+04633E ; as trackracing_check_pads_r1 for race 2 (code)
+0463B6 trackracing_check_pads_r3
+0463B6 ; as trackracing_check_pads_r1 for race 3 (code)
+046430 trackracing_check_pads_r4
+046430 ; as trackracing_check_pads_r1 for race 4 (code)
+0464D0 trackracing_pad_test
+0464D0 ; (car, x, y, kind): car within 19 pixels of (x, y), not crashed, heading in the range of 'kind': state 0 -> 1, 2 -> 4, 3 -> 5;
+0464D0 ; sound_play_sfx(0x60, 1) for the player (code)
+04623D trackracing_car_save_pos
+04623D ; (car): +7/+8 and +9/+0xA = sign-extended map x/y (code)
+046278 trackracing_car_restore_pos
+046278 ; (car): map x/y = the saved position (code)
+04671C trackracing_draw_minimap
+04671C ; map markers: player (sprite 0x1737) and opponents (0x1735) at map position / (14, 15) + (0x10E, 0x0F), sprite_put_clipped (code)
+04681F trackracing_draw_centre_sign
+04681F ; while [0x16C2] = 1: set 8 frame 0x0E at (0xA0, 0x50), blinking every 10 frames (code)
+046854 trackracing_heading_differs
+046854 ; (h): 1 when |h - heading [0x1605]| > 3 (code)
+046AF1 trackracing_check_finish_line
+046AF1 ; switch on the race to trackracing_check_finish_line_r1-r4 for the player and the opponents (code)
+046B61 trackracing_check_finish_line_r1
+046B61 ; (car): a car in state <= 5 at the line (x 0x102-0x10F, y within 50 of 0x197) enters state 8 (code)
+046BFA trackracing_check_finish_line_r2
+046BFA ; the same at (x within 50 of 0x30, y 0xF4-0x101) (code)
+046C5F trackracing_check_finish_line_r3
+046C5F ; the same at (x 0x180-0x18D, y within 50 of 0x193) (code)
+046CF8 trackracing_check_finish_line_r4
+046CF8 ; the same for race 4 (code)
+047F8D trackracing_draw_hud_labels
+047F8D ; set 0x25 frame [0x1602] at (0x10E, 0x0F) and the fixed labels (set 8 frames 0x1A, 0x1B, 0x18, 0x19, 0x12) (code; trackracing_setup_race)
+# --- followme (sixth pass): the template helpers it shares with herculeanguy / jackadventure (same code, game RAM) (code) ---
+0871DC followme_dlist_insert_after
+0871DC ; (list, after, node): the same code as herculeanguy_dlist_insert_after (code)
+087271 followme_dlist_append
+087271 ; (list, node): links node at the tail of the doubly linked list (+0 next, +1 prev) (code)
+0872D3 followme_dlist_push_front
+0872D3 ; (list, node): the same code as jackadventure_dlist_push_front (code)
+087315 followme_dlist_remove
+087315 ; (list, node): the same code as herculeanguy_dlist_remove (code)
+087461 followme_pool_init
+087461 ; the same code as jackadventure_pool_init: pushes n records onto a free list (code)
+08765B followme_object_alloc
+08765B ; pops a record from the free list [0x1701] and clears it (0x13 words); 0 when empty (code)
+087628 followme_pos_equal
+087628 ; (a, b): 1 when both words of the two positions are equal (code)
+087687 followme_cell_to_xy
+087687 ; (out, cell): column cell % 15 and row cell / 15 to pixels (* 16 + 0x13 for y) (code)
+0876C3 followme_xy_to_cell
+0876C3 ; (x, y): ((y - 11) >> 4) * 15 + ((x - 9) >> 4): a grid of 15 columns (code)
+0885B1 followme_xy_at_cell_centre
+0885B1 ; (x, y): 1 when x and y are at a cell centre ((x - 9) % 16 = 8 and the same for y) (code)
+087B15 followme_message_start
+087B15 ; (kind): clears 0x16EC-0x16F0, [0x16EC] = kind, +3 = 0x81, +4 = 0x0B (code; while [0x16EC] != 0 followme_input_allowed fails)
+089214 followme_add_score
+089214 ; (n): [0x1606] += n, clamped to 0..9999 (code)
+0895BC followme_next_sfx_channel
+0895BC ; steps [0x16EB] 0, 1, 2 and returns it as the channel of the game's sound_play_sfx calls (code)
+
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
 # Names copied from other banks' hand-written names to routines with
 # the same normalised code.  Addresses in a copied comment are the
