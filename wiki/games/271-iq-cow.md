@@ -42,6 +42,12 @@ Code entry points *(code, bank 3)*: case 271 of the program's main switch, at 0x
 The arrow buttons offered on level 1 (down and left) suit a route under the fence and across to
 the trophy *(inferred)*.
 
+*(code, bank 3, tenth pass)*
+
+- A on a command tile picks it up into the glove ([0x1612], sfx 0x0B); pressing GO runs the cow
+  (`iqcow_pointer_click` 0x09057D). Hitting the stop at (0xF3, 0xE0) restarts the level; a level
+  is won by the last scripted step at x > 0x11D (`iqcow_scripted_move` 0x0914F6).
+
 ## Controls
 
 | Button | Action |
@@ -96,8 +102,10 @@ None found.
 | [0x1609] | RAM | commands used (the n/10 counter) |
 | [0x161E] / [0x161F] / [0x1626] | RAM | cow x / y / direction code 0x190–0x194 |
 | [0x1615] / [0x1616] | RAM | glove x / y |
+| `iqcow_pointer_click` / `iqcow_scripted_move` | 0x09057D / 0x0914F6 | A picks a command into the glove, GO runs / win past x 0x11D |
 
 ## Open questions
 
-- How a command is entered (exact pointer position or a different key?), how a command repeats
+- How a placed command is entered on the board (A picks a command tile into the glove *(code)*),
+  how a command repeats
   (moves one square or until blocked). (Answered: 10 levels *(code)*.)

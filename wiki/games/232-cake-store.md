@@ -43,6 +43,13 @@ Code entry points *(code, bank 4)*: case 232 of the program's main switch, at 0x
 - 00/10 is probably the count of customers lost out of an allowed ten *(inferred from the red
   face)*.
 
+*(code, bank 4, tenth pass)*
+
+- The HUD counter [0x1610] is capped at 99 (`cakestore_split_counter` 0x05C978). Baking moves a
+  stage on every 0x12C frames in six machine slots (`cakestore_update_machines` 0x05D807).
+  Customers queue in three lanes (`cakestore_update_customers` 0x05E0A8). The clock counts up one
+  second every 30 frames (`cakestore_count_time` 0x05E406).
+
 ## Controls
 
 | Button | Action |
@@ -85,6 +92,12 @@ None found.
 `cakestore_init` (0x05C6BA) runs on entry (music 0x11); `cakestore_play_frame` (0x05E549) is state
 0 of [0x1602]; `cakestore_handle_fade_request` (0x05C651) runs fades from [0x1601]. The baking,
 customer and clock routines have not been named.
+
+*(code, tenth pass)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `cakestore_split_counter` / `cakestore_update_machines` / `cakestore_update_customers` / `cakestore_count_time` | 0x05C978 / 0x05D807 / 0x05E0A8 / 0x05E406 | HUD counter (≤ 99) / six baking slots / three lanes / clock |
 
 ## Open questions
 

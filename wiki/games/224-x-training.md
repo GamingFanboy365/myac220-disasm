@@ -44,6 +44,13 @@ Code entry points *(code, bank 4)*:
 - In the generic run the ball lasted about 150 frames (GO! at frame 200, GAME OVER! by frame 350).
 - The [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move; the longer one avoids the bullets, the higher the rating.
 
+*(code, bank 4, tenth pass)*
+
+- The time steps once every 0x1E game frames, and more shots join at each step
+  (`xtraining_count_time` 0x0795BE). Shots are of kind rand(7) and aimed at the player
+  (`xtraining_spawn_shots` 0x078912); a shot within 7 pixels of the player hits him
+  (`xtraining_update_shots` 0x079001).
+
 ## Controls
 
 | Button | Action |
@@ -82,7 +89,14 @@ of [0x1601]; `xtraining_handle_fade_request` (0x078E8D) runs fades from [0x1600]
 aiming code with Gold Miner (`xtraining_velocity_toward`, same code as `goldminer_velocity_toward`
 0x075583). The timer and ranking routines have not been named.
 
+*(code, tenth pass)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `xtraining_count_time` / `xtraining_spawn_shots` / `xtraining_update_shots` | 0x0795BE / 0x078912 / 0x079001 | time step every 0x1E frames, more shots / aimed shots / hit within 7 px |
+
 ## Open questions
 
-- Times are shown to three decimals; how is the time counted (frames?).
+- Times are shown to three decimals; the time steps every 0x1E game frames *(code)*, but how the
+  shown value is formed was not followed.
 - Does B exit to the menu?

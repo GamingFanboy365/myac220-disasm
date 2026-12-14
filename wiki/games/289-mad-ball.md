@@ -79,6 +79,19 @@ object must be collected before the stage can be passed.
 - **Special modes.** Ball state 7 has its own four-direction input
   (`madball_ball_input_mode7` 0x0A3A5C); what puts the ball in it was not seen.
 
+- *(Tenth pass.)* **Ball state 7**: on stage 3, a ball within 0x27 pixels of a special object
+  ([0x1856]) is pulled to it and then moves in four directions (`madball_enter_mode7` 0x0A3293)
+  *(code; not seen on screen)*.
+- **Stage 5** has a yellow moving platform the ball can ride and be crushed by
+  (`madball_update_platforms` 0x098B53, `madball_ride_platform` 0x0991B5,
+  `madball_platform_crush` 0x099580) and a big round boulder that the ball pushes, which takes
+  half the ball's speed (`madball_push_boulder` 0x0974BA) *(code; both observed by patching their
+  drawing out)*. **Stage 3** has two random movers that stop the ball on contact
+  (`madball_update_stage3_movers` 0x0A9A21, `madball_stage3_movers_vs_ball` 0x0AA340) *(code)*.
+- The exit cell is marked with sprite set 0x78 frame 1; frame 0 is the arrow sign at the start
+  (`madball_draw_signs` 0x092067) *(code; the arrow observed)*. Whether that mark is the tall
+  yellow block was not checked.
+
 ## Controls
 
 | Button | Action |
@@ -137,9 +150,14 @@ runs on entry (music 0x11); `madball_draw_sprite_pair` (0x091850) is its drawing
 | [0x1605] / [0x1606] / [0x1609] | RAM | SCORE / stage / points won in this stage |
 | [0x1607] | RAM | ball state (0 ground, 1 falling, 2 rising, 3 carried up, 5/6 pushed, 9 bursting) |
 | [0x186D] / [0x17FB] | RAM | coins taken / coins needed |
+| `madball_enter_mode7` | 0x0A3293 | ball state 7: pulled to a special object on stage 3 |
+| `madball_update_platforms` / `madball_ride_platform` / `madball_platform_crush` / `madball_push_boulder` | 0x098B53 / 0x0991B5 / 0x099580 / 0x0974BA | stage 5 platform and boulder |
+| `madball_update_stage3_movers` / `madball_stage3_movers_vs_ball` | 0x0A9A21 / 0x0AA340 | stage 3 movers |
+| `madball_draw_signs` | 0x092067 | start arrow (frame 0) and exit mark (frame 1) |
 
 ## Open questions
 
 - (Answered: the 15 hazards are sprite set 0x98 *(code)*; which picture that is was not looked at.)
-- Whether the yellow block is the exit (the exit is a map cell reached once all coins are taken
-  *(code)*), and what ball state 7 is.
+- Whether the yellow block is the exit (the exit is a map cell reached once all coins are taken,
+  marked with sprite set 0x78 frame 1 *(code)*). (Answered: ball state 7 is the stage-3 pull to a
+  special object *(code)*.)

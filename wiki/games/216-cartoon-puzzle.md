@@ -40,6 +40,15 @@ Code entry points *(code, bank 4)*:
 - The clock ran at about real time (4:00 at frame 200, 3:40 at frame 1 499 with a 70-frame pause).
 - The [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad and A; it says the pictures are generated at random.
 
+*(code, bank 4, tenth pass)*
+
+- **20 levels**: levels 1–10 have 9 pieces and 240 s (the observed 4:00), levels 11–20 16 pieces
+  and 480 s (`cartoonpuzzle_start_level` 0x07A7EA). After level 20 comes the final message 0x66
+  (`cartoonpuzzle_draw_pieces` 0x07B245).
+- **Ten pictures** (a palette switch on 0–9, `cartoonpuzzle_load_picture_palette` 0x092225); the
+  picture and shuffle use rand (`cartoonpuzzle_choose_picture` 0x07A70D), so they change between
+  plays.
+
 ## Controls
 
 | Button | Action |
@@ -78,6 +87,12 @@ state 0 of [0x1601]; `cartoonpuzzle_update_message` (0x07B34F) shows the level a
 (sfx 2/4) and then goes on to the next level or ends the game. The puzzle routines have not been
 named.
 
+*(code, tenth pass)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `cartoonpuzzle_start_level` / `cartoonpuzzle_choose_picture` / `cartoonpuzzle_load_picture_palette` | 0x07A7EA / 0x07A70D / 0x092225 | pieces and time by level / random picture / ten palettes |
+
 ## Open questions
 
-- How many pictures there are and whether the shuffle changes between plays.
+- (Answered: ten pictures, chosen and shuffled with rand, so they change between plays *(code)*.)

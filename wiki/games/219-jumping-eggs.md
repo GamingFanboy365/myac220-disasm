@@ -40,6 +40,12 @@ Code entry points *(code, bank 4)*:
 - The [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives A to jump and the menu key to pause; the aim is to jump at the right moment so the
   egg lands safely in the basket.
 
+*(code, bank 4, tenth pass)*
+
+- Each landing scores 1. After a landing the clouds and baskets scroll down (5 pixels a step, up
+  to 0xC8 pixels) and a new egg comes (`jumpingeggs_scroll_world` 0x07EC62,
+  `jumpingeggs_update_egg` 0x07E857). Out of eggs: sfx 4, message 0x6B and the ranking.
+
 ## Controls
 
 | Button | Action |
@@ -76,6 +82,13 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 0 of [0x1601]; `jumpingeggs_handle_fade_request` (0x07E5C3) runs fades from [0x1600]. The jump and
 tray routines have not been named.
 
+*(code, tenth pass)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `jumpingeggs_update_egg` / `jumpingeggs_scroll_world` | 0x07E857 / 0x07EC62 | landing +1, out of eggs → ranking / scroll after a landing |
+
 ## Open questions
 
-- What happens when the tray is empty; does the screen scroll up after landings?
+- (Answered: an empty tray gives a message and the ranking; after a landing the world scrolls
+  down by up to 0xC8 pixels *(code)*.)

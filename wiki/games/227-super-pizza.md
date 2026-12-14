@@ -42,6 +42,12 @@ Code entry points *(code, bank 4)*:
 - The [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move, A to confirm and B to return; the closer the copy, the higher the
   score.
 
+*(code, bank 4, tenth pass)*
+
+- The D-pad moves the hand; A over the left pizza with a topping held places it (sfx 0x35)
+  (`superpizza_hand_input` 0x083CAC, `superpizza_place_topping` 0x083E41). Once all are placed the
+  result is counted up (`superpizza_count_result` 0x0841A3).
+
 ## Controls
 
 | Button | Action |
@@ -78,6 +84,12 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 `superpizza_init` (0x08D724) runs on entry (music 0x0C); `superpizza_play_frame` (0x084403) is
 state 0 of [0x1601]; `superpizza_handle_fade_request` (0x08D800) runs fades from [0x1600]. The
 topping and scoring routines have not been named.
+
+*(code, tenth pass)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `superpizza_hand_input` / `superpizza_place_topping` / `superpizza_count_result` | 0x083CAC / 0x083E41 / 0x0841A3 | hand / A places a held topping / result count |
 
 ## Open questions
 

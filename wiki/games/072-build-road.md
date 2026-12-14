@@ -48,6 +48,10 @@ Code entry points *(code, bank 4)*:
 - TIME fell from 080 (frame 200) to 060 (frame 1 199): about 50 frames per unit, a little faster
   than seconds. No game over or clear in 2 400 frames.
 
+- *(Tenth pass, code.)* There are eight levels, each with its own starting board
+  (`buildroad_load_board` 0x024ABE); the score is capped at 9 999 (`buildroad_draw_score`
+  0x0604B6).
+
 ## Controls
 
 | Button | Action |
@@ -104,6 +108,7 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | [0x1602] / [0x1606] / [0x1607] | RAM | level 0–7 / lives / time left |
 | [0x160E] | RAM | overlay kind 0–5 |
 | [0x1AC3] / [0x1AAB] | RAM | falling piece / the girl's action |
+| `buildroad_load_board` / `buildroad_draw_score` | 0x024ABE / 0x0604B6 | eight starting boards / score up to 9 999 |
 
 ## Open questions
 

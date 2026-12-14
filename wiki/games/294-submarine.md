@@ -62,6 +62,12 @@ No description of this title was found in the [Denver GMP-270C games overview](h
 (cdn-reichelt.de) used for the other Mini
 Game articles.
 
+- *(Tenth pass, code.)* Sea creatures are 85 % from a table of moving kinds and the rest still
+  ones; kinds 8 and 9 change palette by the level's parity (`submarine_spawn_creature`
+  0x09A168). A vent's bubbles push the sub up (`submarine_update_vent` 0x09A5D5). Hitting a
+  creature without the shield bounces the sub back and starts it sinking
+  (`submarine_rocks_collide` 0x0A149E).
+
 ## Controls
 
 | Button | Action |
@@ -122,7 +128,9 @@ per-kind touch handlers (`submarine_check_pickups` 0x09B389); `submarine_draw_hu
 draws the HUD and the result box. `submarine_fire_weapon` (0x06EC4D) fires a torpedo or a mine;
 the pick-up handlers are `submarine_touch_torpedo_item` / `_shield_item` / `_mine_item` /
 `_crosshair_item` / `_propeller_item` (0x09AA5F / 0x09AB71 / 0x09AC81 / 0x09AD93 / 0x09AEA3). Menu routines are listed under Screens and modes. Where
-[0x1637]/[0x1638] are raised (the unlock) was not found.
+[0x1637]/[0x1638] are raised (the unlock) was not found. Tenth pass: `submarine_spawn_creature`
+(0x09A168) spawns sea creatures, `submarine_update_vent` (0x09A5D5) pushes the sub up over a vent,
+and `submarine_rocks_collide` (0x0A149E) bounces it off a creature.
 
 ## Open questions
 

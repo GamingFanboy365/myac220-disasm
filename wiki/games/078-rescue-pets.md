@@ -46,6 +46,14 @@ Code entry points *(code, bank 4)*:
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives Left/Right to move and describes catching pets that jump from a roof with a
 stretcher and bouncing them several times into an ambulance.
 
+*(code, bank 4, tenth pass)*
+
+- Each saved pet is **100** points; at the level's goal (2000 on level 1, table 0xC88E) the level
+  is cleared (`rescuepets_pet_saved` 0x06B04A) *(code; GOAL 2000 observed)*.
+- A pet lying on the ground costs a life; at 0 lives comes state 7, game over
+  (`rescuepets_pet_hit_ground` 0x06ADD5). A falling bonus item caught by the boy gives one life
+  (`rescuepets_catch_bonus` 0x06B8B5).
+
 ## Controls
 
 | Button | Action |
@@ -93,11 +101,11 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `rescuepets_state_game_complete` | 0x06A843 | state 4: final banner → menu |
 | [0x1601] / [0x1600] / [0x1602] | RAM | state / frames in the state / level |
 | [0x1606] | RAM | time left (m:ss) |
+| `rescuepets_pet_saved` / `rescuepets_pet_hit_ground` / `rescuepets_catch_bonus` | 0x06B04A / 0x06ADD5 / 0x06B8B5 | +100 and goal / life lost, game over / bonus life |
 
 ## Open questions
 
-- Whether reaching GOAL 2000 is what triggers the level clear (the code has a level-clear state
-  that moves to the next level, and a final banner *(code)*), and what sets the separate
-  game-over state 7. Time up shows its own banner and returns to the menu *(code,
+- (Answered: reaching the level's goal clears it, and losing the last life to a pet on the ground
+  sets the game-over state 7 *(code)*.) Time up shows its own banner and returns to the menu *(code,
   `rescuepets_state_time_up` 0x06A746)*. The clock steps every 30 game frames, i.e. once a second
   at the 2-frame wait, as observed.

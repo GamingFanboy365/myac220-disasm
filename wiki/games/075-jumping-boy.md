@@ -58,6 +58,13 @@ Code entry points *(code, bank 4)*:
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move and A to jump, with the aim of collecting what the scene asks
 for by jumping.
 
+- *(Tenth pass; code, and observed by patching each routine out with the level set in [0x162C].)*
+  Level objects: ladders on levels 2 and 5 (`jumpingboy_draw_ladders` 0x00E51D), a floating log
+  on level 1 (`jumpingboy_update_log` 0x00E60A), blue spring pipes on levels 1 and 4
+  (`jumpingboy_draw_spring` 0x00E89D), a green bar on legs on levels 3 and 6
+  (`jumpingboy_draw_bench` 0x00EA31) and sinking leaf platforms on levels 3–5
+  (`jumpingboy_update_leaves` 0x00EBD8).
+
 ## Controls
 
 | Button | Action |
@@ -113,6 +120,7 @@ Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/
 | [0x1641] / [0x1642] | RAM | TIME seconds / frame count |
 | [0x1643] / [0x1644] | RAM | coins taken / coins needed |
 | [0x1640] / [0x163F] | RAM | score / lives |
+| `jumpingboy_draw_ladders` / `jumpingboy_update_log` / `jumpingboy_draw_spring` / `jumpingboy_draw_bench` / `jumpingboy_update_leaves` | 0x00E51D / 0x00E60A / 0x00E89D / 0x00EA31 / 0x00EBD8 | level objects: ladders, log, spring pipes, bar on legs, sinking leaves |
 
 ## Open questions
 

@@ -51,6 +51,15 @@ Code entry points *(code, bank 3)*: case 273 of the program's main switch, at 0x
   every level. The level-clear state compares the level with 6 (0x0B05CC), so there appear to be
   **6 levels**, after which a final banner shows and the game leaves to the menu.
 
+*(code, bank 3, tenth pass)*
+
+- A new passenger appears every 0x50 frames and a new fire every 0x28 frames at random free
+  windows (`waterrescue_spawn_passenger` 0x0B348B, `waterrescue_spawn_fire` 0x0B3508). A fire
+  burns out after 0x1E0 frames (`waterrescue_update_fires` 0x0AA8C7). A passenger waves for 0x3B
+  steps of 8 frames and then jumps, but only if nobody else is falling
+  (`waterrescue_update_passengers` 0x0AA9DE). None of these rates depends on the level in these
+  routines.
+
 ## Controls
 
 | Button | Action |
@@ -107,8 +116,11 @@ None found.
 | [0x1605] | RAM | boat row x |
 | [0x1602] / [0x1603] / [0x1604] | RAM | score / level (1-based) / hearts (8) |
 | [0x1685] | RAM | rescues this level (goal: table 0x9D1B by level) |
+| `waterrescue_spawn_passenger` / `waterrescue_spawn_fire` | 0x0B348B / 0x0B3508 | a passenger every 0x50 frames / a fire every 0x28 |
+| `waterrescue_update_fires` / `waterrescue_update_passengers` | 0x0AA8C7 / 0x0AA9DE | fires burn out / passengers wave, then jump one at a time |
 
 ## Open questions
 
-- Does the jump rate rise with the level? Are the stars in the sky bonuses? (0 hearts ends the
+- Does anything else make the jumping faster at higher levels? The spawn, burn and wave timers
+  do not depend on the level *(code)*. Are the stars in the sky bonuses? (0 hearts ends the
   game *(code)*.)

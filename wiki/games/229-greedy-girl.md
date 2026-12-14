@@ -47,6 +47,10 @@ the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblat
 eaten adds to a tail that the player must keep clear of. No tail was seen in the emulator,
 because nothing was eaten.
 
+- *(Tenth pass, code.)* The bushes are obstacles, not food: each of eight records becomes kind
+  0x0C when rand(0x64) > 0x31, placed by the level (`greedygirl_place_obstacles` 0x071568)
+  *(code; a bush observed)*.
+
 ## Controls
 
 | Button | Action |
@@ -102,10 +106,11 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | [0x16DF] / [0x16E0] / [0x16E1] | RAM | lives (5) / score / goal |
 | [0x16D4] / [0x16D5] / [0x16D0] | RAM | head row / column / direction |
 | [0x16E3] | RAM | tail length |
+| `greedygirl_place_obstacles` | 0x071568 | bush obstacles (kind 0x0C) per level |
 
 ## Open questions
 
 - None left: the girl moves on her own, one cell at a time, and moving into anything but an empty
   cell or food (the border, her tail, a creature) costs a life; each food eaten adds a tail
   segment and **50 points** towards the GOAL (`greedygirl_move` 0x08AF9C, `greedygirl_eat_food`
-  0x0717F2) *(code)*. Still open: which of the objects seen are food.
+  0x0717F2) *(code)*. Still open: which of the objects seen are food (the bushes are obstacles *(code)*).

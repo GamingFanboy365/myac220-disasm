@@ -51,6 +51,10 @@ Code entry points *(code, bank 3)*:
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) says the hero has to climb to the place where a devil left his girlfriend, while dodging
 falling stones, with some objects to help.
 
+- *(Tenth pass, code.)* There are ten block columns; a new block comes every 20 frames into a
+  random column, or the lowest one (`jumpingball_spawn_blocks` 0x085EDB); when the stacks rise,
+  the bottom row is removed and the view scrolls (`jumpingball_drop_bottom_row` 0x08640C).
+
 ## Controls
 
 | Button | Action |
@@ -113,6 +117,7 @@ reached.
 | [0x162C] / [0x162D] / [0x162E] | RAM | ball x / y / x speed (−10…10) |
 | [0x1635] / [0x17A8] | RAM | height step (20 m each) / score |
 | 0x1794 / 0x1799 / 0x179E | RAM | ranking heights / scores / player-row flags (5 rows) |
+| `jumpingball_spawn_blocks` / `jumpingball_drop_bottom_row` | 0x085EDB / 0x08640C | a block every 20 frames into ten columns / bottom row removed, view scrolls |
 
 ## Open questions
 

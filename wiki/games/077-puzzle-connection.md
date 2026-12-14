@@ -55,6 +55,9 @@ Code entry points *(code, bank 4)*:
   the cell): kinds 1 and 5 cost 1 energy, kind 2 gives 5 and kind 3 gives 10 (not above the
   maximum), kind 4 raises the maximum by 5, kind 6 refills the energy.
 
+- *(Tenth pass, code.)* Cell kinds 7–14 send a link one way, one direction per kind, with odd rows
+  staggered (0x04E596–0x04ECBB, `puzzleconnection_trace_right` … `puzzleconnection_trace_down_right`).
+
 ## Controls
 
 | Button | Action |
@@ -110,6 +113,7 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `puzzleconnection_cell_at_point` / `puzzleconnection_cell_to_screen` | 0x04E134 / 0x04E255 | glove point to cell / cell to screen (staggered rows) |
 | [0x1862] / [0x1863] | RAM | ENERGY maximum / left (5) |
 | [0x1855]/[0x1856] / [0x185B] | RAM | glove x/y / a piece is being moved |
+| `puzzleconnection_trace_right` … `puzzleconnection_trace_down_right` | 0x04E596 … 0x04ECBB | link tracing by cell kind 7–14 |
 
 ## Open questions
 

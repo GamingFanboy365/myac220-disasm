@@ -37,6 +37,14 @@ Code entry points *(code, bank 4)*:
 - A monkey walks along the top edge carrying stone pieces of several shapes (L, bar, small blocks) and
   drops them; they fall and stay where they land. The score rose in steps (0030, 0050) as pieces landed.
 - The bear walks left and right along the bottom.
+- *(tenth pass)* The bear climbs the settled pieces by itself when it walks into them; there is no
+  climb key (`escapethetrap_move_bear` 0x033BD1, against the block grid 0x1606) *(code)*. Once its
+  y is up to 0x5D it has escaped: play sub-state [0x1604] = 2 (`escapethetrap_draw_bear` 0x030000;
+  that this clears the stage is *inferred*). *(observed)* In `-c 74` runs with only Left and Right
+  held in turn, the bear's y [0x1680] went 0xDD → 0xCD → 0xBD (one 16-pixel step at a time,
+  written from 0x033FB6 and 0x03405D inside `escapethetrap_move_bear`) and back down; with no
+  input it stayed at 0xDD. The monkey picks each piece's shape with rand(0x64) by probability
+  bands (`escapethetrap_new_piece` 0x030192) *(code)*.
 - With no input the bear was hit and "GAME OVER!" showed at about frame 500; the game then went back
   to the main menu by itself (frame 700). In the generic run the same happened at about frame 900; the
   A presses that followed then started Tennis from the main menu.
@@ -47,7 +55,7 @@ Code entry points *(code, bank 4)*:
 
 | Button | Action |
 |--------|--------|
-| Left / Right | walk *(observed)* |
+| Left / Right | walk; walking into settled pieces climbs them *(observed, code)* |
 | A, B, Up, Down | no effect seen *(observed)* |
 | Back (port C bit 11) | the shared "paused" box with resume / exit; Back at frame 800 opened it and A at 870 resumed play *(observed)* |
 
@@ -91,9 +99,14 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | [0x1602] / [0x1603] | RAM | stage 0–3 / score |
 | [0x167E] / [0x167F] / [0x1680] | RAM | bear action (4 crushed) / x / y |
 | 0x1606 | RAM | block grid, 12 columns |
+| `escapethetrap_move_bear` / `escapethetrap_draw_bear` | 0x033BD1 / 0x030000 | walk and climb on the grid / draw; escaped at y 0x5D |
+| `escapethetrap_new_piece` | 0x030192 | next piece shape by rand(0x64) bands |
 
 ## Open questions
 
-- What clears a stage. (The bear cannot climb or jump: the input routine reads Up, Down, A and B
-  but does nothing with them (`escapethetrap_player_input` 0x089DE7); points are added per block
-  by kind, +30, +20 or +10 (`escapethetrap_add_score` 0x0344D2) *(code)*.)
+- What clears a stage: the bear climbing up to y 0x5D sets the escaped sub-state *(code)*; a
+  stage clear was not reached in the emulator. (An earlier version said the bear cannot climb;
+  it has no climb or jump key — the input routine reads Up, Down, A and B but does nothing with
+  them (`escapethetrap_player_input` 0x089DE7) — but it climbs pieces by itself *(code,
+  observed)*. Points are added per block by kind, +30, +20 or +10 (`escapethetrap_add_score`
+  0x0344D2) *(code)*.)

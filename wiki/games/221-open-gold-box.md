@@ -40,6 +40,17 @@ Code entry points *(code, bank 4)*: case 221 of the program's main switch, at 0x
 How a chest is opened, what is inside, and how the computer players take turns were not
 determined.
 
+*(code, bank 4, tenth pass)*
+
+- **Chest contents** (`opengoldbox_open_chest` 0x0730D6): 0 a trap (sfx 0x20), 1 −20 points,
+  2 +10, 3 +50, 4 +100.
+- **Turns** (`opengoldbox_turn` 0x073549): the player picks a chest with the pointer, a COM player
+  picks rand(count); the hand then moves to the chest and opens it, and the next player follows.
+  Five rounds, with 8, 12, … chests (`opengoldbox_set_round_layout` 0x072921).
+- The D-pad sets the pointer's speed to ±5 and it keeps moving to the field's edge
+  (`opengoldbox_pointer_input` 0x07330F), which is probably the sweep seen *(inferred)*. Which key
+  opens a chest was not traced.
+
 ## Controls
 
 | Button | Action |
@@ -86,8 +97,11 @@ None found.
 | `opengoldbox_play_frame` | 0x0736DE | state 1: per-frame game routines |
 | `opengoldbox_handle_fade_request` | 0x072AF0 | fade request in [0x1600] |
 | [0x1601] | RAM | state 0–2 |
+| `opengoldbox_open_chest` / `opengoldbox_turn` | 0x0730D6 / 0x073549 | chest contents / a player's turn (COM: rand) |
+| `opengoldbox_set_round_layout` / `opengoldbox_pointer_input` | 0x072921 / 0x07330F | five rounds of 8, 12, … chests / D-pad speed ±5 |
 
 ## Open questions
 
 - The basic rule: what opens a chest (timing of A against the sweep, or something else)?
-- What the chests contain and how the four players score.
+- (Answered: chests hold a trap, −20, +10, +50 or +100; players take turns, COM players at
+  random *(code)*.)

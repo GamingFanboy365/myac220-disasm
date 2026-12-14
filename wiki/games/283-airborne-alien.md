@@ -46,6 +46,19 @@ Code entry points *(code, bank 3)*:
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to steer the falling object, which must collect useful things, avoid the
 obstacles and reach a castle at the bottom to pass the level. No castle was seen in the emulator.
 
+*(code, bank 3, tenth pass)*
+
+- **The long bar** [0x1616] runs down every frame of the fall; at −0x92 the attempt fails
+  (FAILED!, sfx 0x1B) (`airbornealien_play_phase` 0x08F455). After level 5 the game ends (state
+  0x25B): **five levels**.
+- **Objects** by kind (`airbornealien_update_objects` 0x08F905): kind 10 is collected (sfx 0x22,
+  SCORE up, a star burst); kinds 0 and 26 refill the bar (sfx 0x25); kinds 49, 51, 62 and 64 hurt
+  (bar down); kind 12 is the goal (level clear). Touching a block of kind 0x3E8 fails at once
+  (`airbornealien_player_vs_blocks` 0x08F04D). Which pictures these are was not checked.
+- Left / Right steer at 2 pixels a frame (`airbornealien_player_input` 0x08F340), as the Denver
+  overview says; another key starts a short rise that scrolls the view back up (sfx 0x23); which
+  button was not checked.
+
 ## Controls
 
 | Button | Action |
@@ -90,8 +103,11 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `airbornealien_state_message` | 0x08E5B7 | states 602/603/607: banner (e.g. FAILED!), then 600, 608 or exit |
 | `airbornealien_handle_fade_request` | 0x08E508 | fade request in [0x1601] |
 | [0x1604] / [0x1605] | RAM | state 600–608 / level |
+| `airbornealien_play_phase` / `airbornealien_player_input` | 0x08F455 / 0x08F340 | the falling bar, FAILED!, five levels / steering and the rise |
+| `airbornealien_update_objects` / `airbornealien_player_vs_blocks` | 0x08F905 / 0x08F04D | object kinds: score, refill, hurt, goal / blocks that fail at once |
 
 ## Open questions
 
-- What does the long bar measure, and what made the attempt fail?
-- Is the score from hearts, stars or both?
+- Is the score from hearts, stars or both? Kind 10 objects score *(code)*; which picture that is
+  was not checked. (Answered: the long bar runs down during the fall and the attempt fails when it
+  reaches −0x92 *(code)*.)

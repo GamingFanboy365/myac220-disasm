@@ -42,6 +42,12 @@ Code entry points *(code, bank 4)*: case 215 of the program's main switch, at 0x
 - With no input the clock bar emptied slowly (about a third gone at frame 3 000) and nothing else
   happened.
 
+*(code, bank 4, tenth pass)*
+
+- Three equal cakes in a row or column vanish and score (`cakeparty_match_at` 0x06251C,
+  `cakeparty_mark_matched` 0x0624B3). Up / Down move the mouse between six rows and A throws
+  (`cakeparty_player_input` 0x062401); the next cake is rand(6) (`cakeparty_next_cake` 0x062234).
+
 ## Controls
 
 | Button | Action |
@@ -81,8 +87,15 @@ of [0x1601]; `cakeparty_update_timer` (0x063210) steps the time [0x1602] once ev
 and at 0 raises the time-up message (0x67); `cakeparty_update_message` (0x0630DB) shows the
 level and result banners and then goes on (state 0, next level) or ends the game (state 1).
 
+*(code, tenth pass)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `cakeparty_match_at` / `cakeparty_mark_matched` | 0x06251C / 0x0624B3 | three in a row or column / score |
+| `cakeparty_player_input` / `cakeparty_next_cake` | 0x062401 / 0x062234 | six rows, A throws / next cake rand(6) |
+
 ## Open questions
 
-- The clearing rule (matching cakes in a row or column?) and points per clear. When the time bar
+- Points per clear (the clearing rule is three equal cakes in a row or column *(code)*). When the time bar
   runs out the game raises the template's time-up message (`cakeparty_update_timer` 0x063210)
   *(code)*; as in Gold Miner, that probably ends the game *(inferred)*.

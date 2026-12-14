@@ -45,6 +45,15 @@ Code entry points *(code, bank 4)*:
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move and A to hit the ball, and describes pets playing beach
 volleyball where the skill is in scoring with good overhead shots.
 
+*(code, bank 4, tenth pass)*
+
+- **Rally scoring**: the side the ball lands on loses the point and the scorer serves; a set is
+  won past 14 points, i.e. at 15 (`beachvolleyball_update_ball` 0x05F2B9). A set won while the
+  set number is 3 ends the match (in the same routine at 0x05F89B), so a match is probably three
+  sets *(inferred)*.
+- [0x1616] is the left side's score and [0x1615] the right side's, drawn at x 0x74 and 0xBA
+  (`beachvolleyball_draw_scores` 0x05E951).
+
 ## Controls
 
 | Button | Action |
@@ -85,8 +94,16 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 `beachvolleyball_init` (0x05E62D) runs on entry (music 0x10); `beachvolleyball_state_select`
 (0x05FC04) is state 0 of [0x1602] (Left/Right move the choice, A starts play, B sets state 2:
 probably the SELECT PLAYER screen *(inferred)*); `beachvolleyball_play_frame` (0x05FBC0) is state 1.
-The scoring and set routines have not been named.
+The scoring and set rules are in `beachvolleyball_update_ball` (tenth pass, below).
+
+*(code, tenth pass)*
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `beachvolleyball_update_ball` | 0x05F2B9 | landing side loses the point; set at 15; match end after set 3 |
+| `beachvolleyball_draw_scores` | 0x05E951 | scores: [0x1616] left, [0x1615] right |
 
 ## Open questions
 
-- Which side is 1P? How many points win a set and how many sets a match?
+- Which side is 1P? (Answered: a set is won at 15 points, rally scoring; the match ends with
+  the third set *(code)*.)

@@ -47,6 +47,18 @@ A level was never cleared, and Life was never run down to zero in play. In code 
 with Life 0 ends the game (`crazytank_spawn_player` 0x0B07B4). No crash, freeze or graphics fault
 was seen in about 8600 frames of play.
 
+*(code, bank 3, tenth pass)*
+
+- **Enemy movement**: at each cell an enemy weighs its four directions by the level; the chance
+  of turning grows with the level (2 × level + 0x0A, plus 0x32 for a reverse)
+  (`crazytank_enemy_choose_direction` 0x089DFC, `crazytank_enemy_follow_hints` 0x08A3AB).
+- **Base-wall item**: swaps the cells round the base for a stronger tile (2 hit points; the tile
+  kind changes above levels 3, 6 and 9) and puts the old cells back when it runs out
+  (`crazytank_fortify_base` 0x09F7A9, `crazytank_restore_base_wall` 0x09FF0C).
+- **Level graphics**: sprite set 0x7C on levels 1–6, 0x4A on 7–9 and 0x4C on 10–12
+  (`crazytank_draw_level_pieces` 0x0A805C). Shells come in kinds 1–4, drawn by kind
+  (`crazytank_draw_shells` 0x07CBF6; that the kind is the gun level is *inferred*).
+
 ## Controls
 
 *(observed)*
@@ -114,6 +126,9 @@ None found inside the game. B did nothing visible here *(observed)*; the code do
 | [0x1763] / [0x174D] | RAM | player armour / player state |
 | [0x1612] / [0x1616] / [0x1614] | RAM | enemies sent / per level (21) / alive |
 | [0x1620] / [0x160E] | RAM | 1 level clear, −1 game over / overlay kind |
+| `crazytank_enemy_choose_direction` / `crazytank_enemy_follow_hints` | 0x089DFC / 0x08A3AB | enemy turns, more often at higher levels |
+| `crazytank_fortify_base` / `crazytank_restore_base_wall` | 0x09F7A9 / 0x09FF0C | base-wall item on / off |
+| `crazytank_draw_level_pieces` / `crazytank_draw_shells` | 0x0A805C / 0x07CBF6 | sprite set by level / shells by kind |
 
 ## Open questions
 

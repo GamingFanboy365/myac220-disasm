@@ -40,6 +40,19 @@ Code entry points *(code, bank 3)*:
   "LEVEL 02", where the obstacle is a square ring.
 - The [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move; the red square must not touch objects of changing shape and speed.
 
+*(code, bank 3, tenth pass)*
+
+- **11 levels** ([0x1612], 0-based). Reaching the goal within 3 pixels gives **SCORE + 1000** and
+  COMPLETED! *(code; SCORE 01000 observed)*. Touching an obstacle restarts the level and adds one
+  step to the LIFE bar [0x1628]; when the bar is full (0x0D) the game is over (state 0x25E)
+  (`overmaze_update_square` 0x095A77).
+- The D-pad shifts the whole maze around the moving square ([0x1616]/[0x1617],
+  `overmaze_move_world` 0x0954E6). The square starts moving on any key and then follows its route
+  by itself.
+- Levels 2, 4, 5, 6, 7, 9, 10 and 11 have their own update routines (0x095103–0x0958BD, from
+  `overmaze_level2_update` to `overmaze_level11_update`); levels 9 and 11 use a round hit test
+  (distance 0x0D).
+
 ## Controls
 
 | Button | Action |
@@ -81,7 +94,10 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `overmaze_state_play` / `overmaze_draw_scene` | 0x095C18 / 0x095069 | state 601: updates, drawing |
 | `overmaze_state_message` | 0x095CF7 | states 602/605/606: banner, then next level (600) or exit (603) |
 | `overmaze_handle_fade_request` | 0x0947A5 | fade request in [0x1602] |
+| `overmaze_update_square` / `overmaze_move_world` | 0x095A77 / 0x0954E6 | goal +1000, touches fill the LIFE bar / D-pad shifts the maze |
+| `overmaze_level2_update` … `overmaze_level11_update` | 0x095103 … 0x0958BD | per-level moving obstacles |
 
 ## Open questions
 
-- How much a touch costs; number of levels.
+- (Answered: a touch restarts the level and adds one step to the LIFE bar, full at 0x0D; 11
+  levels *(code)*.)

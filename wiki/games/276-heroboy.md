@@ -49,6 +49,17 @@ Code entry points *(code, bank 3)*: case 276 of the program's main switch, at 0x
   the game ends (state 605, sfx 4) (`heroboy_update_saucers` 0x08C068). This fits the observed
   star burst and drop of the energy bar.
 - The score stayed 00000 in both runs: nobody was rescued.
+- *(code, tenth pass)* **Rescues** (`heroboy_rescue_people` 0x08BBEF): the boy in the air
+  touching a person at a window carries it; when he lands (y > 0xA9) the person is set down and
+  walks off to the left, with sfx 8 and **SCORE + 30**. There are 30 windows over the four
+  buildings, and after 1 500 frames of play each building gets two people instead of one
+  (`heroboy_count_play_time` 0x08C279). At the energy-out banner the better of SCORE and the best
+  score is kept (`heroboy_end_banner` 0x08C5C7).
+- **Energy** is drained by the people waiting at windows as well as by saucers: the same routine
+  counts it down and ends the game at 0 (state 0x25D, sfx 4) *(code)*. *(observed)* In an idle
+  4 000-frame run (`-c 276`, `MYAC_WATCH=1703`) the energy started at 6 and fell to 0 by frame
+  3 906: four steps were written from 0x08BC5B in the people routine and two from 0x08C199 in
+  `heroboy_update_saucers`. An earlier version of this article had saucers as the only drain.
 
 ## Controls
 
@@ -104,8 +115,11 @@ None found.
 | [0x1605] | RAM | state 600–605 |
 | [0x16FC] / [0x16FD] / [0x1703] | RAM | boy x / y (0x1D top, 0xC8 ground) / energy |
 | [0x160B]–[0x160D] | RAM | the numbers on the result screen |
+| `heroboy_rescue_people` | 0x08BBEF | people at windows: drain energy; carried and set down for +30 |
+| `heroboy_count_play_time` / `heroboy_end_banner` | 0x08C279 / 0x08C5C7 | two people per building after 1 500 frames / energy-out banner, best score |
 
 ## Open questions
 
-- How a rescue is made at a window and what it scores. (Answered: holding A flies the boy up;
-  the game ends when the energy reaches 0, one per saucer touched *(code)*.)
+- (Answered: holding A flies the boy up; touching a person at a window carries it, and landing
+  sets it down for 30 points; the energy falls with every saucer touched and also while people
+  wait at windows, and the game ends at 0 *(code; observed energy writes from both)*.)

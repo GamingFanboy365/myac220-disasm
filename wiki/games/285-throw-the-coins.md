@@ -31,16 +31,27 @@ Code entry points *(code, bank 3)*: case 285 of the program's main switch, at 0x
   item, perhaps bread or a pastry (3). A small red arrow marks the type in use.
 - The boy stands at the front; a red aiming cross moves over the fountain, and a vertical blue
   power bar beside him fills and empties.
-- A throw that lands in the pot adds points shown on the spot: a gold coin **+10**, a silver coin
-  **+6** (one shown as "+6"), the brown item **+3** (score steps 0 → 10 → 18 → 24 → 30 → 33 → 36;
-  the per-type values are *inferred* from which count went down at each step). Misses add
-  nothing.
+- A throw that lands in the pot adds points shown on the spot (score steps 0 → 10 → 18 → 24 → 30
+  → 33 → 36 in one run). An earlier version of this article read these as fixed values per type
+  (gold +10, silver +6, brown +3). The points depend on the zone of the pot as well as the type:
+  inner zone gold / silver / brown **8 / 6 / 3**, outer zone **10 / 8 / 5**
+  (`throwthecoins_score_throw` 0x076112) *(code, tenth pass)*. *(observed)* In a `-c 285` run with
+  A every 45 frames the SCORE word [0x162A] went 0 → 8 → 16 → 19 → 22 → 25 → 31 → 37 → 43 → 49 →
+  55: two golds at 8, three browns at 3 and five silvers at 6, all inner-zone values, where the
+  first run's gold had scored 10. Misses add nothing.
+- After each throw the boy moves on to one of 14 spots (table 0xB2E3), and each level gives
+  10 throws and a stock from table 0xB2B3 (`throwthecoins_next_spot` 0x073C46) *(code)*.
 - When all the throwables were used with SCORE 36 ≥ 30, "LEVEL 2" followed: **MISSION 40**, score
   back to 0, and a new stock of 3 gold, 4 silver, 2 brown *(observed)*.
-- What happens when the stock runs out below the mission was not seen in play. *(code)* At the end
-  of a level `throwthecoins_level_result` (0x0764A6) shows banner frame 0 with sfx 0x1B when SCORE
-  [0x162C] ≥ MISSION [0x1603] (cleared), otherwise frame 5, the failure banner, with sfx 0x05
-  (frame 4 is shown instead when [0x1602] is set; what that flag means was not followed).
+- What happens when the stock runs out below the mission was not seen in play. *(code, corrected
+  in the tenth pass)* [0x1602] is set to 1 when SCORE [0x162A] reaches MISSION [0x162B]. At the
+  end of a level `throwthecoins_level_result` (0x0764A6) shows banner frame 4 of sprite 0xA5 with
+  sfx 0x1B when [0x1602] is clear (mission missed; then back to the menu), frame 0 when the last
+  level [0x1603] is done (then the menu), and otherwise frame 5 and the next level. An earlier
+  version had frames 0 and 5 the other way round and read [0x162C] / [0x1603] as SCORE /
+  MISSION. *(observed)* At the end of level 1 with SCORE 55 ≥ 30 the banner read
+  **COMPLETED!** (frames 2 040–2 100), so frame 5 is the clear banner; [0x1602] was written 1 at
+  frame 2 015 and LEVEL [0x162C] went 1 → 2 at frame 2 145.
 - Controls checked in a later run: B at frame 400 left the red type arrow on the gold coin; Left
   held at frames 500–540 moved it to the brown item (wrapping round), Up did nothing, and Right
   moved it back to the gold coin *(observed)*. In play the code reads only Left, Right (also held)
@@ -58,8 +69,10 @@ Code entry points *(code, bank 3)*: case 285 of the program's main switch, at 0x
 
 ## Screens and modes
 
-LEVEL n → throws → next level *(observed)*. The failure case was not reached; in code it shows the
-failure banner (frame 5 of sprite 0xA5) at the end of the level.
+LEVEL n → throws → COMPLETED! → next level *(observed)*. The failure case was not reached; in code
+it shows the failure banner (frame 4 of sprite 0xA5, sfx 0x1B) and returns to the menu, and after
+the last level frame 0 and the menu *(code)*. [0x1603] held 9 in the run, which suggests nine
+levels *(inferred)*.
 
 ## Graphics
 
@@ -91,11 +104,15 @@ None found.
 | `throwthecoins_handle_input` | 0x073FA9 | Left/Right and A, the only keys read in play |
 | `throwthecoins_fly_throwable` | 0x0742B1 | the thrown coin's flight (3D, sine/cosine) |
 | `throwthecoins_draw_hud` / `throwthecoins_draw_stock` | 0x073AC4 / 0x0741D9 | LEVEL, MISSION, SCORE / the three types and counts |
-| `throwthecoins_level_result` | 0x0764A6 | cleared or failure banner |
-| [0x1603] / [0x162C] | RAM | MISSION / SCORE |
+| `throwthecoins_level_result` | 0x0764A6 | banner: frame 4 missed, 0 last level done, 5 cleared |
+| `throwthecoins_score_throw` | 0x076112 | points by zone and type: inner 8/6/3, outer 10/8/5 |
+| `throwthecoins_next_spot` | 0x073C46 | the boy's next of 14 spots; stock and 10 throws per level |
+| [0x162C] / [0x162A] / [0x162B] | RAM | LEVEL / SCORE / MISSION *(observed: 1 → 2, 0 → 55, 30)*; corrected from "[0x1603] / [0x162C] MISSION / SCORE" |
+| [0x1603] / [0x1602] | RAM | the last level (9 in the run) / mission reached |
+| [0x1643]–[0x1645] / [0x1646] | RAM | stock of the three types / throws left |
 
 ## Open questions
 
-- The exact role of the power bar and how the aiming cross moves; whether hitting the urn's rim
-  scores less; what follows the failure banner. (Answered: B is not used; Left/Right choose the
-  type.)
+- The exact role of the power bar and how the aiming cross moves. (Answered: B is not used;
+  Left/Right choose the type; the pot has an inner and an outer zone with different points, and
+  the failure banner returns to the menu *(code)*.)

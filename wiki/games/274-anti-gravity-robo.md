@@ -55,6 +55,15 @@ Code entry points *(code, bank 3)*:
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move, A to jump and B to switch the direction of gravity, and
 describes collecting treasure while turning the world upside down.
 
+*(code, bank 3, tenth pass)*
+
+- Items (sprite 0xA7) add their value to SCORE [0x1652] with a floating pop-up
+  (`antigravityrobo_collect_items` 0x0724BA, `antigravityrobo_score_popup` 0x072700); the values
+  per item were not read.
+- Springs bounce the robot with a per-level strength of 0x16–0x24 (sfx 0x14)
+  (`antigravityrobo_springs` 0x0721D5); moving platforms in six motion kinds carry it
+  (`antigravityrobo_moving_platforms` 0x071BE9).
+
 ## Controls
 
 | Button | Action |
@@ -113,8 +122,11 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | [0x1630]–[0x1633] | RAM | robot position |
 | [0x164C] | RAM | gravity: 0 down, 1 up |
 | [0x1658] | RAM | TIME |
+| `antigravityrobo_collect_items` / `antigravityrobo_score_popup` | 0x0724BA / 0x072700 | items add to SCORE, pop-up |
+| `antigravityrobo_springs` / `antigravityrobo_moving_platforms` | 0x0721D5 / 0x071BE9 | springs / six kinds of moving platform |
 
 ## Open questions
 
-- What the gem, orb and cube items give. (A is the gravity switch, Up the jump, and the 70-frame
+- What each of the gem, orb and cube items is worth: all items add points to SCORE *(code)*, but
+  the values were not read. (A is the gravity switch, Up the jump, and the 70-frame
   TIME step is the game's own *(code)*.)

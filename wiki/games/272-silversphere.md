@@ -47,6 +47,18 @@ Code entry points *(code, bank 3)*:
   turns blue-green and sinks, **FAIL!** appears, the screen darkens and the level restarts.
 - When TIME reaches 00, **TIME UP** appears in red and the level restarts.
 
+*(code, bank 3, tenth pass)*
+
+- A crate pushed into water sinks and turns that tile into floor (sfx 0x0D)
+  (`silversphere_ball_vs_board` 0x0776A1).
+- The ring opens once both plates are pressed: a crate on plate A and the second block kind (0x2B)
+  on plate B (`silversphere_check_plate_a` 0x078FC6, `silversphere_check_plate_b` 0x07921D,
+  `silversphere_update_ring` 0x0786C1). Reaching the ring scores **TIME × 2 + 10**; nine levels.
+- TIME goes down by 1 every 0x1E game frames, with a warning sound below 10 and TIME UP at 0
+  (`silversphere_count_time` 0x0799BD).
+- Moving objects (kinds 0x7C and 0x93) blow up the ball, crates and other objects they meet
+  (`silversphere_update_mover` 0x078926).
+
 ## Controls
 
 | Button | Action |
@@ -90,8 +102,11 @@ Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/
 | `silversphere_state_message` | 0x079DE6 | states 602/603/606/608: banner, then retry/next level (600) or exit (604) |
 | `silversphere_handle_fade_request` | 0x076CEE | fade request in [0x1603] |
 | [0x1606] | RAM | state 600–608 |
+| `silversphere_ball_vs_board` | 0x0776A1 | pushing; a crate in water becomes floor |
+| `silversphere_check_plate_a` / `silversphere_check_plate_b` / `silversphere_update_ring` | 0x078FC6 / 0x07921D / 0x0786C1 | plates open the ring; TIME × 2 + 10 on reaching it |
+| `silversphere_count_time` / `silversphere_update_mover` | 0x0799BD / 0x078926 | clock / moving objects that blow things up |
 
 ## Open questions
 
-- How the gap to the goal is crossed (pushing the crate into the water as a bridge is a guess);
-  what scores points.
+- (Answered: a crate pushed into water becomes floor; reaching the ring scores TIME × 2 + 10
+  *(code)*.)
