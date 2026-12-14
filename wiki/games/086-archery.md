@@ -45,7 +45,10 @@ Code entry points *(code, bank 1)*:
 
 *(code, bank 1)*
 
-- **3 rounds of 10 arrows** ([0x1604] round 0–2, [0x1605] arrows shot in the round).
+- **3 rounds of 10 arrows** ([0x1604] round 0–2, [0x1605] arrows shot in the round). *(Tenth
+  pass, code.)* The ten arrow icons start at x 0xD2, 10 pixels apart, at y 0xF0, and are reset at
+  the start of each round (`archery_reset_arrows` 0x0B4F3C, called by `archery_init` and
+  `archery_round_end`).
 - **Wind:** a new random wind after each arrow: direction [0x1663] from rand(100), speed [0x1664]
   from rand(15), shown as d.d m/s (`archery_new_wind` 0x0B4ED7, `archery_draw_wind` 0x0B5160).
   The speed band (up to 5, up to 10, above) sets further values used in flight.

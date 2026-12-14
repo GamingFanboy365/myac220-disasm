@@ -44,6 +44,28 @@ Code entry points *(code, bank 1)*:
 - *(code)* TIME drops one step every 30 game frames, i.e. every 60 frames at the 2-frame wait: real
   seconds, as observed. At 0 a time-up message shows. Each level starts with 3 lives, TIME 99 and
   empty homes; there are **8 levels** ([0x1600] 0–7), each with its own lane set-up.
+- *(code, bank 1, tenth pass; level 2–7 objects observed with `-c 84` and
+  `MYAC_POKE` setting the level at frame 30)* **What each level adds.** The road always has 20
+  cars in four rows (y 0x8C, 0xA0, 0xB4, 0xC8; three lanes were seen in play). The river and the
+  strip differ by level (`crossing_setup_*` and `crossing_*_update_*` routines,
+  0x0484DE–0x04AD62):
+  - **crocodiles** on levels 3, 4 and 6: landing toward the head end, or near it while the jaws
+    are open, kills the frog (`crossing_river_update_l3` 0x04AD62; head and jaws inferred);
+  - **sinking pads** (frames 8–0x0B) on levels 6–8, which start sinking when the frog lands
+    (`crossing_river_update_l6` 0x0497F8, `crossing_river_update_l7_l8` 0x049D57);
+  - **spike traps** on levels 2 and 5: frame 0 is safe, frames 1–2 kill, the frame steps every
+    30–59 frames (`crossing_traps_update_l2` 0x04A15D, `crossing_traps_update_l5` 0x04A312);
+  - **crumbling tiles** on level 5: a frog may stand 16 frames on an intact tile before it breaks,
+    and falls 16 frames later; a broken tile kills at once (`crossing_tiles_update_l5`
+    0x04A4C7);
+  - **shell creatures** on levels 2 and 5, deadly to touch (`crossing_shells_update_l2`
+    0x04A6D2).
+- *(code, tenth pass)* **Drowning:** in a river row the frog rides the object it overlaps; over
+  none it drowns (sfx 0x6D and 0x6E), and carried past x 9 or 0x136 it dies
+  (`crossing_river_update_l1` 0x04AB26).
+- *(code, tenth pass)* **Homes:** five frogs home clear the level (message 0x0C). Level 7 accepts
+  a frog home only at x 0x38–0x7F or 0xB8–0xFF and level 8 only at 0x70–0xB8 (message 0x0D);
+  elsewhere the frog dies (`crossing_frog_reach_home` 0x04B684).
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move and A to jump, and the aim as getting the frog safely to the
 other side.
@@ -90,6 +112,9 @@ Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/
 | Routine or RAM | Address | Role |
 |---|---|---|
 | `crossing_main` / `crossing_init` | 0x04C35A / 0x04B491 | per-frame handler (table 0xC798) / set-up on entry |
+| `crossing_river_update_l1` / `_l3` / `_l4` / `_l6` / `_l7_l8` | 0x04AB26 / 0x04AD62 / 0x0493FE / 0x0497F8 / 0x049D57 | river rows: riding, drowning, crocodiles, sinking pads |
+| `crossing_traps_update_l2` / `_l5`, `crossing_tiles_update_l5`, `crossing_shells_update_l2` | 0x04A15D / 0x04A312, 0x04A4C7, 0x04A6D2 | spike traps, crumbling tiles, shell creatures |
+| `crossing_frog_reach_home` | 0x04B684 | frogs home; five clear the level; narrow homes on levels 7–8 |
 | `crossing_level1_frame` … `8` | 0x04BD59 … 0x04BFCD | one frame of each level |
 | `crossing_setup_level1` … `8` | 0x04BD1C … 0x04BF89 | once per level: round reset, lanes |
 | `crossing_reset_round` | 0x048F98 | homes empty, lives 3, TIME 99 |
