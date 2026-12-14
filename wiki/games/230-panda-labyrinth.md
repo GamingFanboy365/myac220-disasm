@@ -44,6 +44,13 @@ Code entry points *(code, bank 4)*:
   right a stack of white panels and an orange cube mark the far end (exit? *(inferred)*).
 - Each D-pad press moves the panda one cube; walking into a crate pushes it one cube.
 - B restarted the level ("LEVEL 01" banner, TIME back to 00:00).
+- *(code, bank 4, seventh pass)* A D-pad step checks the cell ahead; a crate there is pushed one
+  cell on if the cell beyond is free (`pandalabyrinth_try_move` 0x020DD3,
+  `pandalabyrinth_push_crate` 0x022374, sfx 0x3A). The **exit** is the maze cell of type 5: when
+  the panda stands on it the level is cleared (`pandalabyrinth_panda_still` 0x02163B). Each maze
+  cell holds a type and up to two objects (crates, the panda and five other object groups with
+  their own sprites); moving an object in or out of a cell runs a trigger check on that cell
+  (0x0245A2, not traced).
 
 ## Controls
 
@@ -96,7 +103,14 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `pandalabyrinth_state_game_end` | 0x020400 | state 4: final banners → menu |
 | [0x1601] / [0x1600] / [0x1602] | RAM | state / frames in the state / level |
 | [0x1604] | RAM | elapsed time in seconds (max 59:59) |
+| `pandalabyrinth_build_maze` / `pandalabyrinth_draw_maze` | 0x02060F / 0x020A3A | cell map and object groups / one cube per cell |
+| `pandalabyrinth_try_move` / `pandalabyrinth_push_crate` | 0x020DD3 / 0x022374 | a step; push a crate one cell (sfx 0x3A) |
+| `pandalabyrinth_update_panda` / `pandalabyrinth_panda_still` | 0x0215FF / 0x02163B | panda states 0–4; the exit cell (type 5) clears the level |
+| `pandalabyrinth_update_crates` / `pandalabyrinth_crate_follow` | 0x022195 / 0x022235 | crates; a pushed crate slides with the panda |
+| 0x1606 / 0x1826 | RAM | cell map (row × 0x1A + col × 2) / crate records |
 
 ## Open questions
 
-- Whether crates on the magenta tiles open the exit at top right; whether there is an undo.
+- Which cell type the orange cube at top right is (the exit is type 5 *(code)*), and what the
+  cell trigger check (0x0245A2) does, for example whether crates on the magenta tiles open a way.
+  Whether there is an undo.

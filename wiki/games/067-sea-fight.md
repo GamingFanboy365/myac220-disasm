@@ -70,13 +70,44 @@ Code entry points *(code, bank 1)*:
   (`seafight_player_action` 0x0B5BEA). What action 3 does (probably staying put for a turn, which
   lets the pirates move, as seen) is *inferred*.
 - So to move: hold a direction (the marker shows the target cell), then press A.
+- *(seventh pass)* **A with no direction passes the turn**: the range markers fly out to the two
+  cells abeam of the ship, then the pirates move (`seafight_player_end_turn` 0x0B6593). The same
+  happens after every move.
+
+### Board, scoring and power-ups
+
+*(code, bank 1, seventh pass)*
+
+- The board is 10 × 10 cells of 24 pixels. The four corners hold whirlpools, and each level puts
+  2–4 islands (rand(3) + 2) on random free cells (`seafight_islands_init` 0x0701DA; three seen in
+  play).
+- **Ships to sink** per level, levels 1–8: 6, 8, 7, 8, 9, 9, 10, 11 (`seafight_level_pirates_init`
+  0x07D4B9). Level 1 starts with four pirates of the first kind.
+- **Cannon:** B fires both broadsides, to the cells abeam of the ship up to its range (2 at the
+  start) (`seafight_ship_aim_broadside` 0x070EDB). A ball landing on a pirate sinks it and leaves
+  a wreck.
+- **Points** (`seafight_add_sink_score` 0x072748): the three pirate kinds are worth 100, 200 and
+  600 when they crash, and 200, 400 and 800 when sunk by a cannonball. Every 2 000 points give
+  one more life, up to 3 (sfx 0x14). (The 300 points seen when two pirates collided fits a 100 and
+  a 200 crash *(inferred)*.)
+- **Whirlpools:** sailing into a corner whirlpool spins the ship for 64 frames, then it jumps to a
+  random free cell that is not a corner and has no pirate next to it, and spins 64 frames more
+  (`seafight_player_whirlpool` 0x0B65D3, sfx 0x5A).
+- **Power-ups** appear on random free cells after a ship is sunk (`seafight_powerups_place`
+  0x07226C). Sailing onto one (sfx 0x59) gives cannon range 3, or one of two modes: the ship drawn
+  translucent, or the ship drawn with an overlay (`seafight_player_sail` 0x0B6312,
+  `seafight_draw_player_ship` 0x0B6133). The modes end after 6 turns; if the overlay mode ends
+  while the ship is on a cell marked 0xA, the ship is lost (`seafight_end_pirate_turn` 0x07F25A).
+  What each mode protects against was not traced.
+- **Pirates** move toward the player one cell a turn and fire a broadside on arrival (sfx 0x57)
+  (`seafight_pirates_plan` 0x07DC58, `seafight_pirate_sail` 0x07EF42).
 
 ## Controls
 
 | Button | Action |
 |--------|--------|
 | D-pad (hold) | aim at one of the eight neighbouring cells; the marker shows it *(code, 0x0B5C87)*; alone it does not move the ship *(observed)* |
-| A | with a direction held: sail to the aimed cell; without: action 3 *(code, 0x0B5BEA)*. In play: a target ring next to the ship, then the pirates move *(observed)* |
+| A | with a direction held: sail to the aimed cell; without: pass the turn *(code, 0x0B5BEA, 0x0B6593)*. In play: a target ring next to the ship, then the pirates move *(observed)* |
 | B | fires cannonballs from the ship's sides; pirates move *(observed)* |
 | Back | the shared "paused" box *(observed)* |
 
@@ -128,8 +159,19 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `seafight_player_input` | 0x07FEC7 | state 2: D-pad aim, then A/B |
 | `seafight_aim_direction` / `seafight_player_action` | 0x0B5C87 / 0x0B5BEA | eight directions; A sail / wait, B fire |
 | `seafight_player_ship_update` | 0x0B68CF | game-over check, then the ship's action handlers |
+| `seafight_player_end_turn` | 0x0B6593 | action 3: range markers, then the pirates' turn |
+| `seafight_player_sail` / `seafight_player_whirlpool` | 0x0B6312 / 0x0B65D3 | sail; power-ups; whirlpool spin and jump |
+| `seafight_ship_aim_broadside` / `seafight_cannonballs_update` | 0x070EDB / 0x07148C | broadside targets / cannonballs |
+| `seafight_add_sink_score` | 0x072748 | 100/200/600 crash, 200/400/800 by cannon; a life every 2 000 |
+| `seafight_level_pirates_init` | 0x07D4B9 | ships to sink per level and the first pirates |
+| `seafight_powerups_place` | 0x07226C | power-ups after a sinking |
+| `seafight_pirates_plan` / `seafight_pirates_update` | 0x07DC58 / 0x07F939 | pirates' turn |
+| `seafight_end_pirate_turn` | 0x07F25A | back to the player; power-up modes end after 6 turns |
+| `seafight_islands_init` / `seafight_whirlpools_init` | 0x0701DA / 0x07002A | 2–4 islands / corner whirlpools |
+| 0x1618 | RAM | map 10 × 10 (0 water, 1 whirlpool, 3 player, 4–6 pirates, 7–9 power-ups) |
 
 ## Open questions
 
-- The role of the whirlpools and of the green-flag ship; what action 3 (A with no direction)
-  does. (Answered: hold a direction, then A, to sail *(code)*; the wheels are lives.)
+- The green-flag ship (probably another pirate kind *(inferred)*), and what the two power-up modes
+  protect against. (Answered: hold a direction, then A, to sail; A alone passes; whirlpools
+  throw the ship to a random cell; the wheels are lives *(code)*.)

@@ -45,6 +45,20 @@ Code entry points *(code, bank 3)*:
 - A second direction press a few frames after the first, still holding A, did not move the
   square again; release and press again seems to be needed *(inferred)*.
 
+### Rules *(code, bank 3, seventh pass)*
+
+- Holding A on a numbered square grabs it and shows arrows on each side that is on the board and
+  empty or a target (`movesquares_grab_square` 0x09D6AB, `movesquares_free_directions`
+  0x09D7DF). A direction then slides it one cell (0x22 pixels); its number and STEPS go down by
+  one, and a square whose number reaches 0 is used up (`movesquares_move_square` 0x09CE0E).
+- **The level ends when STEPS reaches 0.** The board is then compared with the level's goal
+  layout: if they match the level is solved (sfx 5), otherwise it failed (sfx 0x1B)
+  (`movesquares_draw_cursor` 0x09D9B2). A solved level shows a banner and goes on to the next; a
+  failed one shows another banner, fades out and **restarts the level**
+  (`movesquares_level_clear` 0x09DC55, `movesquares_level_failed` 0x09DD05).
+- There are **10 levels**; after the tenth a final banner shows and the game exits to the menu
+  (`movesquares_game_complete` 0x09DBF7).
+
 ## Controls
 
 | Button | Action |
@@ -57,7 +71,8 @@ Code entry points *(code, bank 3)*:
 ## Screens and modes
 
 LEVEL n → play *(observed)*. The level was not solved in the runs, so the clear screen was not
-seen.
+seen. States [0x1601]: 0 set-up, 1 banner, 2 play, 3 a square moving, 4 end of level (solved or
+failed), 5 game complete (table 0xB183) *(code)*.
 
 ## Graphics
 
@@ -81,9 +96,22 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 
 *(code, bank 3)* `movesquares_main` (0x09CA37) is the per-frame handler; `movesquares_init`
 (0x09CA63) runs on entry; `movesquares_draw_sprite_pair` (0x0B243A) is its drawing wrapper. Game
-routines have not been named.
+routines:
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `movesquares_run_state` | 0x09CACD | state switch; state 0 set-up |
+| `movesquares_load_level` | 0x09CB76 | board, squares, STEPS and LEVEL for level [0x1602] (table 0xB089) |
+| `movesquares_handle_input` | 0x09CD1F | D-pad cursor, A grab/release, B restart |
+| `movesquares_grab_square` / `movesquares_free_directions` / `movesquares_draw_arrows` | 0x09D6AB / 0x09D7DF / 0x09D73C | grab and show the free sides |
+| `movesquares_move_square` / `movesquares_animate_move` | 0x09CE0E / 0x09D2FD | move one cell; state 3 slide |
+| `movesquares_draw_cursor` | 0x09D9B2 | cursor; at STEPS 0 compares the board with the goal |
+| `movesquares_level_banner` | 0x09DB42 | state 1 |
+| `movesquares_level_clear` / `movesquares_level_failed` / `movesquares_game_complete` | 0x09DC55 / 0x09DD05 / 0x09DBF7 | next level / restart / final banner and exit |
+| 0x1628 / 0x160F | RAM | board 5 × 5 / goal board |
+| [0x1607] / [0x1602] / [0x1603] | RAM | STEPS / level 0–9 / solved flag |
 
 ## Open questions
 
-- Must every square use up its number exactly, or only reach a target? What happens when STEPS
-  reaches 0 without a solution?
+- What the goal layouts are for each level (the board must match the goal 0x160F when STEPS
+  reaches 0; a mismatch restarts the level *(code)*).

@@ -43,7 +43,9 @@ Code entry points *(code, bank 4)*:
 - The clock runs at about real time (080 at frame 440, 067 at frame 1199).
 - Without A held, the player's boat stays at the bottom while the green boat races away.
 - The end of the race (time-out or finish) was not reached in play.
-- *(code, bank 4)* Course objects: a boost (top speed 320 for 120 frames), a bump (speed − 64,
+- *(code, bank 4)* The player's normal top speed is **280** (0x118); a boost raises it, and when
+  the boost time runs out the top speed is set back to 280 (`motorboat_boost_timer` 0x03DCF9,
+  sixth pass). Course objects: a boost (top speed 320 for 120 frames), a bump (speed − 64,
   pushed aside), a spin (speed halved; the speed then falls 4 a frame while spinning), a crash
   (speed 0, keys ignored for a while), and point pick-ups of +60, +40 and +20
   (`motorboat_player_touch` 0x03E0CB). The **winner is the first boat over the finish line**, not
@@ -101,6 +103,9 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `motorboat_move_player` | 0x03D511 | distance; finish line |
 | `motorboat_player_touch` / `motorboat_cpu_touch` | 0x03E0CB / 0x03F84C | boost, bump, spin, crash, points |
 | `motorboat_check_finish` | 0x03FDD1 | first boat over the line wins |
+| `motorboat_boost_timer` | 0x03DCF9 | boost time [0x163A]; at 0 top speed [0x162E] back to 280 |
+| `motorboat_spawn_finish_object` | 0x03DF24 | once the player's distance reaches [0x160B]: an object of kind 0x0A (the finish line *inferred*) |
+| `motorboat_animate_player` / `motorboat_player_pose` | 0x03D86D / 0x03D8FA | boat pose: still, straight, steering either way, spinning (seventh pass) |
 | `motorboat_add_points` | 0x03FDFF | SCORE boxes |
 | `motorboat_draw_player_speed` / `_draw_cpu_speed` | 0x07BE04 / 0x07BE46 | speed gauges |
 | `motorboat_update_time` | 0x03CD61 | TIME; 0 before the finish → message 4 (time up) |

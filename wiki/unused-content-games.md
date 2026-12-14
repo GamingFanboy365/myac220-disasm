@@ -198,6 +198,17 @@ Up moved the aim from 1 to 0x13, Down from 1 to 0x48 and on to 0x37, Left from 1
 the fish turned on screen *(observed)*. Found while checking the sixth naming pass. See
 [Color Bead Loops](games/087-color-bead-loops.md).
 
+### Ice Hockey: graded shot power that is never used (bank 3)
+
+`icehockey_tap_power` (0x0600D9, called from the swing at 0x06154D) copies the three tap counters
+of key index 0x0A and their sum, then sets `R1 = 6` at 0x060115 and jumps to the exit at 0x060116.
+The if-chain after the jump, 0x060118–0x0601AF, would grade the counters into a power of 0–9, but
+nothing jumps into it, so every shot has power 6 *(code)*. In a run with A held for 30 frames at a
+time, the power word (RAM 0x1637) was written with 6 on every shot *(observed with
+`MYAC_WATCH=1637`)*. A code-only finding: nothing on screen shows it. Probably a tap-for-power
+feature that was switched off *(inferred)*. Found in the seventh naming pass. See
+[Ice Hockey](games/029-ice-hockey.md).
+
 ### Re-found known items
 
 The scan found these again without being told about them, which suggests it works: Monkeys' A+B

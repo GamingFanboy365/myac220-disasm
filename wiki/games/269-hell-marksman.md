@@ -62,6 +62,23 @@ Code entry points *(code, bank 3)*:
   0xB4DF: types 1, 4, 6 every 7; type 3 every 10; types 5, 7 every 12; type 2 does not walk this
   way) and turn at walls, ledge ends and sometimes at random (`hellmarksman_enemy_walk_step`
   0x042BAF, `hellmarksman_enemy_try_left` 0x042C5B).
+- *(code, seventh pass)* **The two timed items.** Item 4 sets [0x1615] = 1 for 1 000 frames: new
+  arrows use sprite 0x8D instead of 0x85 (0x040B96), and each arrow hit takes
+  **2** hit points instead of 1 from an enemy that has more than 1 left (0x047F31, write at
+  0x047F59; also 0x0480AC). Item 5 sets [0x19EF] = 1 for 600 frames: a **shield**, sprite 0xA2
+  drawn round the archer (`hellmarksman_draw_shield` 0x03F5C0), and while it is on the play state
+  skips `hellmarksman_check_player_hit` (test at 0x040A5A), so enemies cannot hurt the archer.
+- *(code, seventh pass)* **Wrap-around.** The archer, enemies, items and arrows wrap round the map
+  edges, and a "ghost" copy is drawn at the far edge while an object is crossing
+  (`hellmarksman_wrap_objects` 0x045843, `hellmarksman_update_wrap_ghosts` 0x045163). (The first
+  routine was called `hellmarksman_move_player` before.)
+- *(code, seventh pass)* **Blocks.** The map has three special blocks: breakable (sprite 0xCA),
+  bounce (0x22) and vanishing (0x24). Jumping into a breakable or vanishing block from below
+  (`hellmarksman_check_head_bump` 0x045F7C, `hellmarksman_hit_block` 0x04608C) breaks the first
+  (sfx 0x14) or makes the second disappear; a vanished block comes back after 0x78 ticks
+  (`hellmarksman_update_block_effects` 0x03EB42). An arrow that hits a bounce block bounces off
+  instead of sticking (`hellmarksman_arrow_hit_wall` 0x043818). Stuck arrows blink and are freed
+  after a while (`hellmarksman_arrow_blink` 0x03DD00).
 - *(code, fourth pass)* The scrolling levels (level index 3–7, shown as LEVEL 4–8) move the view in
   16-pixel map steps when the archer nears an edge (`hellmarksman_scroll_left` … `_down`,
   0x048390–0x0484E8). Only level 4 has the **moving platforms** (five records, sprite 0x1F;
@@ -121,6 +138,11 @@ Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/
 | `hellmarksman_arrow_hit_enemies` | 0x047B89 | score by enemy type; may drop an item |
 | `hellmarksman_check_player_hit` / `hellmarksman_player_death` | 0x0473B4 / 0x03F4ED | half heart lost / death → game over |
 | `hellmarksman_apply_item` | 0x044FAE | item effects (types 1–6) |
+| `hellmarksman_draw_shield` | 0x03F5C0 | item 5's shield round the archer |
+| `hellmarksman_wrap_objects` / `hellmarksman_update_wrap_ghosts` | 0x045843 / 0x045163 | wrap round the map edges; ghost copies |
+| `hellmarksman_check_head_bump` / `hellmarksman_hit_block` | 0x045F7C / 0x04608C | break or vanish a block from below |
+| `hellmarksman_update_block_effects` | 0x03EB42 | block break, bounce flash, vanish and return |
+| `hellmarksman_arrow_hit_wall` | 0x043818 | arrow sticks (sfx 0x29) or bounces off a bounce block |
 | `hellmarksman_check_level_clear` | 0x044053 | all enemies dead, no items left |
 | `hellmarksman_draw_enemy_type1`…`7` / `hellmarksman_draw_enemy_dying` | 0x03A628–0x03C2F2 / 0x03D68E | seven enemy types; dying animations |
 | `hellmarksman_enemy_walk_step` | 0x042BAF | 2 px every 7/10/12 ticks by type |
@@ -130,9 +152,11 @@ Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/
 | [0x1601] | RAM | state (5 load, 2 banner, 1 play, 3 clear, 4 all clear, −1 game over) |
 | [0x1602] / [0x1603] / [0x1605] | RAM | score / health in half hearts (0–6) / level 0–7 |
 | [0x19EA] / [0x19EB] / [0x19EC] | RAM | player x / y / facing |
+| [0x1615] / [0x19EF] | RAM | item 4 (strong arrows) / item 5 (shield) active |
 | 0x1646 / 0x19F6 / 0x1ADA | RAM | enemy records (0x15 words; +0 hit points, +2 type 1–7) / 11 arrow records (next [0x1617]) / 8 item records |
 
 ## Open questions
 
-- What the two timed items do (types 4 and 5 in `hellmarksman_apply_item`). (Arrows as footholds,
-  the 11-arrow limit and the score counter are settled above *(code)*.)
+- What the two timed items look like on screen (not picked up in play). (Answered from code:
+  item 4 gives double-damage arrows, item 5 a shield; arrows as footholds, the 11-arrow limit and
+  the score counter are settled above *(code)*.)

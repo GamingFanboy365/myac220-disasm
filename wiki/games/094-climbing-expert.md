@@ -43,6 +43,29 @@ Code entry points *(code, bank 1)*:
 - The clock runs at about real time (01:10 at frame 200, 00:31 at frame 2600). No level end or
   game over was reached.
 
+### Rules *(code, bank 1, seventh pass)*
+
+- **Climbing is automatic.** The climber climbs by himself at speed [0x1613]; Up, A and B are
+  never read (`climbingexpert_player_input` 0x069127). Left/Right, newly pressed, either sidestep
+  to the other side of the same vine or jump to the next vine: there are three vines with two
+  columns each (columns 0–5). Near the top the game steers him to the middle vine by itself.
+- **Coins** in the climber's column give **10** points each (sfx 0x24,
+  `climbingexpert_coin_collect` 0x06A500). **Speed items** raise the climb speed by one, up to 6
+  (`climbingexpert_speed_item_collect` 0x06A5F4, sfx 0x89).
+- **Hazards**: flower boxes on the window sills, three kinds of falling objects and bombs. Any of
+  them in the climber's column hits him: he slides down 10 pixels a step and starts again from
+  speed 0 (`climbingexpert_player_hit` 0x069D5E, sfx 0x75); a bomb also flashes the palette
+  (sfx 0x2B, `climbingexpert_bomb_hit` 0x06AFAB). Hits cost no life and no time directly, only
+  height and speed. Orange arrows at the top edge warn of the columns where something is about
+  to drop (`climbingexpert_draw_warning_arrows` 0x069F2B).
+- **Time.** The level clock (01:10 at the start of level 1, *observed*) loses a second each second;
+  from 9 s down each second beeps (sfx 0x10), and when it runs out the level is lost
+  (`climbingexpert_draw_timer` 0x06958E).
+- **Goal.** At height 0x1CB5 the climber reaches the roof and the level is cleared
+  (`climbingexpert_player_update` 0x0696FF, `climbingexpert_player_at_top` 0x069E50).
+- The plants and furnishings in the windows are decoration only *(observed: hiding
+  `climbingexpert_draw_decor` 0x06B593 removes them)*.
+
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move and describes climbing each level to the top floor within a
 time limit.
 
@@ -50,16 +73,16 @@ time limit.
 
 | Button | Action |
 |--------|--------|
-| Left / Right | move to the next vine *(observed: Left moved the climber to the left vine)* |
-| Up | climb *(inferred)* |
-| A, B | not determined |
+| Left / Right | sidestep round the vine, or jump to the next vine *(observed: Left moved the climber to the left vine; code 0x069127)* |
+| Up, A, B | nothing: the climber climbs by himself *(code; observed: with Up, A or B held from frame 300 to 900 the height [0x1605] at frame 900 was 0x04A4, the same as with no input)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
 
 LEVEL 1 → play *(observed)*. In code: LEVEL n → play → level clear → next level, with **4
 levels** and two final banners after the fourth; a lost level shows a banner, then GAME OVER and
-the menu (no retry) *(code, bank 1)*. What loses a level (time out, a hit) was not traced.
+the menu (no retry) *(code, bank 1)*. Only the clock running out loses a level; hits only knock
+the climber down *(code, seventh pass)*.
 
 ## Graphics
 
@@ -93,7 +116,18 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `climbingexpert_lose_banner` / `climbingexpert_game_over_exit` | 0x0692F6 / 0x069360 | states 6 and 5: lost → GAME OVER → menu |
 | [0x1601] / [0x1600] | RAM | screen state / frames in the state |
 | [0x1602] | RAM | level (4 levels) |
+| `climbingexpert_player_input` / `climbingexpert_player_update` | 0x069127 / 0x0696FF | Left/Right only; climbing and scrolling |
+| `climbingexpert_player_hit` | 0x069D5E | hit: slide down, speed back to the start |
+| `climbingexpert_coin_collect` / `climbingexpert_speed_item_collect` | 0x06A500 / 0x06A5F4 | +10 / speed + 1 (max 6) |
+| `climbingexpert_check_hazards` / `climbingexpert_check_pickups` | 0x06B91A / 0x06B954 | hazards and pick-ups in the climber's column |
+| `climbingexpert_flowerbox_hit` / `_faller_a_hit` / `_faller_b_hit` / `_faller_c_hit` / `_bomb_hit` | 0x06A6EA / 0x06AA15 / 0x06ACDF / 0x06B297 / 0x06AFAB | the five hazard kinds |
+| `climbingexpert_draw_warning_arrows` | 0x069F2B | orange warning arrows |
+| `climbingexpert_draw_timer` | 0x06958E | clock; beeps from 9 s; out of time → lost |
+| `climbingexpert_script_spawn` | 0x06B77A | objects from the level script as the view climbs |
+| 0x160D / [0x1613] / [0x1605] | RAM | climber record / climb speed / height (top 0x1CB5) |
+| [0x1603] / [0x1607] | RAM | score / seconds left |
 
 ## Open questions
 
-- What is at the top of the building, and what happens when the climber is hit?
+- What the roof and goal sprite look like (not reached in play). (Answered from code: a hit slides
+  the climber down and resets his speed.)

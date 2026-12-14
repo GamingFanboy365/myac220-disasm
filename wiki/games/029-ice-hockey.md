@@ -60,9 +60,14 @@ offsets below are from it.
 - **Moving.** Left/Right move the skater 6 px, on a new press or every frame after 9 frames held,
   within x 0–0x104 (`icehockey_skater_input` 0x061324).
 - **Shooting.** A starts a shot (*observed*: +0x035 = 1 for 7 frames after each A press). The swing
-  power +0x037 = 1–9 comes from `icehockey_tap_power` 0x0600D9, which sums tap counters of key
-  index 0x0A (`icehockey_count_button_taps` 0x060027; the button behind key 0x0A is not
-  pinned). At swing frame 0x0A the stick hits the puck if it is within 0x12 px across and 5 px
+  power +0x037 is set from `icehockey_tap_power` 0x0600D9 (called at 0x06154D), which copies and
+  sums tap counters of key index 0x0A (`icehockey_count_button_taps` 0x060027) but then always
+  returns **6**: `R1 = 6` at 0x060115 is followed by a jump to the exit at 0x060116, so the
+  if-chain after it that would grade the taps 0–9 never runs *(code, seventh pass)*. So shot power
+  does not depend on tapping. *(observed)* With A held for 30 frames at a time
+  (`MYAC_WATCH=1637`), +0x037 was written with 6 at 0x06158F on every shot (frames 431, 551, 671,
+  791, 911), then the same frame with 0x1E at 0x0616DA (what that second write means was not
+  traced). At swing frame 0x0A the stick hits the puck if it is within 0x12 px across and 5 px
   down of the stick; its speed comes from the power plus rand(10), with sfx 0x60
   (`icehockey_hit_puck` 0x06233D).
 - **Serving.** While the clock runs a new puck comes in at speed 0x40 + (level + 1) × 0x40 / 10; a
@@ -82,6 +87,8 @@ offsets below are from it.
 | Left / Right | move the skater *(observed)* |
 | A | shoot *(code, 0x061324; observed: the shot flag is set on each press)* |
 | B, Up | no effect seen; the skater routines read only Left, Right, A and the tap key 0x0A *(code)* |
+
+Tapping does not change the shot: the power is always 6 (see *Rules*) *(code, observed)*.
 
 ## Settings screen
 
@@ -131,7 +138,13 @@ hit in 2 000 frames) and leaves the beat counter off *(observed)*. Its only stea
 
 ## Unused content
 
-None found yet. Checked: all four characters are selectable and change the colours in play.
+Checked: all four characters are selectable and change the colours in play.
+
+**Graded shot power** *(code, seventh pass)*: `icehockey_tap_power` 0x0600D9 adds up the tap
+counters and then returns 6 at once; the if-chain at 0x060118–0x0601AF that would turn the taps
+into a power of 0–9 sits after that jump and can never run. It looks like a tap-for-power feature
+switched off; nothing on screen shows it. See
+[Games: unused content](../unused-content-games.md).
 
 Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08) lists one unreached 473-word routine in bank 3 (0x060F43) that draws sprites through the record at [0x2184] *(code)*. None of it was run, so whether it draws anything is not known; see [Games: unused content](../unused-content-games.md).
 
@@ -154,7 +167,7 @@ game record at [0x2184].
 | `icehockey_set_level_targets` | 0x06398B | target and seconds per level (table 0xC9CF) |
 | `icehockey_run_clock` | 0x0639FE | one second per 120 ticks; beeps for the last nine seconds |
 | `icehockey_update_skater` / `icehockey_skater_input` | 0x06173C / 0x061324 | skater: move 6 px, A starts a shot |
-| `icehockey_count_button_taps` / `icehockey_tap_power` | 0x060027 / 0x0600D9 | tap counters of key 0x0A / swing power |
+| `icehockey_count_button_taps` / `icehockey_tap_power` | 0x060027 / 0x0600D9 | tap counters of key 0x0A / swing power, always 6 (graded chain 0x060118–0x0601AF unreachable) |
 | `icehockey_skater_swing` / `icehockey_hit_puck` | 0x0614E3 / 0x06233D | the swing / the stick meets the puck |
 | `icehockey_serve_puck` / `icehockey_move_puck` | 0x06267A / 0x062CD9 | new puck / puck motion and goal test |
 | `icehockey_update_opponents` / `icehockey_puck_vs_opponents` | 0x061900 / 0x062798 | goalkeeper and defenders |
@@ -167,7 +180,8 @@ game record at [0x2184].
 
 ## Open questions
 
-- Which button is key index 0x0A, whose taps set the swing power, and which of the 25/100/200
-  point cases is a goal. (A takes the shot *(code, observed)*.)
+- Which button is key index 0x0A, whose taps are counted (they no longer change the power), and
+  which of the 25/100/200 point cases is a goal. (A takes the shot *(code, observed)*.)
+- What the value 0x1E written to +0x037 at 0x0616DA after the power 6 is for.
 - (Answered: the slow clock is deliberate, 120 ticks per displayed second at one tick a frame
   *(code, observed)*.)

@@ -6930,6 +6930,674 @@
 0BE31C ; <= 0x40 and keep [0x162C] within 0x40 of [0x162D].  Only called from the unreachable case 0 of polarslotmachine_bet_state, so
 0BE31C ; its purpose is unknown (code; name a guess)
 
+# ==== eighth pass (bank 1) ====
+# --- rally / gtracing leftovers (eighth pass) ---
+09120F rally_draw_left_limit_marks
+09120F ; two sprites of set 0x88 frame 0 on the bottom line (y 0xEF), at x = -0xFC (the word at 0x9121, the left clamp of the lateral x in
+09120F ; rally_player_apply_steer) minus the bottom entry (+0xF0) of the line offset table [0x1721], + 0xA0, and 12 / 76 pixels left of it;
+09120F ; while the player's lateral x [0x1601] >= 0 they are placed off screen (code; what they show is not known: inferred, the edge
+09120F ; of the road beside a car that drifts left)
+0ABA37 gtracing_draw_left_limit_marks
+0ABA37 ; the same code with set 0x49, the table pointer [0x1727] and the word at 0x9925 (code; same normalised code as rally_draw_left_limit_marks)
+0ABBDA gtracing_draw_curve_warning
+0ABBDA ; while a warning kind [0x1721] is set (gtracing_course_curve_warning: 1-4 one way, 5-8 the other): sign set 0xB4 frame kind - 1 at
+0ABBDA ; x 0xB2, y 0x9F (sprite 0x8B), shown and cleared every 16 ticks of [0x1722] for four phases, then both words 0 (code; (observed)
+0ABBDA ; -c 42 with A held: [0x1721] = 1, 2 and 5 written at 0x0C5414 / 0x0C5422 / 0x0C5443)
+0ABE10 gtracing_draw_lap_sign
+0ABE10 ; after a lap ([0x16EB] = 1, set with the lap count +0x0A in gtracing_player_advance; [0x16F0] = laps done): set 0x6A frame = laps
+0ABE10 ; done at x 0x10A, y 0xAF (sprite 0x75), blinking every 32 ticks for 0xA0 ticks; nothing after the third lap (code)
+# --- jumpingmary (eighth pass): the whole game.  jumpingmary_reset_game clears 0x1600- and sets five RAM pointers (code 0x093ACB):
+#     [0x1632] = 0x1667 cell grid, [0x1633] = 0x1A81 actor table, [0x1634] = 0x1C81 balloon table, [0x1635] = 0x1D17 HUD fields,
+#     [0x1636] = 0x1D26 path stack.  Layouts (code; values observed with -c 44, RAM at frame 900, 0x1600-0x1D40):
+#     cell grid: [0x1605] x [0x1606] cells (9 x 9 in level 1) of 7 words, cell offset = (row * width + column) * 7:
+#       +0 x (column * 0x20 - row * 0x10), +1 height (row * 0x20, clamped), +2 depth (row * 0x10), +3 sprite slot of the top,
+#       +4 kind (0 empty, 1 cube, -1 cube whose top must be redrawn, -2 lift pad), +5 top colour step (finished at [0x1610]), +6 spare.
+#       Screen position: x = [0x1613] + x, y = (height + depth) / 2 + [0x1612] (jumpingmary_scroll_view moves this origin).
+#     actor table: up to 16 records of 0x20 words, count [0x1622]; record 0 is Mary:
+#       +0 kind (-1 Mary, -2 lift pad, -3 score pop-up, -4 bonus item, 1-3 enemies that follow a pattern, >3 enemies that chase Mary;
+#          0 free), +1 first of its 4 sprite slots, +2 tick, +3 state (Mary: 0 drop in, 1 falling onto the pyramid, 2 standing,
+#          3 hit, 4/5 on a lift, 6 level clear, 7 jumped off, 8 done), +4 cell, +5 target cell, +6/+7/+8 x/height/depth,
+#       +9/+0x0A/+0x0B target x/height/depth, +0x0C facing 0-3, +0x0D frame, +0x0E/+0x0F hop arc value / step (table 0x9A29, 16 steps),
+#       +0x10/+0x11 x/depth step, +0x12 arc flag (pop-up: lifetime), +0x13 direction 1-4 chosen, +0x14 sprite set (table 0x9AEB by kind),
+#       +0x15/+0x16/+0x17 pattern or animation step / base / length, +0x18 ticks per move (0x14), +0x19 ticks per hop step,
+#       +0x1A counter, +0x1B home cell (bonus item: points kind 2/3), +0x1C/+0x1D per-level revert limits (table 0x9B82),
+#       +0x1E/+0x1F hop phase counter / phase (0 crouch, 1 in the air, 2 falling off, 3 landing).
+#     balloons: [0x1623] records of 15 words: +0 sprite set, +1 first frame, +2 frame count, +3 moving, +4/+5 start x/y,
+#       +6/+7 end x/y, +8 ticks per frame, +9 sprite count, +0x0A sprite slot, +0x0B/+0x0C x/y, +0x0D frame, +0x0E tick.
+#     HUD fields: 3 records of 5 words (level, score, lives): +0 x, +1 y, +2 sprite slot, +3 digits, +4 redraw flag.
+#     path stack: words (a << 14) | (b << 12) | (c << 10) | cell, depth [0x1624]; [0x1625] = path still valid.
+#     Game variables: [0x1600] frame count, [0x1601]/[0x1602] far pointer of the level maps (0x1FDAA9), [0x1603] state (0 set up,
+#     1 banner, 2 play), [0x1609]/[0x160C]/[0x160A]/[0x160B] cell steps for directions 1-4 (+w, +w+1, -w, -w-1, times 7), [0x160D] grid
+#     size * 7, [0x160E] landing on a finished top turns it back, [0x160F] first top sprite, [0x1610] finished colour step,
+#     [0x1612]/[0x1613] view origin y/x, [0x1614] bonus items spawned (0-3), [0x1615] redraw every top, [0x1616] cube count / first
+#     actor sprite slot, [0x1618] next free sprite slot, [0x161B] level 0-15, [0x161C] level style (table 0x99B9), [0x161D]/[0x161E]
+#     score (32-bit, max 99999), [0x161F] points toward the next extra life, [0x1620] lives (5), [0x1626]-[0x162C] banner animation,
+#     [0x162D] banner request (0 level intro, 1 level clear, 2 all clear, 3 game over, -1 life lost), [0x162F] sprite order mode,
+#     [0x1630] cubes in the level, [0x1631] Mary was on a lift when hit ---
+093ACB jumpingmary_reset_game
+093ACB ; on screen entry (after jumpingmary_init): clear_ram_1600, the five pointers [0x1632]-[0x1636], [0x1601]/[0x1602] = 0x1FDAA9 (level
+093ACB ; maps), loads 8 meta-sprites of set 9 into 0x1637/0x1647, lives [0x1620] = 5, level [0x161B] = 0, state 0 (code)
+093A34 jumpingmary_set_state
+093A34 ; [0x1603] = arg: 0 set up the level, 1 banner, 2 play (code; jumpingmary_main switches on it)
+05C063 jumpingmary_state_setup
+05C063 ; state 0: style [0x161C] = table 0x99B9[level * 2], jumpingmary_setup_level, sprite order mode 2, state 1 (code)
+058E2F jumpingmary_setup_level
+058E2F ; (style): clears the actor table, reads the level header 0x99D9 + style * 5 (width, height, [0x160E], [0x160F], [0x1610]), the
+058E2F ; direction steps, then the map from the far table [0x1601] cell by cell: 0 empty, 1 cube, -1 Mary's start, values > 3 an enemy of
+058E2F ; that kind; fills the cell grid (x, height, depth) and the actors (drop in from height -0x190; Mary -0xC8), counts the cubes into
+058E2F ; [0x1630]; then jumpingmary_spawn_enemies, jumpingmary_setup_lifts, jumpingmary_setup_background, jumpingmary_hud_init (code)
+058DED jumpingmary_far_table_read
+058DED ; (lo, hi, index): far_read_word(far pointer + index) (code)
+093A7D jumpingmary_make_u32
+093A7D ; (hi, lo): returns hi << 16 | lo; used to build the far pointers 0x1Fxxxx of the level tables (code; same job as make_u32, not
+093A7D ; the same code)
+0950BF jumpingmary_spawn_enemies
+0950BF ; adds 0x9AF2[style] enemies of kind 2 or 3 (rand) at cells and with patterns from the far table 0x1FE0D0, and loads palette set
+0950BF ; 0x89/0x8C (kind 2) or 0x66/0x69 (kind 3) for them (code)
+058B3F jumpingmary_setup_lifts
+058B3F ; adds the level's lift pads (0x9B22[style * 2 + 1] of them, from the far table 0x1FE289: start and destination cell): actor kind
+058B3F ; -2, cell kind -2, sprite set 0xE6 (code; (observed) the two yellow arrow pads beside the pyramid)
+0586AC jumpingmary_setup_background
+0586AC ; (style): palette sets from tables 0x9A49/0x9AAB, palette set 0x6C, the balloon records (count [0x1623], ten words each from the
+0586AC ; far table 0x1FE01C), and the TEXT 0 tilemap 0x9A49[style * 5] (code)
+0589AE jumpingmary_hud_init
+0589AE ; draws the three HUD labels (set 0xCE frames 1-3, table 0x9B16) and fills the HUD field records, then jumpingmary_hud_update (code)
+0588D0 jumpingmary_hud_update
+0588D0 ; redraws each HUD field whose +4 flag is set: level [0x161B] + 1, score [0x161D]/[0x161E], lives [0x1620] (code)
+058418 jumpingmary_draw_number
+058418 ; (x, y, mode, value lo, value hi, digits, slot): draws a decimal number with sprites (div_s32 / mod_s32 per digit) (code)
+0583EE jumpingmary_scroll_background
+0583EE ; on odd frames of [0x1600]: text_scroll_by_deferred(0, 1, 1) (code; the chequered background drifts diagonally)
+059975 jumpingmary_draw_balloons
+059975 ; animates the balloon records and moves each one pixel per frame from its start to its end point, then back to the start (code;
+059975 ; (observed) light blue balloons drifting up)
+094BED jumpingmary_banner_update
+094BED ; state 1: banner machine [0x162C] chosen by [0x162D]: 1/2 "LEVEL nn" (set 0xD7) then START! (set 0xE1) and state 2; 3 level clear
+094BED ; (set 0x29, sfx 4): next level, after level 16 [0x162D] = 2; 4 all clear (set 0x2E) and 5 game over (set 0xDC, sfx 5) leave to the
+094BED ; catalog; -1 (life lost) waits 0x78 frames and resumes play (code)
+05BE13 jumpingmary_update_actors
+05BE13 ; state 2: for each actor: lift pads jumpingmary_lift_update, pop-ups rise and expire, others jumpingmary_actor_hop_update or
+05BE13 ; jumpingmary_actor_state_update, then jumpingmary_check_collisions; for Mary jumpingmary_scroll_view (code)
+05B3EA jumpingmary_actor_state_update
+05B3EA ; (actor): Mary's states: 0/1 drop onto the pyramid (sprite set 0x11C, then a 0-point pop-up), 3 hit (set 0xE8, bounces, then
+05B3EA ; jumpingmary_lose_life), 6 level clear (then banner 1, state 8); enemies: fall from above onto their cell, wait +0x18 ticks (1.5x
+05B3EA ; in levels 3-10), kinds 4/5 reset their revert counter (code)
+05AAD5 jumpingmary_actor_hop_update
+05AAD5 ; (actor): when standing, jumpingmary_actor_start_hop; else steps the hop phases +0x1F: crouch, in the air (jumpingmary_actor_hop_step),
+05AAD5 ; falling off the pyramid (gravity; off screen below y 0x117 for 60 ticks: jumpingmary_lose_life, every actor drops in again, sfx
+05AAD5 ; 0x18), landing (jumpingmary_actor_landed) (code)
+05A569 jumpingmary_actor_start_hop
+05A569 ; (actor): direction +0x13 (switch table 0x9996): 1 -> cell + [0x1609] (row + 1, down-left), 2 -> + [0x160C] (row + 1, column + 1,
+05A569 ; down-right), 3 -> + [0x160A] (row - 1, up-right), 4 -> + [0x160B] (row - 1, column - 1, up-left); sets the target and steps;
+05A569 ; Mary hopping onto an empty cell jumps off the pyramid (state 7); then jumpingmary_choose_direction for the next hop (code)
+05A315 jumpingmary_choose_direction
+05A315 ; (mode, actor): mode 0 (Mary): key held Left -> 1, Right -> 3, Up -> 4, Down -> 2; mode 1: every +0x18 ticks the next step of a
+05A315 ; pattern from the far table 0x1FE121; mode 2: jumpingmary_chase_direction (code; (observed) holding Left moved Mary's cell by
+05A315 ; +0x3F, Down by +0x46, Right by -0x3F)
+059DFC jumpingmary_actor_hop_step
+059DFC ; (actor): moves x and depth one step toward the target and the height along the arc table 0x9A29; at step 16 the hop ends (code)
+05A156 jumpingmary_actor_landed
+05A156 ; (actor): Mary on a cube: top colour step + 1 up to [0x1610] (or back to 0 when [0x160E]), sfx 0x15; on a lift pad: rides it
+05A156 ; (state 4, sfx 0x17); an enemy of kind > 3 turns the top back to 0 within its per-level limits, sfx 0x16 (code)
+05AED3 jumpingmary_lift_update
+05AED3 ; (actor): a ridden pad (+3 = 2) moves to its destination cell, then drops Mary there (state 5) and frees itself; an idle pad bobs
+05AED3 ; up and down by 2 pixels (code)
+05AE4A jumpingmary_step_toward
+05AE4A ; (actor, field, delta): field -1 when delta > 0, else +1 (moves +field toward +field+3) (code)
+05BA1C jumpingmary_check_collisions
+05BA1C ; (actor, index): Mary touching an enemy: sfx 0x18, state 3 (hit) and every enemy drops in again; touching a bonus item: removed,
+05BA1C ; 200/300-point pop-up; an enemy touching another actor: both drop in again with a 200-point pop-up (code; the last case inferred)
+05B96E jumpingmary_actors_touch
+05B96E ; (a, b): 1 when |dx| < 8, |dheight| < 0x14 and |ddepth| < 8 (code)
+05B27D jumpingmary_spawn_popup
+05B27D ; (kind, actor, reuse, add): a kind -3 actor at the actor's position, sprite set from table 0x9B42[kind * 4]; with add set, kind 1/2/3
+05B27D ; scores 100/200/300 (jumpingmary_add_score) and sfx 0x13 (code)
+05BD78 jumpingmary_add_score
+05BD78 ; (points): score [0x161D]/[0x161E] += points (max 99999), score field redraw; every 2000 points ([0x161F]) an extra life (max 99) with
+05BD78 ; sfx 0x14 (code)
+095014 jumpingmary_lose_life
+095014 ; lives [0x1620] - 1; with lives left Mary drops in again (home cell, or the lift she was on), else banner 3 (game over) (code)
+094AF4 jumpingmary_actor_respawn
+094AF4 ; (actor, mode): target = cell (1), cell = target (2) or both = home cell +0x1B (0); copies the cell position into +6..+0x0B, state 2
+094AF4 ; frame, clears the hop (code)
+05951D jumpingmary_scroll_view
+05951D ; (x, y): moves the view origin [0x1612]/[0x1613] to keep Mary's screen position within y 0x64-0xB4 and x 0x14-0xFA; if it moved,
+05951D ; jumpingmary_redraw_all (code)
+093A3F jumpingmary_redraw_all
+093A3F ; [0x1615] = 1 (every cube top is drawn again) and +0x0E = 1 in every actor (code)
+059B97 jumpingmary_update_cubes
+059B97 ; draws the tops that need it (meta-sprite 0x1637 + ([0x160F] + colour step)), counts the finished ones; all finished: level clear
+059B97 ; (Mary state 6, each enemy left becomes a 100-point pop-up); at 1/4, 1/2 and 3/4 finished a bonus item (jumpingmary_spawn_bonus) (code)
+059593 jumpingmary_spawn_bonus
+059593 ; (n): a kind -4 actor dropping in at a cell from table 0x9B52[style * 3 + [0x1614]], worth 200 (n = 0) or 300 points (code)
+0596EF jumpingmary_draw_actors
+0596EF ; draws every active actor at its projected position; an actor about to drop in shows a blinking marker (set 0xCE frame 0) on its
+0596EF ; cell; Mary blended while hit (code)
+094ABA jumpingmary_order_sprites
+094ABA ; (mode [0x162F]): sprite slots for tops and actors: 0 jumpingmary_compact_actors + jumpingmary_assign_sprites_by_row, 1
+094ABA ; jumpingmary_assign_sprites, 2 jumpingmary_compact_actors (code)
+093E54 jumpingmary_compact_actors
+093E54 ; removes free records (kind 0) from the actor table ([0x1622] - 1, [0x1621] bit 0 = clear the spare sprites) and sorts an index
+093E54 ; list of the actors (code)
+093D6F jumpingmary_assign_sprites
+093D6F ; gives the cube tops and then the actors consecutive sprite slots (code)
+093B65 jumpingmary_assign_sprites_by_row
+093B65 ; gives sprite slots row by row, an actor's slots next to the cell it stands on, so nearer objects cover farther ones (code)
+058687 jumpingmary_sfx_if_idle
+058687 ; (sfx, channel): sound_play_sfx when sound_channel_idle(channel) (code)
+0C24EE jumpingmary_abs16
+0C24EE ; returns |a| (code)
+0C2792 jumpingmary_chase_direction
+0C2792 ; (actor): direction for a chasing enemy: while Mary is not standing, a random free neighbouring cube; else a depth-first search from
+0C2792 ; the enemy's cell to Mary's on the path stack [0x1636] (kept while [0x1625] is set; Mary's landing clears it) (code)
+0C2507 jumpingmary_path_push
+0C2507 ; (a, b, c, cell): pushes (a << 14) | (b << 12) | (c << 10) | cell (code)
+0C2556 jumpingmary_path_pop
+0C2556 ; [0x1624] - 1 (code)
+0C2562 jumpingmary_path_cell
+0C2562 ; (i): entry i & 0x3FF (code)
+0C2578 jumpingmary_path_field14
+0C2578 ; (i): (entry i >> 14) & 3 (code)
+0C2595 jumpingmary_path_field12
+0C2595 ; (i): (entry i >> 12) & 3 (code)
+0C25AF jumpingmary_path_field10
+0C25AF ; (i): (entry i >> 10) & 3 (code)
+0C2670 jumpingmary_path_unwind
+0C2670 ; pops entries while the top's bits 10-11 are non-zero (code)
+0C2649 jumpingmary_cell_is_cube
+0C2649 ; (cell): 1 when 0 < cell < [0x160D] and the cell kind is 1 (code)
+0C2750 jumpingmary_cell_step
+0C2750 ; (cell, direction 0-3): cell + [0x1609] / [0x160C] / [0x160A] / [0x160B] (code)
+0C26F8 jumpingmary_dir_toward
+0C26F8 ; (cell, x, depth): the direction 0-3 from the cell toward that point, by the signs of dx and ddepth (code)
+0C268C jumpingmary_dir_alternate
+0C268C ; (d): 0 <-> 1, 2 <-> 3 (the other direction of the same row change) (code)
+0C26C2 jumpingmary_dir_opposite
+0C26C2 ; (d): 0 <-> 2, 1 <-> 3 (code)
+# --- onfire (eighth pass): the play state.  Map 13 rows x 18 columns of 16-pixel tiles at 0x1639 (row * 0x12 + column; tile x =
+#     column * 16 + 16, y = row * 16 + 16); high byte = tile kind, low byte = index of the object on it.  Kinds (code; level 1 observed
+#     with -c 96 at frame 400): 0 stone, 3 earth, 4 green tile (burns: becomes 8, a fire spot), 5 orange spiky ball (target; 9 when
+#     burning), 1 and 6 other objects (not in level 1), 2 puts the fire out.  Creature record 0x160B: +0 direction 0-7 (up, up-right,
+#     right, down-right, down, down-left, left, up-left), 8 standing, 9 dead; +1 sprite set (0x32 up, 0x26 down, 0x2C left, 0x38 right),
+#     +2/+3 row/column, +4/+5 x/y ([0x160F]/[0x1610]), +8.. kinds and +0x10.. values of the eight neighbouring tiles; [0x1623] frame,
+#     [0x1624] tick.  Trail: 0x1934 = the creature's last positions (x, y pairs), [0x197A] = length (0x1E at the start, -1 every 60
+#     frames), [0x197B] = the creature reached a new position.  The burning end of the trail is at entry [0x197A] - 1: [0x1637] = its
+#     frame (-1 = not burning; lit 0x1E frames after the creature first moves, [0x1609]), [0x1625]/[0x1626] its row/column, 0x1627/0x162F
+#     its neighbours' kinds/values.  Objects: targets 0x1723 (4 words: state, x, y, frame; count [0x174F]), kind-1 objects 0x1750
+#     (4 words, count [0x1760]), fire spots 0x1761 (3 words: x, y, frame; count [0x1851]), kind-6 objects 0x1852 (5 words: state, x, y,
+#     frame, tick; count [0x1933]).  [0x1606] lives, [0x1602] level, [0x1604] next sprite slot, [0x19E2] sfx channel 3-5 (code) ---
+03DE22 onfire_read_keys
+03DE22 ; unless dead: Up/Down/Left/Right held (key state 2) and their diagonal pairs set the direction [0x160B] 0-7 and sprite set
+03DE22 ; [0x160C]; the first move starts [0x1609]; no direction key: 8 (standing) (code)
+03E149 onfire_update_objects
+03E149 ; per frame (and once at set-up): targets, kind-1 objects, fire spots, kind-6 objects, the trail, the burning end, the creature,
+03E149 ; the trail shift, the burning end's neighbours and onfire_update_fire (code)
+03E173 onfire_draw_hud
+03E173 ; sprites 0xCE-0xDB: onfire_draw_lives and onfire_draw_level (code)
+03E18E onfire_draw_lives
+03E18E ; LIFE label (set 0x3E frame 0x19) and the lives [0x1606] at the bottom right (code; (observed) LIFE 05)
+03E1D8 onfire_draw_level
+03E1D8 ; LEVEL label (frame 0x1A) and [0x1602] + 1 at the top (code)
+03E221 onfire_read_neighbours
+03E221 ; (position, kinds out, values out, row out, column out): tile row/column of a pixel position ((v - 16) >> 4) and the kind and value
+03E221 ; of the eight neighbouring tiles, with the edges of the 18 x 13 map handled separately (code)
+03EC0F onfire_place_creature
+03EC0F ; creature position from table 0xEDDC[level] (column * 16 + 0x1E, row * 16 + 0x18), its neighbours, standing, sprite set 0x24 (code)
+03EC8A onfire_creature_update
+03EC8A ; switch on the direction [0x160B] (0-7 move, 8 stand, 9 dead); [0x1624] + 1 (code)
+03ECDA onfire_creature_walk
+03ECDA ; draws the creature; when onfire_creature_can_move, moves it by the step 0xEDCC[direction] (onfire_point_add), sets [0x197B] and reads
+03ECDA ; the new neighbours; animation frame [0x1623] 0-5 every 3 ticks (code; direction 0 calls it directly)
+03ED62 onfire_creature_up_right
+03ED62 ; direction 1: onfire_creature_walk (code)
+03ED6E onfire_creature_right
+03ED6E ; direction 2: onfire_creature_walk (code)
+03ED7A onfire_creature_down_right
+03ED7A ; direction 3: onfire_creature_walk (code)
+03ED86 onfire_creature_down
+03ED86 ; direction 4: onfire_creature_walk (code)
+03ED92 onfire_creature_down_left
+03ED92 ; direction 5: onfire_creature_walk (code)
+03ED9E onfire_creature_left
+03ED9E ; direction 6: onfire_creature_walk (code)
+03EDAA onfire_creature_up_left
+03EDAA ; direction 7: onfire_creature_walk (code)
+03EDB6 onfire_creature_stand
+03EDB6 ; direction 8: draws frame 0 (code)
+03EDDA onfire_creature_dead
+03EDDA ; direction 9: draws frame 1 (charred); after 0x1D ticks state 6 (life lost) (code; (observed) the creature turned black before YOU DIED!)
+03EE0A onfire_creature_can_move
+03EE0A ; returns 1 when the neighbouring tile(s) in the direction (two for a diagonal) have a kind or value above 2 (code)
+03EF31 onfire_load_map
+03EF31 ; copies the level map from [0x160A] into the tile kinds and adds an object for every kind-1, -5 and -6 tile (code)
+03F024 onfire_add_target
+03F024 ; (row, column): a target record (state 0) at the tile; [0x174F] + 1 (code)
+03F19E onfire_add_kind1_object
+03F19E ; (row, column): a record at 0x1750; [0x1760] + 1 (code)
+03F3E2 onfire_add_kind6_object
+03F3E2 ; (row, column): a record at 0x1852; [0x1933] + 1 (code)
+03F076 onfire_update_targets
+03F076 ; draws each target: onfire_draw_target (state 0) or onfire_target_burning (state 1) (code)
+03F0B3 onfire_draw_target
+03F0B3 ; set 0x23 frame 0 at the target (code)
+03F0E6 onfire_target_burning
+03F0E6 ; the target and a flame (set 0x18, frames 0-5 every 3 frames); after each flame cycle onfire_spread_fire around it (code)
+03F1F0 onfire_draw_kind1_objects
+03F1F0 ; set 0x1E, frames 0-4 every 3 frames (code)
+03F29E onfire_add_fire_spot
+03F29E ; (row, column): tile kind 8 and a fire spot record; [0x1851] + 1 (code)
+03F2FF onfire_update_fire_spots
+03F2FF ; draws each fire spot (meta-sprite 0x1994 + frame); after each 6-frame cycle onfire_spread_fire around it (code)
+03F440 onfire_update_kind6_objects
+03F440 ; switch on the state: 0 still (onfire_kind6_still), 1 onfire_kind6_igniting, 2 onfire_kind6_burning; tick + 1 (code)
+03F4BB onfire_kind6_still
+03F4BB ; meta-sprite 0x19B8 (code)
+03F4ED onfire_kind6_igniting
+03F4ED ; frames of 0x19B8 every 8 ticks; after 5, state 2 and tile kind 0x0A (code)
+03F5AA onfire_kind6_burning
+03F5AA ; with a flame (0x1994 + frame); spreads fire after each flame cycle; after 0x95 ticks state 1 and tile kind 7 (code)
+03F6CF onfire_spread_fire
+03F6CF ; (row, column): for the four neighbours inside the map: kind 4 -> fire spot, kind 5 -> tile 9 and its target burning, kind 6 -> tile
+03F6CF ; 0x0A and burning; each with sfx 0x8C on channel [0x19E2] (cycling 3-5) (code)
+03F878 onfire_draw_trail
+03F878 ; meta-sprite 0x19DC at the trail positions up to the burning end, skipping repeated positions and straight middle pieces (code)
+03FA09 onfire_trail_push
+03FA09 ; shifts the trail one entry and stores the creature's position at its head; [0x197B] = 0 (code)
+03FA57 onfire_draw_burning_end
+03FA57 ; meta-sprite 0x197C + frame [0x1637] (0-3, every 2 frames) at the trail entry [0x197A] - 1; every 60 frames [0x197A] - 1, so the
+03FA57 ; burning end closes in on the creature (code)
+03FABE onfire_burning_end_neighbours
+03FABE ; onfire_read_neighbours for the burning end into 0x1627/0x162F/[0x1625]/[0x1626] (code)
+03FAE7 onfire_update_fire
+03FAE7 ; burning: onfire_fire_check_out, then onfire_fire_ignite; else onfire_fire_relight (code)
+03FAFF onfire_fire_relight
+03FAFF ; [0x1637] = 0 when a neighbour of the trail end is kind 1 or above 7, or its own tile is above 7 (code)
+03FB58 onfire_fire_check_out
+03FB58 ; a neighbour of kind 2 with value <= 2 puts the fire out: [0x1637] = -1, sfx 0x8B (code)
+03FB92 onfire_fire_ignite
+03FB92 ; neighbours of kind 4-6 of the burning end catch fire as in onfire_spread_fire (code)
+03FD0F onfire_neighbour_cell
+03FD0F ; (n 0-7, row, column, row out, column out): the neighbour's tile in the order up, up-right, right, down-right, down, down-left,
+03FD0F ; left, up-left (code)
+03FE1F onfire_creature_check_death
+03FE1F ; in play: the burning end within 2 pixels of the creature, the creature on a burning tile (kind > 7), or a burning neighbour with value
+03FE1F ; <= 2: direction 9 (dead), sfx 0x18, lives [0x1606] - 1 (code; (observed) LIFE went down after the creature turned black)
+03FF24 onfire_check_level_clear
+03FF24 ; when every target is burning (state != 0): state 3 (level clear) (code)
+0BFC58 onfire_value_in_range
+0BFC58 ; game-local copy of value_in_range (lo, hi, v) (code; same normalised code as 0CA4F3 value_in_range)
+0BFD0F onfire_point_add
+0BFD0F ; game-local copy of point_add (p, dx, dy) (code; same normalised code as 0CA5AA point_add)
+0BFD3C onfire_pos_equal
+0BFD3C ; (a, b): 1 when both words of the two points are equal (code; same normalised code as followme_pos_equal)
+0BFF87 onfire_get_field
+0BFF87 ; (word, mode, i): mode 2: byte i (0 low, 1 high); else nibble i (0-3) (code; the map tiles keep the kind in the high byte)
+0BFEB2 onfire_set_field
+0BFEB2 ; (pointer, value, mode, i): the store counterpart of onfire_get_field (code)
+# --- japanesesumo (eighth pass): the bout.  Wrestler records of 0x25 words at 0x162A (player) and 0x164F (COM) (code):
+#     +1 action (2 stand, 3/4 walk, 5 block, 0x0C/0x13 throws, 0x0E grip, 0x14 hit, 0x18 grab, 0x19 gripped, 0x1A/0x1B shove, 0x16/0x0D
+#     after the knock-down), +5/+6 x/y * 64, +7/+8 x/y, +9/+0x0A speed, +0x0B/+0x0C acceleration, +0x0D sprite set (0x1C player,
+#     0x6A COM), +0x0E frame, +0x10 animation step, +0x11/+0x12 tick / ticks per step, +0x15 in the air, +0x1C stagger, +0x1D hit
+#     recovery, +0x1E grip time, +0x1F gripped time, +0x20/+0x21 A/B presses during a grip, +0x22 strength, +0x23/+0x24 animation
+#     tables (0xAD94 / 0xADB0; frame entries: value / 1000 = kind, mod 1000 = frame, 10001 = end).  Hit boxes per frame: table
+#     0xAEB8 (4 words).  Effects: 5 records of 6 words at 0x1802 (active, set, frame, x, y, tick) ---
+09D3A7 japanesesumo_reset_game
+09D3A7 ; on screen entry: clear_ram_1600, japanesesumo_read_handoff (code)
+09D35B japanesesumo_read_handoff
+09D35B ; with the 0x03E7/0x0378 markers at RAM 0x0000: words 2-5 to [0x1618], [0x1619], [0x161A], [0x1607]; else 0, 1, 0, 0 (code; same
+09D35B ; hand-off check as icehockey_read_handoff in bank 3)
+09D7F4 japanesesumo_set_anim_tables
+09D7F4 ; both records: +0x23 = 0xAD94, +0x24 = 0xADB0 (code)
+09D3D8 japanesesumo_place_wrestlers
+09D3D8 ; player at 0x1380/0x2880 (x/y * 64), COM at 0x3C80/0x2880, both stopped and standing (action 2) (code)
+09D3B5 japanesesumo_stop
+09D3B5 ; (record): speed and acceleration +9..+0x0C = 0 (code)
+09D70E japanesesumo_set_action
+09D70E ; (record, action): starts the action's animation: sprite set 0x1C/0x6A, ticks per step, first frame (code; 12 callers)
+09DC7F japanesesumo_animate
+09DC7F ; both wrestlers: steps the animation; at the end entry (10001) japanesesumo_action_done; kind-3 entries start a jump
+09DC7F ; (japanesesumo_start_jump) (code)
+09DB3B japanesesumo_action_done
+09DB3B ; (record): next action after an animation ends (switch table on the action: mostly 2 = stand; 0x0A/0x0B/0x10/0x12 chains); in the
+09DB3B ; knock-down state 0x16 for the loser, 0x0D for the winner (code)
+09DC62 japanesesumo_start_jump
+09DC62 ; (record): y speed -0x190, gravity 0x14, in the air (code)
+09D54A japanesesumo_move_wrestlers
+09D54A ; both: speed += acceleration, position += speed, pixel x/y = position / 64 (code)
+09DE8B japanesesumo_player_input
+09DE8B ; unless [0x1615]: japanesesumo_read_keys and japanesesumo_choose_action; walking sets the x speed +0x40 / -0x40; no Left/Right
+09DE8B ; stops a walk (code)
+09DDCF japanesesumo_read_keys
+09DDCF ; key states of A, B, Left, Right, Down into [0x161F]-[0x1623] (code)
+09DDFC japanesesumo_choose_action
+09DDFC ; the player's next action from the keys, when the current action allows it (code)
+09DDAC japanesesumo_player_can_act
+09DDAC ; 1 when the player's action is 2, 3 or 4 (stand or walk) (code)
+09DD77 japanesesumo_player_can_walk
+09DD77 ; (direction): 1 when the action allows a walk that way (code)
+09DF1A japanesesumo_stop_at_contact
+09DF1A ; a wrestler walking toward the other stops when they are 0x36 pixels apart or less (code)
+09DF4E japanesesumo_distance
+09DF4E ; |player x - COM x| (code)
+09E23F japanesesumo_resolve_hits
+09E23F ; when the hit boxes of the two current frames meet: a block pushes back (stagger 5, sfx 0x28); a grab within 0x3B pixels starts a
+09E23F ; grip (actions 0x0E / 0x19, grip time 100); any other attack: the defender is hit (action 0x14), loses 3 strength, a hit spark
+09E23F ; (japanesesumo_add_hit_effect), sfx 0x28 and 0x29 (code)
+09E1A0 japanesesumo_add_hit_effect
+09E1A0 ; (attacker, defender): an effect of set 0xC9 at the contact point (code)
+09D41A japanesesumo_effect_find_free
+09D41A ; index of the first free effect record (code)
+09D453 japanesesumo_update_effects
+09D453 ; draws the active effects (sprites 0x15-0x28), three frames of six ticks each (code)
+09E5B2 japanesesumo_update_timers
+09E5B2 ; both wrestlers: hit recovery, stagger (back to standing), grip and gripped times (code)
+09E6F9 japanesesumo_player_grip
+09E6F9 ; while gripping: five A presses throw the COM (actions 0x0C or 0x13 at random, COM loses 5 strength); while gripped: five B presses
+09E6F9 ; shove the COM away (actions 0x1A / 0x1B) (code; agrees with the Denver overview: A attacks, B wrestles)
+09E7CF japanesesumo_com_grip
+09E7CF ; the COM's side of a grip: throws or shoves at random, more likely the longer the grip has run (code)
+09E8CE japanesesumo_com_ai
+09E8CE ; every 0x28 ticks [0x1625] picks stand, walk or attack at random; blocks (action 5) when close and [0x163E] is set (code)
+09DF64 japanesesumo_com_stand
+09DF64 ; (record): stands still when standing or walking (code)
+09DF95 japanesesumo_com_walk
+09DF95 ; (record): walks left near the right edge (x > 0x109), else forward or back at random (code)
+09E016 japanesesumo_com_attack
+09E016 ; (record): an attack chosen at random, with different odds when close (<= 0x40), middle (<= 0x4F) or far (code)
+09D9D9 japanesesumo_draw_wrestlers
+09D9D9 ; draws both wrestlers (sprites 3-0x14; the COM with palette range 6); the order depends on the COM's action (code)
+0B1585 japanesesumo_draw_strength_bars
+0B1585 ; the two strength bars (set 8) from +0x22 of each record (code; (wiki) the long blue bars)
+0B17C5 japanesesumo_draw_hud_labels
+0B17C5 ; 1P, VS and COM labels and the portrait frames (sets 0x0A, 0x0B, 0x11) (code)
+09D833 japanesesumo_draw_referee
+09D833 ; set 0x0C (0xEE) at x 0xA0, y 0x96, frames stepped by a small timer machine [0x1626]-[0x1629] (code; inferred: the referee
+09D833 ; with the fan in the middle, which the wiki saw)
+0B1BAE japanesesumo_victory_show
+0B1BAE ; state 4 (after the fourth stage): picture set 0x1C frame 0x40, state 5, fade_in (code)
+09EA3D japanesesumo_victory_banner_init
+09EA3D ; banner set 0xF9 at x 0xA0, y 0x64 (code)
+09D8F5 japanesesumo_victory_animate
+09D8F5 ; state 5: picture frames 0x40-0x42 every 10 ticks; after 0x17B ticks leaves to the catalog (code)
+09EA62 japanesesumo_victory_banner
+09EA62 ; state 5: japanesesumo_blink_banner; when it is over leaves to the catalog (code)
+09EAD1 japanesesumo_defeat_show
+09EAD1 ; state 6 (three lost rounds): picture set 0x1C frame 0x44, state 6, fade_in (code)
+09EA87 japanesesumo_defeat_banner_init
+09EA87 ; banner set 0xFA at x 0x9B, y 0x64, state 7 (code)
+09D954 japanesesumo_defeat_animate
+09D954 ; state 7: picture frames 0x44-0x4A; after 0x17B ticks leaves to the catalog (code)
+09EAAC japanesesumo_defeat_banner
+09EAAC ; state 7: japanesesumo_blink_banner, then leaves to the catalog (code)
+09E9E6 japanesesumo_blink_banner
+09E9E6 ; draws the banner [0x17E7] for 40 of every 80 ticks, 0xF0 ticks in all (code)
+# --- paopao (eighth pass): the run.  [0x1601] 0 play, 2 game over; [0x1600] frame count (play starts after the 0x6E-frame start
+#     banner).  Ostrich: state [0x1617] (0 run, 1 jump, 2 stumble, 3 slip), x [0x1618] (0x1E-0x10E), y [0x1619], frame [0x161A],
+#     x speed [0x1666] (Left/Right), lives [0x1602] in half hearts (6), score [0x1603] in tens (max 9999).  Scroll speeds [0x1664]
+#     (ground) and [0x1665] (foreground), [0x166E] = vertical offset while jumping.  Each scenery group has a spawn, a move (x -=
+#     speed, gone at the left edge) and a draw routine and an active flag: pair [0x162D] (set 0x0C), marker [0x1630] (set 0x0C frame 2,
+#     every 0x708 frames), trio [0x1631] (set 0x0C frames 3-5), obstacle [0x1632] (kind [0x1615] 0-4 at [0x1616], set 0x13),
+#     foreground pair [0x162E] (sets 9 / 0x12) and foreground item [0x162F] (set 9).  Pick-ups: 2 records of 3 words at 0x161B (kind
+#     0-3, x, active) (code) ---
+09A3FD paopao_play_frame
+09A3FD ; [0x1601] = 0: spawns the scenery groups and pick-ups when free; during the first 0x6E frames draws the start scene and
+09A3FD ; paopao_start_banner; then paopao_scroll_frame, obstacle collision, pick-ups, the splash, paopao_read_keys (code)
+09A559 paopao_scroll_frame
+09A559 ; paopao_ostrich_update, map_view_scroll_x every 6 frames, then moves and draws the ground band, pick-ups, effects and every
+09A559 ; scenery group (code)
+09BA03 paopao_start_banner
+09BA03 ; frames 0-0x6D: set 0x63 frame 0, then frame 1, at x 0xA6, y 0x78; sfx 0x3A at frame 0 and 0x3B at frame 0x5A (code)
+09BA91 paopao_game_over
+09BA91 ; [0x1601] = 2: sfx 5, palette set 0x25, set 0x65 blinking (frame count mod 60); at frame 0xB4 sound_music_stop, fade_out,
+09BA91 ; back to the catalog (code)
+09B027 paopao_read_keys
+09B027 ; A pressed or held while running: jump (state 1); Left/Right: x speed -6/+6 while running, -9/+9 in a jump; released: 0 (code;
+09B027 ; answers the wiki: Left/Right move the ostrich along the screen)
+09AC5B paopao_ostrich_update
+09AC5B ; switch on the state [0x1617]: run and jump every 3 frames, stumble every 6, slip every 3 (code)
+09ACD8 paopao_ostrich_run
+09ACD8 ; x += [0x1666] (kept within 0x1E-0x10E), running frames 0-0x0B of set 0x38 and the shadow (set 0x73) (code)
+09AD48 paopao_ostrich_jump
+09AD48 ; jump frames of set 0x44 with y 0x98, 0x8E, 0x84, 0x8E, 0x98 (and the view offset [0x166E] 1-3), then back on the ground
+09AD48 ; (y 0xD9) and running (code)
+09AE0C paopao_ostrich_stumble
+09AE0C ; set 0x4F; the ostrich is pushed forward with the obstacle; at the end half a heart is lost ([0x1602] - 1); at 0 [0x1601] = 2
+09AE0C ; (game over) (code)
+09AF08 paopao_ostrich_slip
+09AF08 ; set 0x55: slides forward (sfx 0x3F), loses half a heart at frame 6 (sfx 0x40), the scroll stops and speeds up again from 1 to 4
+09AF08 ; ([0x1664]) over frames 5-0x0D (code)
+09B0E6 paopao_check_obstacle
+09B0E6 ; the obstacle against the ostrich by kind (switch tables): kinds 0 and 4 make it slip, kind 1 stumble (the obstacle breaks,
+09B0E6 ; [0x166B], sfx 0x3E), kinds 2 and 3 stumble with a splash (sfx 0x41); a second switch handles a hit during a jump and puts
+09B0E6 ; the ostrich back on the ground (y 0xD9) (code; jump table at 0xB419)
+09B7A8 paopao_draw_splash
+09B7A8 ; (x): set 0x66 frame [0x1635] at y 0xD9; at the last frame [0x1633] = 0 (code)
+09B7E0 paopao_draw_hearts
+09B7E0 ; three hearts of set 0x35 (frames 0 lost, 1 half, 2 full) from [0x1602] (code; (wiki) hearts turn from red to blue in halves)
+09B96C paopao_draw_score
+09B96C ; SCORE digits of [0x1603] (set 0x2A) at the top right (code)
+09A977 paopao_spawn_pickups
+09A977 ; free pick-up records get a kind by rand(100): 0 (50 %), 1 (25 %), 2 (20 %), 3 (5 %), and x 0x14A + rand(120) + 150 * record,
+09A977 ; retried while paopao_pickup_too_close (code)
+09AA46 paopao_pickup_too_close
+09AA46 ; (i): 1 when the other active pick-up is less than 0x14 pixels away (code)
+09AAA6 paopao_move_pickups
+09AAA6 ; x -= [0x1664]; off the left edge: free (code)
+09AB10 paopao_draw_pickups
+09AB10 ; set 0x1E, two frames per kind alternating every 30 frames; kind 0 low (y 0x67), 1/2 at 0x58, 3 high (0x43) (code)
+09B2F2 paopao_collect_pickups
+09B2F2 ; a pick-up touching the ostrich: score + 1 / 2 / 5 / 30 tens for kinds 0-3, sfx 0x3C / 0x26 / 0x26 / 0x3D, a sparkle and a score
+09B2F2 ; pop-up (code; (wiki) +10 and +50 were seen; the rare kind 3 is worth 300)
+09B611 paopao_update_sparkles
+09B611 ; set 0x18 at the place a pick-up was taken (3 words per effect at 0x1621: frame, x, y), next frame every 3 frames (code)
+09B6FB paopao_update_score_popups
+09B6FB ; set 0x26 frame = kind, rising 3 pixels a step (code; the floating "+50")
+09A5D6 paopao_scroll_band
+09A5D6 ; two copies of set 8 frame 0 at y 0xC0 scrolled by [0x1664] and wrapped every 0x280 pixels (code)
+09A6B3 paopao_pair_spawn
+09A6B3 ; scenery pair at 0x1605: frame rand(2), x 0x1A4 + rand(30); second item x 0x233 + rand(0xA3) (code)
+09A6E4 paopao_pair_move
+09A6E4 ; x -= [0x1664]; both off screen: free (code)
+09A712 paopao_pair_draw
+09A712 ; set 0x0C at y 0xC0 (sprites 0 and 6) (code)
+09A65D paopao_marker_spawn
+09A65D ; x 0x190 + rand(200) (code; every 0x708 frames)
+09A674 paopao_marker_move
+09A674 ; x -= [0x1664]; off screen: free (code)
+09A697 paopao_marker_draw
+09A697 ; set 0x0C frame 2 at y 0xC0, sprite 0x4D (code)
+09A747 paopao_trio_spawn
+09A747 ; three items, frames 3-5, x 0x140 + rand(300) (code)
+09A783 paopao_trio_move
+09A783 ; x -= [0x1664]; [0x1631] = number still on screen (code)
+09A7C8 paopao_trio_draw
+09A7C8 ; set 0x0C at y 0xC0, sprites 0x4A-0x4C (code)
+09A803 paopao_obstacle_spawn
+09A803 ; kind [0x1615] = rand(5), x [0x1616] = 0x190 + rand(0x5A) (code; every 0xB4 frames)
+09A821 paopao_obstacle_move
+09A821 ; x -= [0x1664]; off screen: free (code)
+09A838 paopao_obstacle_draw
+09A838 ; set 0x13 frame = kind at y 0xD9; a broken kind-1 obstacle blinks three times and is removed (code)
+09A8BF paopao_fg_pair_spawn
+09A8BF ; x 0x1AE + rand(0x5A) (code; every 0xF0 frames)
+09A8D9 paopao_fg_pair_move
+09A8D9 ; x -= [0x1665] (the faster foreground speed) (code)
+09A8F4 paopao_fg_pair_draw
+09A8F4 ; sets 9 and 0x12 at y 0xF0 (code)
+09A924 paopao_fg_item_spawn
+09A924 ; frame 1 + rand(2), x 0x190 + rand(0xA3) (code)
+09A943 paopao_fg_item_move
+09A943 ; x -= [0x1665] (code)
+09A95A paopao_fg_item_draw
+09A95A ; set 9 at y 0xF0 (code)
+# --- degree30 (eighth pass): 30 Degree, the ball-riding race.  State [0x1601] (jump table 0xB33C): 0 begin, 5 load the stage
+#     screen, 10 stage set-up, 15 "STAGE n" banner, 20 race, 25 idle, 30/35 finish banner.  Stage [0x160F] 1-8.  Race variables:
+#     distance left [0x1615] (m), clock [0x1611] minutes / [0x1610] seconds / [0x1612] frames, result [0x1614] (1 distance reached,
+#     2 time up), speed [0x1619] 0-0x12, rider action [0x161B] (0 ride, 1 jump with the ball, 2 high jump off the ball, 3 fall; fall
+#     step [0x161C]), rider x/y [0x1621]/[0x1622] (set 0x36), ball x/y [0x1623]/[0x1624] (set 0x62), shadow [0x1625]/[0x1626],
+#     protection after a fall or a boost [0x161F] with countdown [0x1620] (blink [0x1638], boost flag [0x1639]).  Moving groups (x grows
+#     by 2 + speed; y = base - x*3/16 along the tilted road; frame = parity of x): obstacles x 0x163A / y 0x163F / frame 0x1653 (5, set
+#     [0x1658], base 0xE3); scenery A x 0x165A / y 0x1660 / frame 0x166C (6, set [0x1659], base 0xC1); scenery B x 0x1672 / y 0x1677
+#     (5, set 0x6C frame 2, stages 1-2 only); bird [0x162A] state, x/y [0x162B]/[0x162C], frame [0x162D] (set 9); bonus [0x1631]
+#     active, x/y [0x1632]/[0x1633] (set 8).  Sub-tick counters [0x1603]-[0x160E] (code) ---
+04FFBA degree30_run_state
+04FFBA ; switch on [0x1601] through the table at 0xB33C: 0, 5, 10, 15, 20, 25, 30 and 35 have handlers (code)
+04FBFA degree30_state_begin
+04FBFA ; [0x1601] = 5 (code; like rally_state_begin)
+04FBE2 degree30_empty_hook
+04FBE2 ; returns at once; called by degree30_init and degree30_start (code)
+04FFB3 degree30_state_idle
+04FFB3 ; state 25: returns at once (code)
+04FEC1 degree30_load_stage_screen
+04FEC1 ; state 5: degree30_clear_screen, degree30_draw_background, [0x1601] = 10 (code)
+04FC74 degree30_draw_background
+04FC74 ; degree30_load_background and degree30_draw_hud_icons (code)
+04FC04 degree30_load_background
+04FC04 ; stage 1-8: palette set [0x1602] = 0x1E, 0x2F, ... 0x95 (one per stage) and text map (stage - 1) / 2 drawn full screen (code)
+0C0F73 degree30_draw_hud_icons
+0C0F73 ; set 0x3B frames 0x0B and 0x0A at (0x28, 0x1E) and (0x125, 0x1E), set 0x47 frame 0 at (0xFC, 0xDA) (code; the clock / m
+0C0F73 ; icons and the empty speed gauge, inferred from the wiki's HUD)
+04FED2 degree30_stage_setup
+04FED2 ; state 10 (after sound_play_music): degree30_reset_stage, draws everything once, palettes by stage, fade_in, [0x1601] = 15 (code)
+0ABE85 degree30_reset_stage
+0ABE85 ; (stage): resets the rider and the groups; per stage distance [0x1615] 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000 m and
+0ABE85 ; clock 1:00, 1:30, 1:45, 2:00, 2:20, 2:30, 2:40, 3:00, sprite sets [0x1659]/[0x1658]; then places the groups (code; the wiki's
+0ABE85 ; 1:00 and about 1998 m for stage 1 match)
+04FC82 degree30_place_scenery_a
+04FC82 ; scenery A: first x 0xA0 + rand(0xA0), each next one 0x4B + rand(0xF5) further left (code)
+04FD5F degree30_place_scenery_b
+04FD5F ; scenery B (stages 1 and 2): x 0xB0 apart, y 0x24 apart (code)
+04FDE4 degree30_place_obstacles
+04FDE4 ; obstacles: first x -0xA0 + rand(0x140), each next one 0x78 + rand(0x348) further left (code)
+04FF37 degree30_state_stage_banner
+04FF37 ; state 15: degree30_tick_counters and degree30_stage_banner (code)
+0C1180 degree30_stage_banner
+0C1180 ; set 0x12 and set 0x15 frame 3 * stage, shaken up and down over 6 steps, then [0x1601] = 20 (code; inferred: "STAGE n")
+04FF61 degree30_play_frame
+04FF61 ; state 20: counters, keys, the three moving groups, the rider, bird, bonus and ball effect, then all the draw routines (code)
+04FF45 degree30_state_finish
+04FF45 ; state 30 (set by the clock or the distance): degree30_tick_counters and degree30_finish_banner (code)
+04FF53 degree30_state_finish_b
+04FF53 ; state 35: the same two calls as degree30_state_finish (code)
+0C123C degree30_finish_banner
+0C123C ; distance reached ([0x1614] = 1): set 0x65 shaken, then the next stage (degree30_load_stage_screen) or, after stage 8, back to
+0C123C ; the catalog; time up ([0x1614] = 2): set 0x33, then back to the catalog (code)
+0ACE56 degree30_tick_counters
+0ACE56 ; the chain of sub-tick counters [0x1603]-[0x160E] (two with random lengths: the bird and the bonus timers) and the protection
+0ACE56 ; countdown [0x1620] with its blink [0x1638] (code)
+0ACF9A degree30_read_keys
+0ACF9A ; while riding: Left speeds up ([0x1619] + 1 up to 0x12), Right slows down (- 1); A jumps with the ball ([0x161B] = 1, speed - 1),
+0ACF9A ; B makes the rider jump high off the ball ([0x161B] = 2, speed - 2); sfx 0x31 (code)
+0ABFA1 degree30_move_player
+0ABFA1 ; distance [0x1615] falls by a speed-dependent step; then the action: jump (rider and ball up to y 0x72), high jump (rider up to
+0ABFA1 ; 0x4F), sfx 0x32 on landing; fall: the rider tumbles off in 6 steps, speed 0, [0x161F] protection 0x78 ticks and the groups are
+0ABFA1 ; shifted back by the distance the rider fell (code)
+0AC304 degree30_move_scenery_a
+0AC304 ; x += 2 + speed; past 0x190 the item is put back left of the last one (0x64 + rand(0x190)) (code)
+0AC248 degree30_move_scenery_b
+0AC248 ; stages 1 and 2 only: x += 2 + speed, wrapped 0xB0 behind the last one (code)
+0AC41B degree30_move_obstacles
+0AC41B ; x += 2 + speed; a passed obstacle comes back at a random gap: 0x78-0x140 (10 %), 0x140-0x280 (20 %), 0x280-0x3C0 (30 %) or
+0AC41B ; 0x3C0-0x500 (40 %) behind the last one (code)
+0AC5BD degree30_check_collisions
+0AC5BD ; per-stage hit boxes: an obstacle touching the ball makes the rider fall ([0x161B] = 3, sfx 0x19); the bird touching the
+0AC5BD ; rider also makes it fall (sfx 0x19, 0x33), but in a jump with the ball (action 1) the ball knocks the bird down ([0x162A] = 2);
+0AC5BD ; taking the bonus gives speed 0x12 and [0x161F] / [0x1639] boost for 0x12C ticks (sfx 0x13 or 0x14); no hits while protected (code)
+0ACCC1 degree30_bird_update
+0ACCC1 ; the bird starts from x -0x1E when its timer [0x1608] runs out, flies right and down; hit ([0x162A] = 2) it falls with frames
+0ACCC1 ; 5 and 6 (code; (wiki) a bird flies over now and then)
+0ACDA8 degree30_bonus_update
+0ACDA8 ; when the timer [0x160B] runs out, a bonus (kind rand(11) in [0x1634]) appears left of the screen and moves with the road (code)
+0ACE2C degree30_ball_effect_update
+0ACE2C ; effect position = ball x, ball y + 0x16; frame [0x1637] toggles with [0x160C] (code)
+0C0FB6 degree30_update_clock
+0C0FB6 ; counts [0x1611]:[0x1610] down once every 60 frames and draws it (set 0x3B); at 0:00 with distance left: [0x1614] = 2,
+0C0FB6 ; [0x1601] = 30, sfx 5 (code; answers the wiki: the time-out ends the game)
+0C1053 degree30_draw_distance
+0C1053 ; distance [0x1615] in 4 digits (5 in stages 7-8) with set 0x3B; at 0 with time left: [0x1614] = 1, [0x1601] = 30, sfx 4 (code)
+0C1306 degree30_draw_scenery_b
+0C1306 ; set 0x6C frame 2 for the five items at 0x1672/0x1677 (code)
+0C1367 degree30_draw_scenery_a
+0C1367 ; set [0x1659] for the six items at 0x165A (code)
+0C152A degree30_draw_obstacles
+0C152A ; set [0x1658] for the five obstacles at 0x163A (code; (wiki) cones and bottles, inferred)
+0C13BC degree30_draw_player
+0C13BC ; rider (set 0x36), ball (set 0x62) and shadow (set 0x66, frame by height), the ball effect; in a fall the rider tumbles
+0C13BC ; (set 0x39) with sfx 0x18 (code)
+0C1581 degree30_draw_speed_gauge
+0C1581 ; set 0x47 frame = speed [0x1619] at (0xFC, 0xDA) (code; the wedge gauge of the wiki shows the speed, full at 0x12)
+0C15C3 degree30_draw_bird
+0C15C3 ; set 9 frame [0x162D] at the bird and its shadow (set 0x66) on the road (code)
+0C165B degree30_draw_bonus
+0C165B ; set 8 frame 0 at [0x1632]/[0x1633] (code; inferred: the banana the wiki saw)
+0C167E degree30_draw_ball_effect
+0C167E ; set 0x10 frame [0x1637] at [0x1635]/[0x1636] (code)
+# --- bumperballs (eighth pass): ball records of 0x11 words at 0x1650 + 0x11 * ball: +2 animation table pointer, +5/+6/+7 animation
+#     counters, +8 moving flag, +9/+10 x and +11/+12 y (32-bit), +13/+14 x speed and +15/+16 y speed (32-bit).  Balls 0-4 are the
+#     player's side and 5-10 the computer's (code: bumperballs_pick_random_ball, bumperballs_cpu_shot).  Turn [0x1608] (1 the
+#     player's, 2 balls moving after a shot), player phase [0x1602] (0 move the pointer, 1 aim, 2 power), selected ball [0x1633], aim
+#     angle [0x1638] (degrees, 0x10E at the start), power [0x1634] (1-10), pointer x/y [0x1647]/[0x1648] (code) ---
+0782B5 bumperballs_reset_round
+0782B5 ; [0x1601] = 1, player's turn, no ball selected ([0x1633] = -1), aim 0x10E, random scenery timers, clears the round words (code)
+0788D8 bumperballs_turn_update
+0788D8 ; while no delay [0x1609] runs: on the player's turn by phase [0x1602] 0 pointer (+ draw), 1 aim (+ bracket, aim line), 2 power
+0788D8 ; (+ power bar); otherwise bumperballs_cpu_shot (code)
+07892C bumperballs_move_pointer
+07892C ; A on a ball (bumperballs_ball_at_point): selects it ([0x1633]), sfx 0x4D, phase 1; the D-pad moves the pointer 1-5 pixels a
+07892C ; step, faster the longer it is held, kept inside the table outline (point_in_polygon on 0x1621) (code)
+078BE7 bumperballs_ball_at_point
+078BE7 ; (x, y): the first ball whose position is within 11 pixels of the point, else -1 (code)
+078CCA bumperballs_aim_input
+078CCA ; A pressed: phase 2 (power), [0x164F] = 0; otherwise bumperballs_turn_aim (code)
+078CE7 bumperballs_turn_aim
+078CE7 ; Left / Right turn the aim [0x1638] by 2, 4, 6, 8 or 10 degrees as they are held longer, kept within 0-359 (sfx 0x4C) (code)
+078F05 bumperballs_power_input
+078F05 ; A held: after 4 steps the power bar starts (sfx 0x4D); A released with the bar running: [0x1608] = 2, clears the aim sprites and
+078F05 ; bumperballs_shoot_ball; released early: back to aiming (code)
+078F84 bumperballs_shoot_ball
+078F84 ; the selected ball gets speed (power + 2) * 64 * cos / sin(aim) / 1000 and its rolling animation; sfx 0x51 and 0x4F (code)
+079066 bumperballs_cpu_shot
+079066 ; the computer picks one of balls 5-10, aims at a target point or at the nearest ball (atan2_deg), power 5 + rand(10), shoots it
+079066 ; like bumperballs_shoot_ball and hands the turn back ([0x1608] = 1, phase 0) (code)
+07A70A bumperballs_ball_distance
+07A70A ; (ball a, ball b): isqrt32 of dx^2 + dy^2 between the two records (code)
+07A7DD bumperballs_ball_point_distance
+07A7DD ; (ball, point): the same against a 6-word point record at 0x170D/0x170F (code)
+07AA8A bumperballs_nearest_ball
+07AA8A ; (ball): index of the closest other ball by bumperballs_ball_distance (start 0x140) (code)
+07AAEF bumperballs_pick_random_ball
+07AAEF ; (side): random ball index among 0-4 (side 1) or 5-10 (side 2), -1 when none qualifies (code; the skip test is inferred to be
+07AAEF ; "still on the table")
+07A8B0 bumperballs_tick_delay
+07A8B0 ; [0x1609] - 1 while above 0 (code)
+0B7093 bumperballs_draw_pointer
+0B7093 ; when [0x164A] is set: set 8 frame [0x1649] at the pointer (code; the white hand)
+0B732B bumperballs_draw_bracket
+0B732B ; set 0x41 at the selected ball, frame [0x163E] animated (code; the bracket of the wiki)
+0B739D bumperballs_draw_aim_line
+0B739D ; set 0x43 dots every 10 pixels from the selected ball along the aim [0x1638] (code; the dotted aim line)
+0B74AD bumperballs_draw_power_bar
+0B74AD ; set 0x11 bar under the selected ball; power [0x1634] runs 1-10 and back (code)
+0B6F35 bumperballs_animate_scenery
+0B6F35 ; random timers [0x1640]-[0x1644] step the background sprites (sprite_put_clipped from 0x1727 and 0x17B9) (code)
+# --- eighth pass: game copies of routines named elsewhere (code: same instructions apart from the RAM or table addresses) ---
+06C583 tablefootball_atan_lookup
+06C583 ; same code as crazypush_atan_lookup with table 0xC7B5 (the same 64 values as crazypush's 0xD0B3) (code)
+06C5A6 tablefootball_atan2_deg
+06C5A6 ; same code as crazypush_atan2_deg, calling tablefootball_atan_lookup (code)
+08DB6F mazeofdoors_next_sfx_channel
+08DB6F ; same code as followme_next_sfx_channel on [0x1605]; its result is the channel of the following sound_play_sfx (code)
+096E88 magnetboy_clear_screen
+096E88 ; same code as degree30_clear_screen (code)
+0C16A8 paperplanes_clear_screen
+0C16A8 ; same code as degree30_clear_screen (code)
+0CBC22 paperplanes_clear_keys
+0CBC22 ; zeroes the key words 0x161B-0x1621 written by paperplanes_read_keys (code; same code as elvishboy_clear_keys)
+089F87 sodapop_clear_ram
+089F87 ; wrapper: clear_ram_1600 (code; same code as brickblaster_clear_ram)
+0BF45F shapeswitcher_clear_ram
+0BF45F ; wrapper: clear_ram_1600 (code; same code as brickblaster_clear_ram)
+
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
 # Names copied from other banks' hand-written names to routines with
 # the same normalised code.  Addresses in a copied comment are the

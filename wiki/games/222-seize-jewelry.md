@@ -46,6 +46,25 @@ Code entry points *(code, bank 4)*:
 - A boulder hit costs a life: 8 → 7 at about frame 1050, 7 → 6 at about frame 1900.
 - The top was not reached, so the jewel and the level end were not seen.
 
+### Rules *(code, bank 4, seventh pass)*
+
+- **Boulders.** The villain at the top throws boulders (up to 20 at once) that drop to the next
+  ramp and roll along it; past a ramp's end they fall to the next ramp, and past the last ramp
+  they are freed. Speed is one of three values at random on levels 1–3, then the slowest or fastest
+  50/50 (`seizejewelry_spawn_boulder` 0x044247). Every other boulder (the odd-numbered records)
+  goes **down a ladder** it reaches, unless the hero holds the smash item
+  (`seizejewelry_boulder_roll_right` 0x044533, `seizejewelry_boulder_at_ladder` 0x0464AC).
+- **Pick-ups** (`seizejewelry_check_pickups` 0x046520). Three lists:
+  - score items, worth **5, 10 or 20** points with a pop-up (`seizejewelry_popup_points`
+    0x045DB4, sfx 0x0A);
+  - a **smash** item: afterwards the hero breaks boulders he walks into (sfx 0x28)
+    (`seizejewelry_check_boulder_hits` 0x046973);
+  - a **power-up**: the hero changes sprite and survives one boulder hit, losing the power-up
+    instead (`seizejewelry_hero_power_up` 0x045511, `seizejewelry_hero_power_lost` 0x04566F).
+- **Boulder hits.** A boulder touching the hero kills him (sfx 0x25) unless one of the items
+  above saves him; a falling boulder always hits (0x046973).
+- At the level start the hero blinks for 0x19 ticks (`seizejewelry_hero_start` 0x045836).
+
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives Left/Right to move and A to jump, and describes dodging the rolling stones thrown
 by a villain at the top while climbing to the top level.
 
@@ -103,6 +122,14 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `seizejewelry_hero_goal` | 0x0454A3 | action 6: goal animation, then state 3 |
 | `seizejewelry_update_bonus` | 0x044021 | BONUS − 1 every 60 frames; 0 → the hero dies |
 | `seizejewelry_draw_hud` | 0x043EAB | score, lives, level, bonus |
+| `seizejewelry_spawn_boulder` / `seizejewelry_update_boulders` | 0x044247 / 0x044382 | boulders (states 0–4, table 0x9A7D) |
+| `seizejewelry_boulder_roll_right` / `_roll_left` / `_fall` | 0x044533 / 0x044685 / 0x0447D6 | rolling, ladders, falling |
+| `seizejewelry_update_villain` / `seizejewelry_villain_throw` | 0x045E12 / 0x045F0D | the villain throws boulders |
+| `seizejewelry_check_pickups` / `seizejewelry_collect_item` | 0x046520 / 0x045BD8 | the three item lists / score items |
+| `seizejewelry_popup_points` | 0x045DB4 | 5 / 10 / 20 points |
+| `seizejewelry_hero_power_up` / `seizejewelry_hero_power_lost` | 0x045511 / 0x04566F | survive one hit |
+| `seizejewelry_check_boulder_hits` | 0x046973 | boulder against hero: break, lose the power-up, or die |
+| 0x161E | RAM | 20 boulder records of 8 words |
 | [0x1601] / [0x1600] | RAM | state / frames in the state |
 | [0x1603] / [0x1607] | RAM | SCORE / BONUS ÷ 100 |
 | 0x160E / [0x1611] | RAM | hero record / its action (0 stand, 1/2 walk, 3 fall, 4 ladder, 5 dying, 6 goal) |
@@ -111,4 +138,5 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 ## Open questions
 
 - Is the remaining bonus added to the score at the top? Are there points for jumping boulders?
+  (Points come from score items worth 5/10/20 *(code)*.)
   (Answered: the bonus running out kills the hero *(code)*.)
