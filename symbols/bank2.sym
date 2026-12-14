@@ -2334,13 +2334,16 @@
 085B3F fishing_run_state
 085B3F ; fishing_main each frame: switch on state 0x1600: 0 level setup, 1 fishing_level_banner, 2 and 6
 085B3F ; sub_084EAF (input), 3 fishing_msg_lose_then_exit, 4 fishing_msg_level_clear, 5
-085B3F ; fishing_msg_all_clear_then_exit, 7 fishing_msg_catch (code)
+085B3F ; fishing_msg_all_clear_then_exit, 7 fishing_msg_fish_escaped (code)
 082755 fishing_level_banner
 082755 ; state 1: blinks LEVEL (sprite 0x44 frame 10) and the digit for level 0x1602 at y 0x78; after the
 082755 ; blink count 0x177A runs out [0x1600] = 6 (code; wiki: LEVEL 1)
-08294C fishing_msg_catch
+08294C fishing_msg_fish_escaped
 08294C ; state 7: sfx 0x51, blinks message sprite 0xF3 frame 0 at the centre; then resets the fish/lure
-08294C ; variables 0x1AB1-0x1AC2 and continues play (code; catch inferred from the sfx and the reset)
+08294C ; variables 0x1AB1-0x1AC2 and continues play (code). Renamed in the fourth pass (was
+08294C ; fishing_msg_catch): the only writer of state 7 is fishing_fight_fish 0x06805A, when the line tension
+08294C ; stays out of range for 60 frames and the hooked fish is let go; a landed fish goes to state 6 and
+08294C ; fishing_catch_screen instead (code)
 0827EF fishing_msg_lose_then_exit
 0827EF ; state 3: sfx 15, blinks message sprite 0xF3 frame 3; then [0x2150] = catalog + 100, exit_to_catalog,
 0827EF ; music stop, fade_out (code)
@@ -3213,6 +3216,334 @@
 07E306 wonderfulpompon_level_clear
 07E306 ; state 4: sfx 12, animates message sprite 0x71 frames 0-3, then wonderfulpompon_level_reset, [0x1601]
 07E306 ; = 0 and fade_out; with level 0x1603 == 7 shows sprite 0x75 frames 0-2 instead (final level) (code)
+# ==== fourth pass (banks 2/4) ====
+# --- Tanks PK (catalog 262), turns, shells and supply crates (fourth pass). [0x1618] whose turn (0 the player, 1
+#     the computer). The player's vehicle: [0x16C1] turn step, [0x16C2] sprite, [0x16C6]/[0x16C7] x/y, [0x16D3]
+#     health (12 at the start, drawn as the 1P bar), [0x16DD] crate item. The computer's: [0x16A7] turn step,
+#     [0x16A8] sprite, [0x16AC]/[0x16AD] x/y, [0x16BA] health (the COM bar), [0x16C0] crate item. The shell:
+#     [0x166D] flying, [0x166E] sprite, [0x166F]/[0x1670] x/y. A hit takes 1, 2 or 4 health by the shooter's
+#     item and halves when the target holds item 4; item 5 gives +3 health (at most 12) (code) ---
+06BBEC tankspk_fire_shell
+06BBEC ; (sprite, x, y, vx, vy): [0x166D] = 1 and the shell's values; both vehicles' firing frames ([0x16CF],
+06BBEC ; [0x16B6] = 2) (code)
+06BC47 tankspk_update_shell
+06BC47 ; while [0x166D]: moves the shell, scrolls the view after it (map_view_scroll_x), then the landing test
+06BC47 ; and tankspk_shell_impact (code)
+06BCF4 tankspk_shell_check_landing
+06BCF4 ; tests the shell against the vehicles and the ground; [0x1675] = 1 when it lands (code)
+06BF7B tankspk_shell_impact
+06BF7B ; the landed shell: by the turn, the hit zone and the items the target's health [0x16BA] or [0x16D3]
+06BF7B ; drops by 1, 2 or 4 (halved by item 4, at least 0), the impact effect, the bar redrawn, the shell cleared
+06BF7B ; (code)
+06C3A5 tankspk_impact_effect
+06C3A5 ; (kind 0-5): sets up an impact effect by kind (switch) (code; the effect's look not checked)
+084121 tankspk_shell_clear
+084121 ; zeroes the shell variables 0x166D-0x1675 (code)
+07A5E3 tankspk_draw_shell
+07A5E3 ; tankspk_update_shell, then the shell sprite [0x166E] at [0x166F]/[0x1670] (code)
+079020 tankspk_draw_com_bar
+079020 ; (health): sprite 0x50 frame health at 0x13F, 0x33 (top right, COM) (code)
+07D94E tankspk_draw_player_bar
+07D94E ; (health): sprite 0x43 frame health at 0, 0x33 (top left, 1P) (code)
+078FFD tankspk_draw_com_icon
+078FFD ; the computer vehicle's sprite [0x16A8] at 0x13F, 0x33, by its bar (code)
+07D92C tankspk_draw_player_icon
+07D92C ; the player's vehicle sprite [0x16C2] at 0, 0x33, by its bar (code)
+078EC6 tankspk_com_setup
+078EC6 ; by the stage [0x1617] (0-4): the computer's vehicle kind [0x16A6] 1-5 and sprite [0x16A8] (0x101, 0x125,
+078EC6 ; 0x16D, 0x191, 0x1B5), x 0x2F2, y 0xD7, health 12, values from the flash table 0x9D69 (code)
+07D8AD tankspk_player_setup
+07D8AD ; the player's vehicle: sprite 0xDD, x 0xCF, y 0xD7, health 12, values from 0x9D6D (code)
+07904A tankspk_draw_com
+07904A ; the computer's vehicle and gun (sprites 0x3D/0x39, [0x16A8]) and its firing frames (code)
+07D977 tankspk_draw_player
+07D977 ; the player's vehicle and gun (sprites 0x3D/0x39, [0x16C2]) and its firing frames (code)
+07A042 tankspk_clear_screen
+07A042 ; black palette, both TEXT maps and the sprites cleared (code)
+07A05F tankspk_screen_setup
+07A05F ; TEXT layer 0 with map 0 (0x280 wide) and its scrolling view 0x1602, palette 6 (code)
+07A0A1 tankspk_draw_hud
+07A0A1 ; the HUD sprites: bars 0x43/0x50, labels 0x60 (1P, COM) (code)
+078FD9 tankspk_draw_hud_digit
+078FD9 ; (n): sprite 0x60 frame n at 0x11D, 0x13 (code)
+07A363 tankspk_draw_stage_number
+07A363 ; (stage): sprite 0x86 frame stage + 1 at 0xC5, 0x20 (code)
+07A8B4 tankspk_draw_scene
+07A8B4 ; every frame: the scenery sprites, the shell, the end check and the crate (code)
+07A389 tankspk_draw_props_ground
+07A389 ; scenery sprite 0xD1 frames from 0x9D5D along y 0xEF (code)
+07A40E tankspk_draw_props_row
+07A40E ; scenery sprite 0xD1 frame 6 at y 0xD9 (code)
+07A449 tankspk_draw_props_tower
+07A449 ; scenery sprite 0xD1 frame 2 at y 0x74, animated by the frame counter [0x1601] (code; the flag on the
+07A449 ; tower inferred)
+07A4BB tankspk_draw_props_stage
+07A4BB ; scenery sprite 0xD1 frame 5 at y 0xD1 by a stage switch (code)
+07A557 tankspk_draw_props_list
+07A557 ; the remaining scenery sprites 0xD1 from a table (code)
+07A629 tankspk_check_result
+07A629 ; after a shot: a health at 0 -> state 3 (the player lost), 4 (stage clear) or 5 (won the last stage),
+07A629 ; with sfx 0x34/0x35/0x36; otherwise the turn passes ([0x1618], [0x1619] = 1) (code)
+06C5B8 tankspk_turn_begin
+06C5B8 ; (turn): maybe a supply crate, both turn steps reset, the view scrolled to the vehicle (code)
+06C6C8 tankspk_maybe_drop_crate
+06C6C8 ; by rand: a crate at x 0x73 + rand or 0x27B + rand ([0x1667]) with a random item (code)
+06C862 tankspk_update_crate
+06C862 ; (n): the crate falls on its parachute until y 0xBF (code)
+06C9B0 tankspk_crate_fall_step
+06C9B0 ; (n): one step of the crate's fall (code)
+07A7D3 tankspk_draw_crate
+07A7D3 ; the crate and parachute (sprites 0xC5 and the crate) in slots 0x24-0x28 (code)
+0796DF tankspk_com_take_crate
+0796DF ; the computer's vehicle over the landed crate: item [0x16C0] 1-5 from the crate, sfx 0x32, crate gone
+0796DF ; (code)
+07DE92 tankspk_player_take_crate
+07DE92 ; the player's vehicle over the landed crate: item [0x16DD] 1-5, sfx 0x32, crate gone (code)
+079759 tankspk_com_use_repair
+079759 ; item 5: the computer's health + 3 (at most 12), bar redrawn (code)
+07DF0B tankspk_player_use_repair
+07DF0B ; item 5: the player's health + 3 (at most 12), bar redrawn (code)
+07935C tankspk_com_turn
+07935C ; the computer's turn: steps [0x16A7] 0 move, 1 fire, 2/3 wait (table 0x9EDB) (code)
+0793A7 tankspk_com_move
+0793A7 ; drives towards its target x [0x16BD] (sfx 0x37), takes a crate, then aims (code)
+079206 tankspk_com_aim
+079206 ; picks the target x and the shot power/angle [0x16BE]/[0x16BF] by rand (code)
+0794B5 tankspk_com_fire
+0794B5 ; fires (tankspk_com_shoot), sfx 0x33 (code)
+0795C5 tankspk_com_shoot
+0795C5 ; the shell's velocity (tankspk_com_shot_velocity) by the stage, then tankspk_fire_shell(0x5E, ...) (code)
+079542 tankspk_com_shot_velocity
+079542 ; (&vx, &vy): from the power [0x16B5] (mul32, >> 10) (code)
+079340 tankspk_com_turn_reset
+079340 ; zeroes the computer's turn variables (code)
+07DC7E tankspk_player_turn
+07DC7E ; the player's turn: steps [0x16C1] 0 aim, 1 power and fire (table 0x9EEE); crate and repair checks (code)
+07DCC5 tankspk_player_aim_step
+07DCC5 ; step 0: runs the angle marker [0x16CC] while no key is held (code)
+07DCFE tankspk_player_fire_step
+07DCFE ; step 1: the angle gauge and power meter; on the second A fires (tankspk_player_shoot), sfx 0x33 (code)
+07DB7A tankspk_draw_angle_gauge
+07DB7A ; the curved gauge (sprite 8) with its marker [0x16D8] 0-14 (code)
+07DAEB tankspk_draw_power_meter
+07DAEB ; the power meter (sprite 0x8C), level [0x16DC] (code)
+07DE1D tankspk_player_shoot
+07DE1D ; the shell's velocity (tankspk_player_shot_velocity), then tankspk_fire_shell(0x5E, ...) (code)
+07DDA2 tankspk_player_shot_velocity
+07DDA2 ; (&vx, &vy): from the power [0x16CE] (mul32, >> 10) (code)
+07DC4C tankspk_player_turn_reset
+07DC4C ; zeroes the player's turn variables, power marker 0x38 (code)
+083691 tankspk_player_move
+083691 ; on the player's turn: Left/Right drive the vehicle 2 px (sfx 0x37), the view follows; A starts the aim
+083691 ; (code)
+08422C tankspk_props_init
+08422C ; the scenery table 0x1625.. (frames and positions) (code)
+# --- Fishing (catalog 254), fourth pass. [0x1643] view: 0 the surface (boat), 1 underwater; each drawer
+#     returns early in the other view. Surface: [0x1AB1] phase (0 row/aim, 1 casting, -1 lure in the water),
+#     [0x1AC0] cast gauge (1 rising, 2 falling, 3 thrown), [0x1ABF] gauge x 0x52-0x95, [0x1ABE] yards =
+#     ([0x1ABF] - 0x50) / 2, [0x1AC1] line tension 0-0x81 (the vertical gauge), [0x1AC3] clock in seconds,
+#     [0x1AC5] quota, [0x1AC6] fish landed, [0x1AB0] lure (0-3, from the CHOOSE LURE screen [0x1644]).
+#     Underwater: [0x1785] lure phase (0 sinking, 1 reeling, 2 fish hooked), [0x1786] lure sprite (lure + 4),
+#     [0x1787]/[0x1788] lure x/y, [0x1789] hooked fish (-1 none); six fish of 0x11 words from 0x1A49
+#     (+0 kind 0-3, +1 state, +2/+3 sprite/frame, +5/+6 x/y, +7/+8 anim timer/period, +0xD hooked,
+#     +0xE pull); line points (x, y) from 0x178A, count [0x1A46]. Key latches 0x177B-0x1781: Up, Down,
+#     Left, Right, A, B (1 pressed, 2 held), Up newly pressed (code) ---
+00F86A fishing_level_vars_init
+00F86A ; (character, lure): [0x1AAF]/[0x1AB0]; angler sprites/palette by character (0x27/0x1B, palette 9 or
+00F86A ; 0x3C/0x30, palette 0x12); clears the cast variables; on a new level ([0x1600] = 0) sets the clock
+00F86A ; [0x1AC3] = 240/240/300/330/390/510 s and the quota [0x1AC5] = 6/8/10/12/14/16 by level [0x1602]
+00F86A ; (tables 0xE2C5, 0xE2CB); [0x1AC6] = 0 (code)
+00F94D fishing_draw_angler
+00F94D ; surface only: the angler sprite [0x1AB4] frame [0x1ABC] at [0x1AB5]/[0x1AB6] and the boat [0x1AB7]
+00F94D ; at [0x1AB8]/[0x1AB9], bobbing every 80 frames ([0x1ABB]) (code; bobbing inferred)
+00FABB fishing_draw_cast_gauge
+00FABB ; surface only: moves the gauge [0x1ABF] by 2 between 0x52 and 0x95 while [0x1AC0] is 1/2, sets the
+00FABB ; yards [0x1ABE] = ([0x1ABF] - 0x50) / 2 and draws the bar and the two-digit YRDS number (code)
+00FBA3 fishing_draw_tension_gauge
+00FBA3 ; sprite 0x6B frame [0x1AC1] (the line tension) at 0x127, 0x34: the vertical gauge at the right (code)
+00FBC7 fishing_update_clock
+00FBC7 ; in state 2 counts [0x1AC4] to 30, then [0x1AC3] - 1 second; draws mm:ss; at 0 seconds [0x1600] = 3
+00FBC7 ; (fishing_msg_lose_then_exit) (code)
+00FD5E fishing_draw_fish_count
+00FD5E ; (landed): the "nn/nn" counter at bottom left: landed and the quota [0x1AC5] as two digits each (code)
+00FE36 fishing_surface_play
+00FE36 ; state 2: switch on the surface phase [0x1AB1] (table 0xE2D1): -1 fishing_underwater_play, 0
+00FE36 ; fishing_row_and_aim, 1 fishing_cast_step; then the surface HUD and the angler unless state 6/7 (code)
+00FEB0 fishing_row_and_aim
+00FEB0 ; (Left, Right, A, B): Left/Right scroll both map views by 1 with sfx 0x69 (rowing the boat); A starts
+00FEB0 ; the cast gauge ([0x1AB1] = 1, [0x1AC0] = 1); B goes back to the lure menu ([0x1600] = 6,
+00FEB0 ; fishing_lure_menu_screen) (code)
+00FF31 fishing_cast_step
+00FF31 ; (Up newly pressed): throws while the gauge runs (sfx 0x66, [0x1AC0] = 3); plays the 7-frame cast
+00FF31 ; animation [0x1ABC], then [0x1AB1] = -1, fishing_underwater_screen and sfx 0x68 (code; that Up, not A,
+00FF31 ; throws is what the key latch [0x1781] says)
+00FF9B fishing_underwater_play
+00FF9B ; (A, B, Up): stops channel 0 and calls the lure, fish, bubble and wave routines (fishing_lure_update,
+00FF9B ; fishing_update_draw_fish, fishing_wave_lines) (code)
+067902 fishing_lure_menu_screen
+067902 ; CHOOSE LURE: clears the screen, draws both background layers, the lure picture and the arrows, fades
+067902 ; in (code)
+0679B1 fishing_draw_lure_choice
+0679B1 ; (lure): sprite 0xF8 frame lure at 0x5D, 0x42 (code)
+0679DB fishing_draw_lure_arrows
+0679DB ; sprites 0x231 and 0xFC (frame 1) at 0x30 and 0x10E, y 0x64: the yellow arrows (code)
+067A51 fishing_lure_menu
+067A51 ; state 6 (Left, Right, A): Left/Right step the lure [0x1644] 0-3 with sfx 0, A (after 30 frames
+067A51 ; [0x1782]) sfx 1 and fishing_return_to_boat (code)
+067B33 fishing_return_to_boat
+067B33 ; draws the surface screen, the HUD, [0x1AB0] = [0x1644], [0x1643] = 0, [0x1600] = 2; when landed
+067B33 ; [0x1AC6] >= quota [0x1AC5]: level + 1 and state 4, or state 5 after level 5 (code)
+067BF5 fishing_underwater_screen
+067BF5 ; [0x1643] = 1; fishing_lure_init, the line, picks the fish spot (fishing_spot_setup) and scrolls the
+067BF5 ; underwater map by the lure x [0x1787] (code)
+067C9E fishing_lure_line_offset
+067C9E ; (&x, &y): the line's tie point on the lure: a per-sprite offset (switch on [0x1786], table 0xE29D)
+067C9E ; from the lure position (code)
+067D1F fishing_lure_init
+067D1F ; [0x1785] = 0, [0x1786] = lure + 4, [0x1787] = yards * 0x1E0 / 0x22, [0x1788] = 0, [0x1789] = -1 (code)
+067D47 fishing_draw_lure
+067D47 ; underwater only: sprite 8 frame [0x1786] at the lure position less the scroll (code)
+067D83 fishing_lure_update
+067D83 ; (A, B, Up): switch on the lure phase [0x1785]: 0 fishing_lure_sink, 1 fishing_lure_reel, 2
+067D83 ; fishing_fight_fish; scrolls the view after the lure (code)
+067E79 fishing_lure_sink
+067E79 ; the lure sinks ([0x1788] + 1 up to 0xD1); once below 0x50, A or Up starts reeling ([0x1785] = 1) (code)
+067ED1 fishing_lure_reel
+067ED1 ; (A, Up): A held reels in (fishing_check_bite, fishing_reel_in_step); Up newly pressed, once the
+067ED1 ; cooldown [0x1AC9] has run (16 frames) and the lure is below y 0x28, jerks the lure 10 px up and back
+067ED1 ; and tests for a bite again; yards from the lure; when the tie point (fishing_lure_line_offset) is at
+067ED1 ; x <= 9 (or y <= 0x22 with the view at the top) the lure is home: fishing_return_to_boat (code)
+067FB4 fishing_fight_fish
+067FB4 ; (A): hooked fish [0x1789]: A raises the tension [0x1AC1] by the fish's pull (+0xE, at most 0x81),
+067FB4 ; else it falls by 1; while it is outside 0x24-0x63 [0x1A48] counts (sfx 0x30 every 30 frames) and
+067FB4 ; after 60 frames the fish escapes ([0x1600] = 7); at 0x23 or less with A released the fish swims off
+067FB4 ; with the lure; tie point home: [0x1600] = 6, fishing_catch_screen, sfx 0x6B (code)
+06813E fishing_reel_in_step
+06813E ; shortens the drawn line [0x1A47] with sfx 0x6A, then moves the lure by a per-lure step (switch on
+06813E ; [0x1786], table 0xE2A5) (code)
+0681F9 fishing_yards_from_lure
+0681F9 ; [0x1ABE] = lure x [0x1787] * 0x22 / 0x1E0 and the gauge x [0x1ABF], then fishing_draw_cast_gauge (code)
+06828C fishing_draw_line
+06828C ; underwater only: sprites 1-0x74, one dot (metasprite 0x1ADE) per line point from 0x178A up to
+06828C ; [0x1A47] (code)
+068328 fishing_line_add_point
+068328 ; (&xy): appends an on-screen point to the line list 0x178A, count [0x1A46] at most 0x15D (code)
+06839A fishing_build_line
+06839A ; computes the line from the rod to the lure tie point (fishing_lure_line_offset), adding points with
+06839A ; fishing_line_add_point; [0x1A47] = [0x1A46]; fishing_draw_line (code)
+0685A0 fishing_catch_screen
+0685A0 ; (fish): the surface screen with the caught fish panel; [0x1AC6] + 1 (one more fish landed) (code)
+068685 fishing_draw_catch_panel
+068685 ; state 6 with a fish hooked: sprite 0xFE frame = fish kind and two-digit numbers; after 90 frames
+068685 ; ([0x1777]) fishing_return_to_boat (code)
+0687EF fishing_catch_skip
+0687EF ; (B): B ends the catch panel early (clears the cast variables, fishing_return_to_boat) (code)
+06899B fishing_wave_lines
+06899B ; writes per-line horizontal offsets (line_offset_ram) from tables by the phase [0x1775], stepped every
+06899B ; 4 frames ([0x1776]): the water ripple (code; ripple inferred)
+077CDE fishing_fish_update
+077CDE ; (i): fish i's animation timer +7 against period +8 steps frame +3 (wrapping at +4, then
+077CDE ; fishing_fish_new_course), then the steering and moving routines 0x07819D and 0x077FE4 (code)
+077E11 fishing_fish_new_course
+077E11 ; (i): picks a new swim heading/speed for fish i with rand (switch on its state) (code)
+0810FE fishing_pick_spot
+0810FE ; [0x1ACA] = spot 0-11 from the boat scroll [0x1605] (4 columns) and the lure scroll [0x162F] (3 rows)
+0810FE ; (code)
+08115B fishing_spot_setup
+08115B ; fishing_pick_spot, fishing_spawn_fish(0), the spot's palettes, fishing_update_draw_fish (code)
+0811A8 fishing_spawn_fish
+0811A8 ; fills the six fish records 0x1A49 for spot [0x1ACA]: kinds, positions and speeds by rand (code)
+0813F7 fishing_update_draw_fish
+0813F7 ; underwater only: fishing_update_all_fish, then sprites 0x76-0x99 for the six fish (code)
+08149C fishing_update_all_fish
+08149C ; fishing_fish_update(i) for i = 0-5 (code)
+07835E fishing_check_bite
+07835E ; while reeling: tests the six fish (state 0 or 8) against points along the lure; a fish bites only if
+07835E ; its kind suits the lure (lure 0: kinds 0/3, 1: 2/3, 2: 0/1, 3: 1/2; table 0xE2ED): sfx 0x67,
+07835E ; [0x1785] = 2, [0x1789] = the fish, its hooked flag +0xD set (code)
+082675 fishing_clear_screen
+082675 ; palette_fill_all(0), clears both text maps and the sprites, disables both layers (code)
+0826A0 fishing_level_screen
+0826A0 ; the lakeside screen for the LEVEL banner: both layers, views 0x1603/0x1618, palette set 0x28 (code)
+083A0F fishing_game_init
+083A0F ; clears the key latches and blink counters, loads metasprites 0x4F and 0x5B; state, frame, level = 0
+083A0F ; (code)
+083A70 fishing_level_setup
+083A70 ; state 0: fishing_level_screen, fishing_level_vars_init, fishing_spots_init, fishing_lure_init,
+083A70 ; fades in; [0x1600] = 1 (the banner) (code)
+083AB0 fishing_clear_key_latches
+083AB0 ; zeroes 0x177B-0x1782 (code)
+083ACF fishing_clear_blink
+083ACF ; zeroes the message blink counters 0x1778-0x177A (code)
+083AEC fishing_spots_init
+083AEC ; for the 12 lake spots (4 words each from 0x1745): fish kind rand(100) / 25 and per-kind values (table
+083AEC ; 0xE2B1) (code)
+083BFB fishing_bubbles_clear
+083BFB ; zeroes 0x1AD0-0x1AD4 (code; read by the bubble routine 0x06881B, bubbles inferred)
+084EAF fishing_read_keys
+084EAF ; states 2 and 6: latches Up, Down, Left, Right, A, B to 0x177B-0x1780 (1 pressed, 2 held) and Up newly
+084EAF ; pressed to 0x1781, then fishing_dispatch_play (code)
+084FD2 fishing_dispatch_play
+084FD2 ; state 6: fishing_lure_menu, or with a fish hooked ([0x1785] = 2) fishing_draw_catch_panel and
+084FD2 ; fishing_catch_skip; state 2: fishing_surface_play (code)
+# --- Save the Fallen (catalog 267), fourth pass: HUD, the player's hits and pick-ups. [0x162D] health
+#     (20 at the start, the green bar), [0x1603] score (at most 999), [0x1607] time in seconds, [0x16E8]
+#     soldiers rescued; redraw flags [0x16EA] level, [0x16EB] score, [0x16EC] health, [0x16ED] time.
+#     [0x1623] player state (2 knocked down, switch table 0xC027). Lists: player bullets 15 x 3 words from
+#     0x1637 (+0 -1 when free), shells 6 x 6 words from 0x16C4 (+3 -1 when free), explosions 6 x 4 words
+#     from 0x16AC, pick-ups 3 words from 0x1665, ground hazards 3 words from 0x1682 (code) ---
+08185E savethefallen_in_range
+08185E ; (lo, hi, v): 1 when lo <= v <= hi, else 0; every hit and pick-up test of the game uses it (code)
+040A72 savethefallen_update_objects
+040A72 ; savethefallen_tick_timer and eleven update/draw routines (pick-ups, hazards, shells, the player
+040A72 ; and other sprites) each frame of play (code)
+040AEE savethefallen_draw_score
+040AEE ; SCORE (sprite 0x3A2 frame 0x38 at 0x101, 0xF) and [0x1603] as three digits, capped at 999; clears
+040AEE ; [0x16EB] (code)
+040B93 savethefallen_draw_health_bar
+040B93 ; sprite 0x6B frame [0x162D] at 0xF, 0x1B; clears [0x16EC] (code; the green bar of the wiki)
+040BBF savethefallen_draw_time
+040BBF ; TIME (frame 0x39 at 0x8F, 0xF) and [0x1607] as m:ss; clears [0x16ED] (code)
+040C81 savethefallen_draw_rescued_icons
+040C81 ; one icon (sprite 0x3A2 frame 0x3D) per rescued soldier [0x16E8] at x 0xF + 11 * i, y 0x28; clears
+040C81 ; [0x16EE] (code)
+040CD7 savethefallen_draw_level_number
+040CD7 ; LEVEL (frame 0x3A at 0xF, 0xE) and the digit [0x1602] + 1 at 0x40; clears [0x16EA] (code)
+040DB9 savethefallen_player_init
+040DB9 ; health [0x162D] = 20, sprite [0x1621] = 0x80, state [0x1623] = 3, the start position [0x162B]/[0x162C]
+040DB9 ; from the level tables (code)
+040E57 savethefallen_player_animate
+040E57 ; switch on the player state [0x1623] (table 0xC027) to the four animation routines 0x040EC4,
+040E57 ; 0x040F8C, 0x04103B (knocked down; [0x1601] = 7 at its end when [0x1632] is set) and 0x0410DC (code)
+0416C3 savethefallen_fire_bullet
+0416C3 ; (dir, &xy): the first free bullet of the 15 at 0x1637 gets +0 = dir and +1/+2 = the position; sfx
+0416C3 ; 0x3F on channel 2 (code; called from the input routine 0x04041D)
+041712 savethefallen_draw_bullets
+041712 ; sprite 0x3E6 for each live bullet of 0x1637 that is on screen (code)
+04232C savethefallen_start_explosion
+04232C ; (kind, &xy): first free slot of the six at 0x16AC; sfx 0x35 on channel 4; length 8 (kind 0) or 0x11
+04232C ; (kind 1) (code; explosion inferred from the sfx and the callers)
+042006 savethefallen_check_pickup
+042006 ; while the player walks ([0x1623] = 1): a pick-up of 0x1665 within 15 x 8 px is taken with sfx 0x3B;
+042006 ; by kind (table 0xC02B): 0 [0x1622] = 1, 1 health + 10 (at most 20), 2 time + 30 s, 3 score + 20
+042006 ; (amounts from 0xC004); the record is cleared (code; kind 0's effect not pinned)
+041EE4 savethefallen_pickups_init
+041EE4 ; copies the level's pick-up records (3 words) from the table at 0xBEA0 to 0x1665 (code)
+041F44 savethefallen_draw_pickups
+041F44 ; sprite 0x67 for each live pick-up of 0x1665 that is on screen (code)
+04223A savethefallen_check_hazard_touch
+04223A ; a ground hazard of 0x1682 (count per level, table 0xBF3E) within 12 x 5 px of the player: removed,
+04223A ; savethefallen_start_explosion(1), sfx 0x18, health - 10, knocked down ([0x1623] = 2) (code; mines
+04223A ; inferred)
+042178 savethefallen_draw_hazards
+042178 ; sprite 0x60 for each live hazard of 0x1682 that is on screen (code)
+0428FC savethefallen_check_shell_hit
+0428FC ; a falling shell of 0x16C4 within 12 px across and the player's height: health - the shell's damage
+0428FC ; (table 0xBFF3 by kind), [0x1632] = 1, the shell removed, savethefallen_start_explosion(0), knocked
+0428FC ; down ([0x1623] = 2) (code)
+042799 savethefallen_bullets_vs_shells
+042799 ; each live bullet of 0x1637 within 15 x 15 px of a shell of 0x16C4: the shell is destroyed with
+042799 ; savethefallen_start_explosion(0) and the score [0x1603] rises ([0x16EB] = 1) (code)
 # --- end of game-internal routines ---
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----

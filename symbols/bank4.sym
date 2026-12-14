@@ -3057,21 +3057,21 @@
 086AB6 racing_results_exit
 086AB6 ; when the message ends: fade_out and exit_to_catalog (like crazymoto_results_exit) (code)
 
-# --- Crazy Fighter (catalog 071). crazyfighter_states switches on [0x1633]: 0 new game, 1 stage set-up, 2 stage
-#     banner, 3 -> 4, 4 play, 0x19 game over, 0x1E next stage. RAM: [0x1635] stage 0-3, [0x1637] lives (5, at most
+# --- Crazy Fighter (catalog 071). crazyfighter_states switches on [0x1633] (table 0xBD2A): 0 new game, 5 stage
+#     set-up, 10 stage banner, 15 -> 20, 20 play, 0x19 game over, 0x1E next stage. RAM: [0x1635] stage 0-3, [0x1637] lives (5, at most
 #     10), [0x1648] health (58), [0x1639:0x163A] score (32-bit), [0x164E]/[0x164F] player x/y, [0x1646] player
 #     state (4 = down), [0x1B96]/[0x1B97] stage-end phase / its frame counter, [0x1AB5] boss kind, [0x1AC4] boss
 #     state (code) ---
 08E8BA crazyfighter_states
 08E8BA ; switch on [0x1633] (see the header), then plays queued sounds (code)
 08E4EF crazyfighter_new_game
-08E4EF ; state 0: 5 lives, player record cleared (code)
+08E4EF ; state 0: 5 lives, 3 bombs ([0x1656]), player record cleared; then state 5 (code)
 08E508 crazyfighter_stage_setup
-08E508 ; state 1: stage objects, screen and HUD, fade_in (code)
+08E508 ; state 5: stage objects, screen and HUD, fade_in; then state 10 (code)
 08E520 crazyfighter_stage_banner
-08E520 ; state 2: blinks the stage number (code)
+08E520 ; state 10: blinks the stage number; then state 15 (code)
 08E7DA crazyfighter_play
-08E7DA ; state 4: player, enemies, boss, items, scrolling, HUD and crazyfighter_stage_end (code)
+08E7DA ; state 20: player, enemies, boss, items, scrolling, HUD and crazyfighter_stage_end (code)
 08E5C5 crazyfighter_stage_end
 08E5C5 ; [0x1B96] 1 (boss beaten): wait; 2 the player walks to the centre, health refilled; 3 leaves upwards; 4 next
 08E5C5 ; stage, or after the fourth stage the all clear sign and exit_to_catalog (catalog + 100); 5/8 (no lives):
@@ -3224,9 +3224,10 @@
 08BB7B ; switch on the object kind (0-5): 0 sets [0x177E] (sfx 0x79), 1 [0x177F] with [0x1780] = 100, 2/3/4 one
 08BB7B ; of three timed effects [0x1786] (480 frames, sfx 0x7B) / [0x1788] (360, sfx 0x7C) / [0x178A] (480,
 08BB7B ; sfx 0x7B) that cancel each other, 5 a coin: [0x1905] + 1 (sfx 0x7A) (code)
-05C61F racing_queue_boost_sfx
-05C61F ; while racing, with [0x18F1] above 0 and B (key 7) down: queues sfx 0x79 on channel 0 (code; that
-05C61F ; [0x18F1] is a boost store is inferred)
+05C61F racing_queue_brake_sfx
+05C61F ; while racing, with [0x18F1] above 0 and B (key 7) down: queues sfx 0x79 on channel 0 when it is idle
+05C61F ; (code). Renamed in the fourth pass (was racing_queue_boost_sfx): 0x18F1 = 0x18E9 + 8 is the player's kart
+05C61F ; speed (racing_karts_init, racing_draw_speedometer), and B brakes (racing_player_input)
 05C2A4 racing_record_place
 05C2A4 ; when the player finishes ([0x1901] > 0): [0x174D] = [0x177C] + 1 (the place) (code)
 05C2C3 racing_check_finish
@@ -3292,6 +3293,781 @@
 0779B1 run_player_hurdles
 0779B1 ; event 2 (hurdles) only: checks the player against the hurdle positions; knocking one plays sfx 0x82
 0779B1 ; (code; details of the test not followed)
+
+# ==== fourth pass (banks 2/4) ====
+# --- Racing (catalog 025), the race engine (fourth pass). Karts are five 0x22-word records from 0x18E9 (kart 0 =
+#     the player, so [0x18F1] is the player's speed, [0x18EB] its x, [0x190A] its lap position, [0x1901] finished,
+#     [0x1902] laps done); [0x1762] points at the kart being handled. Fields: +0 index, +2 x across the road
+#     (road edge near +-0x130), +3 depth ahead of the player, +4 target speed, +5 steering (-16..16, Left
+#     lowers it), +7 sideways drift, +8 speed, +0xB sub-step, +0xC computer driving kind, +0x13 animation state,
+#     +0x18 finished, +0x19 laps done, +0x1C coins ([0x1905] for the player), +0x1D spinning, +0x20
+#     after-finish step, +0x21 position on the lap
+#     (wraps at the course length [0x18C7]). Course objects: list [0x17FF] (scenery, 7 words, link +6) and
+#     [0x18B2] (items and coins, 0xC words, link +0xB). The road bends by per-line offsets (buffer [0x1640],
+#     copied to 0x7170 by racing_main when [0x174C] is set) (code) ---
+0844A6 racing_abs
+0844A6 ; (v): |v| (code)
+084938 racing_depth_to_row
+084938 ; (depth, &row): depth <= 0 -> row 0, returns 0; depth > 0x2BA -> row 0x7F, returns 0; else row = table
+084938 ; 0xCBC2[depth], returns 1 (on screen) (code)
+084539 racing_project_x
+084539 ; (x, row): screen x = 0xA0 + x * scale[row] (table 0xCAC2) / 64, shifted by the road bend of that line
+084539 ; from the line-offset buffer [0x1640] (code)
+0845B0 racing_object_screen_x
+0845B0 ; (obj): racing_project_x(obj[+2], obj[+6]) (code)
+0845CF racing_row_to_screen_y
+0845CF ; (row): 0xEF - row, at least 0x73 (the horizon) (code)
+0844BD racing_roadside_x
+0844BD ; (row, side): a fixed offset from table 0xCE7E[row], negated for side > 0, around the road centre of that
+0844BD ; line (0xA0 minus the line offset) (code)
+06360A racing_kart_scale_step
+06360A ; (kart): 0..8, the first of nine depth thresholds above the kart's row [+6] (code; called by the kart
+06360A ; drawers)
+0635BC racing_item_scale_step
+0635BC ; (obj): the same scale step for an item from its row [+6] (code)
+063520 racing_scenery_scale_step
+063520 ; (obj): the same scale step for a scenery object from its row [+5] (code)
+06356E racing_scenery_scale_step_b
+06356E ; (obj): the same for the second scenery kind, row [+5], its own table (code)
+089002 racing_karts_init
+089002 ; race intro: picks the computer kinds (racing_pick_cpu_kinds), then for karts 0-4 clears the record and
+089002 ; sets the grid: x 0, -120, 120, -100, 140; depth 2, 2, 2, -20, -40; target speed 0x180; [+1] 8 + rand(32);
+089002 ; speed 0x40; driving kind from 0x1A44 (code)
+088F43 racing_pick_cpu_kinds
+088F43 ; fills the driving-kind list 0x1A44..0x1A4B (0, 0, 0, 2, 2 or 3, 3, 4, 5) and swaps entries by rand (code)
+05C138 racing_update_player
+05C138 ; [0x1762] = the player's kart 0x18E9: control, collisions, off-road, crash, lap count, animation; while
+05C138 ; [0x177A] (crashed) is set counts [0x177B] and racing_player_crash_reset (code)
+05C239 racing_update_cpu_karts
+05C239 ; for each computer kart: driving kind, avoiding objects, speed, drift, finish, lap count, animation (code)
+05B028 racing_player_autodrive
+05B028 ; after the player finished: speed eases to 128, the drift towards 0; sets [0x1765] = 1 (code)
+05B2F0 racing_player_hit_karts
+05B2F0 ; the player's kart against each computer kart: by overlap of x [+2], depth [+3] and the widths
+05B2F0 ; [+0x1A]/[+0x1B] either racing_kart_bump_side or racing_kart_knock_spin; sfx 0x1A queued (code)
+05C338 racing_kart_bump_side
+05C338 ; (a, b, side): pushes the two karts apart sideways (drift [+7] +-10) and stops the slower one ([+8] = 0)
+05C338 ; (code)
+05C4B9 racing_kart_knock_spin
+05C4B9 ; (a, b, ...): knocks kart a into a spin: [+0x1D] = 1, [+0x1E], drift +-100, speed 0 (code)
+05B441 racing_offroad_slowdown
+05B441 ; (kart): beyond x +-253 (off the road) the speed drops by 3-4 a frame and sfx 0x7D is queued when channel 5
+05B441 ; is free (code)
+05B4C4 racing_player_steer_drag
+05B4C4 ; Left or Right held in a bend ([0x18D3] > 0): speed - 1 (code)
+05B525 racing_player_check_crash
+05B525 ; the player's x beyond +-303 (and not protected by [0x1786]/[0x178A]), or a scenery object hit:
+05B525 ; [0x177A] = 1 (crashed), [0x177B] = 0, speed 0 (code)
+05B5CD racing_player_curve_drift
+05B5CD ; the bend [0x18D3] in direction [0x18D0] pushes the player's drift [+7], scaled by speed (switch on the
+05B5CD ; bend size) (code)
+05B6C5 racing_player_apply_drift
+05B6C5 ; x [+2] += drift [+7]; clamps x to +-0x130 (code)
+05B79A racing_player_advance
+05B79A ; speed clamped 0..400; position on the lap [+0x21] += speed / 64 (step in [0x18B4]); past the course
+05B79A ; length [0x18C7]: next lap [+0x19], message 1 or 2 (final lap) or 5 (finish), sfx 0x7E/0x19; on the last
+05B79A ; lap racing_record_finish gives the place ([0x177C]) (code)
+05A618 racing_record_finish
+05A618 ; (kart): turns the race clock digits [0x18DD]-[0x18E2] into one 32-bit time, puts the kart into the first
+05A618 ; free slot of the finishing order 0x19F5[0..4] with its time in 0x19FB, returns the slot (place - 1) (code)
+05C05C racing_player_crash_reset
+05C05C ; after the crash: [0x177A]/[0x177B] = 0, the kart back on the road ([+2]), [0x1A41] = 1 (code)
+05ABE0 racing_set_top_speed
+05ABE0 ; [0x1778] (top speed) = 0x140 while the turbo [0x1788] runs (racing_update_player sets 0x118 first) (code)
+05AB83 racing_kart_limit_speed
+05AB83 ; (kart): speed [+8] kept within 0..0x140 and lowered by up to 2 a frame towards the top speed [0x1778]
+05AB83 ; (code)
+05A567 racing_kart_set_width
+05A567 ; (kart, is_cpu): the kart's width words [+0x1A]/[+0x1B] (0x2C..0x39) by |steering| / 4 (player) or / 8
+05A567 ; (computer) (code; used by the collision tests that read +0x1A/+0x1B)
+05B89A racing_cpu_drive
+05B89A ; a computer kart's target speed by its driving kind [+0xC] 1-6 (table 0xC9BC), else racing_cpu_drive_kind0;
+05B89A ; nothing while spinning, target 0 after the finish (code)
+05ACAE racing_cpu_drive_kind0
+05ACAE ; driving kind 0: target speed 0x12C, changes to kind 1 or 6 by the distance to the player (code; the switch
+05ACAE ; rule not followed)
+05AD82 racing_cpu_drive_kind1
+05AD82 ; driving kind 1: speed +-1 by the depth to the player, back to kind 0 (code)
+05ADFC racing_cpu_drive_kind2
+05ADFC ; driving kind 2: target speed from its lap position [+0x21] (code)
+05AE4E racing_cpu_drive_kind3
+05AE4E ; driving kind 3: target speed 0xD8 or from [+0x21] (code)
+05AE99 racing_cpu_drive_kind4
+05AE99 ; driving kind 4: target speed from the player's speed [0x18F1] and [0x18CA] (code)
+05AEB1 racing_cpu_drive_kind5
+05AEB1 ; driving kind 5: speed = [0x18CB] (code)
+05AEC0 racing_cpu_drive_kind6
+05AEC0 ; driving kind 6: target speed 0xF0, speed +-1 towards it (code)
+05B8F1 racing_cpu_avoid_items
+05B8F1 ; steers a computer kart's x [+2] away from items of kinds 2-4 in the item list [0x18B2] near it (code)
+05BACF racing_cpu_approach_speed
+05BACF ; speed [+8] +-1 towards the target [+4], slower in bends ([0x18D3]) (code)
+05BB91 racing_cpu_curve_drift
+05BB91 ; the bend [0x18D1]/[0x18D7] pushes the computer kart's drift [+7] (like racing_player_curve_drift) (code)
+05BD40 racing_cpu_apply_drift
+05BD40 ; x [+2] += drift [+7] (code)
+05BC42 racing_cpu_clamp_x
+05BC42 ; keeps x [+2] within +-0xF4 (code)
+05BE09 racing_cpu_move_relative
+05BE09 ; depth [+3] += (speed - the player's speed [0x18F1]) / 64 (clamped), wrapped by the course length
+05BE09 ; [0x18C7] (code)
+05BED9 racing_cpu_advance
+05BED9 ; the computer kart's lap position and laps (as racing_player_advance); finishing calls racing_record_finish
+05BED9 ; (code)
+05BFBB racing_cpu_count_ahead
+05BFBB ; [0x177C] + 1 for each computer kart ahead of the player (more laps, or further on the same lap); also
+05BFBB ; also sets [+0xE] and nudges the steering [+5] (not followed) (code; [0x177C] + 1 is the place shown by
+05BFBB ; racing_draw_place)
+05C0B3 racing_cpu_spin_recover
+05C0B3 ; ends a computer kart's spin: [+0x1D]/[+0x1F] = 0, speed 10, x set (code)
+05C1A7 racing_cpu_check_finished
+05C1A7 ; [+0x20] = 1 once the computer kart has done its laps [+0x19] (code)
+05C1CE racing_cpu_after_finish
+05C1CE ; [+0x20] == 1: slows down and moves aside until x reaches 313, then [+0x20] = 2 (code)
+08BC8B racing_kart_take_object
+08BC8B ; (&kart index, obj): a computer kart takes an object: its coins [+0x1C] + 1, the object [+8] = 1 (taken)
+08BC8B ; (code)
+05AAA9 racing_cpu_anim_select
+05AAA9 ; the computer kart's animation state: 8 spinning, 0 stopped, 2 straight, 4/10 left (steering <= -16 / < 0),
+05AAA9 ; 3/9 right (> 15 / > 0) (code)
+05AB02 racing_cpu_animate
+05AB02 ; (kart): new state from racing_cpu_anim_select ([+0x13], timers reset on a change), then the state's
+05AB02 ; frame routine (table 0xC9AC) (code)
+05A7D3 racing_cpu_anim_stopped
+05A7D3 ; state 0: frame [+0x10] 0/1 (code)
+05A807 racing_cpu_anim_straight
+05A807 ; state 2 (and the default): frames by the timer [+0x17] (code)
+05A9AB racing_cpu_anim_hard_left
+05A9AB ; state 4 (steering <= -16) (code)
+05A8DA racing_cpu_anim_left
+05A8DA ; state 10 (steering below 0) (code)
+05A92E racing_cpu_anim_hard_right
+05A92E ; state 3 (steering above 15) (code)
+05A886 racing_cpu_anim_right
+05A886 ; state 9 (steering above 0) (code)
+05AA28 racing_cpu_anim_spin
+05AA28 ; state 8 (spinning, [+0x1D]): frames, sets [+0x1F] at the end (code)
+08753E racing_player_anim_select
+08753E ; the player's animation state: 2 after the finish, 5 skidding ([0x177E]), 6 stopped by an item
+08753E ; ([0x177F]), 0 stopped, 2 straight, 3/9 left (steering <= -16 / < 0), 4/10 right (> 15 / > 0) (code)
+0875A5 racing_player_anim_set_state
+0875A5 ; (kart): [+0x13] = racing_player_anim_select, its timers [+0x14]/[+0x17] reset (code)
+087D06 racing_player_animate
+087D06 ; (kart): racing_player_anim_set_state, the state's frame routine (table 0xD1E1), then the effect timers
+087D06 ; (turbo, protection, pick-up flash, shield) (code)
+0875E8 racing_player_anim_stopped
+0875E8 ; state 0: sprite 0x5A, frames 0x2C2 (code)
+087679 racing_player_anim_straight
+087679 ; state 2 (and the default): sprite 0x5A, frames 0x2B8 (code)
+08781D racing_player_anim_hard_left
+08781D ; state 3: sprite 0x7B, frames 0x2D8 (code)
+087735 racing_player_anim_left
+087735 ; state 9: sprite 0x7B, frames 0x2D8 (code)
+0879B3 racing_player_anim_hard_right
+0879B3 ; state 4: sprite 0x5A, frames 0x2CE (code)
+0878CB racing_player_anim_right
+0878CB ; state 10: sprite 0x5A, frames 0x2CE (code)
+087A5A racing_player_anim_skid
+087A5A ; state 5 (skidding after item 0, [0x177E]): alternates the two side sprites, sfx 0x79; at the end clears
+087A5A ; [0x177E] and the effects and sets [0x177A] (code)
+087B1A racing_player_anim_item_stop
+087B1A ; state 6 (stopped by item 1, [0x177F]): counts [0x1780] down through five frames, then clears [0x177F]
+087B1A ; and the effects (code)
+087C39 racing_turbo_update
+087C39 ; while the turbo [0x1788] runs: flame frames 0x209-0x21C; counts [0x1789] down, then [0x1788] = 0 (code)
+087C24 racing_protect_update
+087C24 ; counts [0x1787] down, then clears the protection [0x1786] (code)
+087CBF racing_shield_update
+087CBF ; while the shield [0x178A] runs: shield sprite [0x178C] 0x346/0x34B, frame [0x178D]; counts [0x178B]
+087CBF ; down, then [0x178A] = 0 (code)
+087C09 racing_pickup_flash_update
+087C09 ; the pick-up flash [0x1781]: frame [0x1784] + 1 every 4th frame, off after frame 5 (code)
+08464F racing_sort_karts_by_depth
+08464F ; links the karts into a far-to-near list (head [0x1759], links 0x174F[kart]) for drawing (code)
+063DEF racing_draw_kart
+063DEF ; (kart, index): a computer kart (racing_draw_cpu_kart) or the player (racing_draw_player) (code)
+063DCD racing_draw_cpu_kart
+063DCD ; (kart): racing_draw_cpu_kart_normal, or racing_draw_cpu_kart_spin while [+0x1F] (code)
+063C06 racing_draw_cpu_kart_normal
+063C06 ; (kart): sprite [+0x15] frame [+0x10] at racing_object_screen_x / racing_row_to_screen_y, scaled by
+063C06 ; racing_kart_scale_step, palette 0xC (code)
+063D15 racing_draw_cpu_kart_spin
+063D15 ; (kart): the same with frame 0 (code)
+063BEC racing_draw_player
+063BEC ; racing_draw_player_kart, or racing_draw_player_crashed while [0x177A] (code)
+06389E racing_draw_player_kart
+06389E ; the player's kart [+0x15]/[+0x10], the pick-up flash 0x1F3 at [0x1782]/[0x1783], the shield [0x178C],
+06389E ; the turbo flame 0x1DD and other effect sprites (code)
+063AAC racing_draw_player_crashed
+063AAC ; the player's kart after a crash (blinks with [0x177B]) (code)
+063691 racing_kart_effect_offsets
+063691 ; (sx, sy, &x1, &y1, &x2, &y2): positions of the effect sprites around the kart by its frame (two switches)
+063691 ; (code; use inferred from racing_draw_player_kart)
+063E19 racing_draw_karts_countdown
+063E19 ; countdown: sorts the karts by depth, animates the player and draws all karts (code)
+064040 racing_draw_scene
+064040 ; each frame: depth-sorts the karts and draws scenery [0x17FF], items [0x18B2] and karts in depth order
+064040 ; (code)
+0642A1 racing_draw_karts_from
+0642A1 ; (head): draws the karts of the depth list from head on (code)
+0642D0 racing_draw_scenery_list
+0642D0 ; (obj): draws each scenery object of the list (link +6) (code)
+064281 racing_draw_scenery
+064281 ; (obj): kind 7 with racing_draw_scenery_b, else racing_draw_scenery_a (code)
+0641D6 racing_draw_scenery_a
+0641D6 ; (obj): sprite [+2] at racing_roadside_x(row [+5], side [+1]) (code)
+06479B racing_draw_scenery_b
+06479B ; (obj): sprite [+2] at racing_project_x([+1], [+5]) (code)
+0644AC racing_draw_item_list
+0644AC ; (obj): racing_draw_item for each item of the list (link +0xB) (code)
+0642F2 racing_draw_item
+0642F2 ; (obj): an item or coin by its kind [+0] with its animation [+3]/[+9]/[+0xA], scaled (code)
+063298 racing_draw_speedometer
+063298 ; the speedometer: needle frame [0x18F1] / 20 (sprite at 0x118, 0xC8) and three digits of the speed
+063298 ; (code)
+063EAD racing_update_clock
+063EAD ; (run): with run = 1 counts the clock digits [0x18DD]-[0x18E2] up (limits 9 and 5, minutes'seconds"
+063EAD ; hundredths) and draws them at y 0x10 (code)
+0644CE racing_minimap_init
+0644CE ; places the two minimap markers (sprite 0x1D6 frames 0/1) from the lap position [0x190A] / 300 and the
+0644CE ; course's minimap table [0x1764] (code)
+0645A1 racing_minimap_update
+0645A1 ; each frame: moves the minimap markers of the karts from their lap positions [+0x21] / 300 (code)
+08DE83 racing_road_warn_next_curve
+08DE83 ; within 200 of the segment end: reads the next course word ([0x1763] + [0x18D5] + 2): high nibble the
+08DE83 ; direction, low nibble the sharpness (up to 4, up to 9, more) -> warning sign [0x18D9] 1-6 (code)
+06469F racing_draw_curve_warning
+06469F ; while [0x18D9] is set: the warning sign (sprite 0xE at 0xA0, 0x41) with palette 6, 9 or 0xC by kind
+06469F ; (switch on [0x18D9]) (code)
+08DBCA racing_road_next_segment
+08DBCA ; counts the segment distance [0x18D4] down by the step [0x18B4]; at its end reads the next segment of the
+08DBCA ; course [0x1763] (bend direction [0x18D1]/[0x18D0], length) (code)
+08DC5D racing_road_update_bend
+08DC5D ; moves the bend [0x18D3] towards the segment's target [0x18D6]; [0x174C] = 1 (copy the line offsets) (code)
+08DD0E racing_road_shift_lines
+08DD0E ; the 0x80 line offsets from the player's x [0x18EB] times the perspective table 0xC9C2 (code)
+08DE21 racing_road_bend_lines
+08DE21 ; adds the bend to the 0x80 line offsets in [0x1640] (code)
+08DD9C racing_road_scroll_background
+08DD9C ; the background's x scroll [0x18B6] by the bend and the speed (period counters [0x1642]-[0x1645]) (code)
+08916A racing_alloc_scenery
+08916A ; takes a 7-word record from the scenery free list [0x1800], links it into [0x17FF] (code)
+0891A4 racing_scenery_lists_init
+0891A4 ; race set-up: scenery free list 0x179D, used list empty (code)
+0891E4 racing_item_lists_init
+0891E4 ; race set-up: item free list 0x180A, used list empty, first item after 800 ([0x1801]), item kinds
+0891E4 ; 0x1803.. = 2, 5, 3, 7, 2, 4 (code)
+08B8B5 racing_alloc_item
+08B8B5 ; takes a 0xC-word record from the item free list [0x18B3], links it into [0x18B2] (code)
+08B361 racing_add_scenery
+08B361 ; (kind, x, depth): a new scenery object (code)
+08B3E3 racing_place_start_scenery
+08B3E3 ; race intro: scenery on both sides (x +-0x13A) at depths 0x45-0x17C (code)
+08B4CD racing_scenery_pick_next
+08B4CD ; picks the next scenery kinds [0x179B]/[0x179C] and the distance to it [0x179A] (rand); palette 0x85
+08B4CD ; (code)
+08B5C9 racing_add_scenery_far
+08B5C9 ; (kind, x): a new scenery object at the far depth 0x17C (code)
+08B64A racing_scenery_spawn_side
+08B64A ; (side 0/1): counts down that side's spacing and adds the next scenery object (code)
+08B761 racing_spawn_finish_gate
+08B761 ; near the end of the last lap: a kind-8 object at depth 0x1A7, palette 0x5E, [0x18DC] = 1 (code; that it is
+08B761 ; the finish gate is inferred)
+08B477 racing_scenery_move
+08B477 ; (obj): depth [+4] -= the step [0x18B4], its row from racing_depth_to_row (code)
+08B80F racing_update_scenery
+08B80F ; moves every scenery object, frees the ones that pass, spawns new ones on both sides (code)
+08B8EF racing_item_move
+08B8EF ; (obj): the item's row from its depth [+5] (code)
+08B921 racing_pick_next_item
+08B921 ; picks the next item kind [0x1802] from 0x1803 (rand) by the race number; palette 0x5B (code)
+08B9E0 racing_spawn_item
+08B9E0 ; (kind): a new item at depth 0x17C with a random x, its sprite by kind (switch) (code)
+08BA9A racing_item_spawn_tick
+08BA9A ; counts [0x1801] down; at 0 racing_spawn_item and the next wait 100-599 (code)
+08BAE7 racing_update_items
+08BAE7 ; moves every item, frees the ones that pass, spawns new ones (code)
+089139 racing_finish_order_clear
+089139 ; the finishing order 0x19F5[0..4] = -1 and the times 0x19FB = 0 (code)
+0848B3 racing_counters_reset
+0848B3 ; [0x1641]-[0x1646] = 0 (code)
+0848CC racing_line_buffers_clear
+0848CC ; zeroes the two 0x80-word line buffers 0x164C and 0x16CC (code)
+089497 racing_player_state_clear
+089497 ; clears 0x176A.. (0x166 words), [0x176D] = 100 (code)
+0894D5 racing_clear_race_ram
+0894D5 ; race set-up: clears the race variables, the finishing order and the counters (code)
+08951A racing_layers_init
+08951A ; global sprite blend 1, then racing_course_setup (code)
+089233 racing_course_setup
+089233 ; by the race [0x19FA] (0-3): palettes, course table [0x1763], minimap table [0x1764], course length
+089233 ; [0x18C7], laps [0x1767] (2, 3, 3, 3), coins [0x1768] (30, 35, 40, 42); TEXT layers and line scroll (code)
+08952B racing_load_tables
+08952B ; racing_state_load: builds the row tables, the metasprites 0x301/0x2E2/0x2ED and the constant tables
+08952B ; 0x1A37.. (code)
+084E34 racing_draw_message
+084E34 ; (sprite, ...): draws a race message sprite and steps its frame [0x18CC] (code)
+08619B racing_results_complete_order
+08619B ; the karts that did not finish are added to the finishing order 0x19F5 (code; order rule not followed)
+0862BF racing_results_draw_row
+0862BF ; (row, visible): place, kart, coins / [0x1768] and time of one results row (sprites 0x30B, 0x1D8, 0x398,
+0862BF ; 0x1C5) (code)
+086867 racing_results_draw
+086867 ; the results board; with place 1, all coins ([0x1905] >= [0x1768]) and race [0x19FA] <= 2 sprite 0x222
+086867 ; frame 0 (go on), else frame 1 and [0x1761] = 1 (the game ends) (code)
+086997 racing_results_show
+086997 ; exit_overlay_disallow, racing_results_draw (code)
+0869F6 racing_results_setup
+0869F6 ; results sub-state 0: completes the order, the computer coins, draws the board; sub-state 5 (code)
+0869A5 racing_results_cpu_coins
+0869A5 ; for each computer kart in the finishing order: coins [+0x1C] = the course's coins [0x1768] + rand(10)
+0869A5 ; (code)
+086A09 racing_results_wait
+086A09 ; results sub-state 5: [0x1641] = 0, sub-state 10 (code)
+
+# --- Crazy Fighter (catalog 071), enemies, shots, bosses and lists (fourth pass). Object lists (free / in use):
+#     enemies 0x1F words from 0x1896 ([0x1A86] / [0x1A87], link +0x1E); enemy shots 0x10 words from 0x1659
+#     ([0x17E9] / [0x17EA], link +0xF); explosions 7 words from 0x1ADF ([0x1B48] / [0x1B49], link +6); items 0xA
+#     words from 0x1B4A ([0x1B7C] / [0x1B7D]); the jet's shots 0xE words from 0x17EB ([0x1893] / [0x1894]).
+#     Enemy record: +1/+2 sprites, +3 state (1 entering, 2 on screen, 3 dying, 4 free), +4 kind 0-7, +5/+6
+#     frames, +7/+8 sub-pixel position, +9/+0xA x/y, +0xB pattern, +0xD/+0xE velocity, +0x11 health, +0x17 item
+#     to drop, +0x1A score, +0x1B hit flash, +0x1C/+0x1D hit box. Boss record 0x2B words at 0x1AB4: [0x1AB5]
+#     kind, [0x1AB8] attack step, [0x1AB9] its timer, [0x1ABA]/[0x1ABB] x/y, [0x1ABC] health, [0x1AC4] state
+#     (1 fighting, 2/3 beaten), [0x1AD0] score. Enemies and bosses fire nothing while a bomb runs ([0x1B88])
+#     (code) ---
+08E5B8 crazyfighter_player_enter_state
+08E5B8 ; state 15: the player state [0x1646] = 0 (entering), then state 20 (play) (code)
+08E890 crazyfighter_next_stage
+08E890 ; state 30: after 16 frames ([0x1B97]) fade_out, sprites cleared, state 5 (the next stage's set-up) (code)
+08D0F4 crazyfighter_stage_screen_setup
+08D0F4 ; stage [0x1635] (0-3): palettes 0x3D/0x44, TEXT layer 0 with map 1 and its scrolling view 0x1B9C, the
+08D0F4 ; stage's script pointers [0x1B91]-[0x1B95], scroll start [0x1B84] = 0x20 (code)
+08D1FC crazyfighter_stage_objects_init
+08D1FC ; stage set-up: clears the sprites, the missile and boss records, links every object list, resets the
+08D1FC ; jet (crazyfighter_player_init), palette 0x2E (code)
+07A461 crazyfighter_player_init
+07A461 ; the jet at x 0xA0, y 0x104 with health 0x3A (58); keeps the weapon, shot level, missiles and bombs
+07A461 ; (code)
+08D0E8 crazyfighter_clear_sprites
+08D0E8 ; sprite_buffer_clear (code)
+08D230 crazyfighter_clear_missile_state
+08D230 ; (ptr): zeroes 0x33 words (called with 0x1B7E, the missile cool-down and following words) (code)
+08CD54 crazyfighter_missile_record_clear
+08CD54 ; (rec): zeroes 0xB words (code)
+08CD70 crazyfighter_missiles_clear
+08CD70 ; clears both missile records 0x1A89 (code)
+08CD93 crazyfighter_boss_record_clear
+08CD93 ; (rec): zeroes 0x2B words (code)
+08CDAF crazyfighter_player_record_clear
+08CDAF ; (rec): zeroes 0x13 words (the jet's record 0x1646) (code)
+08CDCB crazyfighter_shot_record_clear
+08CDCB ; (rec): zeroes 0xE words (code)
+08CDE7 crazyfighter_enemy_shot_record_clear
+08CDE7 ; (rec): zeroes 0x10 words (code)
+08CE03 crazyfighter_enemy_record_clear
+08CE03 ; (rec): zeroes 0x1F words (code)
+08CE17 crazyfighter_explosion_record_clear
+08CE17 ; (rec): zeroes 7 words (code)
+08CE2B crazyfighter_item_record_clear
+08CE2B ; (rec): zeroes 0xA words (code)
+08CE3F crazyfighter_enemy_pool_chain
+08CE3F ; clears the enemy records from 0x1896 and chains them into a free list (code)
+08CE7C crazyfighter_shot_pool_chain
+08CE7C ; the same for the jet's shot records from 0x17EB (code)
+08CEB9 crazyfighter_enemy_shot_pool_chain
+08CEB9 ; the same for the enemy shot records from 0x1659 (code)
+08CEF6 crazyfighter_explosion_pool_chain
+08CEF6 ; the same for the explosion records from 0x1ADF (code)
+08D02F crazyfighter_item_pool_chain
+08D02F ; the same for the item records from 0x1B4B (code)
+08CF33 crazyfighter_enemy_list_init
+08CF33 ; free list [0x1A86] = 0x1896, in use [0x1A87] = 0 (code)
+08CF72 crazyfighter_shot_list_init
+08CF72 ; free list [0x1893] = 0x17EB, in use [0x1894] = 0 (code)
+08CFB1 crazyfighter_enemy_shot_list_init
+08CFB1 ; free list [0x17E9] = 0x1659, in use [0x17EA] = 0 (code)
+08CFF0 crazyfighter_explosion_list_init
+08CFF0 ; free list [0x1B48] = 0x1ADF, in use [0x1B49] = 0 (code)
+08D066 crazyfighter_item_list_init
+08D066 ; free list [0x1B7C] = 0x1B4A, in use [0x1B7D] = 0 (code)
+08D0A5 crazyfighter_clear_enemy_shots
+08D0A5 ; drops every enemy shot (the list re-initialised); called by crazyfighter_bomb and when a boss is beaten
+08D0A5 ; (code)
+07D779 crazyfighter_alloc_enemy
+07D779 ; takes a record from the enemy free list [0x1A86], clears it, links it into [0x1A87] (code)
+07D7A9 crazyfighter_alloc_enemy_shot
+07D7A9 ; takes a record from the enemy shot free list [0x17E9], clears it, links it into [0x17EA] (code)
+07D809 crazyfighter_alloc_explosion
+07D809 ; takes a record from the explosion free list [0x1B48], clears it, links it into [0x1B49] (code)
+07E33A crazyfighter_kill_all_enemies
+07E33A ; health [+0x11] = 0 for every enemy in the list [0x1A87] (code)
+07D502 crazyfighter_load_table
+07D502 ; (dst, far address, n): far_read wrapper used by crazyfighter_load_tables (code)
+07D8A5 crazyfighter_atan_lookup
+07D8A5 ; (ratio 0..63): angle from the arctangent table (code; used by crazyfighter_angle_to)
+07D951 crazyfighter_aim_angle
+07D951 ; (x1, y1, x2, y2): angle in degrees from point 1 to point 2, ratio scaled by 500 into
+07D951 ; crazyfighter_atan_lookup (code)
+03484A crazyfighter_spawn_explosion
+03484A ; (kind, x, y): an explosion record with a sprite by kind (0x11D, 0x121, 0x124, 0x56, 0x8E) (code)
+082117 crazyfighter_update_explosions
+082117 ; steps each explosion in [0x1B49], frees finished ones, draws the rest (code)
+082090 crazyfighter_explosion_done
+082090 ; (rec): whether its frame [+4] reached the end [+5] (code)
+0820B4 crazyfighter_draw_explosion
+0820B4 ; (rec): sprite [+0] frame [+1] (advanced every 3rd step) (code)
+07DE71 crazyfighter_script_spawn_effect
+07DE71 ; stage script: an explosion-type record (sprite 0x11D/0x121/0x56) at the wave's position (code; purpose
+07DE71 ; inferred)
+0349A9 crazyfighter_enemy_fire_aimed
+0349A9 ; (x, y, speed, kind): one enemy shot at the jet ([0x164E]/[0x164F]), via crazyfighter_aim_angle and
+0349A9 ; cos/sin; sprite and size by kind (switch); nothing while a bomb runs (code)
+034CA8 crazyfighter_enemy_fire_angle
+034CA8 ; (x, y, speed, angle, kind): one enemy shot at a fixed angle (code)
+034E6E crazyfighter_enemy_fire_fan
+034E6E ; (x, y, speed, angle, step, count, kind): count shots step degrees apart, centred on angle (code)
+03523A crazyfighter_enemy_fire_spread
+03523A ; (x, y, speed, angle, step, count, kind): count shots step degrees apart starting at angle (12 x 30 = a
+03523A ; full ring) (code)
+0350C1 crazyfighter_enemy_fire_velocity
+0350C1 ; (x, y, vx, vy, kind): one enemy shot with a given velocity (code)
+081F51 crazyfighter_update_enemy_shots
+081F51 ; moves each enemy shot, frees those that leave the screen, draws the rest (not while a bomb runs) (code)
+081845 crazyfighter_enemy_shot_move
+081845 ; (shot): position += velocity (code)
+0817B0 crazyfighter_enemy_shot_offscreen
+0817B0 ; (shot): marks it dead ([+2]) outside x -16..387 / y -10..256 (code)
+079F15 crazyfighter_enemy_shot_hits_jet
+079F15 ; an enemy shot touching the jet: unless not hurt ([0x1655]), health - damage, hit flash 0x20, sfx 0x4C
+079F15 ; queued (code)
+038B7F crazyfighter_update_enemy
+038B7F ; (enemy): by kind [+4] (table 0xBD1E) the kind's update routine; an enemy older than 4000 frames
+038B7F ; ([+0x16]) is removed (code)
+038506 crazyfighter_enemy_check_onscreen
+038506 ; (enemy): state 1 -> 2 once on screen; state 2 -> 4 (removed) when it leaves it (code)
+03858B crazyfighter_enemy_check_lost
+03858B ; (enemy): state 1 far outside the screen -> 4 (removed) (code)
+03671B crazyfighter_enemy_killed
+03671B ; (enemy): health 0 -> score + [+0x1A], sfx 0x21 queued, crazyfighter_drop_item with [+0x17], state 3
+03671B ; (code)
+0385DD crazyfighter_enemy_dying
+0385DD ; (enemy): state 3: explosions (crazyfighter_spawn_explosion), then state 4 (code)
+0369E8 crazyfighter_enemy_apply_velocity
+0369E8 ; (enemy): sub-pixel position [+7]/[+8] += velocity [+0xD]/[+0xE]; x/y [+9]/[+0xA] from them (code)
+0366DE crazyfighter_enemy_damage
+0366DE ; (enemy, damage): health [+0x11] - damage (at least 0), hit flash [+0x1B] = 4 (code)
+0367DF crazyfighter_enemy_hit_by_shots
+0367DF ; (enemy): each of the jet's shots inside the enemy's hit box [+0x1C]/[+0x1D]: crazyfighter_enemy_damage
+0367DF ; with the shot's damage, the shot ends (code)
+034734 crazyfighter_enemy_bombed
+034734 ; (enemy): while the bomb runs, health 0 once ([+0x18] marks it) (code; the position test not followed)
+0347A1 crazyfighter_enemy_bombed_kind6
+0347A1 ; (enemy): kind 6: health 0 while the bomb runs (code)
+038A05 crazyfighter_draw_enemy
+038A05 ; (enemy): on screen: crazyfighter_draw_enemy_parts and crazyfighter_draw_enemy_flash (code)
+038952 crazyfighter_draw_enemy_parts
+038952 ; (enemy): sprite [+1] frame [+5] and sprite [+2] frame [+6] (code)
+03844F crazyfighter_draw_enemy_flash
+03844F ; (enemy): counts the hit flash [+0x1B] down and draws the hit frame (code)
+038A27 crazyfighter_enemy_kind0
+038A27 ; kind 0 (sprite 0x6C, health 10, score 3): set-up, shots, movement, bomb (code)
+038A4F crazyfighter_enemy_kind1
+038A4F ; kind 1 (sprite 0x8E, health 16, score 5) (code)
+038A7D crazyfighter_enemy_kind2
+038A7D ; kind 2 (sprite 0xB0, health 10, score 3) (code)
+038AAB crazyfighter_enemy_kind3
+038AAB ; kind 3 (sprite 0xB3, health 48, score 5) (code)
+038AD3 crazyfighter_enemy_kind4
+038AD3 ; kind 4 (sprite 0xB6, health 64, score 10) (code)
+038AFB crazyfighter_enemy_kind5
+038AFB ; kind 5 (sprite 0xB9, health 78, score 15) (code)
+038B29 crazyfighter_enemy_kind6
+038B29 ; kind 6 (sprite 0x6C, health 10) (code)
+038B51 crazyfighter_enemy_kind7
+038B51 ; kind 7 (sprite 0x124, health 20, score 4) (code)
+036D7D crazyfighter_kind0_init
+036D7D ; state 0: sprites 0x6C/0x1B, health 10, score 3, hit box 15 x 12, speed from the stage [0x1B91], start
+036D7D ; velocity by pattern [+0xB] (code)
+036A41 crazyfighter_kind0_start_a
+036A41 ; pattern 0: velocity from the angle [0x1CA0] (code)
+036ADB crazyfighter_kind0_start_b
+036ADB ; pattern 1: velocity at 15 or 165 degrees by side (code)
+036B89 crazyfighter_kind0_start_c
+036B89 ; other patterns: velocity (0, 0x100), angle 90, frame 9 (code)
+03869B crazyfighter_kind0_move
+03869B ; on screen: moves, turns by pattern 1-3 and fires (crazyfighter_kind0_fire) (code)
+037265 crazyfighter_kind0_turn_a
+037265 ; pattern 1: turns towards 40 degrees (code)
+037303 crazyfighter_kind0_turn_b
+037303 ; pattern 2: turns towards 135 degrees after 11 steps (code)
+0373AD crazyfighter_kind0_turn_c
+0373AD ; pattern 3: turns towards 140 degrees after 19 steps (code)
+03574C crazyfighter_kind0_fire
+03574C ; an aimed shot at speed [0x1B92] when its timer runs out; sfx 0x47 queued (code)
+036E27 crazyfighter_kind1_init
+036E27 ; state 0: sprites 0x8E/0x11, health 16, score 5, hit box 20 x 20, timers from [0x1B93]/[0x1B95] (code)
+03699B crazyfighter_kind1_move
+03699B ; moves down the screen with the scroll, steps its animation [+0x15] 0-2 (code)
+03827B crazyfighter_kind1_aim
+03827B ; turns its gun ([+0xC], frame) towards the jet (code)
+03546E crazyfighter_kind1_fire
+03546E ; aimed shots by a pattern read from flash (0x197DC9) and the shot level; sfx 0x47 queued (code)
+036EA4 crazyfighter_kind2_init
+036EA4 ; state 0: sprites 0xB0/0x1B, health 10, score 3, hit box 12 x 13, start values by pattern [+0xB] 0-8
+036EA4 ; (table 0xBD0C) (code)
+036BAE crazyfighter_kind2_start_p0
+036BAE ; pattern 0: velocity (0, 0x12C) (code)
+036BC4 crazyfighter_kind2_start_p1
+036BC4 ; patterns 1 and 6: velocity by side [+0xC] (code)
+036C10 crazyfighter_kind2_start_p2
+036C10 ; pattern 2: velocity by side (code)
+036C43 crazyfighter_kind2_start_p3
+036C43 ; pattern 3: velocity 0x12C sideways, angle 0 or 180 (code)
+036C83 crazyfighter_kind2_start_p4
+036C83 ; pattern 4: health 3000 (code)
+036C92 crazyfighter_kind2_start_p5
+036C92 ; pattern 5: starts at the left or right edge (x 0x18/0x168), y 0x100 (code)
+036CDE crazyfighter_kind2_start_p7
+036CDE ; pattern 7: side [+0xC] 0 or 3 (code)
+036D09 crazyfighter_kind2_start_p8
+036D09 ; pattern 8: starts at x 0x198 or left, y 0x20 (code)
+036D48 crazyfighter_kind2_start_default
+036D48 ; other patterns: x 0x140 or 0x40 (code)
+038701 crazyfighter_kind2_move
+038701 ; on screen: moves by pattern [+0xB] 0-8 (table 0xBD15) (code)
+037473 crazyfighter_kind2_p0
+037473 ; pattern 0: after 32 frames heads for the jet at speed 6 (crazyfighter_angle_to), until frame 64 (code)
+03750F crazyfighter_kind2_p1
+03750F ; pattern 1: weaves sideways on a sine curve (code)
+03759A crazyfighter_kind2_p2
+03759A ; pattern 2: crosses the screen at 0 or 180 degrees (code)
+03768B crazyfighter_kind2_p3
+03768B ; pattern 3: circles around the boss position [0x1ABA]/[0x1ABB], then heads for the jet (code)
+037872 crazyfighter_kind2_p4
+037872 ; pattern 4: stops at a height, then heads for the jet (code)
+0379B8 crazyfighter_kind2_p5
+0379B8 ; pattern 5: heads for the jet again at set times (23, 39, 56, 71) (code)
+037A96 crazyfighter_kind2_p6
+037A96 ; pattern 6: moves in steps by its side [+0xC] (code)
+037BF3 crazyfighter_kind2_p7
+037BF3 ; pattern 7: stops and turns (code)
+037CE4 crazyfighter_kind2_p8
+037CE4 ; pattern 8: steers its velocity by 16 towards the jet each step (a homing craft) (code)
+03837F crazyfighter_kind2_animate
+03837F ; frame [+5] 0-2 (code)
+036F99 crazyfighter_kind3_init
+036F99 ; state 0: sprites 0xB3/0x11, health 48, score 5, hit box 10 x 18, velocity by pattern 0-2 (code)
+0387B4 crazyfighter_kind3_move
+0387B4 ; on screen: pattern [+0xB] 0 crazyfighter_kind3_p0, 1 _p1, 2 _p2, else _p3 (code)
+0357DC crazyfighter_kind3_p0
+0357DC ; pattern 0: sways and fires 3-shot spreads (crazyfighter_enemy_fire_spread) (code)
+0358B7 crazyfighter_kind3_p1
+0358B7 ; pattern 1: two aimed shots from both sides every 16 steps (code)
+035971 crazyfighter_kind3_p2
+035971 ; pattern 2: two shots straight at 90 degrees, alternating (code)
+035ACA crazyfighter_kind3_p3
+035ACA ; other patterns: shots at 135 and 45 degrees (code)
+0370B5 crazyfighter_kind4_init
+0370B5 ; state 0: sprites 0xB6/8, health 64, score 10, hit box 15 x 22, start by pattern 0-2 (code)
+038820 crazyfighter_kind4_move
+038820 ; on screen: pattern 0-2 or default (code)
+035B66 crazyfighter_kind4_p0
+035B66 ; pattern 0: 5- and 4-shot spreads (code)
+035C77 crazyfighter_kind4_p1
+035C77 ; pattern 1: crosses the screen firing pairs straight ahead (code)
+035DF0 crazyfighter_kind4_p2
+035DF0 ; pattern 2: moves in steps ([+0xC] 0-5) and fires 4-shot spreads (code)
+036081 crazyfighter_kind4_p3
+036081 ; default pattern: fires pairs of straight shots (code)
+038082 crazyfighter_kind5_init
+038082 ; state 0: sprites 0xB9/8, health 78, score 15, hit box 14 x 28, start by pattern 0-2 (code)
+038888 crazyfighter_kind5_move
+038888 ; on screen: pattern 0-2 or default (code)
+036154 crazyfighter_kind5_p0
+036154 ; pattern 0: 4- or 3-shot spreads and straight pairs by rand (code)
+03632A crazyfighter_kind5_p1
+03632A ; pattern 1: 3-shot fans at the jet and aimed shots (code)
+0364E7 crazyfighter_kind5_p2
+0364E7 ; pattern 2: two straight shots at different speeds (code)
+0365B0 crazyfighter_kind5_p3
+0365B0 ; default pattern: 3-shot fans at 30 and 150 degrees (code)
+0383E7 crazyfighter_kind5_animate
+0383E7 ; frame [+5] 0-2 (code)
+038195 crazyfighter_kind6_init
+038195 ; state 0: sprites 0x6C/0x1B, health 10, hit box 15 x 12, velocity from its angle [+0x10] (code)
+0388F0 crazyfighter_kind6_move
+0388F0 ; on screen: patterns 0/1 crazyfighter_kind6_turn_a, 2 crazyfighter_kind6_turn_b (code)
+037E35 crazyfighter_kind6_turn_a
+037E35 ; turns to 15 degrees (code)
+037EFC crazyfighter_kind6_turn_b
+037EFC ; turns to 150 degrees (code)
+0371F5 crazyfighter_kind7_init
+0371F5 ; state 0: sprites 0x124/0x11, health 20, score 4, hit box 10 x 37, velocity (0, 0x80) (code)
+038041 crazyfighter_kind7_move
+038041 ; moves down, frame [+0x15] 0-3 (code)
+0382FD crazyfighter_kind7_aim
+0382FD ; turns towards the jet ([+0xC], frame) (code)
+0356D3 crazyfighter_kind7_fire
+0356D3 ; one aimed shot at speed 0x12C on its timer; sfx 0x47 queued (code)
+07DB38 crazyfighter_script_spawn_kind0
+07DB38 ; stage script: a kind-0 enemy from the wave record (code)
+07DC97 crazyfighter_script_spawn_kind1
+07DC97 ; stage script: a kind-1 enemy (code)
+07DCC6 crazyfighter_script_spawn_kind2
+07DCC6 ; stage script: a kind-2 enemy with its pattern (code)
+07DDF6 crazyfighter_script_spawn_enemy
+07DDF6 ; (wave, kind, item): an enemy of the given kind carrying an item [+0x17] (code)
+07DF49 crazyfighter_script_spawn_kind7
+07DF49 ; stage script: a kind-7 enemy (code)
+07DF78 crazyfighter_start_boss0
+07DF78 ; stage script: boss record cleared, [0x1AB4] = 1, kind [0x1AB5] = 0 (code)
+07DF91 crazyfighter_start_boss1
+07DF91 ; the same with kind 1 (code)
+07DFAA crazyfighter_start_boss2
+07DFAA ; the same with kind 2 (code)
+07DFC3 crazyfighter_start_boss3
+07DFC3 ; the same with kind 3 (code)
+055821 crazyfighter_boss0
+055821 ; the first boss: set-up, attacks, movement, hit boxes, defeat, bomb, shots, touch, health bar, drawing
+055821 ; (code)
+05584D crazyfighter_boss1
+05584D ; the second boss (code)
+055877 crazyfighter_boss2
+055877 ; the third boss (code)
+0558A1 crazyfighter_boss3
+0558A1 ; the fourth boss (code)
+0540D0 crazyfighter_boss0_setup
+0540D0 ; [0x1AC4] 0: palette 6, health bar 0x4A, health 240, score 200, at x 0xC0; [0x1AC4] = 1 (code)
+05411B crazyfighter_boss1_setup
+05411B ; palette 0xB, bar 0x4D, health 320, score 320 (code)
+054167 crazyfighter_boss2_setup
+054167 ; palette 0x10, bar 0x50, health 400, score 440 (code)
+0541B3 crazyfighter_boss3_setup
+0541B3 ; palette 0x15, bar 0x53, health 480, score 560 (code)
+053559 crazyfighter_boss_bar_init
+053559 ; (sprite, ...): the boss health bar (sprite 0xE5 at 0xA0, 0x16 and the bar sprite) (code)
+053438 crazyfighter_draw_boss_bar
+053438 ; the bar length from health [0x1ABC] / full health [0x1ACF] (mul32/div_s32) (code)
+054200 crazyfighter_boss_enter
+054200 ; attack step 0: moves the boss down 2 a frame, then step 1 (code)
+055729 crazyfighter_boss0_attack
+055729 ; switch on [0x1AB8]: enter, then attacks 0x054230, 0x05447B, 0x05457B (code)
+05575E crazyfighter_boss1_attack
+05575E ; switch on [0x1AB8]: enter, then 0x054631, 0x054799, 0x054885, 0x054A96 (code)
+055795 crazyfighter_boss2_attack
+055795 ; switch on [0x1AB8]: enter, then eight attack steps 0x054B31..0x0551B0 (code)
+0557E1 crazyfighter_boss3_attack
+0557E1 ; switch on [0x1AB8]: enter, then 0x055270, 0x0553BD, 0x055467, 0x055568, 0x055626 (code)
+054230 crazyfighter_boss0_volley
+054230 ; spreads, aimed pairs and a 7-shot ring, and launches kind-6 craft (sfx 0x4E) (code)
+05447B crazyfighter_boss0_sweep
+05447B ; moves left and right firing aimed shots and straight pairs (code)
+05457B crazyfighter_boss0_ring
+05457B ; a 5-shot spread, aimed pairs, and a kind-2 craft (code)
+054631 crazyfighter_boss1_aimed
+054631 ; shots aimed at the jet from both guns and spreads (code)
+054799 crazyfighter_boss1_sweep
+054799 ; moves sideways firing straight pairs (code)
+054885 crazyfighter_boss1_fans
+054885 ; 7-shot fans at 90 degrees and side fans (code)
+054A96 crazyfighter_boss1_ring
+054A96 ; 3-shot spreads and a kind-2 craft (pattern 6) (code)
+054B31 crazyfighter_boss2_pairs
+054B31 ; aimed and straight pairs from both guns (code)
+054C4D crazyfighter_boss2_spreads
+054C4D ; four spreads of 3-6 shots (code)
+054D2F crazyfighter_boss2_cross
+054D2F ; angled shots from both guns (code)
+054F01 crazyfighter_boss2_chase_left
+054F01 ; moves left firing aimed pairs (code)
+054FC1 crazyfighter_boss2_chase_right
+054FC1 ; moves right firing aimed pairs (code)
+055064 crazyfighter_boss2_return_a
+055064 ; moves back to 192, 120, then step 7 (code)
+055126 crazyfighter_boss2_circle
+055126 ; circles (cos/sin) and drops kind-2 craft (pattern 7) (code)
+0551B0 crazyfighter_boss2_return_b
+0551B0 ; moves back to 192, 60, then step 4 (code)
+055270 crazyfighter_boss3_ring
+055270 ; a 12-shot ring, then charges at the jet (code)
+0553BD crazyfighter_boss3_pairs
+0553BD ; aimed pairs from both guns (code)
+055467 crazyfighter_boss3_charge
+055467 ; charges at the jet and launches a kind-2 craft (code)
+055568 crazyfighter_boss3_return
+055568 ; moves back to 192, 60 (code)
+055626 crazyfighter_boss3_cross
+055626 ; angled shots from both guns (code)
+053BCA crazyfighter_boss_spawn_kind6
+053BCA ; (x, y, angle, ...): a kind-6 craft with health 20 (code)
+053C68 crazyfighter_boss_spawn_kind6_b
+053C68 ; the same with pattern 1 or 2 (code)
+053D34 crazyfighter_boss_spawn_kind6_c
+053D34 ; a kind-6 craft with health 1, pattern 3 (code)
+053D80 crazyfighter_boss_spawn_kind2_p4
+053D80 ; a kind-2 craft with pattern 4 and health 30000 at the boss (code)
+053DFB crazyfighter_boss_spawn_kind2_p1
+053DFB ; a kind-2 craft with pattern 1, health 10 (code)
+053E80 crazyfighter_boss_spawn_kind2_p6
+053E80 ; a kind-2 craft with pattern 6, health 160 (code)
+053F12 crazyfighter_boss_spawn_kind2_p7
+053F12 ; a kind-2 craft with pattern 7, health 50 (code)
+053350 crazyfighter_boss_move
+053350 ; moves the boss by its velocity [0x1AC0]/[0x1AC1], kept within x 0x18-0x168, y 0x18-0xD8 (code)
+053111 crazyfighter_set_box
+053111 ; (x, y, &box, ...): a hit box relative to x/y (code)
+05316A crazyfighter_boss_boxes_a
+05316A ; the boss's three hit boxes 0x1AD3/0x1AD7/0x1ADB (bosses 0 and 2) (code)
+0531B4 crazyfighter_boss_boxes_b
+0531B4 ; the same with other sizes (bosses 1 and 3) (code)
+0531FD crazyfighter_boxes_overlap
+0531FD ; (a, b): whether two boxes overlap (code)
+0532CC crazyfighter_box_hits_boss
+0532CC ; (box, boss): tests the box against the boss's three hit boxes (code)
+053FFE crazyfighter_boss_hit_by_shots
+053FFE ; the jet's shots inside the boss's boxes: health [0x1ABC] - damage, flash [0x1AC8] = 2 (code)
+0535CC crazyfighter_boss_check_defeated
+0535CC ; health gone: [0x1AC4] = 3, all enemies killed, enemy shots cleared, score + [0x1AD0] (code)
+0347C3 crazyfighter_boss_bombed
+0347C3 ; (boss): while the bomb runs: health - 16 once a hit (code)
+05387C crazyfighter_draw_boss_a
+05387C ; (boss): sprite [+2] with its flash (bosses 0 and 2) (code)
+05394B crazyfighter_draw_boss_b
+05394B ; (boss): the same for bosses 1 and 3 (code)
+079C87 crazyfighter_fire_missiles
+079C87 ; A held with missiles ([0x164C] > 0), no bomb and the cool-down [0x1B7E] at 0: launches by the missile
+079C87 ; type [0x164B] (code)
+0798C8 crazyfighter_launch_missiles_a
+0798C8 ; type 0: one missile, or two at -6/+6 with [0x164C] = 2, from the jet (records 0x1A89) (code)
+0799CF crazyfighter_launch_missiles_b
+0799CF ; type 1: missiles with speeds from the tables 0x1CA1/0x1CA6/0x1CAB (code)
+081EE4 crazyfighter_update_missiles
+081EE4 ; both missile records: move, hit, draw; counts the cool-down [0x1B7E] (code)
+081A07 crazyfighter_missile_hit
+081A07 ; (missile): steers towards the boss (crazyfighter_angle_to) or an enemy; on a hit damages it (0x12)
+081A07 ; or the boss and explodes (code)
+081E42 crazyfighter_missile_move
+081E42 ; (missile): position += velocity; ends outside the screen (code)
+081E14 crazyfighter_missile_blast
+081E14 ; (missile): the blast frames [+0xA] up to 6, then ends (code)
+08CB65 crazyfighter_draw_missile
+08CB65 ; (missile): its sprite by direction (code)
+08CBBD crazyfighter_draw_missile_blast
+08CBBD ; (missile): sprite 0x21 frame 2 (code)
+08C9DC crazyfighter_draw_jet
+08C9DC ; sprite 0x101 by the tilt [0x1651]; blinks while protected ([0x1653]) or hit ([0x164D]) (code)
+07A388 crazyfighter_update_item
+07A388 ; (item): by kind 1-4 (code)
+079FE9 crazyfighter_item_bounce_a
+079FE9 ; kind 1: sprite 0x30, bounces inside the screen, gone after 600 frames (code)
+07A12D crazyfighter_item_bounce_b
+07A12D ; kind 2: sprite 0x2B, bounces, gone after 360 frames (code)
+07A271 crazyfighter_item_fall
+07A271 ; kind 3: sprite 0x24, falls 2 a frame (code)
+07A2F2 crazyfighter_item_popup
+07A2F2 ; kind 4: sprite 0xE5 frame 4 rising for 15 frames (code)
+07A34E crazyfighter_item_offscreen
+07A34E ; (item): ends it outside the screen (code)
 
 # ==== end game-internal routines ====
 
