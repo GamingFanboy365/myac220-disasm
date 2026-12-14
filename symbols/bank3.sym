@@ -2204,9 +2204,9 @@
 0A22A3 ; state [0x1601] == 399: level [0x1608] += 1 (wraps to 1), level variables, 0x0A2CA2, state 400 and fade-in
 0A22A3 ; request [0x1600] = 0xBE (code)
 0A2FB9 cafeteria_state_level_intro
-0A2FB9 ; state 400: draws the scene (cafeteria_draw_scene) and the level banner with the level number for 100 steps of [0x1602], then
-0A2FB9 ; state 405 (play) (code; fifth pass: renamed from cafeteria_state_play, the per-frame play is state 405,
-0A2FB9 ; cafeteria_state_run)
+0A2FB9 ; state 400: draws the scene (cafeteria_draw_scene) and the level banner with the level number for 100
+0A2FB9 ; steps of [0x1602], then state 405 (play) (code; fifth pass: renamed from cafeteria_state_play, since the
+0A2FB9 ; per-frame play is state 405, cafeteria_state_run)
 # --- Hero Boy (catalog 276); state [0x1605] 600-605 ---
 08B10D heroboy_setup_level
 08B10D ; state 600: palette 0x35, random level layout (rand), player/enemy variables, fade-in request [0x1602] = 0x3DE,
@@ -3841,6 +3841,29 @@
 0764A6 throwthecoins_level_result
 0764A6 ; end of a level ([0x160C] = 1): banner 0xA5 frame 4 when [0x1602] is set, else frame 0 when SCORE [0x162C] >=
 0764A6 ; MISSION [0x1603] (cleared) or frame 5 (failed), with sfx 0x1B / 0x05 (code)
+# --- Jumping Ball (catalog 288), fifth pass: START banner, items and HUD pieces ([0x162B] state, [0x17A8] score)
+#     (code) ---
+084D49 jumpingball_draw_hud_frame
+084D49 ; state 0: draws the fixed HUD pieces (sprites 0x08, 0x12, 0x3A, 0x53) (code)
+084FC5 jumpingball_draw_start_banner
+084FC5 ; state 1: draws the START! banner (sprite 0x3C at slot 0xF9) while its timer runs (code)
+085006 jumpingball_end_start_banner
+085006 ; clears the banner sprites 0xF9-0xFA and sets state 2 (play) (code)
+08506E jumpingball_draw_height
+08506E ; draws the height number of the HUD (sprites 0x53 / 0x3A) from 0x1767-0x176D (code; "Height n m" from the
+08506E ; screen)
+085241 jumpingball_update_items
+085241 ; per-frame item pass in play: jumpingball_spawn_item, jumpingball_draw_items, jumpingball_collect_items (code)
+08525A jumpingball_spawn_item
+08525A ; at random (rand(0x0A), rand(3)) starts an item record in 0x1782 (code)
+0852F5 jumpingball_collect_items
+0852F5 ; the ball touching an item: sfx 0x22 and the item's value x 10 added to the score [0x17A8] (code; items are
+0852F5 ; bonus points, answering the wiki's open question in part)
+0854E1 jumpingball_draw_items
+0854E1 ; draws the items and their pop-ups (sprites 0x16, 0x1C) from 0x1773 / 0x177D (code)
+085676 jumpingball_ball_crushed
+085676 ; the ball is crushed: crushed animation (sprites 0x08 / 0x12), fade_out, then state 3 (ranking) (code; called
+085676 ; from jumpingball_update_ball and jumpingball_state_crushed)
 # --- Submarine (catalog 294), fifth pass: the menu screens (title, the two level grids, high scores) and the play
 #     clusters. [0x1608] is the state (0x258 = 600 set-up, 0x262 = 610 title menu), [0x162C] the menu cursor,
 #     [0x1609] the mode (0 / 1), [0x1636] the chosen level, the submarine at 0x1648 (x/y 32-bit, velocity

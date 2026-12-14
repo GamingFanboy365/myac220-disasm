@@ -4512,6 +4512,35 @@
 057AE2 ; porter animation 4 = carrying, sfx 0x30); while carrying, puts it down again (superporter_spawn_crate) (code)
 057E78 superporter_draw_time_alarm
 057E78 ; while [0x161F] = 1 (TIME below 10) animates the alarm clock sprite (set 0x0A, frame [0x1620] mod 3) at (0x108, 0xD0) (code)
+# --- fifth pass, single routines found by fingerprint matches (dup scan over all banks) and checked by reading ---
+08A7C7 greedygirl_clear_screen
+08A7C7 ; palette_fill_all, palette_upload, both TEXT maps cleared, sprite_buffer_clear (code; same code as
+08A7C7 ; tankspk_clear_screen in bank 2)
+08A89A greedygirl_draw_hud
+08A89A ; draws the fixed HUD sprites (0x4B, 0x4C at x 0x78, 0xB8 ...) (code; same shape as tankspk_draw_hud)
+0714FC greedygirl_clear_keys
+0714FC ; zeroes the key words [0x16C7]-[0x16CD] that greedygirl's key reader (0x091891) fills (code; same code as
+0714FC ; elvishboy_clear_keys in bank 1)
+083258 motocross_draw_course_number
+083258 ; (course): draws sprite 0x3B frame = course at (0x50, 0x12) in slot 0xDA; called with [0x1603] (course 0-2)
+083258 ; (code)
+05CA9F cakestore_draw_level
+05CA9F ; draws the LEVEL label (sprite 0xBD) and the digits of [0x1615] (div_s16 by 10) (code; same shape as
+05CA9F ; palaceguardian_draw_level)
+05C100 racing_kart_slow_on_crash
+05C100 ; for the kart [0x1762]: when +0x0A <= 0 and +0x0E > 0 while crashed ([0x177A] > 0), +0x08 = +0x04 / 4 (code;
+05C100 ; same shape as rally_car_slow_on_player_crash)
+0787BD xtraining_velocity_toward
+0787BD ; (x0, y0, x1, y1, speed, out): velocity of length speed from (x0, y0) toward (x1, y1) (code; same code as
+0787BD ; goldminer_velocity_toward, fingerprint strict)
+# --- Jumping Boy (catalog 75), fifth pass: the boy's action dispatcher (code) ---
+064BB2 jumpingboy_update_boy
+064BB2 ; runs the boy's action [0x1635] (0-10) through the jump table 0xC401, then 0x065C0C, jumpingboy_collect and
+064BB2 ; jumpingboy_check_fall (code)
+064CA8 jumpingboy_walk_left
+064CA8 ; action 3: scrolls both map views 0x1602 / 0x1617 by -2 and moves the boy (code; "left" from the scroll sign)
+064D1B jumpingboy_walk_right
+064D1B ; action 4: scrolls both map views by +2 (code)
 
 # ==== end game-internal routines ====
 
