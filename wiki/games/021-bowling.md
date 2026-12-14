@@ -121,6 +121,9 @@ side has few named routines yet.
 | `bowling_read_handoff` | 0x020556 | player count and per-player setting from the hand-off |
 | `bowling_key_a` / `_right` / `_left` / `_b` | 0x0232C2 / 0x0232EB / 0x023314 / 0x02333D | keys of the player whose turn it is (player 2: 0x12, 0x11, 0x10, 0x13) |
 | [0x217D] = 0x1600 | RAM | pointer to the game record; +0x1E6 a 10-entry pointer table (0x21-word items from +0x9C), +0x24D.. six-channel sound queue, +0x26D/+0x26E pending fade |
+| `bowling_aim_step` | 0x023AAE | state 3: throw sub-steps at record +0x222 (0 position, 0x0A direction, 0x14 swing) |
+| `bowling_swing_gauge` | 0x0203E6 | the vertical power gauge during the swing |
+| `bowling_draw_hud` | 0x022BC5 | score sheet, player head, pin diagram |
 
 ## Open questions
 

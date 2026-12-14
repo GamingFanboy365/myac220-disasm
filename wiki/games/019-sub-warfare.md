@@ -83,6 +83,7 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `subwarfare_main` | 0x03E868 | per-frame handler (screen 19) |
 | `subwarfare_init` | 0x03E807 | system_init |
 | `subwarfare_reset_vars` | 0x0397EB | start values of 0x1600–0x1639, called on the first frame and again from a later state (a restart *(inferred)*) |
+| `subwarfare_wave_scroll` | 0x03E703 | ripples the water rows with per-line horizontal offsets *(code; observed by the eighth naming pass: patched out, the water rows differ)* |
 
 ## Open questions
 

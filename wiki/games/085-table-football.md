@@ -41,7 +41,12 @@ Code entry points *(code, bank 1)*:
   team stand in straight vertical rows, as on a table-football rod, and the rows slide up and down
   together.
 - In the generic run 1P scored (0 → 1 at about frame 2100): "GOAL!!" appeared and the big rolling
-  ball restarted play. The match length was not determined.
+  ball restarted play.
+- *(code, bank 1, ninth pass)* A match is **first to 5 goals**: when either side has more than 4,
+  it ends with a win (message 3, sound 0x0A) if 1P has at least as many goals as COM, otherwise a
+  loss (message 4, sound 0x0B) (`tablefootball_check_match_over` 0x06D200). The COM team is a
+  random one of the other eleven countries with the player's formation
+  (`tablefootball_match_setup` 0x06C373); FRA was drawn against GBR in a run.
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to choose and move, A to confirm and B to go back, and says the
 up and down keys drag the players to shoot.
@@ -53,7 +58,7 @@ up and down keys drag the players to shoot.
 | D-pad (menus) | choose country and layout *(inferred; only the first entries were chosen)* |
 | A | confirm in the menus *(observed)* |
 | Up / Down | slide the player's rows *(from the Denver overview; not isolated)* |
-| B | back in the menus *(from the Denver overview; not tested)* |
+| B | back in the menus: on SELECT LAYOUT back to the country screen, on SELECT COUNTRY out of the game *(code, `tablefootball_formation_select` 0x06D504, `tablefootball_country_select` 0x06D25D)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
@@ -85,8 +90,16 @@ None found. Only the first country and the first layout were tried.
 *(code, bank 1)* `tablefootball_main` (0x06E709) is the per-frame handler; `tablefootball_init`
 (0x06E694) runs on entry (music 0x0C); `tablefootball_screen_transitions` (0x06E600) handles
 screen states 0–3 (fade in → play; 2 fade out; 3 leave to the menu), the template shared with
-Crazy Push, Maze of Doors and others. The game routines have not been named.
+Crazy Push, Maze of Doors and others.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `tablefootball_country_select` / `tablefootball_formation_select` | 0x06D25D / 0x06D504 | states 2 and 4: 4 × 3 flags / 3 × 2 formations; B back |
+| `tablefootball_match_setup` | 0x06C373 | state 5: teams; COM a random other country, same formation |
+| `tablefootball_formation_counts` | 0x06BDBE | defenders, midfielders, forwards per formation |
+| `tablefootball_check_match_over` | 0x06D200 | first to 5 goals; win or loss |
 
 ## Open questions
 
-- Does the formation change the number of players per row? How long is a match?
+- (Answered: a match is first to 5 goals; each formation sets the players per row
+  (`tablefootball_formation_counts` 0x06BDBE) *(code)*.)

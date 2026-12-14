@@ -63,7 +63,23 @@ Code entry points *(code, bank 1)*:
   (`bumperballs_power_input` 0x078F05, `bumperballs_shoot_ball` 0x078F84; observed: power [0x1634]
   1 → 7 from frame 609 to 639).
 - **Computer.** It picks one of its balls, aims at a target point or at the nearest ball, shoots
-  with power 5 + a random 0–9 and hands the turn back (`bumperballs_cpu_shot` 0x079066).
+  with power 5 + a random 0–9 and hands the turn back (`bumperballs_cpu_shot` 0x079066). It also
+  aims at the point between two of the player's balls that are within 44 px of each other
+  (`bumperballs_cpu_pair_target` 0x07A8C2) *(ninth pass)*.
+
+### Rounds and stages *(code, bank 1, ninth pass)*
+
+- **Rolling.** A rolling ball loses 4 speed units a frame and stops below 64; a ball outside the
+  table outline goes over the edge and falls (`bumperballs_move_balls` 0x079304). Balls within 22
+  px knock each other on (`bumperballs_ball_collide` 0x0798FD, sfx 0x52 / 0x50).
+- **Obstacles.** From stage 4 the table has holes, which swallow a ball, and bumpers, which throw
+  it back (`bumperballs_collisions` 0x0797F6, `bumperballs_hit_obstacle` 0x07A4AD).
+- **Round.** When everything is still, a side with no balls left loses the round; the computer's
+  side is checked first, so if both run out at once the player wins (`bumperballs_balls_update`
+  0x0B70C0). Otherwise the turn passes after 20 frames.
+- **Stage.** Two round wins take the stage (the stars on the HUD cards count them *(inferred)*).
+  There are **8 stages**, then all clear; losing a stage is game over and back to the menu
+  (`bumperballs_round_end` 0x0B6B7D).
 
 ## Controls
 
@@ -76,7 +92,8 @@ Code entry points *(code, bank 1)*:
 
 ## Screens and modes
 
-STAGE 1 → ROUND 1 → play *(observed)*. Round end was not reached; the three stars per side probably count rounds won *(inferred)*.
+STAGE 1 → ROUND 1 → play *(observed)*. Round end was not reached in play; in code two round wins
+take a stage and there are 8 stages *(code, see Rules)*.
 
 ## Graphics
 
@@ -110,11 +127,15 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `bumperballs_cpu_shot` | 0x079066 | computer's shot |
 | `bumperballs_nearest_ball` / `bumperballs_pick_random_ball` | 0x07AA8A / 0x07AAEF | nearest ball; random ball of a side |
 | `bumperballs_draw_pointer` / `_bracket` / `_aim_line` / `_power_bar` | 0x0B7093 / 0x0B732B / 0x0B739D / 0x0B74AD | hand, bracket, dots every 10 px, bar |
+| `bumperballs_move_balls` / `bumperballs_collisions` / `bumperballs_hit_obstacle` | 0x079304 / 0x0797F6 / 0x07A4AD | friction, falling off / ball and obstacle hits / holes and bumpers |
+| `bumperballs_cpu_pair_target` | 0x07A8C2 | the point between two close player balls |
+| `bumperballs_balls_update` / `bumperballs_round_end` | 0x0B70C0 / 0x0B6B7D | round result / two wins take the stage; 8 stages |
 | [0x1650] + 0x11 × ball | RAM | ball records (position and speed 32-bit, moving flag) |
+| [0x1722] / [0x171D] / [0x1726] / [0x1721] / [0x1603] | RAM | player / computer balls left; player / computer round wins; stage 0–7 |
 | [0x1608] / [0x1602] / [0x1633] / [0x1638] / [0x1634] | RAM | turn (1 player, 2 balls moving) / phase / selected ball / aim in degrees / power 1–10 |
 | [0x1647] / [0x1648] | RAM | pointer x / y |
 
 ## Open questions
 
 - (Answered: the computer shoots as soon as the player's balls stop *(observed, code)*.)
-- What the stars count.
+- Whether the HUD stars are the round wins (two take a stage *(code)*).

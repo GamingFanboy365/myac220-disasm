@@ -4970,9 +4970,68 @@
 0B5A8B ; the shape of bank 0's menu_exit_callback 0x07FDE6 (49 of the first 64 words equal; the rest are relocated call
 0B5A8B ; addresses); far pointer 0x0B:0x5A8B at 0xE778, passed to set_exit_callback at 0x0B3A34 (code)
 # ==== ninth pass (banks 3/4) ====
+07D44A blocksquad_alloc_object
+07D44A ; takes the first record off the free list 0x164C (blocksquad_list_unlink) and zeroes it; returns it or 0 (code)
+07D494 blocksquad_object_type_from_tiles
+07D494 ; maps a board object's two level-data codes to its kind [obj+0xD] (0..5) and its direction [obj+0x10] (0..3,
+07D494 ; else the third data word) (code; caller blocksquad_build_objects)
+07D616 blocksquad_col_to_x
+07D616 ; returns col * 16 + 8, the centre x of a board cell (code)
+07D62C blocksquad_row_to_y
+07D62C ; returns row * 16 + 8, the centre y of a board cell (code)
+07D642 blocksquad_y_to_row
+07D642 ; returns (y - 8) / 16 rounded towards zero, the board row (code; blocksquad_walker_start_at stores it as row)
+07D657 blocksquad_x_to_col
+07D657 ; returns (x - 8) / 16 rounded towards zero, the board column (code)
+07D66C blocksquad_cell_on_board
+07D66C ; returns 1 when col 0..0x12 and row 0..0xB (the board is 19 x 12 cells of 16 px) (code)
+07D695 blocksquad_cell_is_wall
+07D695 ; returns bit (row * 19 + col) of the level's wall bitmap whose address is [0x164D] (code)
+07DB8C blocksquad_point_in_rect
+07DB8C ; returns 1 when (x, y) lies inside the rectangle {left, top, right, bottom} given by pointer (code)
+07DBCF blocksquad_object_anim_id
+07DBCF ; picks the animation number of a board object from its kind, direction and state (kind 1 -> 0x87, kind 5
+07DBCF ; -> 0xA0, kinds 2/3/4 per direction 0x55..0x9B) (code)
+07DCBA blocksquad_object_start_anim
+07DCBA ; starts the object's animation (blocksquad_anim_start on its anim block +2) when blocksquad_object_anim_id
+07DCBA ; gives one (code)
+07DD15 blocksquad_update_object
+07DD15 ; per-object step: starts its animation, steps it, and at the end of a kind-0 object's animation places the
+07DD15 ; walker there (blocksquad_walker_start_at) or retires the object (code; caller blocksquad_update_objects)
+07DE34 blocksquad_walker_anim_id
+07DE34 ; animation number of the walker from its state [+0x14], direction [+0x15] and sub-state [+0x16]
+07DE34 ; (0x14..0x55) (code)
+07DF04 blocksquad_walker_set_anim
+07DF04 ; starts the walker's body animation and, in state 1, a second overlay animation per direction (0x6E..0x7D),
+07DF04 ; else hides the overlay (code; caller blocksquad_walker_check_cell)
+07E04B blocksquad_walker_start_at
+07E04B ; puts the walker record 0x160D at pixel (x, y): +0xE/+0xF position, +0x12/+0x13 cell, +0x14 state 0,
+07E04B ; +0x15 direction 2, +0x18 = 1 (code)
+07E1DA blocksquad_walker_meet_objects
+07E1DA ; for each board object next to the walker's cell: a kind-1 object (the exit) ahead of it ends the level
+07E1DA ; (blocksquad_level_result); kinds 2/3 (arrows) it walks into turn it to the arrow's direction +0x10 and
+07E1DA ; play sfx 0x1C (code)
+07E5A0 blocksquad_walker_off_screen
+07E5A0 ; returns 1 when the walker's x is outside 1..0x12F or y outside 1..0xB7 (code)
+07E82F blocksquad_take_back_arrows
+07E82F ; removes every placed arrow (kind 2) from the board and gives it back to its HUD button (count +1) (code;
+07E82F ; caller blocksquad_update_buttons)
+07E8DC blocksquad_button_add
+07E8DC ; adds n to the count of HUD arrow button i (records of 3 words at 0x1634, count at +2); returns 1 while the
+07E8DC ; count is above 0 (code)
+07E911 blocksquad_place_arrow
+07E911 ; makes a kind-2 object (a placed arrow) with the given direction at board cell (col, row) and appends it to
+07E911 ; the active list 0x164B (code; caller blocksquad_cursor_click)
+07EDBF blocksquad_draw_directed_object
+07EDBF ; draws a board object and, next to it 16 px towards its direction +0x10, its pointer sprite (code)
+07EF03 blocksquad_draw_plain_object
+07EF03 ; draws a board object with one sprite pair when it is on screen (code; caller blocksquad_draw_objects)
+07F099 blocksquad_cell_free
+07F099 ; returns 1 when the cell is on the board, not a wall and holds no object of kind 0..3 (code; caller
+07F099 ; blocksquad_draw_cursor)
 # --- Curling (catalog 30), ninth pass: the number format, the stone physics, the computer thrower and the 3D views.
 #     World positions and speeds are 32-bit fixed point with 6 fraction bits (curling_project shifts them right by 6
-#     before the perspective divide). Stone record (0x25 words; 1P 0x16E8, COM 0x1810): +0 in play, +1/+3/+5 x / height
+#     before the perspective divide). Stone record (0x25 words; 1P 0x16E8, COM 0x1810): +0 in play, +1/+3/+5 x / height (inferred)
 #     / z (32-bit, z along the sheet), +7/+9/+0x0B velocity, +0x0D/+0x0F/+0x11 acceleration, +0x14 turn frame, +0x16 its
 #     tick, +0x18/+0x19 screen x/y, +0x22 swept, +0x23 at rest, +0x24 out-of-play countdown. The step
 #     (curling_move_stones): velocity += acceleration (skipped one frame in [0x16E1] while swept), position +=
@@ -5038,7 +5097,7 @@
 067BF6 curling_set_friction
 067BF6 ; (stone): acceleration x / z = -12 * velocity / |velocity| (isqrt32, curling_muldiv_round), a braking of 12/64 px
 067BF6 ; per frame squared against the motion; set when the stone passes z 0x4E200 and after a collision (code). Before
-067BF6 ; 0x4E200 the stone keeps its release speed
+067BF6 ; 0x4E200 the stone keeps its release speed (inferred: nothing else writes the acceleration)
 067CA1 curling_stop_stone
 067CA1 ; (stone): velocity and acceleration zero, at rest (+0x23 = 1); a stone with its out countdown running is removed
 067CA1 ; (curling_remove_stone) (code)
@@ -5190,6 +5249,12 @@
 08E4BD ; glideobject_main case 8: sprite_buffer_clear; only reached by the unused menu patch (code)
 08E4C9 glideobject_state_9_input
 08E4C9 ; glideobject_main case 9: glideobject_player_input and glideobject_draw_popup; no code sets state 9 (code)
+# --- ninth pass: the bank's main (library; bank 1 master name). crt0_reset ends with CALL 0x0B3AB7, like bank 1's
+#     CALL main; it holds the catalog switch whose case blocks are listed at the top of this file (code) ---
+0B3AB7 main
+0B3AB7 ; main(): main_init, then each frame handoff_write_and_launch, system_service, input_scan, exit_overlay_poll,
+0B3AB7 ; battery_sample and, unless the exit overlay is open, the switch on get_catalog_number (table 0x800B, 0..0x18A)
+0B3AB7 ; to the game handlers (case blocks 0x0B3AE3-0x0B3D8A) (code; called only from crt0_reset at 0x00F864)
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----

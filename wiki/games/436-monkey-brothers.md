@@ -33,7 +33,7 @@ Code entry points *(code, bank 5)*:
 *(observed)*
 
 - "Level 1", then "Start!". HUD: three hearts and a score **0000** at the top left, and a value
-  **1100** with a small icon at the top right (a bonus or timer; it did not change in 2 700
+  **1100** with a small icon at the top right (the level's **target score**, see below; it did not change in 2 700
   frames).
 - The screen shows three or four full-width shelves in pastel colours (blue, green, tan, purple)
   with strawberries, cherries and cakes on them; the bottom shelf holds big ice-cream sundaes.
@@ -65,8 +65,16 @@ Level 1 → Start! → play *(observed)*.
 In code *(bank 5)* the state [0x1600] is 0 level set-up, 1 level banner, 2 Start! message, 3 play,
 4 level clear (message, then the next level); `monkeybrothers_check_level_end` (0x073816) picks one
 of three outcomes in play: next level (level [0x165A] + 1, state 4), state 5 with sound 8, or
-state 6 with sound 0x45, which sets the level back to 1. Which of 5 and 6 is the loss was not
-checked.
+state 6 with sound 0x45, which sets the level back to 1.
+
+*(Eighth pass, code.)* The value at the top right is the level's **target score**: 1100, 1300,
+1900, 2300, 2600, 3000 and 3500 on levels 1–7 (data 0xDD83, `monkeybrothers_level_vars_init`
+0x040353; observed: the target word [0x165D] was set to 0x44C = 1100 at frame 1, written at
+0x04038B). A level ends when no fruit is left: with the score at or above the target it goes on to
+the next level (sfx 8), otherwise it is game over (sfx 0x45, state 6). Losing all lives also gives
+state 6. After level 7 state 5 shows the final message and returns to the menu
+(`monkeybrothers_msg_final_then_exit` 0x07327D). So state 6 is the loss and state 5 the win. The
+game has **7 levels** and starts with 3 lives.
 
 ## Graphics
 
@@ -101,8 +109,11 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `monkeybrothers_draw_scene` | 0x072AB6 | playfield, objects, HUD (score, hearts) |
 | [0x1600] | RAM | state 0–6 |
 | [0x165A] | RAM | level |
+| [0x165B] / [0x165C] / [0x165D] | RAM | lives (3) / score / target score |
+| `monkeybrothers_level_vars_init` | 0x040353 | lives, score, target by level |
+| `monkeybrothers_msg_final_then_exit` / `monkeybrothers_msg_gameover_then_exit` | 0x07327D / 0x0731FB | state 5 final message / state 6 game over |
 
 ## Open questions
 
-- Who is the second monkey? What is the 1100 at the top right?
+- Who is the second monkey? (Answered: 1100 is the level-1 target score *(code, observed)*.)
 - What scores the +100 (the shelf climbed, or the fruit)?

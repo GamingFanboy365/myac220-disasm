@@ -35,10 +35,22 @@ Code entry points *(code, bank 1)*: case 88 of the program's main switch, at 0x0
   bartender stands in front of shelves of mugs and bottles. Customers (girls in different
   outfits, a boy with green hair and sunglasses) appear at the left end and walk along the
   counters.
-- The bartender pours a mug and slides it along his counter. A customer who catches it scores
-  **+100**, drinks, and slides the empty mug back; catching the empty mug also showed **+100**.
-  Floating **−100** and **−200** marks also appeared and took the score back down (cause not
-  pinned down: a missed mug or a customer reaching the bar are the likely ones *(inferred)*).
+- The bartender pours a mug and slides it along his counter. A customer catches it, drinks, and
+  slides the empty mug back; a **+100** shows up around then. Floating **−100** and **−200** marks
+  also appeared and took the score back down.
+- *(code, bank 1, ninth pass)* The **+100** is scored when a customer **finishes drinking** and
+  sends the mug back (`sodapop_customers_timers` 0x08AF47), not when the full mug is caught, and
+  the bartender's catch of the empty mug scores nothing. *(Observed: with A every 60 frames, a
+  customer caught a mug at frame 740 (`sodapop_customer_catch_mug` 0x08B1FA) with no change of
+  score; the score [0x160D] went to 0x64 = 100 at frame 931, with `sodapop_return_mug` (0x08AD12)
+  running at frame 932.)* An earlier reading here said catching the empty mug also scored +100;
+  that was wrong.
+- *(code, ninth pass)* **Penalties** come from a customer who waits too long and leaves, a full
+  mug that runs off the end of the counter, and an empty mug that reaches the bar when the
+  bartender is not on that counter, which breaks (sfx 0x80) (`sodapop_mugs_move` 0x08B303). The
+  amounts grow: each bad result raises the penalty step (100, 200 … 500), and every second good
+  result raises the reward step the same way (`sodapop_update_runs` 0x08AD86,
+  `sodapop_score_result` 0x08ADBB; the score does not go below 0).
 - The clock is slow in the emulator: it went from 1:59 (frame 500) to 1:39 (frame 2 875), i.e.
   about 120 frames per displayed second. This is the game's own rate, not an emulator fault: the
   clock steps one second every 60 calls of `sodapop_update_clock` (0x089B96), which runs once per
@@ -103,8 +115,12 @@ None found.
 | [0x1600] / [0x1601] | RAM | main state (0 set-up, 1 play, 2 banner) / banner state |
 | [0x1609] | RAM | level, 0-based (8 levels) |
 | [0x1621] / [0x1622] / [0x1623] | RAM | clock minutes / seconds / call counter |
+| `sodapop_customers_timers` / `sodapop_return_mug` | 0x08AF47 / 0x08AD12 | customer leaves (bad) or finishes drinking (good, mug back) |
+| `sodapop_customer_catch_mug` / `sodapop_mugs_move` | 0x08B1FA / 0x08B303 | a customer catches a full mug / mugs: lost, caught or broken |
+| `sodapop_update_runs` / `sodapop_score_result` | 0x08AD86 / 0x08ADBB | reward and penalty steps / ± 100 × (step + 1) |
+| [0x160D]–[0x160E] / [0x160F]–[0x1610] | RAM | score / goal (32-bit) |
 
 ## Open questions
 
-- What exactly costs −100 / −200, and is the level cleared as soon as the GOAL is reached? (The
+- Is the level cleared as soon as the GOAL is reached? (The
   clock rate and the time-up result are settled above *(code)*.)

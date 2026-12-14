@@ -27,7 +27,7 @@ Code entry points *(code, bank 5)*: case 438 of the program's main switch, at 0x
 *(observed)*
 
 - HUD: a five-digit score at top left (shown as 00'000) and a heart with **05** at top right
-  (balls left *(inferred)*).
+  (balls left; confirmed in code, see below).
 - The table is a round lawn inside a wooden fence, seen from above at an angle. Two blue flippers
   sit at the bottom. Targets: a blue vase with a plant at the top centre, two hanging shovels
   (or spade-shaped kickers) at the top left and right, a blue and a pink balloon, a red star, and
@@ -58,7 +58,18 @@ stage [0x160B] starts at −1 and is raised to 0), 0x25E STAGE banner (STAGE and
 [0x160B] + 1 blink for 45 frames, then an animation and sound 0x49), 0x259 play, 0x25D/0x25F/0x260
 messages that lead to the next stage (0x258) or out to the menu (0x25B) (`pinball_main` 0x027E5E,
 `pinball_stage_banner` 0x027D39, `pinball_msg_then_next` 0x027DF3). The large "1" seen over the
-vase at the start is probably this STAGE number *(inferred)*. What clears a stage was not traced.
+vase at the start is probably this STAGE number *(inferred)*.
+
+*(Eighth pass, code.)* A stage is cleared when the score goes above the stage's target, read from a
+per-stage table (data 0xE1F2): message 3 and sfx 0x4D, then the next stage; on stage 4, the last,
+message 2 and sfx 8 instead (`pinball_update_objects` 0x05C2E1). The game starts with 4 balls and
+every stage set-up adds one, so stage 1 has 5 (the heart's **05**) and each new stage one more
+(`pinball_init` 0x026395, `pinball_stage_objects_init` 0x026447). There is no launch key: a new
+ball is placed at (0x82, 0x96) with an upward start speed (`pinball_ball_reset` 0x026724). When
+the last ball drains, message 0 and sfx 0x3C (game over) lead to the menu (`pinball_ball_update`
+0x027137). Each table object runs a handler chosen by its sprite; most are bumpers that push the
+ball away with sfx 0x4A and score, and some score without a bounce (for example sprite 0x1B,
+0x05BB6E).
 
 ## Graphics
 
@@ -90,6 +101,10 @@ None found.
 | `pinball_play` | 0x027D29 | flippers, ball (sub_05C2E1), drawing |
 | `pinball_read_flippers` | 0x02780D | Left/A and Right/B |
 | `pinball_msg_then_next` | 0x027DF3 | messages, next stage or exit |
+| `pinball_update_objects` | 0x05C2E1 | object handlers by sprite; stage clear above the target |
+| `pinball_stage_objects_init` | 0x026447 | ball + 1, stage target and object count |
+| `pinball_ball_reset` / `pinball_ball_update` | 0x026724 / 0x027137 | new ball with a start speed / walls, flippers, drain |
+| [0x160C] / [0x1609]–[0x160A] | RAM | balls / stage target (32-bit) |
 | [0x1602] | RAM | fade request (0x3DE in, 0x3DF out) |
 | [0x1605] | RAM | state (0x258–0x260) |
 | [0x160B] | RAM | stage, 0-based |
@@ -99,5 +114,5 @@ None found.
 
 ## Open questions
 
-- The launch key (if any), target values, what clears a stage, and what the "3" over the vase
-  means. The flipper keys are settled *(code)*.
+- The stage targets' values (table 0xE1F2) and what the "3" over the vase means. (Answered: no
+  launch key; a score above the stage's target clears it; 4 stages *(code)*.)

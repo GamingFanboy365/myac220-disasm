@@ -60,6 +60,24 @@ Code entry points *(code, bank 5)*:
 - `dudurush_init` sets BEST to 0 on every entry (0x08BA49–0x08BA4C), so BEST only lasts while the
   game is running; the device saves no game data.
 
+*(Eighth pass, code.)*
+
+- **Ledges.** Only two exist at a time: the next one is placed after the current one with a gap
+  of 80–84 px and a random height (`dudurush_spawn_ledge` 0x08D35D). Ledge kinds 0, 1 and 2 come
+  up 1, 2 and 2 times in 5 (`dudurush_random_ledge_kind` 0x08513F). Some ledges sink, faster and
+  faster, once the boy lands on them (`dudurush_boy_vs_ledge` 0x085D8F, `dudurush_sink_ledges`
+  0x085374). Hitting a ledge's side bounces the boy back (sfx 0x2B).
+- **Items.** Each ledge can carry two items, picked by weights (`dudurush_random_item` 0x08D010).
+  By kind they give a high jump (sfx 0x2A), a ride (boy action 8), a speed boost, a trap that ends
+  the run ([0x1605] = 0), or +3 / −3 stars (sfx 0x28) (`dudurush_boy_vs_items` 0x086030); which
+  picture goes with which effect was not checked. The stars are only a counter shown with DIST
+  and on the score scroll; no code that spends them was found *(inferred)*.
+- **Flyers.** The pterodactyl (sprite 0x40) flies right to left at 3 px a frame near the top, every
+  100–499 frames (`dudurush_ptero_spawn` 0x0852D5, `dudurush_update_ptero` 0x085304). No test
+  against the boy was found in its routines, so it looks like decoration *(inferred)*. A second
+  flyer (sprite 0x3E) comes in from the left after 350–1 549 frames and turns back after 80
+  frames (`dudurush_flyer_start` 0x0851CD, `dudurush_update_flyer` 0x085227).
+
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) says a caveman is running to the city after an invitation and has to get past obstacles
 on the way at a fast tempo, using items to help.
 
@@ -114,6 +132,11 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `dudurush_draw_boy` | 0x08E81A | the boy; the scroll 20 frames after he is gone |
 | `dudurush_score_scroll` | 0x093E0C | state 1: SCORES, BEST, OK |
 | `dudurush_score_input` | 0x093D61 | B exits; A: update BEST, new run |
+| `dudurush_spawn_ledge` / `dudurush_random_ledge_kind` | 0x08D35D / 0x08513F | next ledge: gap 80–84 px, kind |
+| `dudurush_boy_vs_ledge` / `dudurush_sink_ledges` | 0x085D8F / 0x085374 | landing, side hits / sinking ledges |
+| `dudurush_random_item` / `dudurush_boy_vs_items` | 0x08D010 / 0x086030 | two items per ledge / their effects |
+| `dudurush_ptero_spawn` / `dudurush_update_ptero` | 0x0852D5 / 0x085304 | pterodactyl |
+| `dudurush_flyer_start` / `dudurush_update_flyer` | 0x0851CD / 0x085227 | second flyer |
 | [0x1600] / [0x1601] | RAM | sprite slots used last frame / this frame |
 | [0x1602] | RAM | state |
 | [0x160B] | RAM | the boy's action |
@@ -123,4 +146,6 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 
 ## Open questions
 
-- What are the stars for, and are there other obstacles further on?
+- Whether the stars count for anything (no use found *(code)*), and what each item looks like.
+  (Answered: the pterodactyl has no collision test; obstacles are the gaps, sinking ledges and a
+  trap item *(code)*.)

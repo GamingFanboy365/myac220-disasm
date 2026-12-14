@@ -43,7 +43,9 @@ Code entry points *(code, bank 1)*:
   `-c 61`).
 - In the generic run (A pressed during the count) the player lost: "YOU LOSE" appeared twice,
   then "GAME OVER" at about frame 1000 and the game left to the menu at frame 1020.
-- A won fight was not seen, so the reward and the next level were not seen.
+- A won fight was not seen, so the reward and the next level were not seen. In code the fight is
+  won when the last outlaw falls (sfx 0x4A, state 5; `westcowboy_outlaw_hit` 0x022F10) *(code,
+  ninth pass)*.
 
 ### Rules
 
@@ -62,6 +64,14 @@ Code entry points *(code, bank 1)*:
 - **Money:** the counter is "$", two digits of [0x1603] and three fixed zeros, so the money
   counts in thousands (`westcowboy_draw_money` 0x0209E5); REWARDS 1000 on the poster is one step
   of it *(inferred)*.
+- **Outlaws** *(ninth pass)*: levels 1–4 have one outlaw each, of kinds 0x36, 0x3F, 0x08 and 0x2B;
+  levels 5–8 have two or three (`westcowboy_outlaws_init` 0x020D42). When the player's bullet is
+  one or two lanes short of an idle outlaw's lane, that outlaw dodges with a chance by kind: 30,
+  60, 90 and 100 % for the four level-1–4 outlaws (`westcowboy_outlaws_dodge` 0x0242FE).
+- **Outlaw shots** *(ninth pass)*: an outlaw aims at the lane the player stands in when it fires
+  (sfx 0x48; `westcowboy_outlaw_fire` 0x020BD6), and a bullet only hits if the player is still in
+  that lane when it arrives (`westcowboy_check_player_hit` 0x02417F), so dodging out of the lane
+  avoids it.
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives Left/Right to move and A to shoot, and describes the aim of each level as
 defeating all the enemies.
@@ -119,6 +129,9 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `westcowboy_player_input` | 0x020762 | after frame 0x95: dodge and fire |
 | `westcowboy_player_update` | 0x0218F6 | player actions 0–10 |
 | `westcowboy_player_fire` | 0x020B94 | the player's bullet, speed by level |
+| `westcowboy_outlaws_init` / `westcowboy_outlaws_dodge` | 0x020D42 / 0x0242FE | outlaws per level / dodge chance by kind |
+| `westcowboy_outlaw_fire` / `westcowboy_check_player_hit` | 0x020BD6 / 0x02417F | aimed at the player's lane / hit if still in it |
+| `westcowboy_outlaw_hit` / `westcowboy_last_outlaw` | 0x022F10 / 0x0243BA | outlaw falls; last one wins the fight |
 | `westcowboy_draw_money` | 0x0209E5 | $ and the money in thousands |
 | [0x161C] / [0x161B] | RAM | player action / its frame |
 | [0x1603] | RAM | money (thousands) |
@@ -126,4 +139,5 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 ## Open questions
 
 - How many hits end a fight. (Answered: firing during the count is ignored, not punished *(code)*.)
-- How many outlaws (levels) are there, and does the reward go into the money counter?
+- Does the reward go into the money counter? (Answered: 8 levels, one outlaw on levels 1–4 and two
+  or three on 5–8 *(code)*.)

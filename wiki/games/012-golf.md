@@ -67,6 +67,14 @@ The exact number of A presses per swing (power and accuracy steps) was not worke
   penalty stroke (`golf_landing_result` 0x0926CB; which terrain they are, for example water or
   out of bounds, is not pinned). From lie 2 the shot goes a fifth of the distance
   (`golf_roll_shot_distance` 0x05D7E5; lie 2 as a bunker is *inferred* from its hit sound).
+  *(Eighth pass, code.)* The lie tests: inside the fairway edges of the hole's row table gives
+  lie 0 (`golf_in_fairway` 0x044160); inside a bunker shape lie 2 (`golf_in_bunker` 0x043F0B,
+  the shapes being the bunkers drawn on the overhead map); the green lie 3; outside the course
+  edges lie 4 (`golf_in_course` 0x04403C). The shot view is built once per shot
+  (`golf_view_build` 0x055B40): a sky layer, a ground layer from a 21 × 11 grid of view cells,
+  scenery sprites, the green and the pin; beyond distance 0x347 the pin is out of sight.
+  `golf_ambient_sfx` (0x05E4FA) keeps a looping sound and random ambient sounds going, and
+  `golf_show_scorecard` (0x05F30C) shows the scorecard at the end of a hole.
 - **At the cup** (`golf_cup_update` 0x07CFA3): a holed ball plays sfx 0x5D for a soft putt (power
   up to 0x2F) or 0x5E; a ball that **lips out** plays sfx 0x6F, rolls on and play goes back to
   the landing view.
@@ -173,6 +181,9 @@ break on 0x05F592 never did. Nothing on screen shows it. See
 | `golf_draw_scorecard` | 0x05EC53 | state 0x13 |
 | `golf_hole_par` / `golf_check_stroke_limit` | 0x05EABD / 0x05EB04 | pars 4,3,5,3,4,5 / give up at 3 × par |
 | `golf_landing_result` | 0x0926CB | lies 4/5: ball back, one penalty stroke |
+| `golf_in_fairway` / `golf_in_bunker` / `golf_in_course` | 0x044160 / 0x043F0B / 0x04403C | lie tests: 0 fairway, 2 bunker, 4 outside the course |
+| `golf_view_build` | 0x055B40 | shot view: sky, ground grid, scenery, green, pin |
+| `golf_ambient_sfx` / `golf_show_scorecard` | 0x05E4FA / 0x05F30C | ambient sounds / scorecard |
 | `golf_roll_shot_distance` | 0x05D7E5 | distance by club, power, rand; lie 2 a fifth |
 | `golf_cup_update` | 0x07CFA3 | holed (sfx 0x5D/0x5E) or lip-out (sfx 0x6F) |
 | `golf_roll_wind` | 0x05F48C | wind 3–9 mph, 30° steps, per hole |

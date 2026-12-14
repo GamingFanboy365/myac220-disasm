@@ -35,8 +35,29 @@ default settings), a two-team score box, and a column of four batting icons at t
 - With no input the pitcher never pitches: the selector stays up (checked for about 90 s).
 - After A, pitches come in. "STRIKE!", "STRIKE OUT!" and a short dark fade between batters were
   seen. A hit was not achieved in the scripted runs.
-- Only batting was seen in about 45 s of play; whether the player also pitches or fields was not
-  reached.
+- Only batting was seen in about 45 s of play. The eighth naming pass ran longer: in a 9 000-frame
+  run with A every 25 frames the sides changed at frame 3 697, the player then pitched and fielded,
+  and the computer had scored 2 runs by frame 8 850 *(observed)*. So the player bats, pitches and
+  fields.
+
+### Rules *(code, bank 0, eighth pass)*
+
+- **Game states** [0x1830] (table 0xC75A): when the player bats, 0 enter the batting view, −1
+  choose the batting type, 1 wind-up, 2 pitch and swing, 3 batted ball, 4 field view, 5 ball in
+  play, 6 play over; when the computer bats, 7 enter the pitching view
+  (`baseball_enter_pitching` 0x0639D2), −7 choose the pitch (`baseball_select_pitch_type`
+  0x075EDC; its column reads "FAST" among others), 8 the pitch, 9 the batted ball, then 4, 5, 6;
+  0x14 / 0x15 game over, 0x16 change of sides.
+- **Change of sides** after three outs: A (sfx 0x3F) swaps the batting side
+  (`baseball_change_sides` 0x076400). After the top half of the last inning the game ends at once
+  if the side that bats second is ahead; after a full last inning a **tie plays on** (extra
+  innings), otherwise the game ends in state 0x14 or 0x15 (`baseball_enter_game_won` 0x07550A /
+  `baseball_enter_game_lost` 0x075535; which is the win is *inferred* from the run comparison).
+- **Batting types.** Up/Down choose among three types, or four when [0x1880] is set: the fourth,
+  MAGIC, depends on that flag (`baseball_select_batting_type` 0x075C76). What sets [0x1880] was not
+  traced.
+- **Swing.** A gives a swing value of 1 (40 in 100) or 2 at random, with a timing value set by the
+  difficulty [0x1858] (`baseball_read_swing_key` 0x06579B).
 
 ## Controls
 
@@ -64,8 +85,8 @@ game is launched; the game reads RAM 0x0001 at 0x062C6A (same marker scheme as T
 
 ## Screens and modes
 
-Settings (2 pages) → batting screen *(observed)*. Change of sides, fielding, innings end and game
-end were not reached.
+Settings (2 pages) → batting screen *(observed)*. A change of sides and fielding were reached in
+the eighth pass's long run *(observed)*; the game end was not.
 
 ## Graphics
 
@@ -114,9 +135,17 @@ side has few named routines yet.
 | `baseball_settings_write_handoff` | 0x09B57D | writes 0x03E7, 0x0378 and the chosen values to RAM 0x0000.. |
 | `baseball_main` | 0x065686 | per-frame game handler (screen 11) |
 | `baseball_init` | 0x062D30 | first-frame set-up |
+| `baseball_enter_batting` / `baseball_enter_pitching` / `baseball_enter_field_view` | 0x0638B3 / 0x0639D2 / 0x064900 | states 0, 7 and 4: the three views |
+| `baseball_select_batting_type` / `baseball_select_pitch_type` | 0x075C76 / 0x075EDC | states −1 / −7 |
+| `baseball_read_swing_key` | 0x06579B | A: swing value 1 or 2 with a timing by difficulty |
+| `baseball_change_sides` | 0x076400 | state 0x16: sides, innings, extra innings, game end |
+| `baseball_enter_game_won` / `baseball_enter_game_lost` | 0x07550A / 0x075535 | states 0x14 / 0x15 |
+| [0x1830] / [0x1832] | RAM | game state / camera view (0 batter, 1 pitcher, 2 whole field) |
+| [0x184C] / [0x184D] / [0x184E] | RAM | runs of the two sides / inning |
 
 ## Open questions
 
-- Does the player ever pitch or field, or is it batting only?
+- What sets [0x1880], the flag that offers MAGIC. (Answered: the player also pitches and fields
+  after each change of sides *(observed, code)*.)
 - What do the four batting types change?
 - Does the chosen ballpark change the batting view?

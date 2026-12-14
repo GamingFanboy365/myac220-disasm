@@ -74,16 +74,42 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 
 ## Notes for ports
 
-- 2-frame wait *(code)*. B undoes a move, so door angles must be part of the move history
-  *(inferred)*.
+- 2-frame wait *(code)*. B undoes a move, and the door angles are part of the move history: a
+  20-record undo ring holds the player's cell and every object's state, so up to 20 moves can be
+  taken back (`mazeofdoors_history_push` 0x08D049, `mazeofdoors_history_pop` 0x08D171). The undo
+  fakes a D-pad press toward the previous cell, so the player walks back
+  (`mazeofdoors_undo_move` 0x08CA0E) *(code, ninth pass)*.
+
+### Rules *(code, bank 1, ninth pass)*
+
+- **16 levels** (wall bitmaps through the table 0xDB10, `mazeofdoors_level_wall_bits`
+  0x08BC84); after level 16 the all-clear message follows (`mazeofdoors_player_animate`
+  0x08CD1F, level [0x1603] above 14).
+- **MOVES** counts up to 999 and has no limit or par (`mazeofdoors_moves_inc` 0x08CAB9,
+  `_dec` 0x08CAD0). *(Observed by the naming pass: Right at frame 300 took MOVES 0 → 1 at frame
+  301; B at frame 450 took it 2 → 1.)*
+- **Objects.** The goal is object type 7; landing on type 5 sends the player back
+  (`mazeofdoors_check_landing` 0x08C925). A switch toggles the doors on the cells it lists
+  (`mazeofdoors_toggle_object` 0x08C2B1, sounds 0x81 / 0x88), and a turning type-3 door knocks
+  round the switches it points at (`mazeofdoors_chain_toggle` 0x08CDCC).
 
 ### Code map
 
 *(code, bank 1)* `mazeofdoors_main` (0x08DB8D) is the per-frame handler; `mazeofdoors_init`
 (0x08DAFA) runs on entry (music 0x1C); `mazeofdoors_screen_transitions` (0x08DA86) handles screen
 states 0–3; `mazeofdoors_read_keys` (0x08C13D) stores A, B and the D-pad in the block at 0x17C2
-every frame. The move and level routines have not been named.
+every frame.
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `mazeofdoors_level_wall_bits` | 0x08BC84 | wall bitmap of level 0–15 |
+| `mazeofdoors_check_landing` | 0x08C925 | goal (type 7) / sent back (type 5) |
+| `mazeofdoors_toggle_object` / `mazeofdoors_chain_toggle` | 0x08C2B1 / 0x08CDCC | switch toggles doors / a turned door knocks switches |
+| `mazeofdoors_undo_move` / `mazeofdoors_history_push` / `_pop` | 0x08CA0E / 0x08D049 / 0x08D171 | B: undo through a 20-move ring |
+| `mazeofdoors_moves_inc` / `_dec` | 0x08CAB9 / 0x08CAD0 | MOVES 0–999 |
+| `mazeofdoors_player_animate` | 0x08CD1F | goal: level clear, or all clear after level 16 |
+| [0x1603] / [0x1604] | RAM | level 0–15 / MOVES |
 
 ## Open questions
 
-- Is there a move limit or par? What does A do? How many levels?
+- What does A do? (Answered: no move limit or par; 16 levels *(code)*.)

@@ -34,6 +34,28 @@ and Table Tennis)*).
   Basketball highlighted.
 - Reaching the goal and the next level were not achieved by the scripted inputs.
 
+### Rules *(code, bank 0, eighth pass)*
+
+- **10 levels**, each with its own goal from the word table 0xE7B8 (`basketball_goal_reached`
+  0x085B15); level 1's is the 800 seen. In one-player play, reaching the goal ends the level at
+  once with **COMPLETED!** (`basketball_update_score` 0x085BAF); time up below the goal gives
+  **GAME OVER!**. After level 10 comes **CONGRATULATION!** (`basketball_msg_completed_anim`
+  0x08B192). Game over, a win, a draw and the congratulation all leave to the catalog.
+- **Points** per basket are 100, 200, 400 or 800, rising with a basket count [0x1692]
+  (`basketball_points_for_streak` 0x085C6D; up to 2, up to 4, up to 6, more).
+- **Hoop.** It slides between x 0x4100 and 0xBF00 (`basketball_move_hoop` 0x0857A2) and speeds up
+  as the score nears the goal; each change of speed plays sfx 0xB2 and swaps the palette
+  (`basketball_set_hoop_speed` 0x085F01).
+- **Shot.** The ball is thrown when A is released after being held more than 5 frames
+  (`basketball_read_shot_input` 0x0854CE). The strength is always 9: `basketball_shot_strength`
+  (0x0854C4) returns a constant, so how long A is held does not matter.
+- **Two players** ([0x166D] set): each plays one timed turn (2P PLAY banner); then equal scores
+  give **DRAW!**, otherwise **1P WIN!** or **2P WIN!** (`basketball_msg_time_up_anim` 0x08B031,
+  `basketball_msg_winner_begin` 0x08B0DA).
+- **Banners** (`basketball_message_update` 0x08B2C0, message state [0x166B]): LEVEL n, START!,
+  1P / 2P PLAY, TIME UP!, GAME OVER!, 1P / 2P WIN!, COMPLETED!, DRAW!, CONGRATULATION! (seen by
+  the eighth naming pass with the message state poked).
+
 Clock speed: the 35 on-screen seconds took about 4 300 emulated frames (START! at about frame
 300, TIME UP! at about frame 4 600), i.e. one displayed second per about 120 frames
 *(observed)*. The code explains it: `basketball_game_clock` (0x08AB86, bank 0, fourth pass) takes
@@ -97,7 +119,11 @@ effects on top (0x13FD3B, 0x1407B5 after shots; 0x0DA0F5 and 0x0D6993 near the e
   first frame exits at once to "this number − 100", i.e. to the game; only with that exit
   patched out does the page appear *(observed)*. So a settings screen did exist and was
   switched off, and slot 128 is what remains of its place in the flow *(inferred)*. Command:
-  [Games: unused content](../unused-content-games.md).
+  [Games: unused content](../unused-content-games.md). Its input code is the generic settings
+  kind, with pages (A next, B back) and rows (`basketball_settings_input` 0x0A1C35), but page 0
+  holds only the player choice and any page past it starts the game
+  (`basketball_settings_set_page` 0x0A1D51): with the page shown, A at frame 350 set the state
+  [0x1600] to 0x0B (start) at once *(observed)*.
 - **Slot 128** *(code)*: described above. It calls 0x09E543 once before the game; what
   0x084A20 does was not examined.
 
@@ -125,6 +151,13 @@ effects on top (0x13FD3B, 0x1407B5 after shots; 0x0DA0F5 and 0x0D6993 near the e
 | [0x166B] | RAM | 4 or 0, set from [0x166D] |
 | `basketball_game_clock` / `basketball_draw_clock` | 0x08AB86 / 0x08AA5B | clock: 1 s per 60 calls; beep in the last 6 s |
 | `basketball_time_up` | 0x08AB76 | end of the period |
+| `basketball_message_update` | 0x08B2C0 | banner state machine (table 0xE7E0) |
+| `basketball_read_shot_input` / `basketball_shot_strength` | 0x0854CE / 0x0854C4 | A held > 5 frames, release throws / always 9 |
+| `basketball_goal_reached` / `basketball_update_score` | 0x085B15 / 0x085BAF | goal by level (table 0xE7B8) / COMPLETED! |
+| `basketball_points_for_streak` | 0x085C6D | 100 / 200 / 400 / 800 |
+| `basketball_move_hoop` / `basketball_set_hoop_speed` | 0x0857A2 / 0x085F01 | hoop slide / faster near the goal, sfx 0xB2 |
+| `basketball_msg_time_up_anim` / `basketball_msg_winner_begin` / `basketball_msg_completed_anim` | 0x08B031 / 0x08B0DA / 0x08B192 | after time up; 2-player winner; next level or CONGRATULATION! |
+| [0x1666] / [0x16AA] / [0x1699] / [0x169B] | RAM | game state / level 0–9 / score / goal |
 | [0x168E] / [0x168F] | RAM | clock minutes / seconds |
 
 ## Open questions
@@ -133,5 +166,5 @@ effects on top (0x13FD3B, 0x1407B5 after shots; 0x0DA0F5 and 0x0D6993 near the e
   30 ticks a second, so the 35-second clock lasts about 70 s on hardware too, unless the hardware
   runs the loop faster than the emulator; not checked on hardware. Ice Hockey shows the same
   effect, not checked in its code.
-- What does the Left / Right input do, if anything? Does shot strength depend on how long A is held?
-- What happens after GOAL 800 is reached?
+- What does the Left / Right input do, if anything? (Answered: shot strength is fixed at 9; reaching
+  the goal ends the level with COMPLETED! and the next level follows *(code)*.)

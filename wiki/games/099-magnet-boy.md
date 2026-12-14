@@ -40,7 +40,8 @@ Code entry points *(code, bank 1)*: case 99 of the program's main switch, at 0x0
 | Button | Action |
 |--------|--------|
 | Left / Right | move *(observed, small steps)* |
-| A, Up | the character rose (jump or magnet pull) *(observed; which key did it was not isolated)* |
+| A | jump: a new press on the ground starts it with sound 0x25 *(code, `magnetboy_player_update` 0x0545DE; ninth pass)* |
+| Up | used only by the magnet, with Left, Right and A *(code, `magnetboy_magnet_update` 0x055219)*; what the magnet does on screen was not seen |
 | B, Down | not determined |
 | Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
 
@@ -84,8 +85,16 @@ and Paper Planes)*
 | `magnetboy_game_over_exit` | 0x09705E | state 3: lose banner → menu |
 | `magnetboy_level_clear` / `magnetboy_all_clear_exit` | 0x0970F6 / 0x09716B | states 4 and 5 |
 | [0x1600] / [0x1602] | RAM | state 0–5 / level |
+| `magnetboy_player_update` | 0x0545DE | walk, A jump, magnet, ground, coins, hazards, exit |
+| `magnetboy_magnet_update` | 0x055219 | magnet flags from Up, Left, Right, A |
+| `magnetboy_check_tile_hazards` / `magnetboy_lose_life` | 0x0569CD / 0x05681B | tile kind 5 hurts / sound 0x18, lives − 1, retry or game over |
+| [0x16A2] / [0x16A3] | RAM | lives (5) / score |
 
 ## Open questions
 
+- *(Ninth pass, code.)* Lives start at 5 (`magnetboy_draw_lives` 0x054296 shows the head × 5);
+  tile kind 5 is the hazard (`magnetboy_check_tile_hazards` 0x0569CD); a coin plays sound 0x2C
+  when taken (0x056724); losing a life plays sound 0x18 and restarts the level, or ends the game
+  with none left (`magnetboy_lose_life` 0x05681B).
 - The core mechanic (what the magnet attracts or repels, and which blocks are magnetic), the goal
   of a level, and what the gold column is.

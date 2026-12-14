@@ -63,6 +63,14 @@ play. In code there are **4 stages** ([0x1618] 1–4, each with its own paramete
 clear the banner blinks for 0x78 frames and the next stage starts, and after stage 4 the game
 leaves to the menu *(code, bank 1)*.
 
+*(Ninth pass, code.)* A stage sends **20** enemy tanks on stage 1 and **25** on stages 2–4, at most
+3 on the arena at a time, entering at free gates; destroyed tanks are replaced until all have been
+sent (`robotwar_enemies_update` 0x037C6C, [0x1624] sent / [0x1604] per stage). Then the stage's
+last fight starts (`robotwar_play_b`), and when that opponent is destroyed the stage-clear banner
+follows (`robotwar_play_b_frame` 0x03BA4B). Each tank destroyed gives +5
+(`robotwar_enemy_shell_hits` 0x032936); tanks fire every 85–234 frames
+(`robotwar_enemy_fire_timer` 0x034ADA).
+
 ## Graphics
 
 *(observed)* A dark steel frame round a blue grid floor lit from the top left; small tank sprites
@@ -100,6 +108,10 @@ Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/
 | `robotwar_player_fire` | 0x03C536 | A fires a shell |
 | `robotwar_player_hit` | 0x03C8F3 | explosion; lives−1, below 0 → game over |
 | `robotwar_stage_banners` | 0x03D5D8 | STAGE banners, stage clear, game over |
+| `robotwar_enemies_update` / `robotwar_enemy_spawn` | 0x037C6C / 0x030000 | 3 tanks at a time; 20 or 25 per stage |
+| `robotwar_enemy_shell_hits` / `robotwar_enemy_fire_timer` | 0x032936 / 0x034ADA | +5 a tank / shots every 85–234 frames |
+| `robotwar_play_b_frame` | 0x03BA4B | the stage's last opponent; stage clear |
+| [0x1624] / [0x1604] / [0x1623] | RAM | tanks sent / tanks per stage / last-fight flag |
 | `robotwar_draw_hud` | 0x03CE0A | STAGE, SCORE, LIFE |
 | [0x1618] | RAM | stage 1–4 (5 = leave) |
 | [0x160B] | RAM | lives (3) |
@@ -107,6 +119,6 @@ Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/
 
 ## Open questions
 
-- How many tanks make up a stage? (LIFE 0 is the last tank; losing it ends the game *(code)*;
-  4 stages.)
+- What the stage's last opponent looks like. (Answered: 20 tanks on stage 1, 25 on stages 2–4,
+  then a last fight; LIFE 0 is the last tank; 4 stages *(code)*.)
 - Do the cyan pads or grey blocks do anything (cover, power-ups)?

@@ -77,7 +77,11 @@ The Basketball handler would show nothing even if a case called it: on its first
 set-up (0x0A1996), stops the music and at once exits to "this catalog number − 100"
 (0x0A1953–0x0A195F) *(code)*. The second `MYAC_PATCH` word pair above turns that exit into a jump
 to the state switch, and only then does the page appear. That matches what Basketball's settings
-slot 128 does today: it goes straight on to the game.
+slot 128 does today: it goes straight on to the game. The eighth naming pass named the page's
+routines (0x0A1A0F–0x0A1E46): its input code handles pages and rows like the other settings
+screens, but page 0 holds only the player choice and moving past it starts the game; with the
+page shown, A set its state to 0x0B (start) at once *(observed)*. So no further options are
+hidden behind it.
 
 The unit has only buttons, yet the menu bank holds a motion-remote grip picture and a swing
 warning that leads to a "FAMILY SPORT 220 in 1" title, the name this collection already carries.

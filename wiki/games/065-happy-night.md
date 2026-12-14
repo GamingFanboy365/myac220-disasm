@@ -32,11 +32,21 @@ Code entry points *(code, bank 1)*:
 
 *(observed)*
 
-- HUD: **SCORE** (top left) and a vertical yellow bar at the right edge (energy *(inferred)*).
+- HUD: **SCORE** (top left) and a vertical yellow bar at the right edge: the energy, 0–70
+  (`happynight_draw_energy` 0x0AF97C) *(code)*.
 - Buses, an ambulance, cars and vans drive along the road. When the chick lands on a roof, a sign on the
   roof shows a number and the screen says "NICE LANDING!" or "SMOOTH LANDING!"; one landing gave +100.
 - The score also rose by 10 at a time while the chick was in the air.
 - A hot-air balloon and a blue flask were seen in the sky (items *(inferred)*).
+- *(code, bank 1, ninth pass)* **Energy.** Each flap (A) costs 8 energy; at 0 the chick drops
+  instead (`happynight_flap` 0x0823CD). Landing on a new car scores **+200** if the last button was
+  A (a flap) or **+100** after B (a drop), and refills the energy (`happynight_chick_update`
+  0x080872). In the air each car passed over gives **+10** (`happynight_count_cars_passed`
+  0x0817C8), with a message every 20 cars in one jump.
+- *(code, ninth pass)* **Items** come every 700 frames (`happynight_item_timer` 0x08212B): a bad
+  one costs 30 energy (sfx 0x23), a good one fills the energy (`happynight_take_item` 0x08191D).
+- *(code, ninth pass)* **End.** The flight ends when the chick hits a car's side (crash) or reaches
+  the street; then the results follow.
 - A results screen followed (frame 900 in the scripted run): **RESULTS**, **HI-SCORE 20000**, **TOTAL
   CARS 6**, **TOTAL SCORE 160**, "TRY AGAIN!"; then a new game started at SCORE 0.
 - The [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives A to fly or drop and the aim as flying the hero as far as possible.
@@ -46,7 +56,9 @@ Code entry points *(code, bank 1)*:
 | Button | Action |
 |--------|--------|
 | A | flap/fly up *(observed: a press lifted the chick)* |
-| Other buttons | no effect seen *(observed)* |
+| B | drop off the roof *(code, `happynight_drop` 0x0823A7; observed: B at frame 500 reached it at frame 501, and it was not reached without input)* |
+| Left / Right | walk along the roof the chick stands on (the cars shift under it), up to the roof's ends *(code, `happynight_walk_on_roof` 0x08245B; observed: with Right held 500–530 car 0's x [0x18AD] ended at 0xD4 instead of 0xE0)* |
+| Up / Down | no effect seen *(observed)* |
 | Back (port C bit 11) | the shared "paused" box with resume / exit; Back at frame 800 opened it and A at 870 resumed play *(observed)* |
 
 ## Screens and modes
@@ -88,10 +100,15 @@ Play → RESULTS (with a fixed HI-SCORE 20000 *(observed in two runs)*) → play
 | [0x1610]:[0x1611] | RAM | score |
 | [0x1612]:[0x1613] | RAM | hi-score (20000 preset) |
 | [0x1617]:[0x1618] | RAM | TOTAL CARS |
+| `happynight_flap` / `happynight_drop` / `happynight_walk_on_roof` | 0x0823CD / 0x0823A7 / 0x08245B | A, B, Left/Right |
+| `happynight_chick_update` / `happynight_count_cars_passed` | 0x080872 / 0x0817C8 | landing points, crash, street / +10 a car |
+| `happynight_item_timer` / `happynight_take_item` | 0x08212B / 0x08191D | item every 700 frames / energy −30 or full |
+| [0x160F] / [0x1628] | RAM | energy 0–70 / car the chick stands on (−1 in the air) |
 
 ## Open questions
 
-- What ends a flight (energy bar empty, falling to the road?).
+- (Answered: a flight ends on a crash into a car's side or on reaching the street; empty energy
+  makes the chick drop *(code)*.)
 - Is the hi-score kept between sessions? The results screen replaces it with the score when the
   score is higher (`happynight_results_show` 0x0AFACC) *(code)*, but it lives in the game's RAM
   block 0x1600–, which is cleared on entry, so it is probably lost on leaving *(inferred)*. The

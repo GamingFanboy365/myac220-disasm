@@ -5628,6 +5628,256 @@
 090EBF menu_exit_callback
 090EBF ; the shape of bank 0's menu_exit_callback 0x07FDE6 (49 of the first 64 words equal; relocated calls); far
 090EBF ; pointer 0x09:0x0EBF at 0xDD0B, passed to set_exit_callback at 0x08E142 (code)
+# ==== ninth pass (banks 3/4) ====
+# --- Balloon Boy (catalog 70), ninth pass: the boy's actions, the play-field lists and the effects. Boy record 0x160E:
+#     +0 sprite, +1 world x, +2 y, +3 in play, +4 frame, +5 action [0x1613] (1 / 2 flying left / right, 3 standing on a
+#     platform, 4 / 5 hit, 6 lost), +6 / +7 x / y speed (x -2..2); [0x1618]-[0x161B] the touch box being tested,
+#     [0x1605] the view scroll (0-0xC80), [0x1944] 1 = no platform under the boy. Enemies: 0x179E + 8*i (code) ---
+04AA23 balloonboy_move_boy
+04AA23 ; adds the speeds to the boy (x kept in 0x0F-0xDB0, y not above 0x27); low over open water (y 0x82-0x9F) on
+04AA23 ; levels 1 and 3 every 80 frames it starts the water monster; below y 0xC8 he falls in (action 6); scrolls the
+04AA23 ; view [0x1605] to keep him between x 0x77 and 0xC8 on screen (code)
+04AC14 balloonboy_boy_fly_left
+04AC14 ; action 1: frames 0-1 every 10 frames (code)
+04AC98 balloonboy_boy_fly_right
+04AC98 ; action 2: the same facing right (code)
+04AD1C balloonboy_boy_stand
+04AD1C ; action 3 (set by balloonboy_update_platforms on landing): frame 3, frame 4 for a few frames every 90 (code)
+04AD8C balloonboy_boy_hit_hold
+04AD8C ; action 4: after 0x3B ticks ([0x18FD]) sprite 0x1A and action 6 with sfx 0x27 (code)
+04AE15 balloonboy_boy_hit_fall
+04AE15 ; action 5: frames 0-4 every 15 frames, then sprite 0x1A and action 6 with sfx 0x27 (code)
+04B640 balloonboy_update_platforms
+04B640 ; the platforms 0x161C + 4*i ([0x165C] of them): drawn while on screen; the boy coming down onto one (box from
+04B640 ; balloonboy_platform_box) stands on it (action 3, speeds 0); [0x1944] = 1 when he is over none (code; hiding it
+04B640 ; removes the platforms and the boy drops into the water, observed)
+04B763 balloonboy_update_enemies
+04B763 ; for each enemy record 0x179E + 8*i (until kind 0x43): the four behaviours balloonboy_enemy_dropper,
+04B763 ; balloonboy_enemy_toucher, balloonboy_enemy_balloonist and balloonboy_enemy_shooter, each acting on its kind
+04B763 ; (code)
+04B801 balloonboy_update_coins
+04B801 ; the coins 0x165F + 4*i (sprite 0x72): touched by the boy (balloonboy_boy_box): sfx 0x26, +5 points, coins
+04B801 ; taken + 1; the level ends when all are taken (code)
+04B965 balloonboy_enemy_dropper
+04B965 ; an enemy that every so often drops an object (balloonboy_start_drop) when the boy is below it (code)
+04BAA3 balloonboy_enemy_toucher
+04BAA3 ; an enemy that knocks the boy (sfx 0x27, action 4 or 5) when their boxes meet (balloonboy_grow_box -6..6 / -9..9)
+04BAA3 ; (code)
+04BD8F balloonboy_enemy_shooter
+04BD8F ; an enemy that fires a shot (balloonboy_start_shot) with a flash (balloonboy_start_flash) and also knocks the
+04BD8F ; boy on touch (code)
+04BFE4 balloonboy_start_drop
+04BFE4 ; the drop record 0x18DF: sfx 0x42, start position, a random fall pattern (balloonboy_drop_pattern) (code)
+04C046 balloonboy_start_shot
+04C046 ; the shot record 0x18E5: sfx 0x44 and its start position (code)
+04C087 balloonboy_update_drop
+04C087 ; the falling drop (sprite 0x33): hits the boy (sfx 0x43, action 4 / 5), gone below the screen (code)
+04C1F8 balloonboy_drop_pattern
+04C1F8 ; switch on the pattern 0-3 (table 0xBC5C): the drop's x step (code)
+04C262 balloonboy_update_shot
+04C262 ; the shot (sprite 0x1C): hits the boy (sfx 0x1B) with an impact flash (balloonboy_start_impact) (code)
+04C358 balloonboy_enemy_balloonist
+04C358 ; an enemy hanging from a balloon (sprite 0x3A frame 3 above it): the boy touching the balloon pops it (sfx 0x40,
+04C358 ; balloonboy_start_pop, +20 points), the enemy falls into the water (balloonboy_start_splash); touching the enemy
+04C358 ; knocks the boy (code)
+04CA0F balloonboy_start_flash
+04CA0F ; (x, y): the flash record 0x18EB in use at the point, frame 0 (code)
+04CA27 balloonboy_draw_flash
+04CA27 ; the flash (sprite 0x20) frames 0-7, one every 3 frames, then freed (code)
+04CA7A balloonboy_start_impact
+04CA7A ; (x, y): the impact record 0x18EF at the point (code)
+04CA92 balloonboy_draw_impact
+04CA92 ; the impact (sprite 0x28) frames 0-4, one every 3 frames (code)
+04CAE5 balloonboy_draw_boy_balloons
+04CAE5 ; the boy's balloons (sprite 0x3A frames 0-2) above him, swaying at random (rand(7), rand(0x0B)) every 30 frames
+04CAE5 ; (code; hiding it removes the balloons, observed)
+04CCE0 balloonboy_platform_box
+04CCE0 ; (platform): its touch box into [0x1618]-[0x161B] by its size (switch table 0xBC74) (code)
+04CDCE balloonboy_boy_box
+04CDCE ; the boy's touch box into [0x1618]-[0x161B] by his action (switch table 0xBC78) (code)
+04CE74 balloonboy_grow_box
+04CE74 ; (dx0, dx1, dy0, dy1): adds the offsets to the box [0x1618]-[0x161B] (code)
+04CE9C balloonboy_start_pop
+04CE9C ; (&point): sfx 0x40 and a free record of 0x1900 (4) at the point (code)
+04CEF0 balloonboy_draw_pops
+04CEF0 ; the balloon pops 0x1900 (sprite 0xD6), a frame every 6 frames (code)
+04D191 balloonboy_draw_waves
+04D191 ; the water strip: sprite 0x6C (frame [0x160B]) wrapped along y 0xF0, moved with the scroll (code)
+04D1FB balloonboy_start_water_monster
+04D1FB ; sfx 0x12; the record 0x193E (sprite 0xDE) starts below the boy (code; "monster" inferred from it grabbing him)
+04D22A balloonboy_update_water_monster
+04D22A ; its frames 1-4 over 0x36 ticks (switch table 0xBC7C); at tick 12 a flying boy lower than y 0x8B is caught
+04D22A ; (action 6, sfx 0x27); a splash when it sinks (code)
+04D2C4 balloonboy_start_splash
+04D2C4 ; (&x): sfx 0x41 and a free record of 0x1910 (4) (code)
+04D313 balloonboy_draw_splashes
+04D313 ; the splashes 0x1910 (sprite 0x2D), a frame every 6 frames (code; called from balloonboy_draw_effects)
+# --- Dodgeball (catalog 228), ninth pass: the players nobody steers, the computer fetching balls, ball hits and the
+#     round's balls. Player +0x1A mode (0 the active one, 1 / 2 wandering with +0x1B a timer and +0x1C/+0x1D a step,
+#     3 throwing); team +0x5C the active player's index. Ball records 0x16E4 + 0x1B*i: +3 radius, +0x0F screen
+#     position, +0x11-+0x13 world x / height / depth. Court box: [0x1616] / [0x1618] left / right line, [0x1614] the
+#     middle depth, [0x161A]-[0x161E] the computer's half (code) ---
+040877 dodgeball_cpu_fetch_ball
+040877 ; computer team: for every ball lying loose in its half (dodgeball_in_box; not held, not in flight) the nearest
+040877 ; free player (smallest squared distance, mul32) becomes the active one and walks to it, kept inside the half;
+040877 ; the others go back to wandering (dodgeball_others_wander) (code)
+040C56 dodgeball_free_player_ai
+040C56 ; (team, player) for a player in mode 1 or 2: on the computer's side he keeps his depth between [0x1613] and
+040C56 ; [0x1615]; when the nearest opponent is lined up he throws (pose 3, mode 3); otherwise every 60-119 ticks
+040C56 ; (rand(0x3C) + 0x3C) he picks a new step (dodgeball_cpu_step_x / _z) and walks, turning back at the edges (code)
+040DED dodgeball_others_wander
+040DED ; (team, active player): every other player of the team not in mode 2 or 3 is set to mode 2 with timer 0 (code)
+040F36 dodgeball_reverse_axis
+040F36 ; (&vector, axis): negates its x (axis 0) or its depth component (code; used when a ball bounces off a player)
+040F6A dodgeball_ball_pop_up
+040F6A ; (ball): if the ball is not already bouncing (+2 = 0): +2 = 1, +0x0D = 0, +0x0E = 0x24 (an upward speed,
+040F6A ; inferred) (code)
+041F3A dodgeball_ball_hits_team
+041F3A ; (&ball, team): for each player two circles (either side of his x) against the ball: when the squared distance is
+041F3A ; within (player size + ball radius)^2 the player is hit (dodgeball_player_hit) (code)
+04246B dodgeball_in_box
+04246B ; (x, &box): 1 when x lies between the box's left and right edges (code)
+042769 dodgeball_place_balls
+042769 ; round set-up: four balls ([0x1750] = 4) of radius 8, two at 0x50 and 0xA0 in from the left line [0x1616] and two
+042769 ; in from the right line [0x1618], at the middle depth [0x1614], projected to the screen (code)
+04290A dodgeball_team_palette
+04290A ; (side): 0x0F for side 1 (the computer's team), 8 otherwise; passed on to the palette loads in
+04290A ; dodgeball_load_palettes, dodgeball_court_setup and dodgeball_team_init (code; "palette" inferred from the callers)
+# --- Fencing (catalog 20), ninth pass ---
+04855E fencing_cpu_check_record
+04855E ; (distance): 1 when the record 0x174B + 0x41 * [0x1631] has +5 set, the fencers are more than 0x81 apart and
+04855E ; the record's +2 lies 0x64-0x95 from the computer fencer (fencing_x_distance_to) on the side it faces ([0x171F]);
+04855E ; fencing_cpu_control then skips its B attack and walks forward when the gap is over 0xDC (code). The record
+04855E ; overlaps the effect list 0x1741 and [0x1631] (player record +7) stays 0, so this looks like a check kept from
+04855E ; another game's code (inferred; neither word was written in a 1500-frame bout, observed)
+# --- Jumping Boy (catalog 75), ninth pass: the boy's actions and the level objects. The action [0x1635] (switch
+#     table 0xC401 in jumpingboy_update_boy): 0 / 1 standing facing left / right (sprites 0x64 / 0x66), 2 facing the
+#     front (0x68), 3 / 4 walking (0x84 / 0x8A), 5 / 6 jumping left / right (0x6A / 0x6F), 7 / 8 the second, spinning
+#     jump (0x74 / 0x7C), 9 a pause, 10 knocked off. [0x1638] sprite, [0x1639] frame, [0x163A] action tick,
+#     [0x163E] the floor y under the boy, [0x1645] 1 = bounced, [0x1636] 1 = powered up (blinking) (code) ---
+00DD13 jumpingboy_load_maps
+00DD13 ; state 0: palettes and both TEXT maps of the level (map views 0x1602 / 0x1617, switch table 0xC498 by level) (code)
+00DE86 jumpingboy_state_3_sign
+00DE86 ; state 3: sprite 0xB4 frame 0 at the centre, blinking every 50 frames for 0x96 frames ([0x162D]), then the next
+00DE86 ; state (code)
+00E03F jumpingboy_draw_hud_labels
+00E03F ; the fixed HUD pieces: the boy's head and "x" (sprite 0x58), SCORE, TIME, the coin icon and the "/" (code; hiding
+00E03F ; it removes those labels, observed)
+00F0BE jumpingboy_update_item_boxes
+00F0BE ; the item boxes of the level (records 0x1B02 + 6*i, sprite 0x90 frame = kind): touched by the boy
+00F0BE ; (jumpingboy_boy_box), kind 0 gives a life (up to 9), kind 1 the power-up ([0x1636] = 1, the blinking sprite set;
+00F0BE ; the box comes back 0x168 ticks later), kind 2 the spinning second jump ([0x1637] = 1); sfx 0x4B (code; hiding it
+00F0BE ; removes the green box on level 1, observed)
+00F56D jumpingboy_update_plants
+00F56D ; the biting plants (records 0x1AA9 + 4*i, sprite 0x0F, frames by the counter mod 5); each calls
+00F56D ; jumpingboy_plant_bites (code; hiding it removes the purple plant on level 1, observed)
+087379 jumpingboy_plant_bites
+087379 ; (plant): when the boy's box overlaps the plant and he is not powered up: a life lost (sfx 0x27,
+087379 ; jumpingboy_draw_lives), the boy put back; game over at 0 lives (code)
+08E8F3 jumpingboy_control
+08E8F3 ; (up, down, left, right, A, B key states [0x162E]-[0x1633]): Left / Right walk (actions 3 / 4, sfx 0x2E; the two
+08E8F3 ; map views scroll 2 px while the boy is at the screen limits x 0x6D / 0xD1), A jumps (5 / 6 by the facing, a random
+08E8F3 ; side when facing the front, sfx 0x24), A again late in a jump, once the item has set [0x1637], starts the spinning jump 7 / 8;
+08E8F3 ; Up / Down at a climbing object turn him to the front (code)
+064BFD jumpingboy_stand_left
+064BFD ; action 0: the idle tick [0x163A] runs to 0xB4 and wraps; frame 1 at ticks 0x97, 0xA3, 0xAF and 0 at 0x9D, 0xA9 (a
+064BFD ; blink) (code)
+064C4D jumpingboy_stand_right
+064C4D ; action 1: the same idle blink facing right (code)
+064C9D jumpingboy_face_front
+064C9D ; action 2: sprite 0x68 (code)
+064D90 jumpingboy_jump_left
+064D90 ; action 5: rises for 0x16 ticks (frame 1), then falls (frame 2) onto the floor found by jumpingboy_find_floor;
+064D90 ; landing frames 3 and 4, then action 0 and jumpingboy_land_left (code)
+064E19 jumpingboy_jump_right
+064E19 ; action 6: the same facing right, ending in action 1 and jumpingboy_land_right (code)
+064EA2 jumpingboy_spin_jump_left
+064EA2 ; action 7: a short rise, then frames 3-5 cycling while it rises to tick 0x16, frame 7 for the fall (code)
+064F2A jumpingboy_spin_jump_right
+064F2A ; action 8: the same facing right (code)
+064FB2 jumpingboy_find_floor
+064FB2 ; switch on the level (table 0xC40C): [0x163E] = the top of the platform or object under the boy (the level's
+064FB2 ; platform records 0x1A6C, 0x1A71, 0x1A77, 0x1A7C, 0x1A87, 0x1A93 ...) (code)
+065D89 jumpingboy_land_left
+065D89 ; after a jump facing left: landing on a bouncing object (records 0x1A71, 0x1A77, 0x1A87) sets [0x1645] = 1 and
+065D89 ; jumps again (sfx 0x63) (code)
+065F05 jumpingboy_land_right
+065F05 ; the same facing right (code)
+0660C0 jumpingboy_action_pause
+0660C0 ; action 9: waits until the tick passes 0x59, then action 6 from tick 0x17 (code)
+0660E2 jumpingboy_knocked_off
+0660E2 ; action 10: the boy moves up for 0x14 ticks, then down, frames 3-6 every 3 ticks (code)
+0655A1 jumpingboy_boy_size
+0655A1 ; (&w, &h): the boy's width and height for his sprite [0x1638] and frame [0x1639] (switch tables 0xC418 ...)
+0655A1 ; (code; every touch test uses it)
+0656FA jumpingboy_boy_box
+0656FA ; (&right, &left, &bottom, &top): the boy's touch box from his sprite slot 0xD9 position and jumpingboy_boy_size,
+0656FA ; 0x11 px in from the left / top and 7 px from the right / bottom (code)
+064AB7 jumpingboy_swap_sprite_set
+064AB7 ; (flag): 1 switches the boy's sprite [0x1638] from the normal set (0x64-0x8A) to the powered-up set (0x2A-0x50),
+064AB7 ; 0 back (code)
+064B53 jumpingboy_power_blink
+064B53 ; while powered up ([0x1636] = 1): every 30 frames the normal and the powered-up set alternate for 15 frames, with
+064B53 ; palettes 0x38 / 0x3D (code)
+064B8B jumpingboy_draw_boy
+064B8B ; jumpingboy_power_blink, then the boy (sprite [0x1638] frame [0x1639]) at [0x163B]/[0x163C] in slots 0xD9-0xDC
+064B8B ; (code)
+086B03 jumpingboy_every_frame
+086B03 ; after each state: jumpingboy_update_time and, in state 2, jumpingboy_draw_boy (code)
+086B17 jumpingboy_new_game
+086B17 ; level 1, lives, score and the state cleared; loads the meta-sprites 0x0C and 0x90 (code; called from
+086B17 ; jumpingboy_init and after game over)
+# --- Puzzle Connection (catalog 77), ninth pass: the glove, the board geometry, links and the HUD. The board is a
+#     staggered grid of cells (6 words each, rows 0x24 words apart from 0x1606; +1 = the cell's kind 0-7); glove
+#     [0x1855]/[0x1856], its frame [0x185A], [0x1858]/[0x1859] the cell under it, [0x185B] 1 = a piece is being moved
+#     from cell [0x185F]/[0x1860] (pixel position [0x185D]/[0x185E]); energy [0x1863] of [0x1862]; links 0x1792 +
+#     3*i ([0x185C] of them) (code) ---
+04D778 puzzleconnection_glove_input
+04D778 ; the D-pad moves the glove 2-10 px a frame, faster the longer it is held ([0x1857] up to 0x1E), kept inside x
+04D778 ; 4-0x13C, y 0x0A-0xE6; A on a cell starts moving the piece on it ([0x185B] = 1, sfx 0x65) and releasing A on
+04D778 ; another cell tries the move; a cell's kind changes energy and SCORE (switch table 0xC858, sfx 0x65 / 0x66)
+04D778 ; (code; the exact move rule not decoded)
+04DD54 puzzleconnection_stage_banner
+04DD54 ; state 1: fade_in, the STAGE banner and the stage number blinking (every 30 frames) for 0x3C frames, then state
+04DD54 ; 2 (code; "STAGE 1" observed)
+04DE25 puzzleconnection_draw_board
+04DE25 ; every board cell's piece (sprite 0x3F frame by kind) at its screen position, the piece being moved and the
+04DE25 ; selection corners (sprite 8 frames 4-7) round the glove's cell (code)
+04E0F4 puzzleconnection_draw_glove
+04E0F4 ; the glove (sprite 8 frames [0x185A] and [0x185A] + 1) at [0x1855]/[0x1856] (code; white glove observed)
+04E134 puzzleconnection_cell_at_point
+04E134 ; (&point, &cell): finds the board cell under a screen point, returns 1 when there is one (code)
+04E255 puzzleconnection_cell_to_screen
+04E255 ; (&out, &cell): x = column * 0x30 + 0x1C (0x34 on odd rows), y = row * 0x12 + 0x1E: the staggered isometric
+04E255 ; layout (code)
+04E2BA puzzleconnection_draw_moving_piece
+04E2BA ; while a piece is being moved: sprite 0x14 frame [0x1861] at [0x185D]/[0x185E], animated every 10 frames (code)
+04EE4C puzzleconnection_add_link
+04EE4C ; (&a, &b, kind): a link record at the midpoint of the two points with the kind, at 0x1792 + 3 * [0x185C] (code)
+04EECB puzzleconnection_draw_links
+04EECB ; the links 0x1792 (sprite 0x5B, frame = kind, at the stored midpoint) (code; the white links observed)
+04F008 puzzleconnection_count_moves
+04F008 ; tests the moves still possible from the pieces on the board (drawing a direction mark, sprite 8 frames 4-7, for
+04F008 ; each) and returns their number; puzzleconnection_check_fail restarts the stage at 0 (code)
+04FA31 puzzleconnection_same_cell
+04FA31 ; (&a, &b): 1 when both cells have the same column and row (code)
+04FA66 puzzleconnection_draw_energy
+04FA66 ; "ENERGY" and [0x1863] / [0x1862] as digits at y 0x14 (code; "ENERGY 5/5" observed)
+04FB10 puzzleconnection_draw_score
+04FB10 ; "SCORE" and [0x1603] as five digits at x 0xDD-0x12C, y 0x14 (code; "SCORE 00000" observed)
+04FBA5 puzzleconnection_start_popup
+04FBA5 ; (&point): a free one of the two pop-ups 0x186B + 4*i at the point, timer 0x1C (code)
+04FC01 puzzleconnection_draw_popups
+04FC01 ; the pop-ups (sprite 0x19) while their timers run (code)
+04FCD6 puzzleconnection_cell_energy
+04FCD6 ; switch on the kind of the cell [0x185F]/[0x1860] (table 0xC866): kinds 1 and 5 cost 1 energy, 2 gives 5 and 3
+04FCD6 ; gives 10 (not above the maximum [0x1862]), 4 raises the maximum by 5, 6 refills the energy (code)
+# --- ninth pass: the bank's main (library; bank 1 master name). crt0_reset ends with CALL 0x08E1C5, like bank 1's
+#     CALL main; it holds the catalog switch whose case blocks are listed at the top of this file (code) ---
+08E1C5 main
+08E1C5 ; main(): main_init, then each frame handoff_write_and_launch, system_service, input_scan, exit_overlay_poll,
+08E1C5 ; battery_sample and, unless the exit overlay is open, the switch on get_catalog_number (0..0x14C) to the game
+08E1C5 ; handlers (case blocks from 0x08E1F1) (code; called only from crt0_reset at 0x00F864)
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----

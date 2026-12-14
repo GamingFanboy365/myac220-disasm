@@ -25,7 +25,17 @@ above it and throw them back up.
 - **Pull (A):** takes the lowest gem of the column, together with any gems of the same colour
   directly above it, into the character's hands.
 - **Throw (B):** sends the held gems back up the current column.
-- Three or more gems of one colour in a vertical line disappear and score points.
+- Three or more gems of one colour disappear and score points. In code these need not be in a
+  vertical line: when a thrown gem settles, the gems of its colour **connected** to it through
+  any of the four neighbours (up, down, left, right) are counted, and more than 2 burst, worth
+  count × 10 points (`diamondforest_check_match` 0x0779CA, `diamondforest_count_connected`
+  0x078196, which steps row − 1, column + 1, row + 1, column − 1 through
+  `diamondforest_step_pos` 0x078130) *(code; a sideways group was not set up in the emulator)*.
+  An earlier version of this article said "in a vertical line"; that was too narrow.
+- *(code, ninth pass)* Colour 7 is a **special gem**: thrown, it bursts the gems around it, worth
+  100 (`diamondforest_clear_special` 0x077C26). Colours 8 and 9 cannot be pulled; a pull of a
+  different colour from the gems held is refused with sound 2 (`diamondforest_pull_gems`
+  0x076A1E).
 - New rows push the field down over time. When gems reach the bottom, "GAME OVER" blinks and
   the game returns to the main menu.
 
@@ -39,7 +49,12 @@ In a scripted run of about 16 700 frames *(observed)*:
 - the run ended with "GAME OVER" and a return to the menu at frame 16 705 (`bank 1 -> 0` in the
   log).
 
-No crash, freeze or graphics fault was seen. The level goal was not read from the code.
+No crash, freeze or graphics fault was seen. *(Ninth pass, code.)* The level ends when the score
+reaches the level's target, from the 32-bit table at 0xB46F (pop-up code at 0x086E33); there are
+**10 levels**, then an all-clear message, and game over or all clear exit to catalog + 100
+(`diamondforest_message_update` 0x084D99). Each level also sets its own row interval and
+early-row depth (tables 0xB483 / 0xB465, `diamondforest_setup_level` 0x075846). The score stops at
+99 999.
 
 Sometimes a button press is ignored, for example B pressed at frame 420, just after the start
 *(observed)*. This is probably a busy state (an animation running) rather than a fault
@@ -102,6 +117,9 @@ reads them *(code)*. That is normal for a shared key routine, not unused content
 - Field in RAM *(code, found by watching RAM)*: cell (row, column) at 0x1712 + 60 × row + 6 × column,
   10 columns, 6 words per cell. In word 1, low byte 6 = cell in the field and 2 = gem being held.
   Word 2, low byte = colour (1 magenta, 2 red, 3 green, 5 blue, 0 the yellow special gem).
+  The ninth naming pass reads the field from code differently: cell = 0x1711 + 0x3C × row + 6 ×
+  column, with the colour in bits 8–11 of word +3 (0 empty, 1–9; 7 the special gem, 8 and 9 not
+  pullable) *(code, 0x075948)*. The two readings were not reconciled.
 - Player x position at 0x101D; column = (x + 4 − 69) / 20 *(code, observed)*.
 - Emulator note: with the current `src/main_emu.c`, `myac220emu ROM -c 60 -f 5600` prints false
   `rwatch 0CB8A7 pc=0CB8B1 frame=5308` lines, and longer runs can stop. The cause is the
@@ -112,11 +130,18 @@ reads them *(code)*. That is normal for a shared key routine, not unused content
 
 *(code, bank 1)* `diamondforest_main` (0x0C8A36) is the per-frame handler; `diamondforest_init`
 (0x0C87D4) runs on entry (calls the set-up routines 0x0B4A6A and 0x077FCD). The key scan is at
-0x0C7CD8 (see Controls). No other routine has been named yet; the RAM facts above came from
-watching RAM.
+0x0C7CD8 (see Controls).
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `diamondforest_setup_level` | 0x075846 | row interval and early-row depth by level; clears the field |
+| `diamondforest_pull_gems` / `diamondforest_throw_gems` | 0x076A1E / 0x076D15 | A pull (colours 8/9 refused) / B throw |
+| `diamondforest_check_match` / `diamondforest_count_connected` | 0x0779CA / 0x078196 | more than 2 connected gems burst, count × 10 |
+| `diamondforest_clear_special` | 0x077C26 | colour 7 bursts its neighbours, 100 |
+| `diamondforest_message_update` | 0x084D99 | LEVEL nn, level clear, game over, all clear after 10 |
+| [0x1602] / [0x1603]–[0x1604] | RAM | level 0–9 / score (max 99999) |
 
 ## Open questions
 
-- What ends a level: a score goal, a row count, or a time?
-- What does the yellow gem (colour 0) do when it is matched?
-- How fast do rows drop at higher levels?
+- The row intervals per level (table 0xB483). (Answered: a level ends at a score target; the
+  special gem bursts its neighbours *(code)*.)
