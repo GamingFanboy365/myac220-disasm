@@ -71,6 +71,17 @@ Code entry points *(code, bank 0)*:
   top the world scrolls 2 pixels a frame and the floors count; after **400 ticks** it pops (sfx
   0xC1) (`upstairs_catch_balloon` 0x0A3693, `upstairs_ride_balloon` 0x0A7090). A new balloon starts
   at a random x at the bottom (`upstairs_spawn_balloon` 0x0A706A).
+- **Moving ledges** *(sixth pass)*: ledges are 4-word records in a RAM list (+1 y, +2 kind), eight
+  at the start (`upstairs_init_ledges` 0x0A0764). When the top ledge scrolls away it is reused at
+  the bottom with a new kind and position (`upstairs_recycle_ledge` 0x0A0962), and with rand(3)
+  it may become one of the two moving ledges [0x1626]/[0x1627] (`upstairs_pick_moving_ledge`
+  0x0A0AD9). Those shift by one pixel one way for 45 frames of the timer [0x1612] and back for the
+  next 45 (`upstairs_move_ledges` 0x0A08D9). A second list of four records with rand(4) values
+  scrolls with the ledges (`upstairs_init_side_objects` 0x0A0BF4); what it shows was not checked.
+- **Ranking:** at game over the floor reached goes into a five-entry ranking of floors
+  (0x1631–0x1635) with "new" markers (0x162C–0x1630); the new entry is marked
+  (`upstairs_rank_floor` 0x0A6EF8). These are the words `upstairs_init` fills from a ROM table, so
+  the ranking starts from preset floors and is kept only in RAM *(inferred)*.
 - The [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives left/right to move and the aim as saving up power for jumps to reach higher levels.
 
 ## Controls
@@ -129,9 +140,19 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `upstairs_random_ledge_kind` | 0x0A06CD | more ledge kinds past floors 14, 29, 79 |
 | [0x160B] / [0x160C] / [0x160D] | RAM | boy x / y / walk direction (2 right, 3 left) |
 | [0x161A] | RAM | floor |
+| `upstairs_init_ledges` / `upstairs_scroll_ledges` / `upstairs_recycle_ledge` | 0x0A0764 / 0x0A082F / 0x0A0962 | the ledge list: 8 records, scrolled and reused |
+| `upstairs_move_ledges` / `upstairs_pick_moving_ledge` | 0x0A08D9 / 0x0A0AD9 | two ledges moving back and forth, 45 frames each way |
+| `upstairs_place_ledge` | 0x0A0B09 | new ledge position from its kind |
+| `upstairs_init_side_objects` / `upstairs_scroll_side_objects` | 0x0A0BF4 / 0x0A0C92 | a second list of 4 records (not identified) |
+| `upstairs_rank_floor` | 0x0A6EF8 | five-entry floor ranking at game over |
+| [0x1623] / [0x1624] | RAM | ledge list head / tail |
+| [0x1626] / [0x1627] | RAM | the two moving ledges |
+| 0x1631–0x1635 / 0x162C–0x1630 | RAM | ranking floors / "new" markers |
 
 ## Open questions
 
 - What the kind-0x0A ledge does, and what each ledge kind looks like.
+- What the second list of four records (`upstairs_init_side_objects`) draws, and where the floor
+  ranking is shown.
 - (Answered: a kind-9 ledge takes a heart and falling off the bottom takes all; Left/Right do not
   steer *(observed)*.)

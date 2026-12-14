@@ -2362,7 +2362,9 @@
 0455E4 ; CPU, TIME)
 046169 flagmatch_read_input
 046169 ; D-pad (input_get_key 0-3) moves the player's kid one 16-pixel tile (0x161C y, 0x161D x, facing
-046169 ; 0x1622), clamped to the grid; key 6 (A) draws sprite 0x62 and plays sfx 0x45 (code)
+046169 ; 0x1622), clamped to the grid; key 6 (A) plants the player's flag on the kid's tile (grid cell 0x1651 = 1,
+046169 ; row and column from 0x161E/0x161F, row length by stage), draws the flag sprite 0x62 and plays sfx 0x45
+046169 ; (code; seventh pass: the earlier comment did not say that A plants the flag; walking alone plants none)
 047A40 flagmatch_check_time_up
 047A40 ; state 5: counts the time 0x1619 down; at the end compares the player's flags 0x1639 with the
 047A40 ; computer's 0x163A: more -> sfx 12 and state 9 (win), otherwise sfx 15 and state 8 (lose) (code)
@@ -4352,6 +4354,306 @@
 0635CE ; 10/15/20/25 frames (count capped at 30) (code)
 0738D7 cartoonmatch_draw_cursor
 0738D7 ; sprite group 0x17 frame 0 at ([0x1738], [0x1739]), the position cartoonmatch_handle_input moves (code)
+
+# ==== seventh pass (banks 2/5) ====
+# --- Cartoon Match (catalog 55), seventh pass. A stack s holds pieces of 4 words at 0x1606 + 0x30*s + 4*pos
+#     (+0 animal, +1 part, -1 = gone), heights [0x172A + s]; a drum is complete when one animal's parts 2, 1, 0
+#     lie in order from the bottom up (animals 6 and 7 have only parts 1, 0). The falling new piece is 0x1726
+#     (+0 animal, +1 part, y [0x1729], speed [0x175A]) over stack [0x1732]; pieces the player lifted are at
+#     0x16F6 (count [0x172F]) (code) ---
+0631D4 cartoonmatch_fill_start_stacks
+0631D4 ; first frame of play: gives the five stacks random starting heights (limit 5 or 6, switching at level
+0631D4 ; 12) and fills them with random animals (cartoonmatch_random_animal) and part numbers (code)
+063B06 cartoonmatch_random_animal
+063B06 ; returns rand(table 0x9B49[level]) + 1; on levels 13/14 a result above 5 is rolled again when rand(100)
+063B06 ; > 49; levels 15/16 the same with + 2 (code)
+063B9D cartoonmatch_pick_new_piece
+063B9D ; picks the stack [0x1732] for the next falling piece by rand(5) among those not too high, and the piece
+063B9D ; [0x1726]/[0x1727]: often the next part of the animal on top of that stack, else cartoonmatch_random_animal
+063B9D ; with a random part (2 parts for animals 6/7, else 3) (code)
+063E4A cartoonmatch_update_new_piece
+063E4A ; while a piece falls ([0x1731] = 1): moves it by [0x175A] toward the top of stack [0x1732]; on landing
+063E4A ; puts it there (cartoonmatch_place_new_piece) and asks for a match check ([0x174C] = 1) (code)
+075A6C cartoonmatch_place_new_piece
+075A6C ; (stack): copies the 4-word piece 0x1726 on top of the stack, height + 1, sfx 0x25, [0x1756] = its
+075A6C ; position (code)
+075ADE cartoonmatch_check_new_piece_match
+075ADE ; after a new piece lands at [0x1756] on stack [0x1732]: if it completes a drum with the pieces below
+075ADE ; (same animal, parts 2-1-0 from the bottom; 1-0 for animals 6/7) sets [0x174D] = 1 (three parts) or 3
+075ADE ; (two parts) (code)
+06310B cartoonmatch_clear_new_piece_match
+06310B ; [0x174D] = 1: cartoonmatch_clear_drum3_new; 3: cartoonmatch_clear_drum2_new (code)
+0739C6 cartoonmatch_clear_drum3_new
+0739C6 ; (stack, top position, ...): blinks the three parts (sfx 0x17), then score [0x1605] += 150,
+0739C6 ; cartoonmatch_draw_score, removes them (height - 3), lifts the pieces above (cartoonmatch_lift_pieces) and
+0739C6 ; drops them back (cartoonmatch_drop_held_pieces); cartoonmatch_check_goal (code)
+073B5C cartoonmatch_clear_drum2_new
+073B5C ; as cartoonmatch_clear_drum3_new for a two-part drum (animals 6/7): score += 100, height - 2 (code)
+075C09 cartoonmatch_check_dropped_match
+075C09 ; after the player's pieces land on stack [0x173F] ([0x1730] pieces, landing position [0x1755]): the same
+075C09 ; test as cartoonmatch_check_new_piece_match, result in [0x1748] (1 three parts, 3 two parts); no match
+075C09 ; clears the chain flag [0x175D] (code)
+0630D7 cartoonmatch_clear_dropped_match
+0630D7 ; [0x1748] = 1: cartoonmatch_clear_drum3_dropped; 3: cartoonmatch_clear_drum2_dropped (code)
+073CDA cartoonmatch_clear_drum3_dropped
+073CDA ; as cartoonmatch_clear_drum3_new for the player's stack [0x173F]: 150 points, or 200 while [0x175D] = 1
+073CDA ; (set after a clear here; a chain bonus, inferred) (code)
+073E6C cartoonmatch_clear_drum2_dropped
+073E6C ; two-part drum on the player's stack: 100 points, or 200 while [0x175D] = 1 (code)
+0758EA cartoonmatch_lift_pieces
+0758EA ; (stack, position): copies the pieces from position up to the top into the held list 0x16F6 ([0x172F]
+0758EA ; += 1 each) and lowers the stack (code)
+0759AE cartoonmatch_drop_held_pieces
+0759AE ; (stack): puts the [0x172F] held pieces on top of the stack, [0x1730] = their count, [0x1755] = where
+0759AE ; they landed, sfx 0x25, [0x1746] = 1 (match check wanted) (code)
+0760B4 cartoonmatch_update_dropped_pieces
+0760B4 ; while the player's released pieces travel ([0x173B] = 1 or 2): steps them (0x075F28 / 0x076016) and when
+0760B4 ; they arrive puts them on stack [0x173F] with cartoonmatch_drop_held_pieces (code)
+0738C9 cartoonmatch_draw_all
+0738C9 ; cartoonmatch_draw_pieces, then cartoonmatch_draw_cursor (code)
+0738F1 cartoonmatch_draw_pieces
+0738F1 ; cartoonmatch_draw_stacks, the falling piece while [0x1731] = 1, then the held pieces (code)
+073907 cartoonmatch_draw_stacks
+073907 ; clears the previous sprites ([0x1737]) and draws every piece of the five stacks (sprite by animal and
+073907 ; part from table 0x9B41, gone pieces skipped) (code)
+074073 cartoonmatch_draw_new_piece
+074073 ; the falling piece 0x1726 (code)
+073FFA cartoonmatch_draw_held_pieces
+073FFA ; the [0x172F] pieces at 0x16F6 the player is moving (code)
+0757BB cartoonmatch_piece_at_cursor
+0757BB ; (x, y): the stack under x (52-pixel columns from x 0x3F) and the piece position under y in it, or -1
+0757BB ; outside the stacks (code)
+0758D2 cartoonmatch_stack_at_x
+0758D2 ; (x): (x - 0x3F) / 52, the stack column under x (code)
+# --- Fruit Family (catalog 241), seventh pass. Board cells 0x1604 + n (n < 0x54, -1 = empty), tiles left
+#     [0x1658]; wand x/y [0x191C]/[0x191D], frame [0x191B]; score 32-bit [0x1921]/[0x1922]; the snail at the
+#     bottom left: animation [0x1673] (0-2), sprite [0x1674], frame [0x1675], count [0x1676]. "Observed" = the
+#     routine patched to return at once in myac220emu -c 241, compared with a normal run (code) ---
+080913 fruitfamily_clear_screen
+080913 ; black palette, both TEXT maps and the sprites cleared (code; same code as tankspk_clear_screen)
+080930 fruitfamily_screen_setup
+080930 ; fruitfamily_clear_screen, TEXT layer with a 0x140 x 0xF0 map, palette set (code)
+084593 fruitfamily_load_metasprites
+084593 ; metasprite_load for the game's sprite tables (0x1924, 0x197E, 0x19D8, 0x1A32 ...) (code)
+08456A fruitfamily_clear_held_keys
+08456A ; zeroes the key counters 0x166C-0x1672 (code; fruitfamily_reset)
+06D7C4 fruitfamily_build_board
+06D7C4 ; state 0: lays out the level's board from the level tables (rand), tile count [0x1603], then
+06D7C4 ; 0x06DB7C and fruitfamily_draw_board (code; "build" inferred from the callers and tables)
+06E3BA fruitfamily_clear_board
+06E3BA ; board cells 0x1604 + 0..0x53 = -1, tiles left [0x1658] = 0 (code)
+06E3A7 fruitfamily_clear_selection
+06E3A7 ; zeroes 0x1917-0x191A (the picked tiles, inferred from fruitfamily_select_tile) (code)
+06DE8F fruitfamily_draw_board
+06DE8F ; draws the board tiles (sprite_put_clipped) and the picked-tile marks (code; observed: patched out, no
+06DE8F ; tiles are drawn)
+0857AB fruitfamily_play_frame
+0857AB ; (up, down, left, right, A, extra key counters): if the sixth counter [0x1671] is set, level + 1 (after
+0857AB ; level 10 back to 1), state 0 and fade_out; else fruitfamily_update_wand, the board, the snail (code; 0x1671
+0857AB ; is only ever zeroed in this game, so the level skip cannot run)
+081556 fruitfamily_update_wand
+081556 ; fruitfamily_move_wand, fruitfamily_animate_wand, fruitfamily_select_tile, fruitfamily_draw_wand,
+081556 ; fruitfamily_restart_button, fruitfamily_magnet_button (code)
+0815AA fruitfamily_move_wand
+0815AA ; moves the wand by the D-pad counters, kept within x 0..0x136 and y 0..0xE6; tip position into
+0815AA ; [0x191E]/[0x191F] (code)
+08161C fruitfamily_animate_wand
+08161C ; every 6 calls steps the wand frame [0x191B]: 0-3, or 4-7 when its argument is set (A held, inferred) (code)
+0814FD fruitfamily_draw_wand
+0814FD ; the wand at ([0x191C], [0x191D]) (sprite_put_clipped) (code; observed: patched out, the pink wand is gone)
+06E12F fruitfamily_select_tile
+06E12F ; A on a tile: picks it ([0x1917]/[0x1918]); a second matching tile removes the pair, adds to the score
+06E12F ; [0x1921] (fruitfamily_draw_score) and sets a snail animation; sfx (code; matching rule inferred)
+0814BA fruitfamily_hud_init
+0814BA ; level set-up: wand position (0xAF, 0x7D) and state 0x191B-0x1923, then draws score, restart and magnet
+0814BA ; buttons and the wand (code)
+080C89 fruitfamily_draw_score
+080C89 ; (score 32-bit): five digits at (0x111, 0xD7) (div_s32/mod_s32) (code; observed: patched out, the Score
+080C89 ; digits are missing)
+080C3F fruitfamily_draw_level
+080C3F ; level [0x1602] + 1 after "Lv" at (0xAA, 0xCA) (code; observed)
+08166F fruitfamily_restart_button
+08166F ; the rocket button at (0x56, 0xC5): A with the wand on it (x 0x56-0x6E, y 0xC4-0xCE) sets state 0 and
+08166F ; fades out (the level starts again); else draws it (code; observed: patched out, the rocket icon is gone)
+0816F0 fruitfamily_magnet_button
+0816F0 ; the magnet button at (0x2B, 0xC5): A with the wand on it while tiles are left and the score is above 0:
+0816F0 ; sfx 2, score - 30 (not below 0), removes one matching pair from the board ([0x1658] - 2), snail
+0816F0 ; animation 2 (code; observed: patched out, the magnet icon is gone)
+085580 fruitfamily_snail_set_anim
+085580 ; (n): snail animation n: 0 sprite 0x2F, 1 sprite 0x29, 2 sprite 0x2D; frame and count reset (code)
+085621 fruitfamily_snail_update
+085621 ; counts [0x1676], runs the step of animation [0x1673] (0x085656 / 0x08567E / 0x0856A4), then
+085621 ; fruitfamily_draw_snail (code)
+085656 fruitfamily_snail_idle_step
+085656 ; animation 0: frame 1 for counts 0x5B-0x5F, else 0, repeating (a blink, inferred) (code)
+08567E fruitfamily_snail_anim1_step
+08567E ; animation 1: frames 0-3 every 5 counts (code)
+0856A4 fruitfamily_snail_anim2_step
+0856A4 ; animation 2: frame 1 for 15 counts, then back to animation 0 (code)
+0855B8 fruitfamily_draw_snail
+0855B8 ; the snail at the bottom left (sprite [0x1674], frame [0x1675]) (code; observed: patched out, the snail
+0855B8 ; is gone)
+# --- Flag Match (catalog 242), seventh pass. States [0x1601] via table 0xDD0B: 0 stage set-up, 1 animal spawn,
+#     2 animal warning, 3 player only (never stored), 4 animal run, 5 time up, 6 tally, 7 all clear, 8 lose, 9 win.
+#     Player: y/x [0x161C]/[0x161D], facing [0x1622] (0-3), walking [0x1623], frame [0x161B] (table 0xDC5E), hit
+#     points 0x1625-0x162C, [0x1638] = 1 while knocked down. Computer kid: y/x [0x1648]/[0x1649], grid top/left
+#     [0x164A]/[0x164B], facing [0x164E], frame [0x1647] (table 0xDC63). Grid cells at 0x1651 (1 player flag, 2
+#     computer flag). Items the computer drops: 9 slots, sprite 0x16EC+i, x 0x16F5+i, y 0x16FE+i, life 0x1707+i,
+#     active 0x1710+i, frame 0x1608+i (table 0xDC68). Animal: side [0x162E] (1-4), lane [0x162F], x/y
+#     [0x1630]/[0x1631], frame [0x162D] (code) ---
+045A2D flagmatch_animal_spawn
+045A2D ; state 1 and after an animal leaves: srand, side [0x162E] = 1-4 from rand(100) in four bands, lane [0x162F]
+045A2D ; = rand by side and stage, the off-grid start points 0x1634-0x1637 from the grid origin 0x161E/0x161F,
+045A2D ; warning time [0x1633] = 100, delay [0x1632] = 20, then state 2 (code)
+045B44 flagmatch_animal_wait
+045B44 ; state 2: flagmatch_play_frame, then counts the delay [0x1632] down; at 0 runs flagmatch_animal_warning (code)
+045B5F flagmatch_animal_warning
+045B5F ; places the animal at its start point by side and draws it (sprite 0x44 / 0x23 / 0x2C / 0x38 animations
+045B5F ; 0xDCF4 / 0xDD00 / 0xDCD8 / 0xDCE6) with sprite 0x70 blinking every 11 frames; after [0x1633] frames
+045B5F ; state 4 (code; "warning" inferred from the blink before the run)
+045D38 flagmatch_animal_run
+045D38 ; state 4: flagmatch_play_frame; every 12 frames moves the animal 10-12 px across the field by side
+045D38 ; (animations 0xDCF9 / 0xDD04 / 0xDCDE / 0xDCEC); past the far edge calls flagmatch_animal_spawn; when the
+045D38 ; animal's box covers one of the player's hit points 0x1625-0x162C sets [0x1638] = 1 (player knocked down);
+045D38 ; depth inputs [0x171B]/[0x171C] (code)
+047836 flagmatch_play_frame
+047836 ; states 2 and 4 each frame: flagmatch_cpu_update; sprite depth of the animal against the two kids by row
+047836 ; ([0x1719], [0x171A], [0x171B]); the player: flagmatch_player_update while [0x1638] = 0, else
+047836 ; flagmatch_player_trap_anim ([0x1615] = 1) or flagmatch_player_recover; every 30 frames shortens the TIME
+047836 ; bar (sprite 0x87, [0x1617]/[0x1618]), at its end draws the time-up message and sets state 5; sfx 0x30
+047836 ; when time runs low (code)
+046151 flagmatch_player_update
+046151 ; state 3 and flagmatch_play_frame: flagmatch_player_animate, then flagmatch_read_input (not on frame 0)
+046151 ; (code)
+0462E8 flagmatch_player_animate
+0462E8 ; every 10 frames while walking ([0x1623] = 1) steps the walk frame [0x161B] through table 0xDC5E (stops at
+0462E8 ; its end), then flagmatch_draw_player (code)
+046485 flagmatch_draw_player
+046485 ; the player kid by facing [0x1622] (sprites 0x4E / 0x57 / 0x54 / 0x51, shadow 0x70), sets the eight hit
+046485 ; points 0x1625-0x162C around him, then flagmatch_check_trap (code)
+04631D flagmatch_check_trap
+04631D ; for each of the 9 item slots that is active with type 1: if the player is within its box (y -6..+20,
+04631D ; x -2..+12): sfx 0x35, removes the item, [0x1615] = 1, [0x1638] = 1 (player stopped), effect position
+04631D ; 0x1613/0x1614 (code; "trap" inferred from the effect)
+0463A1 flagmatch_player_trap_anim
+0463A1 ; every 10 frames the next frame of animation 0xDC87 (sprite 0x5A) at 0x1613/0x1614; at its end clears
+0463A1 ; sprites 0x59-0x5B and [0x1615] (code)
+0463F4 flagmatch_player_recover
+0463F4 ; after a knock-down: every 10 frames counts [0x1624] down from 21 and blinks the player
+0463F4 ; (flagmatch_hide_player / flagmatch_draw_player_still in turn every 3 counts); at 0 gives control back
+0463F4 ; ([0x1638] = 0, [0x1624] = 21) (code)
+04659B flagmatch_draw_player_still
+04659B ; the player kid by facing, as flagmatch_draw_player but without hit points or trap check (code)
+046672 flagmatch_hide_player
+046672 ; sprite_clear_range(0, 1): removes the player kid's sprites (code)
+046683 flagmatch_cpu_update
+046683 ; flagmatch_cpu_animate, then flagmatch_cpu_choose_move (not on frame 0) (code)
+04669B flagmatch_cpu_choose_move
+04669B ; every [0x1605] frames: works out the computer kid's cell ([0x164F] column, [0x1650] row, row also into
+04669B ; [0x171A]) and the grid size by stage [0x1603]; steps toward a neighbouring cell that is not already a
+04669B ; computer flag (value 2), else picks a direction by rand; moves with flagmatch_cpu_step_up/down/left/right
+04669B ; (code)
+046C18 flagmatch_cpu_step_up
+046C18 ; y [0x1648] -= 16, facing 0, kept at or below the grid top [0x164A] (code)
+046C32 flagmatch_cpu_step_down
+046C32 ; y [0x1648] += 16, facing 1, kept within the grid's last row (stage-dependent) (code)
+046C8D flagmatch_cpu_step_left
+046C8D ; x [0x1649] -= 16, facing 2, kept at or right of the grid's left edge [0x164B] (code)
+046CA7 flagmatch_cpu_step_right
+046CA7 ; x [0x1649] += 16, facing 3, kept within the grid's last column (stage + 10) (code)
+046CD5 flagmatch_cpu_animate
+046CD5 ; every 10 frames steps the computer kid's frame [0x1647] through table 0xDC63, then flagmatch_cpu_act (code)
+046D01 flagmatch_cpu_act
+046D01 ; the computer kid's cell: in the second part of a stage ([0x1604] = 1) a 20% chance (rand(100)+1 > 80)
+046D01 ; to drop an item (sprite 0x14, life 500 frames) in a free slot unless the cell is already its own; marks
+046D01 ; the cell 0x1651 as a computer flag (2) and draws a flag there (sprite 0x62, palette by stage); draws the kid
+046D01 ; (sprites 0x56/0x58 by facing [0x164E] and frame, shadow 0x70); then flagmatch_update_items and
+046D01 ; flagmatch_count_flags (code)
+0473DB flagmatch_update_items
+0473DB ; for each item slot 0-8: while active with life left, draws it (flagmatch_draw_item_0..8) and counts the
+0473DB ; life down; else clears its sprite and the active flag (code)
+04719B flagmatch_draw_item_0
+04719B ; item slot 0: every 20 frames draws frame [0x1608] of animation 0xDC68 at (0x16F5, 0x16FE) on sprite
+04719B ; [0x16EC], then steps the frame (code)
+0471DB flagmatch_draw_item_1
+0471DB ; as flagmatch_draw_item_0 for slot 1 (0x1609, 0x16ED, 0x16F6, 0x16FF) (code)
+04721B flagmatch_draw_item_2
+04721B ; as flagmatch_draw_item_0 for slot 2 (code)
+04725B flagmatch_draw_item_3
+04725B ; as flagmatch_draw_item_0 for slot 3 (code)
+04729B flagmatch_draw_item_4
+04729B ; as flagmatch_draw_item_0 for slot 4 (code)
+0472DB flagmatch_draw_item_5
+0472DB ; as flagmatch_draw_item_0 for slot 5 (code)
+04731B flagmatch_draw_item_6
+04731B ; as flagmatch_draw_item_0 for slot 6 (code)
+04735B flagmatch_draw_item_7
+04735B ; as flagmatch_draw_item_0 for slot 7 (code)
+04739B flagmatch_draw_item_8
+04739B ; as flagmatch_draw_item_0 for slot 8 (code)
+04750E flagmatch_count_flags
+04750E ; every 3 frames counts the grid cells 0x1651 (size by stage) holding 1 into [0x1639] (P1) and 2 into
+04750E ; [0x163A] (CPU), then draws both counts as two digits (sprite 0x73) at the bottom (code; observed P1/CPU
+04750E ; counts)
+# --- seventh pass: shared helpers in bank 2 (same normalised code as named routines elsewhere, checked by reading
+#     both) ---
+08583E set_next_catalog
+08583E ; (n): [0x2150] = n, the next screen exit_to_catalog moves to 0x214F (code; docs/memory-map.md 0x2150; called
+08583E ; by flagmatch_msg_lose_then_exit and flagmatch_msg_all_clear_then_exit with catalog + 100)
+00F7D9 classictangram_exit
+00F7D9 ; music stop, fade_out, black palette, [0x2150] = catalog + 100, exit_to_catalog (code; same code as
+00F7D9 ; seven_exit in bank 3; called from classictangram_main)
+04CD7A text_get_scroll
+04CD7A ; text_get_scroll(layer, &x, &y): reads the scroll shadows 0x1FFF/0x2000 or 0x2002/0x2003 (code; same code as
+04CD7A ; bank 0 0x06D354 text_get_scroll)
+06E9C2 palette_scale_range
+06E9C2 ; palette_scale_range(level, first, last): scales colours first..last of the palette buffer by level >> 4 (code;
+06E9C2 ; same code as bank 0 0x0953CE palette_scale_range; called by fishing_lure_menu_screen and
+06E9C2 ; fishing_catch_screen)
+# --- Pool Party (catalog 243), seventh pass: drawing and the jump. "Observed" below = the routine patched to
+#     return at once in myac220emu -c 243 (A pressed at frame 400), compared with a normal run ---
+03BBCA poolparty_animate_water
+03BBCA ; every 20 frames switches sprite group 8 between frames 0 and 1 (code; observed: patched out, the water
+03BBCA ; area from y 85 down stops changing)
+03BC06 poolparty_animate_water_shine
+03BC06 ; sprite group 0x0A through the 6 frames of table 0x9C0B, one every 20 frames (code; observed: patched
+03BC06 ; out, the water from y 75 down differs; "shine" is a guess)
+03BC41 poolparty_animate_dj
+03BC41 ; the kangaroo DJ (sprite group 0x0B at x 0xAA, y 0x52): frames 0/1 every 15 frames (code; observed:
+03BC41 ; patched out, the kangaroo at the turntables stops moving)
+03BC93 poolparty_dj_react
+03BC93 ; called from poolparty_update_jumper with [0x160F] = 2 or 3: shows the DJ's frame 2 or 3 for a moment
+03BC93 ; ([0x160E] = -15) (code; that it reacts to the landing is inferred)
+03BCE3 poolparty_move_rings
+03BCE3 ; moves the 8 floating objects with sprite_move_range by the ring pattern [0x1650] and step [0x1669]
+03BCE3 ; (tables 0x9D04 / 0x9CB3, level tables 0x9C42 / 0x9C37 / 0x9C59) (code; observed: patched out, the rings
+03BCE3 ; and tubs stop drifting)
+03BD41 poolparty_draw_queue
+03BD41 ; the children waiting on the deck (code; observed: patched out, the queue at the top left is not drawn)
+03BF1F poolparty_update_queue
+03BF1F ; the queue positions 0x1610-0x1615 and the child stepping up ([0x1640]/[0x1641]), drawn by slot
+03BF1F ; (code; observed: patched out, the queue at the top left changes)
+03D629 poolparty_draw_walking_child
+03D629 ; draws the child on its way from the queue to the jump point (code; observed: patched out, that child
+03D629 ; is missing at frames 420 and 520)
+03D453 poolparty_launch_jump
+03D453 ; called by poolparty_jump_key: works out the jump from deck slot [0x1627] toward the ring pattern
+03D453 ; [0x1650] (tables 0x9D04 / 0x9CB3 / 0x9C37), sets the flight 0x1620 / 0x160F / 0x1605 (code; observed:
+03D453 ; patched out, A no longer makes the child jump)
+03C5EA poolparty_update_jumper
+03C5EA ; the child in the air and its landing: on a ring SUCCEED [0x1603] += 1 and SCORE [0x1604] up (observed
+03C5EA ; 001 / 00020 after one jump), sfx, poolparty_dj_react and the popup 0x03E3AB; a miss drops it into the
+03C5EA ; water (code)
+03D89D poolparty_draw_fallen_child
+03D89D ; while a child is in the water ([0x1648] != -1): splash and swimming frames (sprite groups 0x27/0x37) for
+03D89D ; 0x45 counts of [0x164E], then poolparty_pop_fallen (code)
+03D868 poolparty_pop_fallen
+03D868 ; shifts the 5-entry list 0x1648 down by one (last = -1) and [0x164F] -= 1 (code)
+03D93B poolparty_check_game_over
+03D93B ; sets state -1 (GAME OVER) when none of the 5 children is left in the lists 0x1648 / 0x1628 (2, 3) /
+03D93B ; 0x1610 / 0x1616 (code; list meanings inferred)
+03ECC6 poolparty_draw_hud_labels
+03ECC6 ; sprite group 0x33 frames 4-7 at the top (code; observed: patched out, SUCCEED / SCORE labels missing)
 
 # --- end of game-internal routines ---
 

@@ -61,7 +61,11 @@ which calls **`findfault_main` (0x0A134B)**, then the battery icon routine, then
   same way (`findfault_reveal_rest` 0x0A1288).
 - **Timer:** the bar shrinks one step every [0x160A] ticks, 0x20, 0x24, 0x28, 0x2C or 0x30 by the
   level number mod 10 (`findfault_set_timer_speed` 0x0A0FF7), with warning sounds near the end; when
-  it runs out the level ends with a message (`findfault_update_timer` 0x07D706).
+  it runs out the level ends with a message (`findfault_update_timer` 0x07D706). The level end
+  then takes **one life for each difference not found**, one every 20 ticks; at 0 lives the
+  game-over message follows (`findfault_take_missed_lives` 0x0A12B8, sixth pass). The bar is
+  drawn whole at the level start (`findfault_draw_time_bar` 0x07D63B) and taken away piece by
+  piece.
 - **Time bonus:** a level won in time gives a bonus that is counted into the score 10 points at a
   time (`findfault_count_time_bonus` 0x07E3CC; the bonus formula in `findfault_set_time_bonus`
   0x0A1116 was not pinned).
@@ -139,6 +143,12 @@ None found.
 | [0x160C] / [0x1606] | RAM | differences still to find (bit mask) / found count |
 | [0x1646]/[0x1647] | RAM | score (32-bit, at most 99999) |
 | 0x1623[0..19] | RAM | picture order |
+| `findfault_take_missed_lives` | 0x0A12B8 | time up: one life per difference not found |
+| `findfault_draw_time_bar` / `findfault_draw_lives` / `findfault_draw_hints` | 0x07D63B / 0x07DA7C / 0x07DB14 | timer bar; LIVES digits; magnifier and its count |
+| `findfault_draw_found_marks` / `findfault_animate_circle` / `findfault_animate_miss` | 0x07E48E / 0x07E69E / 0x07E53D | marks of found differences; the growing circle; the wrong-mark animation |
+| `findfault_delay_tick` | 0x0A1332 | holds the tick at 0 while a message delay [0x1612] runs |
+| [0x1620] | RAM | effect flags: bit 4 miss, bits 2–3 circle, bit 5 lives redraw, bit 6 hints redraw |
+| [0x1614] | RAM | differences not found when the time ran out |
 
 ## Open questions
 

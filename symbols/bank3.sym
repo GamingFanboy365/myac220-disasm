@@ -2571,8 +2571,11 @@
 03F4ED hellmarksman_player_death
 03F4ED ; when the player's move state [0x19E2] or [0x19E3] is 7: death animation (tables 0x116 / 0xB4), then game over
 03F4ED ; state (code)
-045843 hellmarksman_move_player
-045843 ; moves the player [0x19EA]/[0x19EB] with the four wall tests (0x045629.. -> 0x044FF6) (code)
+045843 hellmarksman_wrap_objects
+045843 ; wraps the archer, every enemy, item and arrow round the map edges (adds or subtracts the map width [0x16EE] * 16
+045843 ; or height [0x16EF] * 16 when one leaves the view) and starts wrap ghosts at the edges (hellmarksman_ghost_left
+045843 ; .. _bottom). Seventh pass: renamed from hellmarksman_move_player; it moves nothing by itself and the four
+045843 ; routines it calls are the ghost starters, not wall tests (code)
 045C7A hellmarksman_player_fall
 045C7A ; vertical movement of the player: floor tests against the map, platforms and arrows; [0x1609] = 1 on the
 045C7A ; ground, 2 on an arrow (code)
@@ -4340,6 +4343,300 @@
 0AE7E4 puzzleball_clear_screen
 0AE7E4 ; same code as missingletters_draw_background (bank 7): blank palette, both TEXT maps and the sprites cleared,
 0AE7E4 ; TEXT layer init, map 0x140 x 0xF0, palette set (code)
+# ==== seventh pass (banks 3/4) ====
+# --- Hell Marksman (catalog 269), seventh pass: arrows, block effects, wrap-around ghosts, items and the archer's
+#     extra animations. Arrow records 0x19F6 + 0x14*i (11): +0/+1 the cell it is stuck in (-100 none), +2 [0x19F8] ghost sprite slot, +3 [0x19F9] sprite,
+#     +4 [0x19FA] frame, +5 [0x19FB] state (0 in flight, 1 dropping, 2 stuck, 3 sliding, 5 bouncing off a cell-3
+#     block; switch table 0xB74E), +6 [0x19FC] in use, +7/+8 [0x19FD]/[0x19FE] x/y, +9 [0x19FF] direction (0 left,
+#     1 right), +0x0A/+0x0B x/y speed, +0x0C [0x1A02] ticks, +0x0E [0x1A04] sprite slot, +0x13 [0x1A09] blink.
+#     Map 0x16F5: 22 rows of 0x1E cells (cell 2 breakable block, sprite 0xCA; 3 bounce block, 0x22; 4 vanishing
+#     block, 0x24, which is 0x0D while gone). Block effects 0x1B3A + 0xA*i (15): +0 ticks, +1/+2 x/y, +3 sprite
+#     slot, +4 in use, +5 kind, +6/+7 cell row/column; next record [0x1623]. Wrap ghosts 0x1BD0 + 5*i (15): +0 sprite
+#     slot (0xD8 + i), +1 object kind (1 archer, 2 item, 3 arrow, 4 enemy), +2 its index, +3 edge (1-4), +4 in use;
+#     next record [0x1622] (code) ---
+0393ED hellmarksman_place_blocks
+0393ED ; called by hellmarksman_reset_level: draws a sprite for every map cell 2 (0xCA), 3 (0x22) and 4 (0x24) in
+0393ED ; sprite slots from 0; 0x1627[row] = blocks up to and including that row (used to find a cell's sprite slot);
+0393ED ; [0x1645] = the number of slots used, returned (code)
+03D01D hellmarksman_enemy_type7_leap
+03D01D ; type 7 in mode 3 (+9): frames 0-5 of sprite 0x4D (facing left) or 0xF2, 6 pixels sideways when
+03D01D ; hellmarksman_enemy_try_left / _right allow it and 9 pixels up per step (code; "leap" inferred)
+03D716 hellmarksman_enemy_mode2
+03D716 ; enemy mode 2 (+9, switch table 0xB747 on the type): types 1, 2, 3 and 6 turn round (+1 = 1 - +1); types 5 and
+03D716 ; 7 drop by +0x0A pixels a frame drawn with frame 2 of their sprite (code)
+03DD00 hellmarksman_arrow_blink
+03DD00 ; arrow with +0x13 set (after 0xFA ticks): redrawn every 20 ticks and cleared every 10, so it blinks before
+03DD00 ; it is freed at tick 0x15F; also the ghost slot +2 (code)
+03DE51 hellmarksman_arrow_state_bounce
+03DE51 ; arrow state 5: parks the record off screen at tick 0xCA, then hellmarksman_arrow_bounce_left or _right by the
+03DE51 ; direction (code)
+03DE9E hellmarksman_arrow_bounce_left
+03DE9E ; every 3 ticks the next step (+0x11, wraps at 8) of the bounce: frame table 0xB4E7, offsets 0xB4F7/0xB4FF, then
+03DE9E ; x += 0xB517[+0x12], y += 0xB51F[+0x12] (code)
+03DFE7 hellmarksman_arrow_bounce_right
+03DFE7 ; mirror of hellmarksman_arrow_bounce_left (frame table 0xB4EF, x moves the other way) (code)
+03E130 hellmarksman_arrow_state_slide
+03E130 ; arrow state 3: moves x by its speed +0x0A in its direction while the timer +0x0F counts to 0x57, then state 4
+03E130 ; (code)
+03E27D hellmarksman_arrow_state_stuck
+03E27D ; arrow state 2: only redraws it (frame 0 facing left, 1 right) (code)
+03E30F hellmarksman_arrow_state_drop
+03E30F ; arrow state 1: y += 3 a frame until hellmarksman_arrow_hit_map reports a landing, then state 4 (code)
+03E458 hellmarksman_arrow_state_fly
+03E458 ; arrow state 0: for the first ticks it follows the archer's hand ([0x19EA] -/+ 0x10, [0x19EB] - 0x14), then
+03E458 ; moves by +0x0A / +0x0B, the drop speed +0x0B growing by 1 every 20 ticks (code)
+03E958 hellmarksman_draw_landing_dust
+03E958 ; record {ticks [0x1618], x, y} started by hellmarksman_anim_player_jump on landing: sprite 0xC5 frame ticks / 3
+03E958 ; in slot 0xA6, cleared after 12 ticks ([0x1618] = -1) (code; "dust" inferred from where it starts)
+03E9C2 hellmarksman_anim_block_break
+03E9C2 ; block effect kind 2: frames 0-3 of sprite 0xCA at ticks 0, 2, 4, 6 (code)
+03EB42 hellmarksman_update_block_effects
+03EB42 ; per block effect in use (switch table 0xB75E on the kind): kind 2 breaks the block (record freed after
+03EB42 ; 10 ticks, sfx 0x14), kind 3 flashes a bounce block, kind 4 makes a vanishing block disappear (cell = 0x0D after
+03EB42 ; 0x19 ticks), kind 13 brings it back (cell = 4 after 0x78 ticks) (code)
+03EDF2 hellmarksman_anim_bounce_block
+03EDF2 ; block effect kind 3: sprite 0x22 frame 1 at tick 1, frame 0 at tick 4 (code)
+03EE98 hellmarksman_anim_block_vanish
+03EE98 ; block effects kind 4 and 13: frames 0-4 of sprite 0x24 at ticks 0x14, 0x19, ..., 0x28 (switch table 0xB76A)
+03EE98 ; (code)
+03F144 hellmarksman_anim_player_hurt
+03F144 ; while the hurt timer [0x19F2] runs: knock-back frames of sprite 0x116 (two switch tables 0xB77F / 0xB794 by the
+03F144 ; facing), pushed with the wall tests hellmarksman_player_wall_left / _right and the ceiling test (code)
+03F5C0 hellmarksman_draw_shield
+03F5C0 ; item 5 ([0x19EF] = 1): frames 0-3 of sprite 0xA2 round the archer by the counter (switch table 0xB7A9), called
+03F5C0 ; from hellmarksman_state_play (code)
+03F699 hellmarksman_anim_player_struck
+03F699 ; after hellmarksman_check_arrow_hits_player ([0x19EE] = 1): frames of sprite 0x10D with the mark 0xA6 above the
+03F699 ; head at counter values 0, 15, 30; ends at 0x2D (code)
+040ACB hellmarksman_init_platforms
+040ACB ; six platform records: x/y from the tables 0xB527/0xB52D, sprite slot 0x78 + i, direction and links -1,
+040ACB ; state [0x1989] 1 (code)
+040DA4 hellmarksman_player_wall_left
+040DA4 ; tests the map cells (3, 6, 8, 9, 0x0C block) left of the archer over his height; a platform he stands on moving
+040DA4 ; his way moves him instead; returns 0 when blocked (code)
+040F4B hellmarksman_player_wall_right
+040F4B ; mirror of hellmarksman_player_wall_left (blocking cells 3, 6, 7, 9, 0x0B) (code)
+0410F2 hellmarksman_player_ceiling
+0410F2 ; cells above the archer's head: a cell 9 stops the jump ([0x19E6] = 0x0E, [0x19F1] = 0) (code)
+041AC2 hellmarksman_enemy_physics
+041AC2 ; per living enemy (not type 4): floor and wall tests against the map cells, stuck arrows
+041AC2 ; (hellmarksman_enemy_on_arrow) and platforms (hellmarksman_enemy_on_platform); sets mode +9 = 3 while
+041AC2 ; falling; the random turn roll hellmarksman_enemy_turn_roll (code; the mode meaning inferred)
+042184 hellmarksman_enemy_on_arrow
+042184 ; returns 1 when the enemy's feet are on an arrow in state 2, 4 or 6 (hellmarksman_check_arrow_footing) (code)
+0432C5 hellmarksman_enemy_platform_side
+0432C5 ; called by hellmarksman_enemy_try_left / _right: tests the enemy's side (+/- 0x0C) against the six platforms
+0432C5 ; (code)
+043408 hellmarksman_arrow_row
+043408 ; returns the map row of the arrow's y: (y + [0x1626]) >> 4 (code)
+043424 hellmarksman_arrow_col_back
+043424 ; returns the map column of the arrow's back end ((x + [0x1625]) >> 4, or x - 0x19 facing left) (code)
+043467 hellmarksman_arrow_col_tip
+043467 ; returns the map column of the arrow's tip (x + 0x19 facing right) (code)
+0434AA hellmarksman_arrow_check_floor
+0434AA ; cells under a stuck arrow; with nothing solid below it the arrow slides (state 3) (code; the trigger inferred
+0434AA ; from the cell list)
+04369B hellmarksman_arrow_hit_platform
+04369B ; tests the arrow's tip against the six platforms; a hit sticks it (0x160A[arrow] = platform, state 0/1) (code)
+043818 hellmarksman_arrow_hit_wall
+043818 ; the arrow's tip enters a solid cell: sfx 0x29, the arrow sticks (state 2); on a cell-3 block it bounces off
+043818 ; (state 5, ticks 0xC8) and a kind-3 block effect starts (code)
+043B76 hellmarksman_arrow_hit_map
+043B76 ; map test for an arrow in flight or dropping: returns non-zero when it lands, and sets its state and frame
+043B76 ; (code)
+0441A1 hellmarksman_item_row_top
+0441A1 ; returns (item y - 10 + [0x1626]) >> 4 (code)
+0441BF hellmarksman_item_col_left
+0441BF ; returns (item x - 6 + [0x1625]) >> 4 (code)
+0441DD hellmarksman_item_row_bottom
+0441DD ; returns (item y - 4 + [0x1626]) >> 4 (code)
+0441FB hellmarksman_item_col_right
+0441FB ; returns (item x + 6 + [0x1625]) >> 4 (code)
+044219 hellmarksman_update_item
+044219 ; one dropped item (0x1ADA + 0xD*i): bounces diagonally by +3 / +4 until it lands, wall tests
+044219 ; (hellmarksman_item_wall_left / _right), falling, riding arrows, blinking out (code)
+04491A hellmarksman_item_wall_left
+04491A ; returns 1 and sets +2 [0x1ADC] when a solid cell is left of the item (code)
+044B07 hellmarksman_item_wall_right
+044B07 ; mirror for the right side ([0x1ADD]) (code)
+044CF4 hellmarksman_item_on_arrow
+044CF4 ; an item on a stuck arrow (state 2 or 4) rests on it (y fixed) (code)
+044F19 hellmarksman_item_blink
+044F19 ; an item whose timer state +4 is 2 is drawn every 20 ticks and cleared every 10 (code)
+044FF6 hellmarksman_ghost_exists
+044FF6 ; returns 1 if a wrap ghost for (kind, index, edge) is already in use (switch table 0xB55B) (code)
+045163 hellmarksman_update_wrap_ghosts
+045163 ; clears slots 0xD8-0xE7, then for every ghost in use: frees it once the object is fully back inside the view,
+045163 ; else draws the object's sprite and frame again at the wrapped position (code)
+04528F hellmarksman_ghost_x
+04528F ; the ghost's x: the object's x +/- the map width [0x16EE] * 16 by the edge (switch table 0xB55F on the kind)
+04528F ; (code)
+0453C4 hellmarksman_ghost_y
+0453C4 ; the ghost's y, as hellmarksman_ghost_x with the height [0x16EF] (table 0xB563) (code)
+0454F9 hellmarksman_ghost_sprite
+0454F9 ; the object's sprite: [0x19E1] archer, item +0, arrow +3, enemy +6 (table 0xB567) (code)
+045558 hellmarksman_ghost_frame
+045558 ; the object's current frame (table 0xB56B) (code)
+0455B7 hellmarksman_x_past_left
+0455B7 ; returns 1 when x + [0x1625] is left of the view's left edge (code)
+0455D2 hellmarksman_x_past_right
+0455D2 ; returns 1 when x is right of the view's right edge (code)
+0455F0 hellmarksman_y_past_top
+0455F0 ; returns 1 when y is above the view's top edge (code)
+04560B hellmarksman_y_past_bottom
+04560B ; returns 1 when y is below the view's bottom edge (code)
+045629 hellmarksman_ghost_left
+045629 ; (kind, index, x): an object near the left edge gets a wrap ghost (edge 1) in record [0x1622] (code)
+0456AE hellmarksman_ghost_right
+0456AE ; the same at the right edge (edge 2) (code)
+045736 hellmarksman_ghost_top
+045736 ; the same at the top edge (edge 3) (code)
+0457BB hellmarksman_ghost_bottom
+0457BB ; the same at the bottom edge (edge 4) (code)
+045F46 hellmarksman_player_row_top
+045F46 ; returns (archer y - 5 + [0x1626]) >> 4 (code)
+045F58 hellmarksman_player_col_left
+045F58 ; returns (archer x - 6 + [0x1625]) >> 4 (code)
+045F6A hellmarksman_player_col_right
+045F6A ; returns (archer x + 6 + [0x1625]) >> 4 (code)
+045F7C hellmarksman_check_head_bump
+045F7C ; the two cells above the archer's head: a cell 2 or 4 there -> hellmarksman_hit_block (code)
+04608C hellmarksman_hit_block
+04608C ; (row, column): a cell-4 block starts a kind-4 effect (it vanishes) in record [0x1623], a cell-2 block a kind-2
+04608C ; effect (it breaks); the sprite slot is found from 0x1627[row - 1] and the blocks before it in the row; ends the
+04608C ; jump (code)
+046F30 hellmarksman_carry_arrows
+046F30 ; (platform, dx): moves every arrow stuck in that platform (0x160A[arrow] == platform) by dx (code)
+046F84 hellmarksman_arrows_vs_platforms
+046F84 ; arrows meeting a platform: sfx 0x29, they stick in it (0x160A[arrow] = platform) (code)
+047235 hellmarksman_enemy_on_platform
+047235 ; an enemy whose feet are on a platform top stands on it (y fixed) (code)
+0477F2 hellmarksman_check_arrow_hits_player
+0477F2 ; an arrow in flight for more than 20 ticks inside the archer's box (table 0xB4C8, point_in_polygon) strikes him:
+0477F2 ; [0x19E2] = 4, [0x19EE] = 1, the arrow drops (state 1) (code)
+0478D4 hellmarksman_item_fall
+0478D4 ; an item falls until a solid cell is under it (code)
+0481D0 hellmarksman_enemy_turn_roll
+0481D0 ; per enemy: counter +0x13 runs 1-100; a roll 0x163D[enemy] above 94 starts it (code; that it times a turn is
+0481D0 ; inferred from hellmarksman_enemy_random_turn)
+048295 hellmarksman_roll_table
+048295 ; every 4 frames: fills 0x163D[8] with values 0-99 mixed from two rand(1000) % 100 draws (code)
+048623 hellmarksman_shift_arrow_cells
+048623 ; (dx, dy), called by the four scroll routines: adds dx / 16 and dy / 16 to +0/+1 (the cell an arrow is stuck in,
+048623 ; -100 = none, written by hellmarksman_arrow_hit_wall) of every arrow in use (code)
+# --- Tower Defense (catalog 293), seventh pass: set-up, list and pool helpers, table look-ups. [0x1605]:[0x1606] is
+#     a 32-bit bump pointer from which towerdefense_game_setup carves the object pools (code) ---
+069F71 towerdefense_list_append
+069F71 ; same code as followme_dlist_append (bank 1): appends a node at the tail of a doubly linked list (code)
+06A09C towerdefense_list_last
+06A09C ; returns the last node of a singly linked list (follows +0 until 0), 0 for an empty list (code)
+06A161 towerdefense_pool_init
+06A161 ; same code as jackadventure_pool_init (bank 1): (list, record size, count) links count records from the bump
+06A161 ; pointer into a free list and returns the words used (code)
+06A1ED towerdefense_trails_init
+06A1ED ; the table at [0x2185]: index word 0 and ten 8-word entries from +6 with +0 = -1 (free) (code)
+06A218 towerdefense_trail_new
+06A218 ; called by towerdefense_tower_fire with a line (x0, y0, x1, y1): orders the ends, takes the next entry of the
+06A218 ; [0x2185] table (wraps after 9) and stores the line's step data (table 0xCAB9) (code; "trail" inferred)
+06A3D6 towerdefense_trail_step
+06A3D6 ; advances entry n's position +4 toward its end +5 by its speed, frees it (-1) at the end (code)
+06A46F towerdefense_trail_in_range
+06A46F ; returns 1 while entry n's position is within 0x3B of its start side (code)
+06A4AC towerdefense_trail_free
+06A4AC ; entry n: +4 and +5 = -1 (code)
+06A4F4 towerdefense_trail_point
+06A4F4 ; the point of entry n at its current position, from the slope table 0xCAB9 and the length (code)
+06A82B towerdefense_point_in_box
+06A82B ; same code as jackadventure_point_in_rect (bank 1): (&point, &rect) returns 1 when the point lies in the rectangle;
+06A82B ; towerdefense_point_in_rect takes x and y instead (code)
+06A8F0 towerdefense_level_record
+06A8F0 ; returns 0xD041 + 0x11 * level (code)
+06A906 towerdefense_map_record
+06A906 ; returns 0xD1D0 + 5 * map (code)
+06A91C towerdefense_wave_entry
+06A91C ; returns 0xD202 + n (code)
+06A92B towerdefense_path_cell
+06A92B ; returns the word of the level's path table ([[0x1634]] + 0xD07B + n) (code)
+06AA53 towerdefense_alloc_enemy_pool
+06AA53 ; enemy list 0x1648: 0x14 records of 0x14 words from the bump pointer [0x1605] (code)
+06AB09 towerdefense_setup_level
+06AB09 ; the level record 0x1634: [0x1634] = towerdefense_level_record([0x1604]), map record fields, wave counters
+06AB09 ; (+3 = -1), its RAM from the bump pointer (code)
+06AC0C towerdefense_alloc_tower_pool
+06AC0C ; tower list 0x1646: 0x12 records of 0x19 words (code)
+06AC61 towerdefense_alloc_draw_pool
+06AC61 ; draw-order list 0x1644: 4 records of 0x2D words (code)
+06AD1E towerdefense_setup_build_bar
+06AD1E ; the build-bar record 0x1612 from the map record (+0x0B, +9) and towerdefense_update_build_bar (code)
+06AD79 towerdefense_setup_pointer
+06AD79 ; pointer record 0x1624: x 0xA0, y 0x78, +0x0C = -1, +0x0D = the cell under it (code)
+06ADB2 towerdefense_alloc_shot_pool
+06ADB2 ; shot list 0x164A: 0x0D records of 0x12 words (code)
+06AE07 towerdefense_alloc_effect_pool
+06AE07 ; effect list 0x164C: 0x0C records of 9 words (code)
+06AE6A towerdefense_clear_palette_slots
+06AE6A ; the four 2-word entries at 0x1607 = -1 (palette slots of the enemy kinds on screen, see
+06AE6A ; towerdefense_enemy_palette_slot) (code)
+06B25E towerdefense_pointer_accel
+06B25E ; while a direction is held more than one frame the pointer speed grows by 2 up to 0x30 (step = (speed + 8) >> 3);
+06B25E ; else the speed record is cleared (code)
+06B481 towerdefense_atan_lookup
+06B481 ; same code as crazypush_atan_lookup (bank 1): 0 for <= 0, 0x2D above 0x3F, else table 0xD49F (code)
+06B64B towerdefense_enemy_frame
+06B64B ; returns 0xD397[kind * 4 + direction] (code)
+06B664 towerdefense_tower_anim_ptr
+06B664 ; returns the far pointer 0xD3BF[kind] (code)
+06B680 towerdefense_wave_record
+06B680 ; returns 0xD19E + 5 * n (code)
+06B6C2 towerdefense_enemy_anim_ptr
+06B6C2 ; returns the far pointer 0xD383[kind] (code)
+06B6DE towerdefense_free_palette_slots
+06B6DE ; frees the 0x1607 palette slots of enemy kinds no longer in the enemy list (all of them when it is empty) (code)
+06B7C6 towerdefense_enemy_palette_slot
+06B7C6 ; finds or takes one of the four 0x1607 slots for an enemy kind and loads its palette (load_palette_set2 into
+06B7C6 ; bank slot + 6) (code)
+06B861 towerdefense_start_wave
+06B861 ; next wave of the level (+3 < +4): reads its towerdefense_wave_entry, palettes, the wave timer +0x0A = 0x258
+06B861 ; (code)
+06BF9B towerdefense_tower_anim
+06BF9B ; returns 0xD45F[kind * 8 + level] (code)
+06BFCF towerdefense_tower_set_anim
+06BFCF ; picks a tower's animation by its state +0x0A and kind and starts it with towerdefense_anim_start (code)
+06C1E3 towerdefense_shot_anim_ptr
+06C1E3 ; returns the far pointer 0xD3CF[kind] (code)
+06C1FF towerdefense_shot_stats
+06C1FF ; returns 0xD3DF + 2 * (kind * 8 + level) (code)
+06C572 towerdefense_dir_step
+06C572 ; direction 0-7 (switch table 0xD787) -> x/y steps of -2, 0 or 2 (code)
+06C5EE towerdefense_enemy_hitbox
+06C5EE ; returns 0xD4E7 + 0x10 * kind + 4 * direction: a 4-word box (code)
+06C60D towerdefense_shot_hitbox
+06C60D ; returns 0xD587 + 3 * (kind * 8 + level) (code)
+06C62A towerdefense_hit_entry
+06C62A ; returns 0xD647 + n (code)
+06C639 towerdefense_boxes_overlap
+06C639 ; returns 1 when two {x0, y0, x1, y1} boxes overlap (code)
+06C70C towerdefense_enemy_death_effect
+06C70C ; by enemy kind (switch table 0xD78F, kinds 3-9): effect 0x12C at its position, or 0x127 lifted by 0x18 (code)
+06C774 towerdefense_shot_hit_enemies
+06C774 ; tests a shot's box against every enemy's box (towerdefense_enemy_hitbox) (code)
+06CD64 towerdefense_effect_hit_enemies
+06CD64 ; an effect's +-0x10 box against every enemy; hits call towerdefense_destroy_enemy(enemy, 0x0A) (code)
+06D63C towerdefense_list_splice
+06D63C ; moves the nodes of one list to the end of another (code)
+06D9A4 towerdefense_draw_object
+06D9A4 ; same code as herculeanguy_draw_block (bank 1): draw_sprite_pair from the object's sprite, frame and x/y, adds
+06D9A4 ; the slots used to the slot counter (code)
+06DA64 towerdefense_panel_pos
+06DA64 ; places a 0x50 x 0x28 panel next to a point, kept inside 0x13F x 0xC7 (code)
+06DF4F towerdefense_draw_build_bar
+06DF4F ; when the pointer is below y 0xCD: the eight build-bar icons (sprite 0xDF frame 0x0C) and the hovered tower's
+06DF4F ; three numbers (towerdefense_draw_number3) (code)
+06E22D towerdefense_level_frame
+06E22D ; maps a tower level 0, 1, 2, other to frames 0-3 (code)
+06E260 towerdefense_draw_cursor
+06E260 ; the cell marker under the pointer (sprite 0x2D) and the selected tower's ghost (sprite 0xEE, frame + 4 when the
+06E260 ; cell is taken) (code)
 # ==== end game-internal routines ====
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----

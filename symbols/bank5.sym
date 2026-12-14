@@ -3868,6 +3868,94 @@
 05EF06 ; the falling piece each frame: tests it (0x05F485, 0x05F945), locks it with colorfulbox_lock_piece, redraws
 05EF06 ; it with colorfulbox_draw_piece (code); what the two tests check is not pinned down
 
+# ==== seventh pass (banks 2/5) ====
+# --- Color Stone Loops (catalog 442), seventh pass. "Observed" = the routine patched to return at once in
+#     myac220emu -c 442 (A at frame 500), compared with a normal run (code) ---
+07B13A colorstoneloops_init_stub
+07B13A ; does nothing (frame set-up and return); called once by colorstoneloops_init (code)
+080000 colorstoneloops_feed_chain
+080000 ; level banner and play: adds marbles at the chain's start ([0x192D]/[0x192E], [0x194E]/[0x194F]) with rand
+080000 ; colours by level (code; "feed" inferred)
+080142 colorstoneloops_advance_chain
+080142 ; moves the chain along its path (head [0x192A]/[0x192B], [0x1971]/[0x1973]) (code; observed: patched out, the
+080142 ; chain stops moving)
+0802C6 colorstoneloops_draw_chain
+0802C6 ; draws every marble of the chain at its path point (far_read_word on the path tables); sets [0x192C] when it
+0802C6 ; reaches the hole (code; observed: patched out, the chain is not drawn)
+0807A6 colorstoneloops_pick_next_colour
+0807A6 ; once the shot is gone: the NEXT colour [0x1933]/[0x1934] moves to [0x1935]/[0x1936] ([0x196D] = 1) and a new
+0807A6 ; NEXT colour is picked by rand from those still in the chain (0x080EA5) (code; observed: patched out, the
+0807A6 ; shooter's marbles differ)
+0807FC colorstoneloops_take_new_marble
+0807FC ; when [0x196D] = 1 (set by colorstoneloops_pick_next_colour): the new colour [0x1935]/[0x1936] becomes the
+0807FC ; loaded marble [0x1937]/[0x1938] (drawn by colorstoneloops_draw_loaded_marble); shot flags [0x1940]/[0x1941]
+0807FC ; and [0x196D] cleared (code)
+08081D colorstoneloops_draw_loaded_marble
+08081D ; the marble in the shooter at (0xDA, 0xEC) (code; observed: patched out, it is missing)
+08088B colorstoneloops_draw_next_marble
+08088B ; the small NEXT marble at (0x7B, 0xDE) by colour [0x1933] (code; observed: patched out, the dot after NEXT is
+08088B ; missing)
+082461 colorstoneloops_find_next_marble
+082461 ; returns the next index from [0x194B] whose entry in the 100-entry list 0x16CD is non-zero (wraps at 99)
+082461 ; (code)
+08F6A6 colorstoneloops_shot_offscreen
+08F6A6 ; a flying shot ([0x1940] = 1, [0x1941] = 0) above y -4 is dropped: [0x1941] = -1, [0x1940] = 0, [0x1972] = -1
+08F6A6 ; (code)
+0938FC colorstoneloops_move_shooter
+0938FC ; slides the shooter x [0x1930] toward its target [0x1932] (code; observed: patched out, the shooter and the
+0938FC ; area right of x 152 differ)
+093976 colorstoneloops_draw_shooter
+093976 ; the shooter sprites (sprite_move_y_range) and colorstoneloops_draw_aim_line (code; observed)
+0939E2 colorstoneloops_draw_aim_line
+0939E2 ; the aiming line up from the shooter at ([0x1930], [0x1932]) (code; observed: patched out, the green line is
+0939E2 ; gone)
+093A03 colorstoneloops_move_shot
+093A03 ; moves the fired marble up (y [0x193D], sprite_move_y_range) and clears its sprite when done (code; observed:
+093A03 ; patched out, the shot never reaches the chain and the score stays 0)
+093A34 colorstoneloops_draw_score
+093A34 ; SCORE [0x1602] as four digits (thousands to units) at x 0x111-0x12F (code; observed)
+# --- Gigi Cooking (catalog 443), seventh pass: the six container records of 10 words at 0x162D, 0x1637, 0x1641,
+#     0x164B, 0x1655, 0x165F, each drawn by one routine of gigicooking_draw_containers. "Observed" = the routine
+#     patched to return at once in myac220emu -c 443 (A at frames 350, 420, 500) (code) ---
+06ABF7 gigicooking_draw_pan
+06ABF7 ; container 0x162D with gigicooking_draw_anim (code; observed: patched out, the frying pan on the hob is gone)
+06AC0F gigicooking_draw_pan_2
+06AC0F ; container 0x1637, the same code as gigicooking_draw_pan (code; a second hob item, inferred; not seen on
+06AC0F ; level 1)
+06AC27 gigicooking_draw_bowl
+06AC27 ; container 0x1641 by [0x1617]: its animation (gigicooking_anim_step), the item in it (table 0x16B9) and
+06AC27 ; sounds (0x06BC40) (code; observed: patched out, the mixing bowl and its contents are gone)
+06AC83 gigicooking_draw_bowl_2
+06AC83 ; container 0x164B by [0x1618], the same code as gigicooking_draw_bowl (code; second bowl inferred; not seen
+06AC83 ; on level 1)
+06ACDF gigicooking_draw_plate
+06ACDF ; container 0x1655 by [0x1615] with the item table 0x16A5 (code; observed: patched out, the plate and the
+06ACDF ; food on it are gone and the mission does not advance)
+06AD2F gigicooking_draw_plate_2
+06AD2F ; container 0x165F by [0x1616], the same code as gigicooking_draw_plate (code; second plate inferred)
+# --- seventh pass: copies of known routines (same normalised code, checked by reading both) ---
+0961F7 sin_deg
+0961F7 ; sin_deg(a): returns the 32-bit sign-extended table value 0x85F2[a] (0, 17, 34, 52, ... = 1000 * sin(a
+0961F7 ; degrees), checked against the ROM) (code; same code as bank 0 0x04FFC9 sin_deg with this bank's table;
+0961F7 ; callers in balanceball and balloonarcher)
+096212 cos_deg
+096212 ; cos_deg(a): as sin_deg with the table at 0x875A (1000, 999, 999, 998, ...) (code; same code as bank 0
+096212 ; 0x04FFE4 cos_deg)
+03C637 balanceball_abs16
+03C637 ; (v): -v for negative v, else v (code; same as abs16)
+026389 pinball_clear_ram
+026389 ; calls clear_ram_1600; pinball_init (code)
+08BD8F dudurush_draw_number
+08BD8F ; draws a number with sprite digits (div/mod by 10) (code; same code as fullmoonnight_draw_number 0x075513)
+08BF2E dudurush_boxes_overlap
+08BF2E ; (a, b): 1 when the two 4-word boxes overlap (centre distances by abs16), else 0 (code; same code as
+08BF2E ; fullmoonnight_boxes_overlap 0x075E06)
+093FA3 earthshaker_rects_overlap
+093FA3 ; (code; same code as fishkiller_rects_overlap 0x0958F4)
+068A13 earthshaker_release_key
+068A13 ; (key): clears the slot 0x160E/0x160F or 0x1610/0x1611 that holds this key code (code; same code as
+068A13 ; fishkiller_release_key 0x087FD7 with this game's RAM)
+
 # --- end of game-internal routines ---
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----

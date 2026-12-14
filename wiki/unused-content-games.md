@@ -150,6 +150,39 @@ times the bet when [0x161C] is set; no slot routine writes [0x161C], and it
 stayed 0 through a run with a spin *(code, observed with `MYAC_WATCH=161C`)*. Found in the fifth
 naming pass. See [Polar Slot Machine](games/081-polar-slot-machine.md).
 
+### Black Jack: an unused congratulations ending (bank 0)
+
+`blackjack_update` switches on the state [0x1601] with six cases, 0–5. State 4 is GAME OVER (the
+bank is under $1). State 5, `blackjack_state_5` (0x0680D9), is a copy of it that draws sprite
+0x7E frame 1 instead of frame 0, then fades out and exits the same way. The only stores to
+[0x1601] in the Black Jack code write 0, 1, 2, 3 and 4 (0x0A4B6C, 0x067B1C, 0x067C83, 0x067F80,
+0x067F78, 0x06803C), so nothing enters state 5 *(code)*. In a 5 000-frame run with A and B
+pressed every 60 frames the state took only the values 0–3 *(observed with `MYAC_WATCH=1601`)*.
+Forced with
+
+    MYAC_POKE="1600=0@300;1601=5@300" myac220emu ROM -c 39 -f 500 -o DIR
+
+it shows **"CONGRATULATIONS! YOU'VE FINISHED THE GAME!"** over the table, then fades out
+*(observed; [0x1600] is the state's frame counter and must be reset, or the state ends at once)*.
+The game has no win condition that leads to it: probably an ending dropped from the design
+*(inferred)*. Found in the sixth naming pass. See [Black Jack](games/039-black-jack.md).
+
+### Table Tennis: a celebration effect that jumps over itself (bank 0)
+
+In the game-start, game-won and match-result states (0x64, 0x65, 0x1B), Table Tennis spawns up to
+three effects on a timer (`tabletennis_effects_spawn_timer` 0x08DF4A, `tabletennis_effects_spawn`
+0x08DD12: a random timer, limit, x and kind per slot) and calls `tabletennis_effects_update`
+(0x08DE87) every frame. That routine's first instruction after the prologue is `PC = 0xDF47`
+(at 0x08DE8E), which jumps over its whole body, 0x08DE90–0x08DF46. The body would step the three
+slots, clear sprite 0x36 + n when one ends and load palette 0x23 or 0x37/0x4C through two helpers,
+0x08DE3C and 0x08DE59, which nothing else calls *(code)*. In a 3 000-frame run the updater was
+entered from frame 20 and the spawners ran at frames 20 and 42, but a break on 0x08DE90 never
+stopped *(observed with `MYAC_BREAK_PC`)*. With the jump replaced by two NOPs
+(`MYAC_PATCH="0:8DE8E=F165,F165" myac220emu ROM -c 22`) the body runs and the helpers are called
+(frames 64 and 70), but frames 0–260 are pixel for pixel the same as without the patch
+*(observed)*. So the spawned effects never show, and what they were meant to look like is not
+known. See [Table Tennis](games/022-table-tennis.md).
+
 ### Re-found known items
 
 The scan found these again without being told about them, which suggests it works: Monkeys' A+B

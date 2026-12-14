@@ -50,12 +50,31 @@ the side that serves. "Net" appears on a net ball.
   (`tabletennis_call_score` 0x08DB8F). That the sounds are spoken numbers is *(inferred)* from the
   per-number table.
 
+### Points and states
+
+*(code, bank 0, sixth pass)*
+
+- **Swing button.** A human side swings when its swing button is newly pressed and the ball is
+  in reach. `tabletennis_read_swing_button` (0x08BA82) returns 3 for A (key 4) and 0 otherwise; a
+  first key read is overwritten, so the codes 1 and 2 that its caller also tests never occur. The
+  swing is therefore A alone; the D-pad is not read by the swing code.
+- **How a point ends** (`tabletennis_point_over` 0x050EEC, once per point): reason 0 from the net
+  check, 1 and 2 from the rally ball code (`tabletennis_ball_update_rally` 0x05129E), 3 from the
+  serve ball code (`tabletennis_ball_update_serve` 0x051469). Reasons 0 and 1 give the point to the
+  side that did not hit last ([0x16BF]), 2 and 3 to the hitter. Then win and lose poses, the score,
+  state 0x0B and sfx 0x35 (reason 0) or 0x7D (reason 1). Which ball event each of 1–3 is was not
+  pinned down.
+- **States** [0x1657] (switch table 0xD9FA): 0 load, 0x64 game start, 2 serve wait (40 frames),
+  4 serve, 5 computer serve, 0x0A rally, 0x0B point result, 0x0C game check, 0x14/0x15 game end
+  screen, 0x1A/0x1B match result, 0x65 game won. On the match result A (sfx 0x3F) sets the exit
+  catalog.
+
 ## Controls
 
 | Button | Action |
 |--------|--------|
 | A | serve; hit the ball *(observed: A starts play and rallies follow)* |
-| D-pad, B | effect not determined; Left held alone does not serve *(observed)* |
+| D-pad, B | not read by the swing code; only A swings *(code, 0x08BA82)*. Left held alone does not serve *(observed)* |
 
 ## Settings screen
 
@@ -77,7 +96,10 @@ game reads RAM 0x0001 at 0x08B334 (same marker scheme as Tennis).
 
 ## Screens and modes
 
-Settings → match *(observed)*. End of a game or match: not reached.
+Settings → match *(observed)*. End of a game: a game-end screen with the games won (state 0x14,
+`tabletennis_game_end_screen` 0x08D458); end of the match: a result screen with sfx 0x9F/0xA0 by
+the winner, left with A (`tabletennis_match_result` 0x08D911) *(code; not reached in the
+emulator)*.
 
 ## Graphics
 
@@ -99,8 +121,8 @@ short effects during rallies; longer samples (0x0D6993, 0x0DA0F5) when points en
 
 ## Unused content
 
-None found yet. Checked: all four opponents, the three "innings" values and three difficulties
-are selectable.
+One piece of dead code (the effect below). Checked: all four opponents, the three "innings"
+values and three difficulties are selectable.
 
 **"CHOOSE INNINGS" is the game's own mistake, not an emulator error** *(code and observed)*. The
 labels on this screen are sprite graphics, not text, and neither "CHOOSE" nor "INNINGS" exists as
@@ -109,6 +131,15 @@ a string in the ROM. The Table Tennis settings draw routine 0x083264 (reached fr
 0x0834E3–0x0834F4 with group 0x3B, frame 0x0A (+1 when the row is highlighted), at x 0x11,
 y 0x9C. That frame is the INNINGS label Baseball also uses. The same label sheet holds SETS and
 GAMES (used by Tennis), which would have fit. The 3/5/7 choice is a best-of count of games (see Scoring).
+
+**A celebration effect that never shows** *(code, observed)*. In states 0x64, 0x65 and 0x1B the
+game spawns up to three effects (`tabletennis_effects_spawn_timer` 0x08DF4A,
+`tabletennis_effects_spawn` 0x08DD12), but `tabletennis_effects_update` (0x08DE87) jumps over its
+whole body (0x08DE90–0x08DF46) with its first instruction, so the effects are never stepped or
+drawn; its two palette helpers 0x08DE3C/0x08DE59 are reached only from that dead body. A break on
+0x08DE90 never stopped in 3 000 frames. With the jump patched to NOPs the body and the helpers run
+at the game start, but the screen did not change in frames 0–260. Details in
+[unused-content-games.md](../unused-content-games.md#table-tennis-a-celebration-effect-that-jumps-over-itself-bank-0).
 
 ## Notes for ports
 
@@ -120,8 +151,8 @@ GAMES (used by Tennis), which would have fit. The 3/5/7 choice is a best-of coun
 ### Code map
 
 *(code, bank 0)* The settings screen is one copy of the common settings template (state [0x1600]:
-0 enter page, 1 page shown, 0xA back to the menu, 0xB start the game; values from 0x1602); the game
-side has few named routines yet.
+0 enter page, 1 page shown, 0xA back to the menu, 0xB start the game; values from 0x1602). The
+player records are 0x16ED (side 0) and 0x18EB (side 1); [0x1658] = 0 in one-player games.
 
 | Routine or RAM | Address | Role |
 |---|---|---|
@@ -133,6 +164,18 @@ side has few named routines yet.
 | `tabletennis_check_game_end` | 0x08BD0D | 11 points, 2 clear; serve every 2 points, every point from 10–10 |
 | `tabletennis_next_game_input` | 0x08C056 | next game or match end |
 | `tabletennis_call_score` | 0x08DB8F | score called by voice (table 0xD8E5) |
+| `tabletennis_state_load` / `_game_start` / `_game_won` | 0x08B858 / 0x08B90B / 0x08B953 | states 0, 0x64, 0x65 |
+| `tabletennis_state_serve_wait` / `tabletennis_place_for_serve` | 0x08BA4B / 0x08B98F | state 2: players to the serve positions |
+| `tabletennis_state_serve` / `tabletennis_state_cpu_serve` | 0x08BB24 / 0x08BBD8 | states 4 / 5 |
+| `tabletennis_rally_swings` | 0x08BC68 | state 0x0A: human and computer swings |
+| `tabletennis_read_swing_inputs` / `tabletennis_read_swing_button` | 0x08BAC0 / 0x08BA82 | A only |
+| `tabletennis_point_over` / `tabletennis_set_point_pose` | 0x050EEC / 0x050D0F | point reasons 0–3, poses |
+| `tabletennis_ball_update_rally` / `_serve` / `tabletennis_ball_net_check` | 0x05129E / 0x051469 / 0x050FEE | ball, bounces (sfx 0x8F/0x90), net |
+| `tabletennis_update_players` / `tabletennis_draw_players` | 0x05362A / 0x0519A5 | one or two players |
+| `tabletennis_game_end_screen` / `tabletennis_match_result` | 0x08D458 / 0x08D911 | states 0x14 / 0x1B |
+| `tabletennis_effects_spawn_timer` / `_spawn` / `_update` | 0x08DF4A / 0x08DD12 / 0x08DE87 | effects; the updater skips its body (unused) |
+| [0x1657] | RAM | game state |
+| [0x16BF] | RAM | last hitter |
 | [0x169B]/[0x169C] / [0x16AB]/[0x16AC] | RAM | points / games won of the two sides |
 | [0x16AD] / [0x168D] | RAM | games to win / server |
 
@@ -140,5 +183,6 @@ side has few named routines yet.
 
 - (Answered: the "innings" value 3/5/7 sets the match to best of 3/5/7 games *(code)*; the label
   itself is settled, see Unused content.)
-- How do the D-pad and the timing of A shape a return?
+- How does the timing of A shape a return? (The D-pad and B are not read by the swing code;
+  only A swings *(code)*.)
 - (Answered: games to 11 with a 2-point lead; the match by the games to win *(code)*.)

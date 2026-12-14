@@ -54,6 +54,16 @@ the frame wait 0x0A6E50 with argument 1 (call at 0x0A1875).
 Play only *(observed)*. A won or lost game, and any result screen, were not reached in
 2 400 frames.
 
+At the end of a game *(code, bank 0, sixth pass)*: `gobang_update` calls `gobang_add_result`
+(0x057F84) with the winner (1 player, 2 computer) and sfx 0x12 or 0x13 (which sound goes with
+which result was not pinned). The winner's **Win** and the other side's **Lose** go up by one,
+digit by digit; each counter has three digits and is cleared once it passes 999
+(`gobang_clear_counter` 0x0581F0). The five stones of the winning run (listed at 0x1618) blink
+every 20 ticks (`gobang_blink_winning_line` 0x059A80). During play the stone of the last move
+blinks every 16 ticks (`gobang_blink_last_stone` 0x05824C; that it marks the last move is
+*(inferred)*), and a small sprite flickers at random spots as decoration (`gobang_draw_sparkle`
+0x059A07, *inferred*).
+
 ## Graphics
 
 *(observed)* A pale-green paper board with a brown-and-teal watercolour shape behind the grid,
@@ -99,6 +109,11 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | 0x1A44 | RAM | 15 × 15 board |
 | [0x1DD5]/[0x1DD6] | RAM | cursor column/row 0–14 |
 | [0x1612] / [0x1613] | RAM | clock seconds / minutes |
+| `gobang_add_result` / `gobang_clear_counter` | 0x057F84 / 0x0581F0 | Win / Lose counters, cleared past 999 |
+| `gobang_rate_point` | 0x0583C5 | rates one point for one colour by its runs in four directions |
+| `gobang_blink_last_stone` / `gobang_blink_winning_line` | 0x05824C / 0x059A80 | last-move and winning-run blinking |
+| 0x1DC8 / 0x1DCC | RAM | PLAYER / COMPUTER counter records: +2 Win, +3 Lose (three 5-bit digits each) |
+| 0x1618 | RAM | the winning run's five points |
 
 ## Open questions
 

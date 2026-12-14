@@ -57,6 +57,11 @@ frame wait 0x0A6E50 with argument 2 (call at 0x0A18D0): logic every second frame
 - **A + B (chord):** with B held, A on an opened number whose flagged neighbours equal the number
   opens all its other neighbours (`mine_chord` 0x08CBAA, `mine_open_neighbours` 0x08C694); the 3 × 3
   highlight seen in play is this control.
+- **Pressed look** *(sixth pass)*: while A is held alone on a covered square, the square is drawn
+  pressed (`mine_press_cell` 0x08CA81); while A and B are both held, the square and its eight
+  neighbours are drawn pressed (`mine_press_neighbours` 0x08CAAA). Moving the cursor with a key
+  held redraws the old squares released (`mine_release_on_move` 0x08CD7A). This is the 3 × 3
+  highlight seen in play.
 - **Lost game:** sfx 0xC1; every flag on a square without a mine is drawn as a wrong flag, and
   every mine is shown (`mine_show_mines` 0x08C8CC), as observed.
 - **Won game:** every mine is drawn flagged (`mine_flag_all_mines` 0x08C3C7) and the time is kept
@@ -135,6 +140,11 @@ That is an undocumented control, not unused content.
 | [0x17AB] / [0x17AC] / [0x17AD] | RAM | mines left / squares / safe squares left |
 | [0x17AF]/[0x17B0] | RAM | cursor x/y |
 | [0x17B7] | RAM | clock (three 5-bit digits) |
+| `mine_update_cell` / `mine_get_cell_code` / `mine_cell_tile` | 0x08F741 / 0x08F634 / 0x08F462 | open or redraw one square (pressed or released look) |
+| `mine_press_cell` / `mine_press_neighbours` | 0x08CA81 / 0x08CAAA | A held: pressed square; A + B held: pressed 3 × 3 block |
+| `mine_release_neighbours` / `mine_release_on_move` / `mine_release_neighbours_at` | 0x08C7CC / 0x08CD7A / 0x08CBEE | the block back to normal |
+| `mine_flood_open` / `mine_flood_open_cell` | 0x09B875 / 0x09B620 | empty square floods open its region (work list 0x189A) |
+| `mine_copy_cell_tiles` / `mine_draw_board_frame` | 0x08EFB7 / 0x08EE35 | 3 × 3 tiles per square; the board's surround |
 
 ## Open questions
 
