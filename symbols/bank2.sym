@@ -3051,8 +3051,10 @@
 037FB7 ; state 7: music 15 on entry, moves the battleship (0x1A0D-0x1A12) and fires its engines at frame
 037FB7 ; 0x14A, calls sub_037E22 and later sub_037EFA (code; wiki: intro with a battleship sliding in)
 0300C4 spacesword_level_setup
-0300C4 ; state 0 (0x1601): black palette, TEXT maps, palette sets, player and HUD variables (score
-0300C4 ; 0x160B-0x1611, 0x161D/0x161E, 0x19D9-0x19DE); then state 1 (code)
+0300C4 ; state 0 (0x1601): black palette, TEXT maps, palette sets, player and HUD variables (0x160B enemies still
+0300C4 ; to send, 20/25/30/30 by level; 0x160E enemies left to destroy; 0x160F-0x1611 redraw flags; 0x161D/0x161E;
+0300C4 ; 0x19D9/0x19DA boss health and shown health, to 0x19DE); then state 1 (code). Fifth pass: the score is [0x1603]
+0300C4 ; (drawn x10), not 0x160B-0x1611 as this comment said before (code 0x0300C4 and the HUD draw)
 0302E1 spacesword_level_intro
 0302E1 ; state 1: only calls spacesword_draw_level_banner (code)
 0309D2 spacesword_draw_level_banner
@@ -3062,8 +3064,9 @@
 0302ED ; state 2: [0x1604] = 0 (sprite slots), then the player, enemy, HUD routines (4 calls) and clears the
 0302ED ; unused sprites (code)
 03182A spacesword_draw_explosion
-03182A ; draws the explosion at the centre (sprite table 0xB57D, then sprite 11 frames by time/6); when the
-03182A ; player's energy 0x17C2 is gone sets [0x1601] = 6 (code)
+03182A ; player state 3 (destroyed): draws the explosion at the centre (sprite table 0xB57D, then sprite 11 frames by
+03182A ; time/6) for 42 frames; then sets [0x1601] = 6 once [0x17C2] < 0 (code). Fifth pass: 0x17C2 is not the player's
+03182A ; energy (that is [0x1625], shown as [0x1626]) but the beam timer of the level-2/4 boss (-1 = no beam) (code)
 03030C spacesword_level_clear
 03030C ; state 3: sfx 12, blinks message frame 0x18 for 90 frames, then level 0x1602 += 1 and state 0
 03030C ; (fade_out), after level 4 state 4 (code)
@@ -3544,6 +3547,606 @@
 042799 savethefallen_bullets_vs_shells
 042799 ; each live bullet of 0x1637 within 15 x 15 px of a shell of 0x16C4: the shell is destroyed with
 042799 ; savethefallen_start_explosion(0) and the score [0x1603] rises ([0x16EB] = 1) (code)
+# ==== fifth pass (banks 2/7) ====
+# --- Space Sword (catalog 265), fifth pass. The player's mecha is a 15-word block at 0x1618: [0x1618] weapon
+#     0-3 (set by the power-up items; picks the sprite set with the state, table 0xB5B5), [0x1619] state (0 idle,
+#     1 flying, 2 attack, 3 destroyed), [0x161B] guard (1 while B is held), [0x161C] facing 0-7, [0x161D]/[0x161E]
+#     world x/y (view [0x1605]/[0x1606] + 0xA0/0x78), [0x161F] sprite, [0x1620]/[0x1621] velocity x/y, [0x1622]
+#     state timer, [0x1625] energy (60 at the start), [0x1626] energy shown by the bar. Score [0x1603] (drawn
+#     x10, five digits), redraw flags [0x160F] score, [0x1610] energy bar, [0x1611] boss bar. [0x160B] enemies
+#     still to send this level (20/25/30/30), [0x160E] enemies left to destroy (boss when 0), [0x160C]/[0x160D]
+#     type-A/type-B enemies sent. Lists: player shots 20 x 9 words from 0x1627, player slash effects 2 x 4
+#     from 0x16DB, type-A enemies 25 x 6 from 0x17C4, type-B enemies 30 x 6 from 0x18AB, enemy bullets 20 x 4
+#     from 0x185A, homing missiles 5 x 5 from 0x1960, explosions 5 x 4 from 0x1979, power-ups 3 x 3 from
+#     0x19E0, energy capsules 12 x 3 from 0x19E9. Boss of levels 1/3 ([0x1602] even): block at 0x16E3 (same
+#     layout as the player's, shots 0x16EF, slashes 0x17A3, active while [0x16E9] >= 0); boss of levels 2/4:
+#     block at 0x17AB (active while [0x17B1] >= 0). Boss health [0x19D9] (120/240/360/480), shown [0x19DA].
+#     An enemy's word +0 packs four nibbles read and written with spacesword_get_field/spacesword_set_field (code) ---
+030416 spacesword_player_input
+030416 ; unless destroyed ([0x1619] = 3): the D-pad keys (input_get_key 0-3) set facing [0x161C] 0-7, accelerate
+030416 ; [0x1620]/[0x1621] (at most 5-7) and set state 1; no key slows to a stop and state 0; A (key 6) starts the
+030416 ; attack (state 2, [0x1624] = 6 with weapon 3, else 10); B (key 7) pressed plays sfx 0x41 and sets the guard
+030416 ; [0x161B] = 1, B released clears it (code)
+03110E spacesword_player_init
+03110E ; the player block 0x1618: weapon/state/facing 0, position from the view, velocity 0, sprite from 0xB5B5,
+03110E ; [0x1623] = -1, [0x1624] = 10, energy [0x1625]/[0x1626] = 60 (code)
+03117C spacesword_player_update
+03117C ; switch on the player state [0x1619]: spacesword_player_idle, spacesword_player_flying,
+03117C ; spacesword_player_attack, spacesword_draw_explosion; then a hit flash (palette set 0x24/0x21 while
+03117C ; [0x161A] counts) (code)
+031214 spacesword_player_idle
+031214 ; state 0: the mecha sprite (table 0xB57D) at the screen centre 0xA0, 0x78 (code)
+031280 spacesword_player_flying
+031280 ; state 1: thruster animation ([0x1623]) and sfx 0x37 when channel 0 is idle, the mecha at the centre (code)
+0313CC spacesword_player_attack
+0313CC ; state 2: attack animation by weapon [0x1618]; fires spacesword_player_fire_shot for weapons 1/2,
+0313CC ; spacesword_player_start_slash, then spacesword_player_hit_check; A again chains the attack (code)
+0318C3 spacesword_scroll_view
+0318C3 ; moves the view [0x1605]/[0x1606] by the player's velocity, kept in 0..0x12C0 (spacesword_in_range),
+0318C3 ; scrolls TEXT1 by the velocity and TEXT2 by 1.5 times it (text_scroll_by_deferred); stops at the edges (code)
+0319BE spacesword_player_fire_shot
+0319BE ; (kind): first free slot of the 20 player shots (0x1627 + 9i, +1 = -1 when free): direction from
+0319BE ; [0x161C] (table 0xB64D), start point from 0xB60D/0xB60E + the view, kind in +6 (code)
+031A75 spacesword_update_player_shots
+031A75 ; moves each live player shot, frees it 0x190 x 0x140 outside the view (spacesword_in_range) and draws it
+031A75 ; (code)
+031CAE spacesword_boss1_fire_shot
+031CAE ; the same as spacesword_player_fire_shot for the level-1/3 boss: slot of the 20 shots at 0x16EF, origin
+031CAE ; [0x16E7]/[0x16E8] (code)
+031D65 spacesword_update_boss1_shots
+031D65 ; moves, frees and draws the boss shots of 0x16EF, as spacesword_update_player_shots (code)
+031FD2 spacesword_player_start_slash
+031FD2 ; a free slot of the two slash effects at 0x16DB (4 words, +0 = -1 when free) (code)
+032035 spacesword_update_player_slashes
+032035 ; each live slash of 0x16DB: drawn from table 0xB665 while on screen, moved with the player's velocity,
+032035 ; animated every third frame, freed at the end (code)
+032149 spacesword_boss1_start_slash
+032149 ; a free slot of the two boss slash effects at 0x17A3 (code)
+0321AC spacesword_update_boss1_slashes
+0321AC ; the boss slashes of 0x17A3, as spacesword_update_player_slashes (code)
+0322C0 spacesword_place_enemies
+0322C0 ; 55 times: one of the 12 spawn points of table 0xB69D/0xB69E at random; rand(100) <= 49 sends a type-A
+0322C0 ; enemy (spacesword_spawn_enemy_a), else a type-B (spacesword_spawn_enemy_b) (code)
+03234B spacesword_spawn_enemy_a
+03234B ; (point): while fewer than 25 sent ([0x160C]) and [0x160B] > 0: a free slot of 0x17C4 (+1 < 0) gets the
+03234B ; point as position and home, state nibble 1, speed from table 0xB675; [0x160B] - 1, [0x160C] + 1 (code)
+0323FC spacesword_update_enemies_a
+0323FC ; when no boss is out: each live type-A enemy by its state nibble (get_field 3): 1 spacesword_enemy_a_wait,
+0323FC ; 2 spacesword_enemy_a_move, 0 spacesword_enemy_a_nop (code)
+03246E spacesword_enemy_a_wait
+03246E ; state 1: draws the enemy (sprite 0x335) when within the view (code)
+032504 spacesword_enemy_a_move
+032504 ; state 2: moves by spacesword_get_vx/spacesword_get_vy, steers with spacesword_enemy_a_pick_move, fires
+032504 ; with spacesword_enemy_fire_bullet, draws sprite 0x335 (code)
+032725 spacesword_enemy_a_nop
+032725 ; empty routine (state 0 of a type-A enemy) (code)
+03272C spacesword_get_vx
+03272C ; (word*): nibble 2 of the word, negated unless nibble 3 > 0 (code)
+032763 spacesword_get_vy
+032763 ; (word*): nibble 0 of the word, negated unless nibble 1 > 0 (code)
+03279A spacesword_enemy_a_pick_move
+03279A ; rand(150) and the distance to the player choose a new direction (switch table 0xB80F) and speed (code)
+0328CE spacesword_dir8_toward
+0328CE ; (from*, to*): direction 0-7 from the signs and sizes (abs16) of dx and dy (code)
+0329AC spacesword_enemy_fire_bullet
+0329AC ; a free enemy bullet of 0x185A (20 x 4) from the enemy's position, aimed with spacesword_dir8_toward at the
+0329AC ; player [0x161D]/[0x161E] (step table 0xB67D) (code)
+032A28 spacesword_update_enemy_bullets
+032A28 ; moves and draws the live enemy bullets (sprite 0x347), freeing those off screen (code)
+032B39 spacesword_spawn_enemy_b
+032B39 ; (point): as spacesword_spawn_enemy_a for the 30 type-B slots of 0x18AB ([0x160D] < 30) (code)
+032BF6 spacesword_update_enemies_b
+032BF6 ; when no boss is out: each live type-B enemy by nibble 3 (switch table 0xB825, 6 behaviours) (code)
+032C77 spacesword_enemy_b_wait
+032C77 ; behaviour 0: drawn when within the view (code)
+032D19 spacesword_enemy_b_move
+032D19 ; behaviour 1: moves (spacesword_get_vx/vy), spacesword_enemy_b_pick_move, draws (code)
+032F8B spacesword_enemy_b_shoot
+032F8B ; behaviour 2: drawn; when its counter (nibble 1) reaches 3 fires spacesword_enemy_fire_bullet from the
+032F8B ; enemy + table 0xB745/0xB746, then behaviour 3 (code)
+03315D spacesword_enemy_b_pause
+03315D ; behaviour 3: drawn (table 0xB68D by nibble 2), hit flash by nibble 0 (sprite_set_palette_range); nibble
+03315D ; 1 counts down every other frame, then behaviour 1 again with a speed from table 0xB675 (code)
+033309 spacesword_enemy_b_launch_missile
+033309 ; behaviour 4: drawn; launches a homing missile (spacesword_spawn_missile) (code)
+033536 spacesword_enemy_b_dying
+033536 ; behaviour 5: explosion frames (table 0xB695); at the end the slot is freed (x = -0x32) and the enemies
+033536 ; left [0x160E] - 1 (code)
+03368F spacesword_enemy_b_pick_move
+03368F ; as spacesword_enemy_a_pick_move for type B (rand(150), switch table 0xB82B) (code)
+0337C3 spacesword_spawn_missile
+0337C3 ; a free slot of the five homing missiles at 0x1960 (5 words, +0 < 0 when free), values from
+0337C3 ; table 0xB685 (code)
+033854 spacesword_update_missiles
+033854 ; each live missile turns toward the player (atan2_deg) and moves; drawn when on screen; ends with
+033854 ; spacesword_spawn_explosion (code)
+033AA6 spacesword_player_hitbox
+033AA6 ; box at 0x1612 around the player [0x161D]/[0x161E] from table 0xB595 by facing [0x161C]
+033AA6 ; (spacesword_make_box) (code)
+033AE9 spacesword_check_player_hits
+033AE9 ; unless the player is destroyed: spacesword_player_hitbox and the five tests against enemy bullets,
+033AE9 ; missiles, the level-2/4 boss's beam, the level-1/3 boss's shots and the boss pod (code)
+033B07 spacesword_bullets_vs_player
+033B07 ; an enemy bullet within 39 px and inside the player box: unless spacesword_guard_blocks, energy [0x1625]
+033B07 ; - 2, bar redraw, hit flash [0x161A] = 1, sfx 0x43; the bullet is removed (code)
+033BA7 spacesword_missiles_vs_player
+033BA7 ; a homing missile inside the player box: damage unless guarded, the missile explodes
+033BA7 ; (spacesword_spawn_explosion) (code)
+033CDC spacesword_boss2_beam_vs_player
+033CDC ; while the beam [0x17C2] is 5-12: by its direction [0x17BF] (switch 0xB841) tests the player against the
+033CDC ; beam from [0x17C0]/[0x17C1] (code)
+033DC5 spacesword_boss1_shots_vs_player
+033DC5 ; each boss shot of 0x16EF near the player: hit points from spacesword_shot_points inside the player box ->
+033DC5 ; damage unless guarded, the shot explodes (code)
+033F81 spacesword_boss2_pod_vs_player
+033F81 ; the boss pod [0x17BB] at [0x17B9]/[0x17BA] inside the player box: energy [0x1625] drops (code)
+033FD9 spacesword_spawn_explosion
+033FD9 ; (x, y): a free explosion of 0x1979 (4 words) with sfx 0x36, frames from table 0xB66D (code)
+034036 spacesword_update_explosions
+034036 ; draws and animates the five explosions of 0x1979 while on screen (code)
+034118 spacesword_boss1_spawn
+034118 ; (point): the level-1/3 boss block 0x16E3 at the point, palette set 9 (level 1) or 0x15 (code)
+034187 spacesword_boss1_update
+034187 ; switch on the boss state [0x16E4]: spacesword_boss1_idle, _moving, _attack, _destroyed; hit flash (code)
+03423A spacesword_boss1_idle
+03423A ; state 0: the boss sprite (table 0xB5D5) when on screen (code)
+0342C7 spacesword_boss1_moving
+0342C7 ; state 1: thruster animation, sprite 0xB5D5 (code)
+0343DE spacesword_boss1_attack
+0343DE ; state 2: attack frames; fires spacesword_boss1_fire_shot and spacesword_boss1_start_slash (code)
+034644 spacesword_boss1_destroyed
+034644 ; state 3: explosion frames with sfx 0x35, then the boss is gone (code)
+034726 spacesword_boss1_steer
+034726 ; (dir 0-7): switch 0xB84D to one of the eight steering routines below (code)
+03475F spacesword_boss1_steer_0
+03475F ; boss state 1 and velocity [0x16EA]/[0x16EB] stepped toward direction 0 (code)
+0347A8 spacesword_boss1_steer_1
+0347A8 ; as spacesword_boss1_steer_0 for direction 1 (code)
+0347F6 spacesword_boss1_steer_2
+0347F6 ; as above, direction 2 (code)
+03483F spacesword_boss1_steer_3
+03483F ; as above, direction 3 (code)
+03488F spacesword_boss1_steer_4
+03488F ; as above, direction 4 (code)
+0348D9 spacesword_boss1_steer_5
+0348D9 ; as above, direction 5 (code)
+03492B spacesword_boss1_steer_6
+03492B ; as above, direction 6 (code)
+034975 spacesword_boss1_steer_7
+034975 ; as above, direction 7 (code)
+0349C5 spacesword_boss1_think
+0349C5 ; unless destroyed: moves the boss, keeps it within 0..0x1360, aims at the player (spacesword_dir8_toward),
+0349C5 ; steers and attacks on a 60-frame cycle (code)
+034BBB spacesword_boss1_pick_move
+034BBB ; rand(150) picks the next manoeuvre (switch 0xB855) (code)
+034CBD spacesword_boss2_spawn
+034CBD ; (point): the level-2/4 boss block 0x17AB, palette set 0xF (level 2) or 0x1B, facing rand(8) (code)
+034D30 spacesword_boss2_update
+034D30 ; switch on the boss state [0x17AC] (table 0xB86B): idle, moving, attack, destroyed (code)
+034F8A spacesword_boss2_idle
+034F8A ; state 0: boss sprite (table 0xB5ED) when on screen (code)
+035017 spacesword_boss2_moving
+035017 ; state 1: boss sprite while moving (code)
+0350A4 spacesword_boss2_attack
+0350A4 ; state 2: fires the pod (spacesword_boss2_launch_pod) and the beam (spacesword_boss2_fire_beam) (code)
+03514D spacesword_boss2_destroyed
+03514D ; state 3: debris (spacesword_boss2_spawn_debris), big blast (spacesword_boss2_spawn_blast), pieces
+03514D ; (spacesword_boss2_spawn_pieces) (code)
+0353D4 spacesword_boss2_steer
+0353D4 ; (dir 0-7): switch 0xB86F to the eight routines below (code)
+03540D spacesword_boss2_steer_0
+03540D ; boss state 1 and velocity [0x17B3]/[0x17B4] stepped toward direction 0 (code)
+035453 spacesword_boss2_steer_1
+035453 ; as above, direction 1 (code)
+035499 spacesword_boss2_steer_2
+035499 ; as above, direction 2 (code)
+0354DF spacesword_boss2_steer_3
+0354DF ; as above, direction 3 (code)
+035525 spacesword_boss2_steer_4
+035525 ; as above, direction 4 (code)
+03556C spacesword_boss2_steer_5
+03556C ; as above, direction 5 (code)
+0355B3 spacesword_boss2_steer_6
+0355B3 ; as above, direction 6 (code)
+0355FA spacesword_boss2_steer_7
+0355FA ; as above, direction 7 (code)
+035641 spacesword_boss2_think
+035641 ; as spacesword_boss1_think for the 0x17AB boss (code)
+0357F7 spacesword_boss2_pick_move
+0357F7 ; rand(180) picks the next manoeuvre (switch 0xB877) (code)
+035894 spacesword_boss2_launch_pod
+035894 ; when [0x17BB] < 0: the pod starts at the boss + table 0xB6D5/0xB6D6 by facing [0x17AE] (code)
+0358F0 spacesword_update_boss2_pod
+0358F0 ; unless the boss is destroyed: phase [0x17B7] 0 spacesword_draw_boss2_pod, 1 spacesword_boss2_pod_phase1;
+0358F0 ; counter [0x17BE] (code)
+03593E spacesword_draw_boss2_pod
+03593E ; the pod (sprite 0x9D) at [0x17B9]/[0x17BA], moved by table 0xB7EC (code)
+035A5D spacesword_boss2_pod_phase1
+035A5D ; the pod's second phase, animated by the frame count (code; look not checked)
+035BA2 spacesword_boss2_fire_beam
+035BA2 ; when [0x17C2] < 0: beam timer [0x17C2] = 0, direction [0x17BF] = facing, origin [0x17C0]/[0x17C1] = boss +
+035BA2 ; table 0xB6E5/0xB6E6 (code)
+035BEA spacesword_draw_boss2_beam
+035BEA ; while [0x17C2] >= 0: the beam (sprite table 0xB5F5) and its timer (code)
+035C7E spacesword_boss2_spawn_debris
+035C7E ; four debris pieces of 0x198D (4 words) from table 0xB759 (code)
+035CDC spacesword_boss2_spawn_blast
+035CDC ; sfx 0x36 and the big blast [0x199D] = 0x12 at [0x199E]/[0x199F] (code)
+035CFD spacesword_boss2_spawn_pieces
+035CFD ; sfx 0x35 and pieces of 0x19A1 (4 words) (code)
+035D41 spacesword_update_boss2_debris
+035D41 ; (i): debris piece i of 0x198D moved and drawn while on screen (code)
+035E08 spacesword_update_boss2_blast
+035E08 ; the big blast [0x199D]-[0x19A0] drawn and counted down (code)
+035EA2 spacesword_update_boss2_pieces
+035EA2 ; the pieces of 0x19A1 moved and drawn (code)
+035FA2 spacesword_shot_points
+035FA2 ; (shot*): fills the list of test points at 0x19B1 (x, y pairs) along a shot by its kind (+6) and direction
+035FA2 ; (+1); no calls (code)
+036E22 spacesword_player_hit_check
+036E22 ; switch on the weapon [0x1618] (table 0xB89B): spacesword_lance_hits, spacesword_shot_hits,
+036E22 ; spacesword_wave_hits; a boss health below two bar steps becomes 0 (code)
+036E58 spacesword_lance_hits
+036E58 ; weapon 0: from attack frame 0x14 a box at the lance tip (table 0xB767/0xB768 by facing) against the
+036E58 ; enemies and bosses; hits score, explode (spacesword_spawn_explosion) (code)
+037237 spacesword_shot_hits
+037237 ; weapon 1: each player shot against the enemies (spacesword_make_box, point_in_rect); score [0x1603] rises
+037237 ; (code)
+03755E spacesword_wave_hits
+03755E ; weapon 2: each player shot's points (spacesword_shot_points) against the enemies and bosses (code)
+037937 spacesword_lance_hits_boss1
+037937 ; the lance box against the level-1/3 boss at [0x16E7]/[0x16E8] by facing (switch 0xB89F) (code)
+037ABA spacesword_boss_spawn_point
+037ABA ; (point*): a point away from the player: x left or right of [0x161D] by which half of the map it is in
+037ABA ; (0x95F), y from [0x161E] (code)
+037AEE spacesword_powerups_init
+037AEE ; the three power-up items at 0x19E0 (x, y, kind; table 0xB7E5) (code)
+037B35 spacesword_capsules_init
+037B35 ; twelve energy capsules at 0x19E9 on the spawn points of table 0xB69D (code)
+037B7A spacesword_draw_powerups
+037B7A ; the live power-up items (sprite 0x167) when on screen (code)
+037C20 spacesword_draw_capsules
+037C20 ; the twelve capsules (sprite 0x167) when on screen (code)
+037CC3 spacesword_check_pickups
+037CC3 ; the player box (enlarged by 5) on a power-up: sfx 0x32, weapon [0x1618] = the item's kind, the item gone;
+037CC3 ; on a capsule: sfx 0x32, energy [0x1625] + 16 (at most 60) (code)
+037DC4 spacesword_step_to_dir
+037DC4 ; (step): index 0-7 of the step in the direction table 0xB67D (code)
+037DEB spacesword_guard_blocks
+037DEB ; (dir, facing): 0 unless the guard [0x161B] is on; then 1 when the two directions differ by more than 2 of
+037DEB ; 8 (the hit comes from the front) (code)
+037E22 spacesword_intro_battleship
+037E22 ; the intro battleship (sprite 0x35E) moved from [0x1A0D] toward x 0x190 (code)
+037EFA spacesword_intro_engines
+037EFA ; switch on [0x1A12]: engine phases 0-2 (code)
+037F28 spacesword_intro_engine_phase0
+037F28 ; engine flame (sprite 0x35E frame 1) at [0x1A10]/[0x1A11] (code)
+037F4C spacesword_intro_engine_phase1
+037F4C ; the flame moves right by 3 until x 0x103, then phase 2 (code)
+037F7F spacesword_intro_engine_phase2
+037F7F ; the flame moves right and up by 3 (code)
+030A66 spacesword_update_world
+030A66 ; play frame: power-ups and capsules, the boss of the level, enemies, bullets, missiles, explosions; when
+030A66 ; [0x160E] = 0 places the boss once ([0x19DF] = 1); redraws the bars and score when flagged; the radar (code)
+030B17 spacesword_draw_score
+030B17 ; "SCORE" and five digits of [0x1603] x 10 (sprite 0x2E7), clears [0x160F] (code)
+030BDA spacesword_draw_energy_bar
+030BDA ; portrait and bar (sprite 0x417/0x435): the shown energy [0x1626] falls by 1 toward [0x1625]; at 0 the
+030BDA ; player is destroyed ([0x1619] = 3) (code)
+030C79 spacesword_draw_boss2_bar
+030C79 ; the boss health bar (sprite 0x363/0x39F); the shown value [0x19DA] falls toward [0x19D9]; at 0 the
+030C79 ; level-2/4 boss is destroyed ([0x17AC] = 3) and the score rises by 300 or 1000 (code)
+030D51 spacesword_draw_boss1_bar
+030D51 ; the same for the level-1/3 boss ([0x16E4] = 3; +100 or +500) (code)
+030E29 spacesword_draw_radar
+030E29 ; radar blips (sprite 0x129) for the missiles, enemies and bosses within 0x780 of the player, relative to
+030E29 ; [0x19DD]/[0x19DE] (code; matches the round radar seen top right)
+081BF6 spacesword_in_range
+081BF6 ; (lo, hi, v): 1 when lo <= v <= hi, else 0 (code; same as savethefallen_in_range)
+081C8E spacesword_set_pair
+081C8E ; (p, a, b): p[0] = a, p[1] = b (code)
+081D98 spacesword_make_box
+081D98 ; (box, point*, l, t, r, b): box = x - l, y - t, x + r, y + b (code)
+081DFB spacesword_box_grow
+081DFB ; (box, a, b, c, d): adds a..d to the four words of the box (code; -5/-5/+5/+5 for pick-ups)
+081E50 spacesword_set_field
+081E50 ; (word*, value, size, i): size 2 sets byte i (0/1), size 4 sets nibble i (0-3) of the word (switch 0xB8AE)
+081E50 ; (code)
+081F25 spacesword_get_field
+081F25 ; (word, size, i): byte i (size 2) or nibble i (size 4) of the word, else 0 (code)
+079C51 atan2_deg
+079C51 ; (dx, dy as 32-bit): angle 0-359 degrees from |dx|/|dy| scaled by 64 and the arctangent table at 0x8341,
+079C51 ; by quadrant (labs32, lsl32, div_s32) (code; only Space Sword's missiles call it in bank 2)
+04CE9D text_scroll_x_by_deferred
+04CE9D ; text_scroll_x_by_deferred(layer, dx): X only (0x1FFF or 0x2002), sets flag 0x2001/0x2004 (code; same as
+04CE9D ; bank 1 0x08285B; not propagated because the X and Y copies have the same normalised code)
+04CECA text_scroll_y_by_deferred
+04CECA ; text_scroll_y_by_deferred(layer, dy): Y only (0x2000 or 0x2003), sets flag 0x2001/0x2004 (code; same as
+04CECA ; bank 1 0x082888)
+# --- Chess (catalog 233), fifth pass. Board: piece type per square at 0x1885 + row*8 + col (0 pawn, 1 rook,
+#     2 knight, 3 bishop, 4 king, 5 queen, from the case order of chess_check_piece_move), side per square at
+#     0x18C5 + row*8 + col (1 the player, 2 the computer, 0 empty). [0x1906] side to move (1 player, 2 computer),
+#     [0x1905] glove phase, [0x160B]-[0x160E] move from row/col, to row/col, [0x1629]/[0x162B] and
+#     [0x162A]/[0x162C] the two kings' rows/columns, [0x187F]/[0x1880] move history in the 0x190A node pool
+#     (code) ---
+0207CE chess_play_turn
+0207CE ; state 6 after the glove: the player's pick-up and drop (chess_check_piece_move, chess_record_move_effects,
+0207CE ; chess_history_push, state 8 for a promotion), then the checks (chess_king_attacked: a move that leaves the
+0207CE ; king attacked is taken back with status 2; chess_player_has_legal_move = 0 gives status 5) and the
+0207CE ; computer's reply: a ready move (0x1771) or the search routines in turn until one returns 1 (code)
+020ADF chess_draw_pieces
+020ADF ; clears sprites 0x16-0x5A and draws every occupied square at 20-px steps, sprite 0x20 (player side 1)
+020ADF ; or 0x26 (side 2) with the piece type from 0x1885 as frame (code)
+0201E8 chess_draw_score_panel
+0201E8 ; the panel numbers: three-digit values from 0x1612 and 0x1615 (hundreds, tens, units; sprite 8) (code;
+0201E8 ; wiki: PLAYER Y/W and COM Y/W)
+0203CA chess_count_turn_time
+0203CA ; counts frames of the side to move ([0x1618] player, [0x1619] computer) and every 60 frames a second in
+0203CA ; [0x161A]/[0x161B] (code; not seen on screen)
+0205CD chess_glove_close
+0205CD ; every 5 frames the glove frame [0x160A] + 1, at most 2 (code)
+0205F1 chess_glove_open
+0205F1 ; every 5 frames the glove frame [0x160A] - 1, at least 0 (code)
+020E08 chess_check_pawn_move
+020E08 ; case 0 of chess_check_piece_move: forward steps by side [0x1906], captures, a move to the last rank sets
+020E08 ; [0x161E] and the square [0x161F]/[0x1620] for chess_promotion; reads the history [0x1880] (inferred: en
+020E08 ; passant) (code)
+02113F chess_check_rook_move
+02113F ; case 1: same row or same column with every square between empty; notes rook moves in 0x1627/0x1628
+02113F ; (code)
+02140B chess_check_bishop_move
+02140B ; case 3: diagonal moves with the squares between empty (code)
+0217A2 chess_check_queen_move
+0217A2 ; case 5: chess_check_rook_move or chess_check_bishop_move (code)
+021800 chess_check_castling
+021800 ; called by chess_check_king_move for a two-square king move: king and rook not moved (0x1621-0x1626),
+021800 ; squares between empty (rows 7/0, columns 4 -> 6 or 2) (code)
+021D28 chess_record_move_effects
+021D28 ; switch on the move kind 1-11 (table 0xC050): counts king and rook moves (0x1621-0x1626), updates the king
+021D28 ; squares 0x1629-0x162C and moves the rook for castling (code)
+021DEE chess_undo_move_effects
+021DEE ; the reverse of chess_record_move_effects (table 0xC05B), for chess_history_undo (code)
+021EC4 chess_king_attacked
+021EC4 ; while the status [0x160F] <= 2: 1 when a piece of the side to move can reach the other side's king
+021EC4 ; (chess_check_piece_move on every square), else 0 (code)
+024B30 chess_player_has_legal_move
+024B30 ; lists the player's pieces at 0x1776 (6 words each) and tries every target square; 1 when one move is
+024B30 ; legal and leaves the king safe (code; 0 makes chess_play_turn set status 5)
+024B19 chess_take_ready_move
+024B19 ; [0x160B]-[0x160E] = the move kept at 0x1772-0x1775 (code)
+0219EE chess_promotion
+0219EE ; state 8 (args: the pawn's row and column): draws four piece choices; the player picks with Left/Right
+0219EE ; ([0x161D]) and A, the computer cycles [0x1606]; the pawn's square in 0x1885 becomes the chosen piece,
+0219EE ; then state 10 (code)
+083CA7 chess_node_clear
+083CA7 ; (node): zeroes the ten words of a history node (code)
+083CDA chess_history_push
+083CDA ; takes a node from the pool and records the move: from/to 0x160B-0x160E, pieces 0x1907-0x1909, side
+083CDA ; [0x1906], [0x1627]; count [0x1880] + 1 (code)
+083D7C chess_history_undo
+083D7C ; pops the last node: restores the squares in 0x1885/0x18C5 and 0x160B-0x160E, chess_undo_move_effects,
+083D7C ; returns the node to the pool (code)
+083E5C chess_undo_key
+083E5C ; on the player's turn, with history and no move under way: when input_get_key(0x42) is 3, undoes two
+083E5C ; moves (chess_history_undo twice) with sfx 2 (code; 0x42 is the virtual-key code of B, but
+083E5C ; input_get_key indexes the key array, so this reads RAM 0x2064, a palette shadow word, and B does
+083E5C ; nothing (observed: B no effect; inferred: unreachable in practice))
+# --- Wonderful Pompon (catalog 244), fifth pass. Player x/y [0x160C]/[0x160D], radius [0x1706] (12; 8 small,
+#     13 with the shield), hearts [0x1604] (3), bombs in stock [0x1605] (30 at the start; the right-hand HUD number),
+#     balls destroyed [0x1609] (left HUD number; a level is cleared 40 after its start value [0x1602]), hit flag
+#     [0x1606] with time [0x16B3], background colour [0x16B5]. Forty balls: x 0x1611, y 0x1639, state 0x1662,
+#     colour 0x168A (+i); ball blasts at 0x16B6 (time 0x16DE); bombs 5 x (0x171B state, 0x1720 x, 0x1725 y).
+#     Items, each with an x/y pair and a pick-up time: clear-all 0x170B/0x170C ([0x1709], [0x1732]), heart
+#     0x1711/0x1712 ([0x172C]), shield 0x1713/0x1714 ([0x170A], [0x172A]), bomb 0x1715/0x1716 ([0x1717]), small
+#     0x170F/0x1710 ([0x1707], [0x1730]), freeze 0x170D/0x170E ([0x1708], [0x1731]) (code) ---
+067490 wonderfulpompon_player_input
+067490 ; the D-pad moves the player [0x160C]/[0x160D] within 0x140 x 0xF0 and sets the facing [0x160F]; A calls
+067490 ; wonderfulpompon_drop_bomb (code)
+067576 wonderfulpompon_drop_bomb
+067576 ; with bombs in stock [0x1605] and fewer than 4 out ([0x171A]): a bomb at the player (sprite 0x60), sfx,
+067576 ; [0x1605] - 1 (code)
+074309 wonderfulpompon_draw_player
+074309 ; the ball the player steers at [0x160C]/[0x160D], frame by facing [0x160F] and size ([0x1707]/[0x170A])
+074309 ; (code)
+066782 wonderfulpompon_spawn_balls
+066782 ; at intervals [0x160A]: a new ball of random colour enters from a random screen edge (0x140 x 0xF0) (code)
+06690F wonderfulpompon_update_balls
+06690F ; moves, bounces (wonderfulpompon_balls_bounce) and draws the forty balls; skipped while a clear-all or
+06690F ; freeze item works (code)
+0677ED wonderfulpompon_balls_bounce
+0677ED ; (i): ball i against the other live balls within 15 px: both change direction (code)
+074D34 wonderfulpompon_player_vs_balls
+074D34 ; a live ball touching the player (radius [0x1706]): when its colour [0x168A] is the background colour
+074D34 ; [0x16B5], or the player has the shield or the balls are frozen, it bursts (wonderfulpompon_free_blast_slot,
+074D34 ; sfx 0x3B); otherwise the player is hit ([0x1606] = 1, [0x16B3] = time) (code)
+06754E wonderfulpompon_free_blast_slot
+06754E ; index of the first free ball blast at 0x16B6 (0-0x26) (code)
+0744C9 wonderfulpompon_update_blasts
+0744C9 ; wonderfulpompon_update_blast for each live blast of 0x16B6 (code)
+08055C wonderfulpompon_update_blast
+08055C ; (i): animates blast i (frames by its time 0x16DE, every third frame), checks the live balls against it
+08055C ; and the freeze state (code; the chain rule not read in detail)
+0746EA wonderfulpompon_update_bombs
+0746EA ; draws the live bombs of 0x171B and calls wonderfulpompon_bomb_explode (code)
+0747BD wonderfulpompon_bomb_explode
+0747BD ; a bomb's fuse and ring burst: sfx 0x5F/0x43, frames, wonderfulpompon_bomb_vs_balls (code)
+07558E wonderfulpompon_bomb_vs_balls
+07558E ; balls within the burst radius start blasts; squared radii 0x3C1-0x1189 (31-67 px) by burst frame
+07558E ; (code)
+074266 wonderfulpompon_cycle_background
+074266 ; every few frames steps the background colour [0x16B4]/[0x16B5] and loads its palette sets (code; wiki:
+074266 ; the background changed colour)
+0675D9 wonderfulpompon_spawn_items
+0675D9 ; every 5 balls destroyed ([0x1609] vs [0x1718]) clears the items and places new ones at random x/y within
+0675D9 ; 0x12C x 0xDC (code)
+0677B0 wonderfulpompon_clear_items
+0677B0 ; zeroes the item positions 0x170B-0x1714 and their sprites (code)
+074F02 wonderfulpompon_check_items
+074F02 ; the six item pick-up tests below (code)
+074F18 wonderfulpompon_take_clear_all
+074F18 ; player on the clear-all item: [0x1709] = 1, time [0x1732], wonderfulpompon_destroy_all_balls, sfx 0x61
+074F18 ; (code)
+07502B wonderfulpompon_take_heart
+07502B ; player on the heart item: hearts [0x1604] + 1, sfx 0x61 (code)
+07513F wonderfulpompon_take_shield
+07513F ; player on the shield item: [0x170A] = 1 (ends small [0x1707]), time [0x172A], sfx 0x61 (code)
+07525B wonderfulpompon_take_bomb
+07525B ; player on the bomb item: bombs [0x1605] + 1, sfx 0x61 (code)
+07536C wonderfulpompon_take_small
+07536C ; player on the small item: [0x1707] = 1 (ends the shield [0x170A]), time [0x1730], sfx 0x61 (code)
+07547B wonderfulpompon_take_freeze
+07547B ; player on the freeze item: [0x1708] = 1, time [0x1731], sfx 0x61 (code; the balls stop while it lasts)
+074B9F wonderfulpompon_destroy_all_balls
+074B9F ; after the clear-all pick-up: the balls flash for 12 frames, then every live ball is removed and counted
+074B9F ; ([0x1661] - 1, [0x1609] + 1 each) (code)
+080757 wonderfulpompon_update_items
+080757 ; the running item effects (clear-all, shield, small, freeze), the item icons and their time-outs (code)
+08048B wonderfulpompon_draw_clear_all
+08048B ; the clear-all effect (sprite 0x48 at [0x1733]/[0x1734]) for 11 frames, then [0x1709] = 0 (code)
+080555 wonderfulpompon_effect_nop
+080555 ; empty routine, called while the shield [0x170A] is set (code)
+0807E8 wonderfulpompon_small_effect
+0807E8 ; small player: sprite 0x17 at the player, radius [0x1706] = 8; ends the shield (code)
+080821 wonderfulpompon_freeze_effect
+080821 ; while frozen (from [0x1731]): the balls drawn with sprite 0x4D and a palette change; ends after 300
+080821 ; frames (code)
+074603 wonderfulpompon_shield_effect
+074603 ; (slot): while the shield lasts ([0x172A]) a ring (sprite 0x53, frame [0x172B] cycling 0-2) around the
+074603 ; player and radius [0x1706] = 13; then [0x170A]/[0x172A] cleared (code)
+08050E wonderfulpompon_heart_item_timeout
+08050E ; the heart item blinks after it appears ([0x172C]) and goes after 500 frames (code)
+074B0B wonderfulpompon_bomb_item_timeout
+074B0B ; the bomb item ([0x1717]) removed after its time (code)
+074B30 wonderfulpompon_small_timeout
+074B30 ; 500 frames after the small pick-up ([0x1730]) clears it and the item position (code)
+074B55 wonderfulpompon_freeze_item_timeout
+074B55 ; the freeze item ([0x1731]) removed after its time (code)
+074B7A wonderfulpompon_clear_all_item_timeout
+074B7A ; the clear-all item ([0x1732]) removed after its time (code)
+074685 wonderfulpompon_draw_effect_timer
+074685 ; while shielded, small or frozen: a timer sprite at 0x10E, 0xD7 stepped by the time since the pick-up
+074685 ; ([0x172F]) (code; next to the clock icon)
+07443A wonderfulpompon_player_hit_anim
+07443A ; for 12 frames after a hit ([0x16B3]): sfx 0x5D and the player blinking (code)
+0744F1 wonderfulpompon_lose_heart
+0744F1 ; after the hit animation: hearts [0x1604] - 1, the round is reset (balls, items, bombs, player at 0xA0,
+0744F1 ; 0x78) (code)
+0748B3 wonderfulpompon_draw_hud
+0748B3 ; the HUD: wonderfulpompon_draw_balls_count, _draw_bombs, _draw_clock, _draw_hearts (code)
+0749B5 wonderfulpompon_draw_balls_count
+0749B5 ; three digits of [0x1609] (at most 99 shown per digit) at 0xFA-0x10E; 40 more than [0x1602] clears the
+0749B5 ; level: level [0x1603] + 1, state 4 (code)
+074A6E wonderfulpompon_draw_bombs
+074A6E ; three digits of the bombs in stock [0x1605] at 0x122-0x136 (code)
+07497F wonderfulpompon_draw_clock
+07497F ; the clock icon at 0x12C, 0xD7: frame [0x1610] 0-14 stepped every 35 frames (code; wiki: clock icon)
+07494D wonderfulpompon_draw_hearts
+07494D ; sprite 0x56 frame [0x1604] at 0xE6 (the hearts) (code)
+07E16F wonderfulpompon_draw_get_ready
+07E16F ; blinks GET READY and the level digit [0x1603] at 0x78 (code)
+# --- Nimble Stone (catalog 264), fifth pass. The square: [0x1781] state (0 alive, 1 hit and fading, 2 back at
+#     the checkpoint), [0x1784]/[0x1785] x/y, [0x1786]/[0x1787] position before the move, [0x1788]/[0x1789]
+#     checkpoint, [0x178B] coins still to take, [0x178C] deaths (at most 998). Coins: 3 x (0x160D taken flag,
+#     0x160E x, 0x160F y). Moving dots: 0x48 slots of 5 words from 0x1619. Every per-level routine is a switch
+#     on the level [0x1602] with eight cases: there are 8 levels (code) ---
+084D5B nimblestone_level_setup
+084D5B ; state 0: background (nimblestone_draw_level_bg), LEVEL and DEATHS labels, deaths digits, key states,
+084D5B ; coins, dots (nimblestone_dots_setup) and the square (nimblestone_player_init), fade_in, state 1 (code)
+07E517 nimblestone_clear_screen
+07E517 ; black palette, palette_upload, both TEXT maps and the sprite buffer cleared (code)
+07E534 nimblestone_draw_level_bg
+07E534 ; nimblestone_clear_screen, then the level's TEXT layers and scroll (switch 0xB575 on [0x1602], 8 cases)
+07E534 ; (code)
+07E7B8 nimblestone_draw_level_label
+07E7B8 ; LEVEL and the level digit (sprite 0x13) at the top left (code)
+07E97B nimblestone_draw_deaths_label
+07E97B ; DEATHS (sprite 0x13 frame 0x4E) (code)
+07E9A0 nimblestone_draw_deaths
+07E9A0 ; (deaths): three digits (sprite 0x13) at 0x10E (code)
+084D8A nimblestone_clear_keys
+084D8A ; zeroes the key latches 0x1606-0x160C (code)
+084DB6 nimblestone_coins_init
+084DB6 ; clears the three coins (3 words from 0x160D) and sets the level's ones (switch 0xB531, cases 1-6 =
+084DB6 ; levels 2-7), then nimblestone_draw_coins (code)
+07EA67 nimblestone_draw_coins
+07EA67 ; the untaken coins (sprite 0x24); levels 1 and 4 ([0x1602] 0 or 3) are tested first (code)
+06CA74 nimblestone_player_init
+06CA74 ; [0x1781] = 0; start cell and x/y from the table 0xAC86 (4 words per level); checkpoint = start;
+06CA74 ; nimblestone_draw_player (code)
+06CAEC nimblestone_draw_player
+06CAEC ; the square (sprites 0x17A2/0x17A4, sprite_put_clipped); state 1 fades it for 10 frames, then state 2,
+06CAEC ; sfx 0x18, deaths [0x178C] + 1 and redrawn (code)
+0859FB nimblestone_move_player
+0859FB ; while alive: keeps the old position and moves 2 px per held direction (code)
+06CB5F nimblestone_update_player
+06CB5F ; in play: by state, walls (nimblestone_walls), respawn; then checkpoints, coins, goal, dots and drawing (code)
+06CB9D nimblestone_walls
+06CB9D ; the level's wall tests (tables 0xACA6/0xACB6): a move into a wall goes back to the old position (code)
+06D381 nimblestone_state1_nop
+06D381 ; empty routine for state 1 (code)
+06D388 nimblestone_respawn
+06D388 ; state 2: back to the checkpoint [0x1788]/[0x1789] with its cell, coins reset (nimblestone_coins_init),
+06D388 ; state 0 (code)
+06D485 nimblestone_checkpoints
+06D485 ; on the levels with safe zones in the middle (levels 4, 5, 7): reaching one moves the checkpoint
+06D485 ; [0x1788]/[0x1789] there (code)
+06D530 nimblestone_take_coins
+06D530 ; (level 1 and 4 tested first) the square on an untaken coin: sfx 0x3B, coin taken, [0x178B] - 1, coins redrawn (code)
+06D5F0 nimblestone_check_goal
+06D5F0 ; with no coins left ([0x178B] = 0): the square inside the level's goal zone (switch 0xB56D) gives state
+06D5F0 ; 4, after level 8 ([0x1602] = 7) state 5 (code)
+06D6B7 nimblestone_dots_vs_player
+06D6B7 ; each live dot of 0x1619 within 16 px of the square: [0x1781] = 1 (hit) (code)
+058AE8 nimblestone_dots_setup
+058AE8 ; clears the 0x48 dot slots and calls the level's set-up (switch 0xB53E), then nimblestone_update_dots (code)
+058B77 nimblestone_dots_setup_l1
+058B77 ; level 1: the dots' start values in 0x1619-0x162B (code)
+058BB6 nimblestone_dots_setup_l2
+058BB6 ; level 2 dots (code)
+058E1D nimblestone_dots_setup_l3
+058E1D ; level 3 dots (angles 0x5A, 0xB4, 0x10E, 0x168: circling) (code)
+058F51 nimblestone_dots_setup_l4
+058F51 ; level 4 dots (angles 90-360: circling) (code)
+0590A1 nimblestone_dots_setup_l5
+0590A1 ; level 5 dots (code)
+0592C1 nimblestone_dots_setup_l6
+0592C1 ; level 6 dots (code)
+058CA0 nimblestone_dots_setup_l7
+058CA0 ; level 7 dots (code)
+0593AA nimblestone_dots_setup_l8
+0593AA ; level 8 dots (code)
+05A3CC nimblestone_update_dots
+05A3CC ; nimblestone_move_dots, then each live dot drawn with sprite_put_clipped (code)
+059491 nimblestone_move_dots
+059491 ; in play (state 2): the level's dot movement (switch 0xB546, 8 cases) (code)
+0594D2 nimblestone_move_dots_l1
+0594D2 ; level 1: dots run back and forth between x 0x52 and 0xEA (code)
+0595A8 nimblestone_move_dots_l2
+0595A8 ; level 2 dot movement (code)
+059888 nimblestone_move_dots_l3
+059888 ; level 3: dots on circles (angle step, sine table 0xB4D6, asr32) (code)
+059A49 nimblestone_move_dots_l4
+059A49 ; level 4: dots on circles, as level 3 (code)
+059C0A nimblestone_move_dots_l5
+059C0A ; level 5 dot movement (switch 0xB54E) (code)
+059E83 nimblestone_move_dots_l6
+059E83 ; level 6 dot movement (code)
+0596A6 nimblestone_move_dots_l7
+0596A6 ; level 7 dot movement (phase [0x17A6]) (code)
+059F7F nimblestone_move_dots_l8
+059F7F ; level 8 dot movement (phase [0x17A6], switch 0xB556) (code)
+07E887 nimblestone_state3_nop
+07E887 ; empty routine for state 3 (code)
+# --- shell / library code of this bank, fifth pass ---
+080163 main
+080163 ; main loop (called by crt0_reset): main_init, then each frame handoff_write_and_launch, system_service, input_scan,
+080163 ; exit_overlay_poll, battery_sample; unless exit_overlay_is_open, dispatches on get_catalog_number() through the
+080163 ; jump table at 0x8194 (same layout as bank 7 main 0x0349A2) (code)
+085871 exit_overlay_is_open
+085871 ; returns [0x2153] (exit overlay open); main skips the game dispatch while it is set (same code as bank 1 0x0CB264) (code)
+08556E call_far
+08556E ; call_far(segment, offset): pushes a return frame to 0x08557F (a RETF) and RETFs into the far function; used by
+08556E ; exit_to_catalog (same code as bank 0 0x0A679A call_far, bank 1 0x0CAF64 call_far_ptr) (code)
 # --- end of game-internal routines ---
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----

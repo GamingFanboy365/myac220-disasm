@@ -1644,6 +1644,115 @@
 00E19B ; fades in; handles the answer (code)
 00E821 missingletters_exit_to_catalog
 00E821 ; wrapper: calls exit_to_catalog; called from missingletters_input (code)
+# ==== fifth pass (banks 2/7) ====
+# --- Matching (catalog 464), fifth pass: question steps (switch on the step word, table 0x91DA) ---
+035456 matching_step_wait_answer
+035456 ; draws the cursor (sprite 0x62, position from tables 0x91D2/0x91D3 by the choice); when the input routine has stored
+035456 ; [0x1605] == 0x41 (A) it sets [0x1604] = 1 and goes to the next step (code)
+03549D matching_step_check_answer
+03549D ; compares the chosen piece with the answer table 0x918C: right -> step 4, wrong -> step 8 (code)
+0354C6 matching_step_blink_choice
+0354C6 ; blinks the chosen piece for 24 frames, then step 3 (code)
+035534 matching_step_show_right
+035534 ; right answer: plays sfx 0x5C and shows the matched pair, then the next step (code)
+0355B3 matching_step_slide_pieces
+0355B3 ; moves the two pieces together: [0x1609] += 2 each frame up to 0x1A, then the next step (code)
+0356A0 matching_step_blend
+0356A0 ; fades the joined picture in with sprite blending, changing the blend level at frames 0/6/12/18/30, then the next step (code)
+03575F matching_step_wrong_mark
+03575F ; wrong answer: shows sprite 0x18 frame 0x0F for 20 frames, then step 9 (code)
+# --- Hide And Seek (catalog 468), fifth pass: question steps (switch on the step word, table 0x94C9) ---
+030361 hideandseek_step_ask
+030361 ; step 1, first part: plays the question voice from table 0x9306, waits 120 frames and blinks the hint sprite 0x2B (code)
+0301C9 hideandseek_step_choose
+0301C9 ; step 1, second part: draws the cursor at the selected hiding place; when [0x1605] == 0x41 (A) takes the answer
+0301C9 ; and goes to the next step (code)
+03027E hideandseek_step_blink_choice
+03027E ; step 2: blinks the chosen hiding place, then step 3 (code)
+03023F hideandseek_step_check_answer
+03023F ; step 3: compares the chosen place with table 0x9307: right -> step 4, wrong -> step 7 (code)
+030412 hideandseek_step_reveal
+030412 ; step 4: shows the character hidden at the chosen place (switch on the place, table 0x94D1), sfx 0x97, blends it in (code)
+03051E hideandseek_step_character_anim
+03051E ; step 5: moves the found character along the path table 0x93A9 for 45 frames, with sfx (code)
+# --- Find The Other Part (catalog 470), fifth pass: question steps (findtheotherpart_question, switch on 0x1607) ---
+03347E findtheotherpart_step_slide_left
+03347E ; step 1 (set by findtheotherpart_input on Left, VK 0x25, which also moves the choice 0x1606 up, wrapping 5 -> 0):
+03347E ; slides the row of four choice pictures (sprites from tables 0x964E/0x9660) for 15 frames ([0x1609]), then step 3 (code)
+0335B0 findtheotherpart_step_slide_right
+0335B0 ; step 2 (set on Right, VK 0x27, choice 0x1606 down, wrapping 0 -> 5): the same slide in the other direction,
+0335B0 ; 15 frames, then step 3 (code)
+0336E2 findtheotherpart_check_answer
+0336E2 ; step 4 (set on A): compares the choice [0x1606] with the answer in the 0x160B array for this question;
+0336E2 ; right -> sfx 0x78 and the next step, wrong -> sfx 4 and step 7 (code)
+033729 findtheotherpart_show_right
+033729 ; step 5: clears the choice sprites (0x18-0x23, 0x3C-0x47) and shows the completed picture, blinking every 5 frames,
+033729 ; for 30 frames, then the next step (record_right_answer) (code)
+# --- Missing Letters (catalog 455), fifth pass ---
+00E834 missingletters_draw_word
+00E834 ; draw_word(rec): rec = {string, x, y, slot}; counts the 0xFFFE-terminated letter string (at most 100), centres it
+00E834 ; (x = x + 5 - 5 * length), then draws each letter with draw_sprite_pair(table [0x1623], ...), advancing x by the
+00E834 ; letter width; 0xFFFF entries (the missing letters) and codes above 999 are left blank, 11 px wide (code)
+00E946 missingletters_draw_choices
+00E946 ; draw_choices(list 0x1640, x 0x28, cursor [0x1608], mode 0/1): draws the letter choices from the list at y 0x10A,
+00E946 ; the one under the cursor with table [0x1624], the others with [0x1623]; mode picks the layout table 0x8D0D/0x8D11 (code)
+00EA02 missingletters_draw_blank_markers
+00EA02 ; one blank on stage 2 ([0x161B] - 1 == 2), else two; while fewer than that are filled ([0x1611]) it clears sprites
+00EA02 ; 0x6A-0x6E and blinks marker sprite 0xCD (on 9 of every 20 frames, [0x1600] mod 20) under each open blank,
+00EA02 ; positions from 0x1625 (code; that the marker shows the open blanks is inferred)
+00EB39 missingletters_find_blanks
+00EB39 ; called by missingletters_load_word with the word record (table 0x8D49 + 11 * n): walks the 0xFFFE-terminated string
+00EB39 ; and for each 0xFFFF entry (a missing letter) stores its x (x0 + 11 * index) in the blank-position list (code)
+00E62B missingletters_show_answer
+00E62B ; answer animation (inferred): with the word tables 0x8C2A/0x8D13/0x8D2B/0x8D31 and the unit [0x161B], steps [0x1604]
+00E62B ; through the [0x1611] blanks drawing the letters (table [0x1623]), sets 0x161C/0x1612, plays an sfx at frame 45 of
+00E62B ; [0x1605] and advances the step 0x1607 after 80 frames; called from the question routines when [0x160D] != 0 (code)
+# Missing Letters continuation labels.  These are NOT separate routines: each is the rest of the named function, reached by
+# a "PC = 0xXXXX" jump over bytes the tracer did not follow; the disassembler lists them as entries, so they are named here.
+00D973 missingletters_input_part2
+00D973 ; rest of missingletters_input (jump at 0x00D94F): counts 0x1611, Back (VK 0x0D) fades out and calls
+00D973 ; missingletters_exit_to_catalog; copies 0x162B to 0x1617 and sets the feedback mode 0x1610/0x1611 (code)
+00DB19 missingletters_input_part3
+00DB19 ; rest of missingletters_input (jump at 0x00D9F0): step 0x1607 = 2, 0x1606 = 1, 0x160F = 0; Back stops the
+00DB19 ; channel and plays sfx 0x4C (code)
+00DDE0 missingletters_unit2_question_part2
+00DDE0 ; rest of missingletters_unit2_question (jump at 0x00DD7A, after draw_word/draw_choices/draw_blank_markers): draws
+00DDE0 ; the picture frame sprites 0x8F/0x90 and sets the sprite blend (global 3, range 0x14-0x1D) (code)
+00DEBD missingletters_unit2_question_part3
+00DEBD ; rest of missingletters_unit2_question (jump at 0x00DEA6): when the feedback mode [0x1610] is set and [0x1611] == 2,
+00DEBD ; clears sprites 0x28-0x29 (code)
+00DEFE missingletters_unit2_question_part4
+00DEFE ; rest of missingletters_unit2_question (jumps at 0x00DED0/0x00DED2): the step switch on 0x1607 (table 0x8F1D) (code)
+00DFCD missingletters_unit2_question_part5
+00DFCD ; rest of missingletters_unit2_question (jump at 0x00DF9D): blend-in of sprites 0x60-0x64 over 4 counts of 0x1609,
+00DFCD ; then the next sub-step 0x160A (code)
+00E05B missingletters_unit2_question_part6
+00E05B ; rest of missingletters_unit2_question (jump at 0x00E03D): stores the letter into 0x1617, next sub-step; after two
+00E05B ; letters the next step (code)
+00E10C missingletters_unit2_question_part7
+00E10C ; rest of missingletters_unit2_question (jump at 0x00E0D8): next step; then missingletters_show_answer while [0x160D]
+00E10C ; is set, and the end-of-question reset of 0x1608/0x1610/0x1607/0x1611 and the 0x1613/0x1617 arrays (code)
+00E53A missingletters_unit13_question_part2
+00E53A ; rest of missingletters_unit13_question (jump at 0x00E4EF): next step, missingletters_show_answer while [0x160D] is
+00E53A ; set, then the end-of-question reset of 0x1608/0x1606/0x1607/0x1611 and the 0x1613/0x1617 arrays (code)
+# --- letter and number screens, fifth pass ---
+03647A uppercaseletters_intro_screen
+03647A ; state 1: intro screen; blinks sprite 0xC2/0xC3 every 5 frames; leaves for state 2 on a step key ([0x1602]) or
+03647A ; after 750 frames ([0x160C] >= 0x2EE) (code)
+0368D4 lowercaseletters_intro_screen
+0368D4 ; state 1: same code as uppercaseletters_intro_screen (code)
+036D1D numbers_intro_screen
+036D1D ; state 1: same code as uppercaseletters_intro_screen, numbers version (code)
+0347CD learningrhythm_result_screen
+0347CD ; state 2, after a round of 24 moles: plays one of 3 voices (table 0x90FA) if 11 or fewer were hit ([0x160B]),
+0347CD ; else one of 2 (table 0x90FD) (code)
+021F52 whichoneisredundant_get_sprite_pos
+021F52 ; get_sprite_pos(slot, &x, &y): reads words 1 and 2 of the slot's 4-word entry in the sprite buffer ([0x1FEA] +
+021F52 ; 4 * slot) and returns them as signed screen coordinates ((x + 0x60) & 0x1FF) - 0x60, ((y + 0x80) & 0x1FF) - 0x80 (code)
+036036 dev_number_list_pick_input
+036036 ; bank 7's developer number list input (called by screen_dev_number_list): Up/Down pick the column 0x1606 (0/1),
+036036 ; Left/Right change 0x1604 (0-3) or 0x1605 (0-2); A sets 0x1600 = 2, 0x1601 = -1, clears the map and the sprites and
+036036 ; draws both numbers with dev_draw_number (code; what the two numbers select is not pinned down)
 
 # ---- BEGIN propagated by tools/propagate_syms.py (do not edit inside this block; re-run the tool) ----
 # Names copied from other banks' hand-written names to routines with

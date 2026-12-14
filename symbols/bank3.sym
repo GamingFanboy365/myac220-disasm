@@ -2203,8 +2203,10 @@
 0A22A3 cafeteria_setup_level
 0A22A3 ; state [0x1601] == 399: level [0x1608] += 1 (wraps to 1), level variables, 0x0A2CA2, state 400 and fade-in
 0A22A3 ; request [0x1600] = 0xBE (code)
-0A2FB9 cafeteria_state_play
-0A2FB9 ; state 400: game update 0x0A2CA2 and banners and HUD through cafeteria_draw_sprite_pair (code)
+0A2FB9 cafeteria_state_level_intro
+0A2FB9 ; state 400: draws the scene (cafeteria_draw_scene) and the level banner with the level number for 100 steps of [0x1602], then
+0A2FB9 ; state 405 (play) (code; fifth pass: renamed from cafeteria_state_play, the per-frame play is state 405,
+0A2FB9 ; cafeteria_state_run)
 # --- Hero Boy (catalog 276); state [0x1605] 600-605 ---
 08B10D heroboy_setup_level
 08B10D ; state 600: palette 0x35, random level layout (rand), player/enemy variables, fade-in request [0x1602] = 0x3DE,
@@ -2993,9 +2995,9 @@
 080324 glideobject_draw_level_grid
 080324 ; draws the level numbers of the select page (code)
 08D247 glideobject_level_setup
-08D247 ; state 1: screen, map view and level variables (code)
+08D247 ; state 2 (table 0xC4A7; select_input sets 2): screen, map view and level variables (code)
 08D389 glideobject_state_play
-08D389 ; state 3: scroll, input, objects, drawing (code)
+08D389 ; state 4 (table 0xC4A7; glideobject_state_intro sets 4): scroll, input, objects, drawing (code)
 08D551 glideobject_scroll
 08D551 ; scrolls the course 2-5 lines a frame: the higher the glider is on screen ([0x1624]), the faster (code)
 08D46F glideobject_player_input
@@ -3011,7 +3013,7 @@
 0813A0 glideobject_draw_speed_gauge
 0813A0 ; the right-hand gauge: follows (0xCD - glider y) / 3, i.e. the scroll speed set by the glider's height (code)
 08E235 glideobject_state_clear
-08E235 ; state 4: glider returns to the centre; A saves the time as best if lower, opens the next level and goes
+08E235 ; state 5 (table 0xC4A7): glider returns to the centre; A saves the time as best if lower, opens the next level and goes
 08E235 ; back to set-up (code)
 08E38C glideobject_unused_menu_setup
 08E38C ; no caller (tools/find_unused.py): black palette, TEXT maps 5 and 6, sprites: an in-game "MAIN MENU" with
