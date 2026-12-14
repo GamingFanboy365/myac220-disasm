@@ -16,8 +16,8 @@ checked directly.
 
 A sliding puzzle in space: a capsule glides in the pressed direction until it hits a block, and it
 must come to rest on a green landing pad; sliding past every block sends it off the screen and
-the level restarts *(observed: sliding, stopping at a block, loss off-screen; inferred: the pad
-is the goal)*. Program 0x52 also runs [Funny Face](433-funny-face.md),
+the level restarts *(observed: sliding, stopping at a block, loss off-screen; code: the pad is
+the goal, see Rules)*. Program 0x52 also runs [Funny Face](433-funny-face.md),
 [Happy Smile](434-happy-smile.md), [Pass Maze Road](437-pass-maze-road.md),
 [Telescope Pole](441-telescope-pole.md), [Fly Through Flowers](431-fly-through-flowers.md),
 [Full Moon Night](432-full-moon-night.md), [Monkey Brothers](436-monkey-brothers.md),
@@ -44,6 +44,28 @@ Code entry points *(code, bank 5)*:
   there slid it off the left edge.
 - B restarted the level ("LEVEL 01" banner).
 
+### Rules
+
+*(code, bank 5)*
+
+- **18 levels** ([0x1601] 1–18), read from the level tables with `far_read`
+  (`returncapsule_load_level` 0x088B0A).
+- The level is cleared ([0x160A] = 1) when the capsule stands on the goal pad, or when no object
+  of kind 4 is left (`returncapsule_check_clear` 0x072622; the role of kind 4 is *inferred* to be
+  a second goal type, not seen on screen).
+- On a clear the message sprite 0x4C is shown (0x4D after the last level), sfx 0x14 plays at frame
+  30 and the next level starts at frame 60; after level 18 the game exits (catalog + 100). A lost
+  capsule restarts the level, and B restarts it at any time (`returncapsule_play` 0x089070).
+- The start banner (LEVEL nn and GAME START!) runs while [0x160F] ≤ 0x59, i.e. for 90 game
+  frames; then the clock and the capsule control start (`returncapsule_draw_start_banner`
+  0x089174).
+- There is a level-select screen (mode [0x1603] = 1, `returncapsule_level_select` 0x088A1F:
+  Up/Down change the level 1–18, wrapping, once per press; A starts play), but no code sets the
+  mode to 1: `returncapsule_init` stores 0 (0x0889ED) and the select screen itself stores 0
+  (0x088A96). So the game always starts at level 1 *(code; observed: starting the game shows LEVEL
+  01 play at once)*. With `MYAC_POKE="1603=1@3"` the select screen appears; two Up presses chose
+  level 3 and A started it *(observed)*. See [Games: unused content](../unused-content-games.md).
+
 ## Controls
 
 | Button | Action |
@@ -55,8 +77,8 @@ Code entry points *(code, bank 5)*:
 
 ## Screens and modes
 
-LEVEL nn → GAME START! → play → (lost) restart *(observed)*. Landing on the pad was not
-achieved.
+LEVEL nn → GAME START! → play → (lost) restart *(observed)*. Play → clear → next level; after
+level 18 the exit *(code)*. Landing on the pad was not achieved in the emulator.
 
 ## Graphics
 
@@ -75,7 +97,9 @@ static call-graph search of bank 5 finds no path from `returncapsule_main` to `s
 
 ## Unused content
 
-None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08).
+A level-select screen that nothing opens (see Rules) *(code, observed with a RAM poke)*. The
+dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08) found
+nothing else.
 
 ## Notes for ports
 
@@ -83,14 +107,27 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 
 ### Code map
 
-*(code, bank 5)* Only the routines below are named so far; the game logic itself is not yet mapped.
+*(code, bank 5)*
 
 | Routine or RAM | Address | Role |
 |---|---|---|
 | `returncapsule_main` | 0x0889F5 | per-frame handler |
 | `returncapsule_init` | 0x088915 | on entry: 13 palette sets, TEXT map, sprite clear, start values 0x1601–0x1628 |
+| `returncapsule_level_select` | 0x088A1F | mode 1: level select (not reached, see Rules) |
+| `returncapsule_play` | 0x089070 | play frame: load, board, banner, clock, control, clear |
+| `returncapsule_load_level` | 0x088B0A | level tables → object records |
+| `returncapsule_draw_board` | 0x088DBF | blocks, pads and capsule by object kind |
+| `returncapsule_draw_start_banner` | 0x089174 | LEVEL nn and GAME START! |
+| `returncapsule_draw_clock` | 0x08927C | the mm:ss clock |
+| `returncapsule_control` | 0x071596 | D-pad: slide the capsule (sfx 0x52) |
+| `returncapsule_check_clear` | 0x072622 | clear test |
+| [0x1600] | RAM | frame counter of the screen (−1 restarts it) |
+| [0x1601] | RAM | level 1–18 |
+| [0x1603] | RAM | mode: 1 level select, else play |
+| [0x160A] | RAM | 1 = level clear |
+| [0x1612] / [0x1613] | RAM | clock |
 
 ## Open questions
 
-- Whether landing on the pad is enough or the capsule must also be stopped there by a block; how
-  many levels.
+- Whether landing on the pad is enough or the capsule must also be stopped there by a block; what
+  object kind 4 is. (Answered: 18 levels.)

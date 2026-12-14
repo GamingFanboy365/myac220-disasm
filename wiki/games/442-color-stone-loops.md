@@ -45,7 +45,29 @@ Code entry points *(code, bank 5)*: case 442 of the program's main switch, at 0x
   score reached 0230 at frame 2 875, still on level 1.
 - With no input after the start, the chain reached the hole around frame 2 250; the screen dimmed
   near frame 2 500 and by frame 2 750 level 1 had restarted with SCORE 0000. No lives counter or
-  game-over text was seen, so how many tries the player has was not determined.
+  game-over text was seen. The code confirms there are no lives (see Rules).
+
+### Rules
+
+*(code, bank 5)*
+
+- **16 levels** ([0x1603] 1–16), each with its own palette set, TEXT layer and map
+  (`colorstoneloops_screen_setup` 0x07BF45, 16 cases). States [0x1601]: 0 set-up, 1 level
+  banner, 2 play, 3 level clear, 4 level failed.
+- The level banner (LEVEL and two digits) fades in and rises; from banner frame 0x34 the chain
+  rolls in, and play starts once 15 marbles are in (`colorstoneloops_level_banner` 0x07B51C).
+- In play, Left/Right slide the shooter and A fires (sfx 0x57); the shot joins the chain where it
+  hits (sfx 0x58) (`colorstoneloops_shooter_input` 0x07B75A, `colorstoneloops_update_shot`
+  0x081EAF).
+- When the chain reaches the hole ([0x192C] = 1) sfx 0x56 plays, the chain runs in, and the state
+  becomes 4 (`colorstoneloops_chain_swallowed` 0x0808C8).
+- **No lives.** A failed level shows message sprite 0x1A0, stops the music and starts the same
+  level again with the score put back to [0x1977], its value at the start of the level
+  (`colorstoneloops_level_failed` 0x07BD40). On level 1 that is 0, which is the observed restart
+  with SCORE 0000.
+- A cleared level plays sfx 0xC with message sprite 0x1AC and goes to the next level, keeping the
+  score in [0x1977]; after level 16 sprite 0x1AD frames 1 and 2 are shown and the game exits
+  (catalog + 100) (`colorstoneloops_level_clear` 0x07B8E9).
 
 ## Controls
 
@@ -53,13 +75,14 @@ Code entry points *(code, bank 5)*: case 442 of the program's main switch, at 0x
 |--------|--------|
 | Left / Right | move the shooter along the bottom edge *(observed)* |
 | A | fire the marble *(observed)* |
-| B, Up, Down | not determined |
+| B, Up, Down | not read by the shooter input (`colorstoneloops_shooter_input` 0x07B75A reads Left, Right and A) *(code)* |
 | Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
 
 ## Screens and modes
 
 Play starts straight on LEVEL01 → the chain rolls in. Losing (chain in the hole) dims the screen
-and restarts level 1 with the score at zero *(observed)*. Level clear was not reached.
+and restarts level 1 with the score at zero *(observed)*. Level clear → next level; after level
+16 the exit; there is no game-over screen *(code)*. Level clear was not reached in the emulator.
 
 ## Graphics
 
@@ -84,15 +107,28 @@ None found.
 
 ### Code map
 
-*(code, bank 5)* Only the routines below are named so far; the game logic itself is not yet mapped.
+*(code, bank 5)*
 
 | Routine or RAM | Address | Role |
 |---|---|---|
 | `colorstoneloops_main` | 0x07B02E | per-frame handler |
 | `colorstoneloops_init` | 0x07B081 | on entry: five resource pointers, system_init, sub_07B13A, start values 0x1600–0x1604 and 0x1977–0x197D |
+| `colorstoneloops_level_setup` | 0x07B2EB | state 0: screen, variables, HUD |
+| `colorstoneloops_level_banner` | 0x07B51C | state 1: LEVEL banner, chain rolls in |
+| `colorstoneloops_play` | 0x07B48A | state 2: chain, shooter, shot, bursts, HUD |
+| `colorstoneloops_shooter_input` | 0x07B75A | Left/Right slide, A fires |
+| `colorstoneloops_update_shot` | 0x081EAF | the fired marble |
+| `colorstoneloops_chain_swallowed` | 0x0808C8 | chain into the hole → state 4 |
+| `colorstoneloops_level_clear` | 0x07B8E9 | state 3: next level or the end |
+| `colorstoneloops_level_failed` | 0x07BD40 | state 4: same level, score put back |
+| [0x1600] | RAM | frame counter of the state |
+| [0x1601] | RAM | state |
+| [0x1602] | RAM | score |
+| [0x1603] | RAM | level 1–16 |
+| [0x1977] | RAM | score at the start of the level |
+| [0x192C] | RAM | 1 = the chain reached the hole |
 
 ## Open questions
 
-- The meaning of the NEXT bar, the special marbles' effects, how many levels there are, and
-  whether there is a game-over screen.
-- What B does.
+- The meaning of the NEXT bar and the special marbles' effects. (Answered: 16 levels, no lives
+  and no game-over screen; B is not read by the shooter input.)

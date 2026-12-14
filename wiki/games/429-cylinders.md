@@ -16,8 +16,9 @@ checked directly.
 
 A piece-placing puzzle in a pipe works: numbered cylinder pieces are taken from a side tray and
 laid on a grid under numbered outlets on the top pipe *(observed: picking and dropping a piece)*.
-The goal is probably to place the pieces so that each outlet's number is matched or the flow is
-connected *(inferred; no level was finished)*. Program 0x51 also runs
+Once the pieces are laid, A on the red valve wheel turns it and water runs; the level is then
+judged cleared or failed *(code, see Rules)*. What exactly makes a layout right is not yet known
+*(no level was finished in the emulator)*. Program 0x51 also runs
 [Button Jumper](424-button-jumper.md), [Earn Stars](427-earn-stars.md),
 [Dudu Rush](426-dudu-rush.md), [Earth Shaker](428-earth-shaker.md),
 [Balance Ball](421-balance-ball.md), [Balloon Archer](422-balloon-archer.md),
@@ -49,18 +50,38 @@ Code entry points *(code, bank 5)*:
   drops it on the grid (seen at the left edge of the tray area).
 - B returns to SELECT LEVEL (screen goes black, then the box).
 
+### Rules
+
+*(code, bank 5)*
+
+- **25 levels.** On SELECT LEVEL, Left and Right step the level down and up within 1–25, A starts
+  it and B leaves the game (mode 2, exit to the catalog) (`cylinders_level_select_input`
+  0x0911D9, switch table 0xBC30).
+- Play phases [0x1604]: 0 LEVEL banner, 1 placing, 2 water running, 3 cleared, 4 failed.
+- A works on release (`cylinders_click` 0x025F51). With nothing held and the arrow on the valve
+  (x 0xFB–0x121, y 0x24–0x4A) the valve starts turning ([0x18D3] = 1, sfx 0x32); otherwise A picks
+  up the cylinder under the arrow, or drops the held one on the grid or back in the tray.
+- The water only flows after that valve click: the wheel turns for 56 frames and at frame 32
+  `cylinders_start_flow` (0x022366) runs and the play phase becomes 2 (`cylinders_draw_valve`
+  0x044B0B).
+- When the flow has finished, `cylinders_check_result` (0x026253) compares two counts and sets
+  phase 3 (cleared) or 4 (failed). What the two counts are was not followed.
+- A failed level shows message frame 0 with sfx 0x16 and restarts the same level after 140 frames;
+  a cleared level shows message frame 3 with sfx 8 and goes to the next level; after level 25
+  frames 1 and 2 are shown and the game returns to SELECT LEVEL (`cylinders_draw_result` 0x0486C4).
+
 ## Controls
 
 | Button | Action |
 |--------|--------|
 | D-pad | move the arrow (and a held cylinder) *(observed)* |
 | A | pick up / drop a cylinder; confirm the level *(observed)* |
-| B | back to SELECT LEVEL *(observed)* |
+| B | in play: back to SELECT LEVEL *(observed)*; on SELECT LEVEL: leave the game *(code, 0x0911D9)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
 
-SELECT LEVEL → play → (B) SELECT LEVEL *(observed)*. A solved level was not reached.
+SELECT LEVEL → play → (B) SELECT LEVEL *(observed)*. Play → cleared → next level, or failed → the same level; after level 25 back to SELECT LEVEL *(code)*. A solved level was not reached in the emulator.
 
 ## Graphics
 
@@ -92,11 +113,26 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | [0x1600]/[0x1601] | RAM | 32-bit frame counter |
 | [0x1603] | RAM | mode |
 | [0x161C] / [0x161D] | RAM | key code / key state of the frame |
+| `cylinders_level_select` | 0x091248 | mode 0: SELECT LEVEL |
+| `cylinders_level_select_input` | 0x0911D9 | Left/Right level 1–25, A play, B exit |
+| `cylinders_play` | 0x0262FA | mode 1: set-up, input, keys, result, drawing |
+| `cylinders_level_setup` | 0x020000 | builds the level from per-level code |
+| `cylinders_play_keys` | 0x025FCA | A released → `cylinders_click`; B → SELECT LEVEL |
+| `cylinders_click` | 0x025F51 | valve, pick up or drop |
+| `cylinders_draw_valve` | 0x044B0B | valve animation; starts the flow |
+| `cylinders_check_result` | 0x026253 | clear or fail after the flow |
+| `cylinders_draw_result` | 0x0486C4 | messages, restart or next level |
+| [0x1602] | RAM | level 1–25 |
+| [0x1604] | RAM | play phase |
+| [0x161E] | RAM | a cylinder is held |
+| [0x1622] / [0x1623] | RAM | arrow x / y |
+| [0x18D3] | RAM | valve turning |
 
 The translation to Windows virtual-key codes suggests the game logic was first written for a PC
 *(inferred)*.
 
 ## Open questions
 
-- The rule that ends a level (does water run from the valve through the cylinders?); whether
-  cylinders can be turned between horizontal and vertical; how many levels SELECT LEVEL offers.
+- What `cylinders_start_flow` computes and which two counts decide clear or fail; whether
+  cylinders can be turned between horizontal and vertical. (Answered: the water runs only after
+  the valve is clicked, and SELECT LEVEL offers 25 levels.)

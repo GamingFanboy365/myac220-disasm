@@ -42,6 +42,38 @@ Code entry points *(code, bank 5)*:
   sets off on screen was not seen clearly (a small white spark near the creature).
 - The flight back to the pad, the end of a round and the use of the rainbow bar were not seen.
 
+### Rules
+
+*(code, bank 5)*
+
+- **20 rounds** ([0x1601] 1–20), read from the round tables with `far_read`
+  (`flythroughflowers_load_round` 0x04E32C). Modes [0x1616]: 0 round start, 1 play, 3 ending,
+  4 round select.
+- **5 lives** ([0x1607]); this confirms the guess above. The HUD shows the score, the bar
+  [0x1604], the lives and the A counter [0x1625] (`flythroughflowers_draw_hud` 0x04D13C).
+- **A fires a shot** from the creature and takes one from the counter [0x1625]
+  (`flythroughflowers_play` 0x04FB02; the shot is `flythroughflowers_update_shot` 0x04F6F1). So
+  the "03" counter is the number of shots; what the shot is for (what it hits) was not followed.
+- Touching flowers and other objects gives points (sfx 0x39, 0x3A) and fills the bar
+  (`flythroughflowers_collisions` 0x04EAF7). The round is cleared when the bar is full
+  ([0x1604] > 29) **and** the creature is near the pad (`flythroughflowers_play`); the clear
+  animation plays sfx 8, then the next round; after round 20 the ending
+  (`flythroughflowers_round_clear` 0x04F967).
+- **Round 10 has a clock** ([0x162D]), shown and counted down in play.
+- A hit shows an explosion (sprite 0x84 frames 0–5, sfx 0x3B) and costs a life; the round starts
+  again (mode 0). At 0 lives the game-over count [0x1635] = 90 runs, then message sprite 0xD4 and
+  sfx 0x3C, and the game exits (catalog + 100) (`flythroughflowers_creature_hit` 0x04F851).
+- **Ending** (mode 3): an animated picture (sprites 0x3C, 0x44, 0x34 cycling); A exits to the
+  catalog (`flythroughflowers_ending` 0x04FD4F).
+- **Round select that is never shown.** `flythroughflowers_round_select` (0x04CE25, mode 4)
+  draws "Level n"; while the lives are full, Up/Down change the round 1–20 (wrapping) and A
+  starts play. Only `flythroughflowers_new_game` (0x04D08D) sets mode 4 (0x04D09C), and the
+  round start that calls it sets mode 1 right after (0x04CE1D), in the same frame. So the game
+  always starts at round 1 *(code; observed: mode [0x1616] goes 0 → 4 → 1 in frame 0)*. With
+  `MYAC_POKE="1616=4@3"` the screen appears; two Up presses went Level 1 → 20 → 19 and A started
+  round 19, which has a different layout *(observed)*. See
+  [Games: unused content](../unused-content-games.md).
+
 No description of this title was found in the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf)
 (cdn-reichelt.de) used for the other Mini
 Game articles.
@@ -52,13 +84,14 @@ Game articles.
 |--------|--------|
 | Up | climb *(observed)* |
 | Left / Right | fly sideways *(observed: the creature drifted left during Left)* |
-| A | uses one unit of the counter *(observed)*; effect not determined |
+| D-pad | moves the creature [0x160F]/[0x1610] (`flythroughflowers_creature_input` 0x04E60D) *(code)* |
+| A | fires a shot from the creature and uses one unit of the counter *(observed; code: `flythroughflowers_play` 0x04FB02)* |
 | B | no visible effect *(observed)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
 
-Start → play *(observed)*.
+Start → play *(observed)* → round clear → next round; after round 20 the ending picture; at 0 lives game over and the exit *(code)*.
 
 ## Graphics
 
@@ -76,7 +109,9 @@ earlier emulator build lost the music when the song looped, at about frame 1800;
 
 ## Unused content
 
-None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08).
+A round-select screen that is never shown (see Rules) *(code, observed with a RAM poke)*. The
+dead-code/table scan ([tools/find_unused.py](../../tools/find_unused.py), 2026-12-08) found
+nothing else.
 
 ## Notes for ports
 
@@ -84,14 +119,34 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 
 ### Code map
 
-*(code, bank 5)* Only the routines below are named so far; the game logic itself is not yet mapped.
+*(code, bank 5)*
 
 | Routine or RAM | Address | Role |
 |---|---|---|
 | `flythroughflowers_main` | 0x04D0EC | per-frame handler |
 | `flythroughflowers_init` | 0x04CC9D | on entry: resources, system_init, start values of 0x1600, 0x1601 and 0x1617 |
+| `flythroughflowers_round_select` | 0x04CE25 | mode 4: round select (never shown, see Rules) |
+| `flythroughflowers_new_game` | 0x04D08D | resets round, score, lives, A counter, clock, flower flags |
+| `flythroughflowers_round_start` | 0x04CDD3 | mode 0: new game if needed, palettes, then mode 1 |
+| `flythroughflowers_play` | 0x04FB02 | mode 1: the round |
+| `flythroughflowers_load_round` | 0x04E32C | round tables → play variables, TEXT map |
+| `flythroughflowers_draw_hud` | 0x04D13C | score, bar, lives, A counter |
+| `flythroughflowers_creature_input` | 0x04E60D | D-pad moves the creature |
+| `flythroughflowers_update_shot` | 0x04F6F1 | the shot fired with A |
+| `flythroughflowers_collisions` | 0x04EAF7 | flowers and objects: points and the bar |
+| `flythroughflowers_creature_hit` | 0x04F851 | explosion, life lost, game over count |
+| `flythroughflowers_round_clear` | 0x04F967 | clear animation, next round or ending |
+| `flythroughflowers_ending` | 0x04FD4F | mode 3: ending picture; A exits |
+| [0x1601] | RAM | round 1–20 |
+| [0x1602] | RAM | score |
+| [0x1604] | RAM | the bar (full above 29) |
+| [0x1607] | RAM | lives (5) |
+| [0x1616] | RAM | mode |
+| [0x1625] | RAM | A (shot) counter |
+| [0x162D] | RAM | round 10's clock |
 
 ## Open questions
 
-- What does A do, and what refills the counter?
-- What is the rainbow bar (fuel or time)? Does the round end when all flowers are gone?
+- What the shot is for and what refills the counter.
+- (Answered: the rainbow bar fills from the flowers and objects touched; the round ends when it
+  is full and the creature is back near the pad.)

@@ -45,17 +45,33 @@ Code entry points *(code, bank 5)*:
 - In the generic run the ball, after a Right press, ran into a hole near the top left: it turned to
   a sad face, **Try Again!** appeared, and "Level 1" started again.
 
+### Rules
+
+*(code, bank 5)*
+
+- **16 levels** ([0x1602] 0–15). Phases [0x1603]: 1 level banner, 2 play, 3 the ball reaches the
+  swirl, 5 level clear, 6 fell into a hole (Try Again!).
+- In play a D-pad press starts a move ([0x1661]) that runs over several frames; the ball's row and
+  column [0x1663]/[0x1664] step, and the board pieces are drawn in motion (`passmazeroad_update`
+  0x08E462, `passmazeroad_draw_move` 0x0836A5, sfx 0x47). Keys are not read while a move runs.
+- Up from the top row at column 7 reaches the goal (phase 3: sfx 0x13, the ball goes into the
+  swirl); landing on a hole cell gives phase 6.
+- Phase 5 blinks the clear message; after the sixteenth level frames 1 and 2 are shown and the game
+  exits (catalog + 100). Phase 6 plays sfx 0x48 and shows Try Again!. After 120 frames the next or
+  the same level starts; A skips the wait (`passmazeroad_draw_result` 0x082CE4).
+
 ## Controls
 
 | Button | Action |
 |--------|--------|
 | D-pad | move the ball (Up first, to leave the niche) *(observed)* |
-| A, B | no visible effect *(observed)* |
+| A | no visible effect in play *(observed)*; skips the clear or Try Again! message *(code, 0x08E462)* |
+| B | not read *(code: `passmazeroad_read_input` 0x08E405 reads only A and the D-pad)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
 
-Level n → play → Try Again! → Level n *(observed)*. Reaching the swirl was not achieved.
+Level n → play → Try Again! → Level n *(observed)*. Play → swirl → clear → Level n + 1; after level 16 the exit *(code)*. Reaching the swirl was not achieved in the emulator.
 
 ## Graphics
 
@@ -81,14 +97,25 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 
 ### Code map
 
-*(code, bank 5)* Only the routines below are named so far; the game logic itself is not yet mapped.
+*(code, bank 5)*
 
 | Routine or RAM | Address | Role |
 |---|---|---|
 | `passmazeroad_main` | 0x08E577 | per-frame handler |
-| `passmazeroad_init` | 0x08E079 | on entry: video, RAM clear, set-up (sub_08DEDC, sub_08DF57), start values 0x1602/0x1603 and 0x1651–0x1664 |
+| `passmazeroad_init` | 0x08E079 | on entry: video, RAM clear, set-up (`passmazeroad_screen_setup` 0x08DEDC, `passmazeroad_load_level` 0x08DF57), start values 0x1602/0x1603 and 0x1651–0x1664 |
+| `passmazeroad_load_level` | 0x08DF57 | fills the board tables 0x1609, 0x1621, 0x1639 for the level |
+| `passmazeroad_read_input` | 0x08E405 | key code [0x1667]: 0x41 A, and in play 0x25–0x28 for the D-pad |
+| `passmazeroad_update` | 0x08E462 | moves, goal and hole tests |
+| `passmazeroad_draw_goal` | 0x083748 | phase 3: into the swirl |
+| `passmazeroad_draw_level_banner` | 0x082BCA | phase 1: "Level" and the number |
+| `passmazeroad_draw_result` | 0x082CE4 | phases 5 and 6 |
+| [0x1602] | RAM | level 0–15 |
+| [0x1603] | RAM | phase |
+| [0x1609] | RAM | board (rows of 8) |
+| [0x1663] / [0x1664] | RAM | ball row / column |
 
 ## Open questions
 
 - Does the ball move one cell per press or roll until it stops? (The run into a hole after one
-  press suggests rolling.) How many levels are there?
+  press suggests rolling; the code steps the row/column over a move but the stop rule was not
+  followed.) What the board tables 0x1621 and 0x1639 hold. (Answered: 16 levels.)

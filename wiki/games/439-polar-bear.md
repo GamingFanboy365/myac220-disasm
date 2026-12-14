@@ -30,26 +30,37 @@ Code entry points *(code, bank 5)*: case 439 of the program's main switch, at 0x
 
 - "START!". HUD: **Score 0000** at top left, **Level 1** at top right, and an alarm clock with a
   long green time bar along the bottom that shrinks.
-- A snowfield with blue ice holes (about seven) and blue crystals. Bears in scarves pop out of
-  the holes and sink back.
-- A red-and-brown wooden mallet is moved over the field. Hitting a bear shows a dazed bear with
-  **+100**; SCORE went up by 100 per hit (0900 after 2 875 frames in the scripted run).
+- A snowfield with **four** blue ice holes (top, left, right and bottom) and blue crystals. Bears
+  in scarves pop out of the holes and sink back. An earlier version of this article counted "about
+  seven" holes; the code keeps four hole records (`polarbear_reset_holes` 0x067A4B gives each of
+  the 4 holes a random start delay) and the emulator screens show four *(code, observed)*.
+- A red-and-brown wooden mallet stands over one hole at a time. Hitting a bear shows a dazed bear
+  with **+100**; SCORE went up by 100 per hit (0900 after 2 875 frames in the scripted run).
 - A run with D-pad moves but no A press at all kept SCORE at 0000 for 1 500 frames, so A strikes
   *(observed)*.
 - The time bar was about a third gone at frame 2 875. The end of level 1 was not reached.
 
-## Controls
+### Rules
 
-| Button | Action |
-|--------|--------|
-| D-pad | move the mallet; it moves freely, not only between holes *(observed)* |
-| A | strike *(observed)* |
-| B | not read: the input routine reads only the D-pad and A *(code, `polarbear_read_input` 0x0669D8)* |
-| Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
+*(code, bank 5)*
 
-## Screens and modes
-
-START! → play *(observed)*. Level end and results were not reached.
+- **8 levels.** A level is cleared when the score reaches the level's target, read from the table
+  at 0xE2A9: 1000, 2000, 3000, 4000, 5000, 6000, 7000, then 9800 for level 8 (compare at
+  0x068127). The score starts again from 0 on each new level (0x066FB3 in `polarbear_level_clear`).
+- A hit scores +100 when word +1 of the pop-up's record is 0xA0, else +150 (0x068114–0x068125; what that word holds was not followed). One pop-up kind takes
+  100 away instead, but only while the score is above 99 (0x068200–0x068209); this answers the old
+  question whether some pop-ups must not be hit.
+- **Time.** The level time [0x1602] counts one per game frame (the loop waits 2 video frames, so 30
+  game frames per second, *inferred* from the frame wait). Time is up when [0x1602] divided by the
+  level's value from the table at 0xE308 passes 184 (`polarbear_update_clock` 0x066C7B); the values
+  are 20, 20, 30, 30, 35, 40, 35, 30, so level 1 lasts about 185 × 20 = 3 700 game frames, about two
+  minutes *(inferred from the frame wait)*. The time-up state 4 plays sfx 0x43 and leaves to the
+  catalog after 7 banner frames (`polarbear_time_up` 0x06706A).
+- Timed effects [0x1608] from some pop-ups last 200 game frames: while effect 7 runs the clock
+  stops (sprite 0x8C is shown), and while effect 9 runs A strikes all four holes at once
+  (`polarbear_strike` 0x06737C). Which pop-up gives which effect was not followed.
+- After level 8 the game loads palette set 0x27, hides the play field and exits to the catalog
+  (`polarbear_level_clear` 0x066F1C) *(code; the ending was not reached in the emulator)*.
 
 ## Graphics
 
@@ -85,7 +96,22 @@ screen set-up (only while [0x1600] is 0), input, update and drawing run.
 | `polarbear_update` | 0x066A72 | game logic step *(inferred from its place in the frame)* |
 | `polarbear_draw` | 0x066997 | sprite drawing |
 | [0x1600] | RAM | frame counter (0 = set up the screen) |
+| `polarbear_start_wait` | 0x066DCD | state 0: banner frames to 12, then play |
+| `polarbear_play` | 0x066CDC | state 1: clock, then the hole and hit updates (0x0673FA, 0x067EE2) |
+| `polarbear_update_clock` | 0x066C7B | level time and the end of the timed effects |
+| `polarbear_level_clear` | 0x066F1C | state 3: next level, or the ending after level 8 |
+| `polarbear_time_up` | 0x06706A | state 4: exit to the catalog |
+| `polarbear_strike` | 0x06737C | A: hit the chosen hole (all four with effect 9) |
+| `polarbear_reset_holes` | 0x067A4B | clears the hole records 0x160B.., random start delays |
+| `polarbear_draw_time_bar` | 0x066AE4 | the time bar and clock |
+| [0x1602] | RAM | level time (game frames) |
+| [0x1603] | RAM | level − 1 (0–7) |
+| [0x1604] | RAM | score |
+| [0x1605] | RAM | play state |
+| [0x1608] / [0x1609] | RAM | timed effect and its timer |
+| [0x160A] | RAM | hole chosen with the D-pad (0–3) |
 
 ## Open questions
 
-- The level target, and whether some pop-ups must not be hit.
+- Which pop-up kinds give +100, +150, −100 and the timed effects 6, 7 and 9; what effect 6 does.
+- The ending after level 8 has not been seen in the emulator.
