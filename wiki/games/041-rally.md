@@ -68,6 +68,47 @@ won; 300 frames later the result picture follows (sfx 0x0A won, 0x0B lost). A or
 lost leg is raced again, a won leg leads to the next one, and after leg 15 the game leaves to the
 menu (`rally_leg_result` 0x0C0D22). There is no game over: a lost leg only repeats.
 
+### Driving and the computer cars
+
+*(code, bank 1)*
+
+- **Player:** A raises the speed by 1 or 2 a frame, more slowly at higher speed (speed bands
+  0x1F, 0x7F, 0xC3, 0xE3, 0xFF: the gears) (`rally_player_accelerate` 0x0A3258); A pressed at a
+  standstill plays sfx 3. B takes 4 off the speed each frame, with a tyre sound (sfx 7) at most every
+  16 frames. Left/Right build the steering value (−100..100) and the sideways speed
+  (`rally_player_input` 0x0A3357). Holding Left/Right against a bend lowers the speed towards a
+  limit set by the bend (`rally_player_corner_speed_limit` 0x0A2FBD), and above a low speed a
+  bend pushes the car towards its outside (`rally_player_curve_drift` 0x0A38C8, *inferred*: drift).
+- **Off the road** (lateral x beyond ±0xAC) the car rumbles (sfx 9) and slows by 2–5 a frame
+  (`rally_player_offroad_slowdown` 0x0A379E). Further out (|x| > 0xDD), level with a roadside
+  object, it crashes: sfx 8, speed 0; after 0x95 frames it slides back to the middle of the road
+  (`rally_player_hit_roadside` 0x0A381E, `rally_player_crash_recover` 0x0A41CE).
+- **Contact** with another car (sfx 8): side contact pushes the two steering values apart, rear
+  contact moves 0x20 of speed from the faster car to the slower one (`rally_cars_bump` 0x0A43CF).
+- **Computer cars** have a driver type (+0x0D) that sets their target speed
+  (`rally_car_set_target_speed` 0x0A3B4C): type 0 varies around a base speed and speeds up by 0x80
+  while far behind or far ahead of the player (catch-up); type 1 varies a little around it; types
+  2, 3 and 4 hold 0x170, 0x15E + 4 × leg (0x172 after leg 10) and 0x164; types 6–9 drive slower
+  by 4 × type. A car just behind the player moves aside (`rally_car_dodge_player` 0x0A3BF8).
+- **Blocking on every third leg:** on legs 3, 6, 9, 12 and 15 ((leg + 1) mod 3 = 0), a computer
+  car that is 0x100–0x27F ahead of the player steers towards the player's line; on the other legs
+  the cars choose a lane by the bend (`rally_car_steer` 0x0A3D56). That this is meant to block the
+  player is *inferred*.
+- Rally has no wrecks (unlike [GT Racing](042-gt-racing.md)).
+
+### Times
+
+*(code, bank 1)*
+
+- LEG TIME counts centiseconds, seconds and minutes while the leg is undecided
+  (`rally_update_leg_time` 0x090D2F).
+- **BEST TIME** is per leg (15 values at 0x1896 + leg, in centiseconds). `rally_init_best_times`
+  (0x0C4266) presets them every time Rally starts, leg 1 to 0x1E00 = 7 680 cs = 01'16"80 (the
+  value seen on screen), leg 2 to 0x1AAA, leg 3 to 0x1DAD, and so on. They live in RAM only, so a
+  better time lasts until the game is left; the device saves no game data.
+- At the finish a leg time below the best replaces it, and the leg-time digits blink for 0x8E
+  frames (`rally_update_best_time` 0x0A9574, `rally_new_best_blink` 0x091B95).
+
 ## Graphics
 
 *(observed)* A brown dirt road in perspective with darker bands, green striped fields, trees and
@@ -109,8 +150,17 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | [0x16F3] | RAM | player's place, 0-based |
 | [0x184F] | RAM | leg result: 1 won, 2 lost |
 | [0x18A5] | RAM | lost legs in a row (max 10) |
+| `rally_update_player` | 0x0A42B5 | input, collisions, off-road, drift, steering, advance; crash recovery |
+| `rally_player_input` / `rally_player_accelerate` | 0x0A3357 / 0x0A3258 | A, B, Left/Right; speed gain by band |
+| `rally_car_set_target_speed` | 0x0A3B4C | computer cars' speed by driver type |
+| `rally_car_steer` | 0x0A3D56 | lane choice; blocking on every third leg |
+| `rally_init_best_times` | 0x0C4266 | preset best times of the 15 legs (RAM only) |
+| `rally_update_best_time` | 0x0A9574 | new best time at the finish |
+| `rally_draw_position` / `rally_draw_course_map` | 0x09046F / 0x091303 | POS. n TH / cars; course map dots |
+| 0x1600 + 0x14 × car | RAM | car records (car 0 = player): +1 lateral x, +9 speed, +0x0D driver type, +0x12 distance |
+| 0x1896 + leg | RAM | best time of the leg (centiseconds) |
 
 ## Open questions
 
-- Is BEST TIME saved? (Legs and leg results are settled above *(code)*; what the "ROUND" banner
-  counts was not traced.)
+- What the "ROUND" banner counts was not traced. (Answered: BEST TIME is not saved; it is preset
+  on every start *(code)*.)

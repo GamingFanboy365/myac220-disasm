@@ -44,6 +44,26 @@ Code entry points *(code, bank 1)*:
 - With A held from GO the player's car drove off, but it ran into the outside of the first bend
   and stayed against the wall; the rank fell to 4/4.
 
+### Driving and pick-ups
+
+*(code, bank 1)*
+
+- **Steering is relative to the car**, not absolute directions: Left/Right turn the heading
+  [0x1605] one of 12 steps, once on the press and then every 10 game frames while held (every 5
+  above speed 4) (`trackracing_player_input` 0x040DB6). The car moves along its heading by speed ×
+  cos/sin, and the map scrolls with it (`trackracing_player_move` 0x043BEC,
+  `trackracing_scroll_to_player` 0x04506F).
+- **A** raises the speed [0x1606] by 1 every 15 game frames, up to 4, or up to 7 while the car's
+  state [0x1611] is 1, 3, 4 or 5. **Down** lowers it to −2 (reverse), which is how to back away
+  from a wall; Up is not read. With no key the speed falls back towards 0 every other frame.
+- **Pick-ups** on the track are collected by touching them (within 8 pixels; sfx 7 and 0x13) and
+  stored as the held item [0x16C1], drawn at the top right (`trackracing_check_pickups` 0x045D49,
+  `trackracing_draw_held_item` 0x0466DF). **B** uses the held item: kinds 0 and 2 change the car's
+  state [0x1611] (and so the top speed), kind 3 calls 0x046D91 with sfx 0x2F; then the slot is
+  empty. Which icon is which kind, and what kind 3 does, were not followed.
+- The count before the race blinks a sprite every 30 frames with sfx 0x0C and plays sfx 0x5F after
+  frame 89; the race starts at frame 110 (`trackracing_start_count` 0x0406D7).
+
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move and A to accelerate, and describes a three-lap race in which the
 first places matter.
 
@@ -53,8 +73,10 @@ first places matter.
 |--------|--------|
 | Left / Right (car select) | change car *(observed)* |
 | B (car select) | leave to the menu *(code, `trackracing_select_car_input` 0x040A41)* |
-| A | choose car *(observed)*; accelerate in the race *(inferred: the car moved while A was held)* |
-| D-pad (race) | steer *(from the Denver overview; Up and Left holds did not free the car from the wall)* |
+| A | choose car *(observed)*; accelerate in the race *(observed: the car moved while A was held; code: 0x040DB6)* |
+| Left / Right (race) | turn the car (relative steering, 12 headings) *(code, 0x040DB6)* |
+| Down (race) | slow down and reverse (speed down to −2) *(code)*; Up is not read *(code; Up holds did not free the car from the wall, observed)* |
+| B (race) | use the held pick-up *(code)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
@@ -102,8 +124,17 @@ measured.
 | [0x1601] / [0x1600] | RAM | screen state / frames in the state |
 | [0x1602] | RAM | race (LEVEL), 4 races |
 | [0x1650] | RAM | chosen car 0–3 |
+| `trackracing_player_input` | 0x040DB6 | A, Down, Left/Right, B |
+| `trackracing_player_move` | 0x043BEC | moves the car along its heading |
+| `trackracing_race_update` | 0x047460 | scenery, opponents, collisions, pick-ups, map scroll, HUD |
+| `trackracing_check_pickups` | 0x045D49 | pick-ups → held item |
+| `trackracing_draw_rank` / `trackracing_draw_lap` | 0x0467B9 / 0x0467E0 | RANK and LAP digits |
+| [0x1605] / [0x1606] | RAM | heading 1–12 / speed |
+| [0x1611] | RAM | car state (boosted states raise the top speed) |
+| [0x16C1] | RAM | held pick-up (−1 none) |
+| [0x1613] / [0x1614] | RAM | rank / lap |
 
 ## Open questions
 
-- How does steering work (relative to the car or absolute directions)?
-- What do the shield and star pick-ups do?
+- Which pick-up icon is which kind, and what kind 3 does. (Answered: steering is relative to the
+  car; pick-ups are held and used with B *(code)*.)

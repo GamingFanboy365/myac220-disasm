@@ -46,6 +46,26 @@ Code entry points *(code, bank 1)*:
   LIMIT.** in orange over the board.
 - B clears the board back to $ 0 / 0 Coins.
 
+### Rules
+
+*(code, bank 1)*
+
+- **10 levels** ([0x1603] 0–9). Each level has its own time, from the table at 0xC252: **35, 45,
+  65, 55, 75, 70, 85, 80, 105, 100 seconds** for levels 1–10. Level 1's 35 s matches the 0:34 seen
+  just after the start.
+- **Timer:** [0x1622] counts 30 game frames (one second at the 2-frame wait), then the seconds
+  left [0x1623] go down by 1; each of the last 8 seconds plays sfx 0x10
+  (`pocketchange_update_timer` 0x0BA319). The time is for the whole level, not per task.
+- **Tasks:** the level's tasks get random amounts (`pocketchange_make_task_values` 0x0B9B3B,
+  task kinds 0–6). A drops a coin from the hand position (sfx 0x37); when the total [0x160A] and
+  the coin count [0x160B] both match the task, the board is cleared 20 frames later for the next
+  task (`pocketchange_update_coins` 0x0B9E72).
+- **Time up** (0:00): sprite set 0x5A, sfx 5, and after 60 frames state 2, which stops the music,
+  fades out and **leaves to the catalog** (`pocketchange_draw_messages` 0x0BA35E,
+  `pocketchange_main` 0x0BA570). There is no retry.
+- **Level clear:** sprite set 0x57 with the level number and sfx 4; after level 10 set 0x58
+  instead. The SORRY! ... COINS LIMIT message is one of the sets 0x5B/0x5C *(inferred)*.
+
 ## Controls
 
 | Button | Action |
@@ -57,8 +77,9 @@ Code entry points *(code, bank 1)*:
 
 ## Screens and modes
 
-Play starts at once *(observed)*. The end of the level (all tasks done) and time-up were not
-seen: the timer reached 0:01 at frame 2 100 of the generic run, when the pause box was opened.
+Play starts at once *(observed)*. All tasks done → level clear → next level (10 levels); 0:00 →
+time-up message → exit to the menu *(code)*. Neither was seen in the emulator: the timer reached
+0:01 at frame 2 100 of the generic run, when the pause box was opened.
 
 ## Graphics
 
@@ -94,8 +115,15 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | [0x1601] | RAM | state |
 | [0x1603] | RAM | level |
 | [0x1607] | RAM | hand position |
+| `pocketchange_update_coins` | 0x0B9E72 | dropping coins; task done test |
+| `pocketchange_update_timer` | 0x0BA319 | seconds left; warning sfx |
+| `pocketchange_draw_messages` | 0x0BA35E | time up, SORRY messages, level clear |
+| `pocketchange_make_task_values` | 0x0B9B3B | random task amounts by task kind |
+| [0x1608] | RAM | current task |
+| [0x160A] / [0x160B] | RAM | board total / coin count |
+| [0x1623] | RAM | seconds left |
 
 ## Open questions
 
-- What happens at 0:00 and after the seventh task? How many levels are there, and does the
-  timer change?
+- What follows the last level's clear banner (probably the exit *(inferred)*). (Answered: 10
+  levels with their own times; 0:00 ends the game *(code)*.)

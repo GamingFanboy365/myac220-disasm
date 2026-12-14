@@ -2660,8 +2660,8 @@
 06E519 towerdefense_draw_level_number
 06E519 ; the two level digits (table 0x180) of the banner (code)
 06B3C3 towerdefense_handle_pointer
-06B3C3 ; play: moves the pointer; on A tries the build bar (0x06B0C1), then a placed tower (0x06C0C1), then the map
-06B3C3 ; (0x06DD83) (code)
+06B3C3 ; play: moves the pointer; on A tries the build bar (0x06B0C1), then placing the chosen tower on the map
+06B3C3 ; (0x06C0C1), then the panel of a placed tower (0x06DD83) (code; corrected in the fourth pass)
 06BD2A towerdefense_move_enemies
 06BD2A ; walks the enemy list [0x1648]: moves each along the path; an enemy that reaches the end costs one LIFE
 06BD2A ; (towerdefense_add_life(-1)) and returns to the free list; picks new path segments with rand (code)

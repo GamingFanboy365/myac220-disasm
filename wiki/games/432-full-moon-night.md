@@ -42,6 +42,24 @@ Code entry points *(code, bank 5)*:
   not seen.
 - The aim is probably to take the key to the door *(inferred from the layout)*.
 
+### Rules
+
+*(code, bank 5)*
+
+- **14 levels** ([0x160A] 0–13). `fullmoonnight_main` runs the level while [0x1609] is 0;
+  [0x160C] = 1 starts the level [0x160B] (the next one, or the same one after a loss) and 2 exits.
+- Each level is set up once (music 9, TEXT layer and map, the level's objects from tables:
+  werewolf, key, door, potion, zombie and platforms) (`fullmoonnight_level_setup` 0x07016A,
+  `fullmoonnight_load_level` 0x0701A6; the object names are *inferred* from the screen).
+- Left/Right change the x speed [0x1617] by 400; A pressed on the ground jumps (sfx 0x30, y speed
+  −2400); B pressed sets [0x168D], whose use was not followed (`fullmoonnight_read_input`
+  0x077AAE).
+- **Level clear:** once the werewolf is through the door ([0x1624]), the door animates and the
+  clear message (sprite 0x57 frame 1, frame 0 on the last level) is shown; then the next level, or
+  the exit after level 14 (`fullmoonnight_level_clear` 0x077EA6).
+- **Loss:** when the werewolf is lost ([0x168A] 1 or 2) it blinks for 30 or 45 game frames and the
+  same level starts again (`fullmoonnight_draw_werewolf` 0x08B0E4). There is no lives counter.
+
 No description of this title was found in the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf)
 (cdn-reichelt.de) used for the other Mini
 Game articles.
@@ -52,12 +70,13 @@ Game articles.
 |--------|--------|
 | Left / Right | walk *(observed)* |
 | A | jump *(observed: A at frame 200, airborne at frames 210–240)* |
-| B, Up | no visible effect *(observed)* |
+| B | no visible effect *(observed)*; sets [0x168D] *(code, 0x077AAE; use not followed)* |
+| Up | no visible effect *(observed)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
 
-Play starts at once *(observed)*.
+Play starts at once *(observed)*. Through the door → next level; after level 14 the exit; a loss restarts the level *(code)*.
 
 ## Graphics
 
@@ -79,7 +98,7 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 
 ### Code map
 
-*(code, bank 5)* Only the routines below are named so far; the game logic itself is not yet mapped.
+*(code, bank 5)*
 
 | Routine or RAM | Address | Role |
 |---|---|---|
@@ -89,8 +108,24 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `fullmoonnight_do_pending_fade` | 0x0754DB | fade request [0x168E]: 0x5A in, 0x5B out |
 | [0x1600] / [0x1601] | RAM | sprite slots used last frame / this frame |
 | [0x168E] | RAM | fade request |
+| `fullmoonnight_start_level` | 0x0754B1 | sets the level to play |
+| `fullmoonnight_level_setup` | 0x07016A | once per level: music, map, objects |
+| `fullmoonnight_draw_level_map` | 0x070000 | TEXT layer and map of the level (13 cases) |
+| `fullmoonnight_load_level` | 0x0701A6 | object records from tables |
+| `fullmoonnight_update` | 0x077B2B | per-frame logic |
+| `fullmoonnight_read_input` | 0x077AAE | walk, jump, B flag |
+| `fullmoonnight_level_clear` | 0x077EA6 | door, message, next level or exit |
+| `fullmoonnight_draw_werewolf` | 0x08B0E4 | the werewolf; blinking and restart after a loss |
+| [0x160A] / [0x160B] | RAM | level 0–13 / level to start |
+| [0x160C] | RAM | 1 start a level, 2 exit |
+| [0x1617] / [0x1618] | RAM | werewolf x / y speed |
+| [0x168A] | RAM | 1/2 = lost |
 
 ## Open questions
 
 - What does the potion do (a transformation, given the title and the werewolf)?
-- Is the zombie deadly or can it be defeated?
+- Is the zombie deadly or can it be defeated? (The two loss codes 1 and 2 of [0x168A] may be a
+  fall and the zombie, *inferred*.)
+- `fullmoonnight_draw_level_map` has 13 cases for 14 levels; which level shares a map was not
+  checked.
+- What B ([0x168D]) does.

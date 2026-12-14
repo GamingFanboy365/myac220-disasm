@@ -42,6 +42,23 @@ Code entry points *(code, bank 5)*:
 - The score was 110 by frame 2600 in the generic run, and one life icon had gone by frame 2100
   (beetle contact, *inferred*). No game over was reached.
 
+### Rules
+
+*(code, bank 5)*
+
+- **3 lives**: `earthshaker_reset_ninja` (0x06972A) clears the ninja record 0x1612 and sets the
+  lives [0x161E] to 3, with the ninja at (0xA0, 0x78), the middle of the screen. One head icon is
+  drawn per life (`earthshaker_draw_lives` 0x053994).
+- In play the key code [0x160C] (0x41 = A) and its state drive the charge and the jump
+  (`earthshaker_control` 0x06974F). The shock wave plays sfx 0x30 and 0x2F
+  (`earthshaker_update` 0x069C79). The "10" over a beaten beetle is drawn by
+  `earthshaker_draw_points` (0x0507D7).
+- When the lives run out [0x1600] becomes 2 (with a fade): a **game-over board** (sprite 0x111)
+  with the score. It shows frame 2 when the score beats the best score [0x160A]/[0x160B] (a
+  new-best picture), else frame 3 (`earthshaker_draw_game_over` 0x050000).
+- On the board, B released leaves for the catalog (catalog + 100), and A pressed then released
+  starts a new game (`earthshaker_control`).
+
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move and A held to get ready, released to attack, and describes
 jumping high and crashing down so that the shock wave and the blade wipe out the beetles, while
 keeping clear of them.
@@ -53,11 +70,12 @@ keeping clear of them.
 | D-pad | move the ninja *(observed)* |
 | A (hold) | charge: a white circle grows under the ninja *(observed)* |
 | A (release) | leap and slam, shock wave kills nearby beetles *(observed: released at frame 340, landed at about 396, +20)* |
+| A / B (game-over board) | new game / leave the game *(code, 0x06974F)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
 
-Play starts at once *(observed)*. No level or game-over screen was reached.
+Play starts at once *(observed)*. At 0 lives the game-over board → A: new game, B: exit *(code)*. No level or game-over screen was reached in the emulator.
 
 ## Graphics
 
@@ -88,7 +106,18 @@ Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/
 | `earthshaker_main` | 0x06A2DC | per-frame handler |
 | `earthshaker_init` | 0x0688EA | on entry: video, RAM clear, set-up (sub_068856, sub_06972A, sub_068F43), music |
 | `earthshaker_read_input` | 0x068A38 | D-pad and A (25 reads) into [0x160C]–[0x1611]; B is not read |
-| [0x160C]–[0x1611] | RAM | key words |
+| [0x160C]–[0x1611] | RAM | key words ([0x160C] key code, 0x41 = A) |
+| `earthshaker_reset_ninja` | 0x06972A | ninja record 0x1612, 3 lives, centre position |
+| `earthshaker_control` | 0x06974F | charge and jump; game-over board keys |
+| `earthshaker_update` | 0x069C79 | beetles, shock wave, lives out → board |
+| `earthshaker_draw` | 0x053A46 | play or game-over board |
+| `earthshaker_draw_lives` | 0x053994 | one head per life |
+| `earthshaker_draw_score` | 0x0506B8 | 32-bit score |
+| `earthshaker_draw_game_over` | 0x050000 | board, new-best frame, score |
+| [0x1600] | RAM | 1 play, 2 game-over board |
+| [0x1608] / [0x1609] | RAM | score |
+| [0x160A] / [0x160B] | RAM | best score |
+| [0x161E] | RAM | lives |
 
 ## Open questions
 

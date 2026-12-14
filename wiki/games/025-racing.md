@@ -40,13 +40,42 @@ Code entry points *(code, bank 4)*:
 - The clock runs at real time (36 s in about 2 160 frames after GO).
 - The second lap and the finish were not reached.
 
+### Rules
+
+*(code, bank 4)*
+
+- **Five places**: the place is drawn with frames 0–4 of sprite 0x1FC (`racing_draw_place`
+  0x063658), so the player races four computer karts; this matches the five result rows and the
+  observed 5th place.
+- **Coins:** the course holds [0x1768] coins (30 in the emulator); each one taken adds 1 to
+  [0x1905] (at most 99) with sfx 0x7A.
+- **Winning:** 60 frames after the player finishes, the race message is 6 with sfx 0x77 only when
+  the place is **1st and all the coins** were taken ([0x1905] ≥ [0x1768]); otherwise message 7
+  with sfx 0x78 (`racing_check_finish` 0x05C2C3). Then sub-state 25 and, 40 frames after the
+  message, the results (`racing_race_finished` 0x08F9E4).
+- **Driving** (`racing_player_input` 0x05B0EC): A accelerates (engine sfx 0x18 once); B brakes by 3
+  a frame; Left/Right steer (−16..16) only above speed 7.
+- **Pick-ups** by object kind (`racing_player_pickup` 0x08BB7B):
+
+  | Kind | Effect |
+  |---|---|
+  | 0 | sets [0x177E] (sfx 0x79): the speed drops by 2 a frame |
+  | 1 | sets [0x177F] with [0x1780] = 100: the kart stops |
+  | 2 | timed effect [0x1786], 480 frames (sfx 0x7B); its effect was not followed |
+  | 3 | timed effect [0x1788], 360 frames (sfx 0x7C): +5 speed a frame **unless B is held** |
+  | 4 | timed effect [0x178A], 480 frames (sfx 0x7B); its effect was not followed |
+  | 5 | a coin |
+
+  The three timed effects cancel each other. While [0x18F1] is above 0 and B is held, sfx 0x79 is
+  queued (`racing_queue_boost_sfx` 0x05C61F; that [0x18F1] is a boost store is *inferred*).
+
 ## Controls
 
 | Button | Action |
 |--------|--------|
 | A | accelerate *(observed: the kart moved only after A was held)* |
-| Left / Right | steer *(inferred; the kart turned during the presses but the effect was not measured)* |
-| B | not determined (item use or brake?) |
+| Left / Right | steer, only above speed 7 *(code, `racing_player_input` 0x05B0EC; the kart turned during the presses)* |
+| B | brake (−3 speed a frame); also cancels the speed-up of pick-up kind 3 *(code)* |
 | Up | not determined |
 
 ## Settings screen
@@ -107,11 +136,21 @@ None found yet. Not examined beyond the first lap.
 | `racing_message_update` | 0x08F711 | race messages |
 | `racing_results_states` / `racing_results_blink_rows` | 0x086ADC / 0x08693B | results: five rows, blinking |
 | `racing_results_input` / `racing_results_exit` | 0x086A16 / 0x086AB6 | A: next race or the end message; then the menu |
+| `racing_update_karts` | 0x05C31D | player's and computer karts' updates |
+| `racing_player_input` | 0x05B0EC | A, B, Left/Right; pick-up effects on the speed |
+| `racing_kart_touch_objects` / `racing_player_pickup` | 0x08BCC9 / 0x08BB7B | course objects; pick-up kinds 0–5 |
+| `racing_record_place` / `racing_check_finish` | 0x05C2A4 / 0x05C2C3 | finishing place; win or lose message |
+| `racing_draw_hud_static` / `racing_draw_hud` | 0x0647FB / 0x0649CC | fixed and changing HUD parts |
+| `racing_draw_place` | 0x063658 | the place, five frames |
+| `racing_tick_counters` | 0x084857 | cyclic counters (periods 2, 3, 4, 6, 10) and frame counter |
 | [0x1A43] / [0x19FA] | RAM | race sub-state / race number |
+| [0x174D] | RAM | the player's finishing place (0 while racing) |
+| [0x1767] / [0x1902] | RAM | laps / lap − 1 |
+| [0x1768] / [0x1905] | RAM | coins on the course / coins taken |
 | [0x1641] | RAM | frame counter |
 
 ## Open questions
 
-- What the coins and items do, and which button uses an item.
-- Number of computer karts: five result rows *(code)* suggest four; and the rule that decides
-  whether the next race follows.
+- What pick-up kinds 2 and 4 do, and what [0x18F1] stores. (Answered: coins count towards the win
+  message, which needs 1st place and all coins; four computer karts.)
+- The rule that decides whether the next race follows (perhaps the win message *(inferred)*).

@@ -37,20 +37,44 @@ Code entry points *(code, bank 5)*: case 435 of the program's main switch, at 0x
 - Up/Down moved the seller from counter to counter. No serve was achieved in the runs, so the
   takings stayed 0 and the customers' fate at the end of the counter was not seen.
 - The clock ran at about real time (4:58 at frame 375, 4:16 at frame 2 875), unlike Soda Pop's
-  clock in the emulator.
+  clock in the emulator. The code explains it: the clock counts 30 game frames per second, and
+  the game loop waits 2 video frames, so one displayed second is 60 video frames (see Rules).
+
+### Rules
+
+*(code, bank 5)*
+
+- **3 levels** ([0x1602] = level − 1). States [0x1604]: 0 level banner, 1 play, 3 level clear,
+  4 time up.
+- Per level (tables in ROM): **goal** 3000, 5000, 8000 (0xDB5C); **clock** 5:00, 5:30, 6:00
+  (0xDB5F, 3 words per level); a **new customer** on a random counter (rand(4)) every 400, 300,
+  250 game frames (0xDB8B); a customer may **wait** at most 200, 150, 100 game frames (0xDB8E)
+  (`icecream_level_setup` 0x07D230, `icecream_update_customers` 0x07D75D).
+- Up/Down choose the target counter [0x1668]; the seller then moves one counter every 5 game
+  frames towards it (`icecream_move_seller` 0x07D526).
+- A customer who waits too long leaves and **costs 100** (popup sprite 0xAA); this also resets the
+  combo. A served customer pays with a combo popup (sprite 0xA6, combo [0x1669] up to 3) and sfx
+  0x40 (`icecream_update_customers`). Twenty game frames after a popup its value is added to the
+  takings, which **never go below 0** (`icecream_update_takings` 0x07E050).
+- **Clock:** 30 game frames per second; sfx 0x42 each second of the last 9 seconds; at 0:00 the
+  state is 4 (time up) with sfx 0x43 (`icecream_update_clock` 0x07DDEB).
+- **Goal:** when the takings reach the level's goal the state is 3 (level clear, sfx 0x14). The
+  banners run on a 21-frame counter: banner → play after 5 steps; clear → next level after 5,
+  or after level 3 the exit at 9; time up → the exit at 11 (`icecream_state_timer` 0x07E165).
+  So running out of time ends the game.
 
 ## Controls
 
 | Button | Action |
 |--------|--------|
 | Up / Down | move the seller between counters *(observed)* |
-| A | probably serve *(inferred from Soda Pop; not seen)* |
+| A | serve *(inferred from Soda Pop and the code's served-customer path; not seen)* |
 | Left, Right, B | no effect seen *(observed)*; the input routine reads the whole D-pad and A, but not B *(code, `icecream_read_input` 0x0945EF)* |
 | Back (port C bit 11) | pause box with resume / exit; exit returns to the main menu (frame 1 078) *(observed)* |
 
 ## Screens and modes
 
-Level 1 → play *(observed)*. Time-up and goal were not reached.
+Level 1 → play *(observed)* → goal reached → next level (after level 3 the exit), or time up → exit *(code)*. Time-up and goal were not reached in the emulator.
 
 ## Graphics
 
@@ -86,10 +110,24 @@ screen set-up (only while [0x1600] is 0), input, update and drawing run.
 | `icecream_init` | 0x095AD8 | RAM clear, srand, music 12 |
 | `icecream_screen_setup` | 0x094555 | palette, TEXT layer 0 map, start-up routines, fade-in |
 | `icecream_read_input` | 0x0945EF | reads the D-pad and A |
-| `icecream_update` | 0x09470C | game logic step *(inferred from its place in the frame)* |
+| `icecream_update` | 0x09470C | game logic step |
 | `icecream_draw` | 0x0945A2 | sprite drawing |
 | [0x1600] | RAM | frame counter (0 = set up the screen) |
+| `icecream_level_setup` | 0x07D230 | takings 0, clock, counters, first customer timer |
+| `icecream_move_seller` | 0x07D526 | one counter every 5 frames towards the target |
+| `icecream_update_customers` | 0x07D75D | arrivals, waiting, leaving, paying |
+| `icecream_update_clock` | 0x07DDEB | 30 frames per second, warning sfx, time up |
+| `icecream_update_takings` | 0x07E050 | popup value → takings; goal test |
+| `icecream_state_timer` | 0x07E165 | banner, clear and time-up timing |
+| `icecream_draw_clock` | 0x07DD18 | m:ss |
+| [0x1602] | RAM | level − 1 |
+| [0x1604] | RAM | state |
+| [0x1605] | RAM | takings |
+| [0x1667] / [0x1668] | RAM | seller counter / target counter |
+| [0x1669] | RAM | combo (up to 3) |
+| [0x1680]–[0x1682] | RAM | clock minutes / seconds / frames |
 
 ## Open questions
 
-- How serving works and what each sale pays; what happens when a customer reaches the seller.
+- What each sale pays and how the combo raises it; what happens when a customer reaches the
+  seller. (Answered: a customer who waits too long leaves and costs 100.)

@@ -53,7 +53,7 @@ fit a racing game, so it was not used here.
 |--------|--------|
 | A | accelerate *(observed)* |
 | Left / Right | steer *(observed: the wheel turned and the car drifted during a Right hold)* |
-| B | not determined (probably brake, as in Rally; not tested) |
+| B | brake, as in Rally *(code, `gtracing_player_input` 0x06EB3B; not tested in the emulator)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
@@ -65,6 +65,26 @@ race **won only if the player is 1st**, else lost. After a 300-frame wait the re
 a lost race ends the game (180 frames, then back to the menu, no retry); a won race leads to the
 next stage, and after the **4th stage** a final banner shows for 400 frames before the menu
 (`gtracing_race_result` 0x0C36A2).
+
+### Driving, crashes and wrecks
+
+*(code, bank 1)* The car physics are Rally's code again (see [Rally](041-rally.md#driving-and-the-computer-cars)),
+with 10 cars and the record pointer [0x1875].
+
+- A accelerates with the same speed bands, B brakes, Left/Right steer (−100..100); A pressed at a
+  standstill plays sfx 3 (`gtracing_player_input` 0x06EB3B, `gtracing_player_accelerate`
+  0x06EA3C). Holding Left/Right in a bend limits the speed, and bends push the car outwards.
+- At the track edge (|x| > 0x1FD) the car rumbles (sfx 9); against an object or wall it crashes
+  (sfx 8, crash flag [0x16EE]) and recovers as in Rally (`gtracing_player_hit_side` 0x06EFEB,
+  `gtracing_player_crash_recover` 0x06FB20).
+- Computer cars use Rally's driver types (catch-up type 0 and fixed-speed types), move aside for
+  the player just behind them, and take a lane by the bend (`gtracing_car_set_target_speed`
+  0x06F307, `gtracing_car_dodge_player` 0x06F35B, `gtracing_car_steer` 0x06F4D1).
+- **Wrecks** (Rally has none): when a computer car's word +0x0A passes 2 and it is not yet
+  wrecked, it enters wreck state 1, slides off sideways and slows by 2 a frame; at speed 0 it
+  waits 200 frames (state 2), then wreck state 3 (`gtracing_car_check_wreck` 0x06FBCF,
+  `gtracing_car_wreck_slide` 0x06FBFC, `gtracing_car_wreck_wait` 0x06FC67). What raises +0x0A and
+  what state 3 does were not followed.
 
 ## Graphics
 
@@ -106,7 +126,11 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | [0x160A] | RAM | lap counter |
 | [0x16F1] | RAM | player's place, 0-based |
 | [0x1856] | RAM | race result: 1 won, 2 lost |
+| `gtracing_update_cars` | 0x06FDC6 | player, opponents, position |
+| `gtracing_update_player` | 0x06FCDC | input, collisions, off-road, drift, side hits, steering |
+| `gtracing_car_check_wreck` / `_wreck_slide` / `_wreck_wait` | 0x06FBCF / 0x06FBFC / 0x06FC67 | computer-car wrecks |
+| `gtracing_count_car_ahead` | 0x06F88D | counts the cars ahead into the place |
 
 ## Open questions
 
-- Is B a brake? (After lap 3 and the stage count are settled above *(code)*.)
+- What makes a computer car wreck (its word +0x0A). (Answered: B is the brake *(code)*.)

@@ -56,12 +56,27 @@ Code entry points *(code, bank 1)*:
   count is reached the level is cleared; after **level 8** an all-clear banner shows and the game
   returns to the menu. With no lives left the game is over.
 
+### The player's turn
+
+*(code, bank 1)*
+
+- While the ship waits for input (action [0x16CF] 0 or 8), the D-pad is read as one of **eight
+  directions** (Up, Up+Right, Right, Down+Right, Down, Down+Left, Left, Up+Left; a diagonal needs
+  both keys held). The direction picks the neighbouring cell and puts the aim marker there
+  (`seafight_aim_direction` 0x0B5C87, `seafight_draw_aim_marker` 0x0B5F5A). This is why the D-pad
+  alone moved nothing in the runs: it only aims.
+- **A with a direction held:** the ship sails to the aimed cell (action 1).
+  **A with no direction:** action 3. **B:** sfx 0x57 and action 4, the cannon shot seen in play
+  (`seafight_player_action` 0x0B5BEA). What action 3 does (probably staying put for a turn, which
+  lets the pirates move, as seen) is *inferred*.
+- So to move: hold a direction (the marker shows the target cell), then press A.
+
 ## Controls
 
 | Button | Action |
 |--------|--------|
-| D-pad | no visible movement of the ship; perhaps moves the target ring *(inferred)* |
-| A | shows a target ring next to the ship; pirates move *(observed)* |
+| D-pad (hold) | aim at one of the eight neighbouring cells; the marker shows it *(code, 0x0B5C87)*; alone it does not move the ship *(observed)* |
+| A | with a direction held: sail to the aimed cell; without: action 3 *(code, 0x0B5BEA)*. In play: a target ring next to the ship, then the pirates move *(observed)* |
 | B | fires cannonballs from the ship's sides; pirates move *(observed)* |
 | Back | the shared "paused" box *(observed)* |
 
@@ -107,9 +122,14 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | [0x1600] | RAM | state 0–6 (2 player turn, 3 pirates) |
 | [0x16BD] / [0x16BE] / [0x16BF] | RAM | level (1–8) / score / lives (2 at the start) |
 | [0x190C] / [0x190D] | RAM | ships sunk / ships to sink this level |
-| 0x16CF + 0x42·n | RAM | pirate ship records |
+| 0x16CF + 0x42·n | RAM | ship records; the one at 0x16CF is the player's ship ([0x16CF] its action: 0/8 waiting, 1 moving, 3, 4) |
+| [0x16C0]–[0x16C5] | RAM | key states Up, Down, Left, Right, A, B |
+| [0x16C7] | RAM | aim direction 0–7 |
+| `seafight_player_input` | 0x07FEC7 | state 2: D-pad aim, then A/B |
+| `seafight_aim_direction` / `seafight_player_action` | 0x0B5C87 / 0x0B5BEA | eight directions; A sail / wait, B fire |
+| `seafight_player_ship_update` | 0x0B68CF | game-over check, then the ship's action handlers |
 
 ## Open questions
 
-- How the player's ship moves (A then a direction?); the role of the whirlpools and of the
-  green-flag ship. (The wheels are lives *(code)*.)
+- The role of the whirlpools and of the green-flag ship; what action 3 (A with no direction)
+  does. (Answered: hold a direction, then A, to sail *(code)*; the wheels are lives.)

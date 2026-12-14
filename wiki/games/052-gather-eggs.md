@@ -38,9 +38,41 @@ Code entry points *(code, bank 1)*: the program's main switch calls **`gatheregg
 - With no input the catcher still caught one or two eggs (SCORE 200) that happened to fall where
   it stood.
 
-Level 2 was not reached, so the score needed to clear a level is not known. In code there are
-**8 levels** ([0x160D], `gathereggs_level_cleared` 0x092503); after the eighth an all-clear
-banner shows and the game returns to the menu *(code, bank 1)*.
+Level 2 was not reached in the emulator. In code there are **8 levels** ([0x160D],
+`gathereggs_level_cleared` 0x092503); after the eighth an all-clear banner shows and the game
+returns to the menu *(code, bank 1)*.
+
+### Rules
+
+*(code, bank 1)*
+
+- **Level targets:** a level is cleared when the score reaches the level's target from the table
+  at 0xA075: **1000, 2500, 4000, 5500, 7000, 8500, 10000, 11500** for levels 1–8; the catcher then
+  plays its "level done" action (`gathereggs_check_level_target` 0x0924A7). The targets rise with
+  the level, so they apply to the running total *(inferred: the score is not cleared between
+  levels in the routines named)*.
+- **Laying:** the next egg comes after a random delay (rand(100), rand(200) or rand(50)) that
+  gets shorter with the level (`gathereggs_set_drop_delay` 0x091DE1). Each new falling object is
+  one of five kinds, chosen with rand(100): about 70 % kind 0, 7 % kind 1, 13 % kind 2, 5 % kind 3
+  and 5 % kind 4 (`gathereggs_hen_lay` 0x092308; the mapping from the action numbers to the kinds
+  is *inferred*). Up to 10 objects fall at once.
+- **Catching** (`gathereggs_catch_object` 0x09317E):
+
+  | Kind | Caught | Missed |
+  |---|---|---|
+  | 0 | +100 | half a heart |
+  | 1 | +200 and half a heart back | half a heart |
+  | 2 | −100 and half a heart lost (palette flash); can cost a life | nothing |
+  | 3 | +200 | nothing |
+  | 4 | +300 | nothing |
+
+  Kind 0 is the plain egg of the +100 seen in play; kind 2 is a bad object to avoid *(inferred
+  from the scores)*. A gain plays sfx 0x13, a loss sfx 0x23, and a score popup shows for 20 frames
+  (`gathereggs_add_score` 0x092277, `gathereggs_spawn_score_popup` 0x092FAB).
+- **Hearts:** a missed kind-0 or kind-1 object adds one missed half-heart [0x161F] (sfx
+  0x1D/0x1E) (`gathereggs_update_falling` 0x0934BA). When more than 5 half-hearts are missed (all
+  three hearts blue) a life is lost (`gathereggs_check_hearts` 0x092417); with no lives left,
+  GAME OVER.
 
 ## Controls
 
@@ -72,7 +104,7 @@ None found in play. Nothing confirmed. The dead-code/table scan ([tools/find_unu
 ## Notes for ports
 
 - Frame wait argument 1 *(code)*.
-- Score per egg 100 *(observed)*; loss of half a heart per missed egg *(inferred from the HUD)*.
+- Score per egg 100 *(observed)*; half a heart per missed egg *(code, 0x0934BA)*.
 
 ### Code map
 
@@ -92,8 +124,17 @@ None found in play. Nothing confirmed. The dead-code/table scan ([tools/find_unu
 | [0x160D] | RAM | level, 0-based (8 levels) |
 | [0x160F] | RAM | lives |
 | 0x1641 | RAM | player object (x/y at 0x1643/0x1644) |
+| `gathereggs_hen_lay` / `gathereggs_set_drop_delay` | 0x092308 / 0x091DE1 | new falling object and its kind; delay by level |
+| `gathereggs_update_falling` / `gathereggs_check_catch` | 0x0934BA / 0x09326C | falling objects; catch and miss |
+| `gathereggs_catch_object` / `gathereggs_add_score` | 0x09317E / 0x092277 | score by kind |
+| `gathereggs_check_level_target` | 0x0924A7 | targets from table 0xA075 |
+| `gathereggs_check_hearts` | 0x092417 | more than 5 missed half-hearts → life lost |
+| `gathereggs_draw_actors` / `gathereggs_move_actors` | 0x092E00 / 0x092D3E | the 60 actors at 0x1783 |
+| 0x16F7 | RAM | 10 falling objects of 14 words (+4 kind) |
+| [0x161F] | RAM | missed half-hearts |
+| [0x1610]:[0x1611] | RAM | score (32-bit) |
 
 ## Open questions
 
-- Score target per level and whether egg speed rises (8 levels *(code)*).
-- Are there other falling objects (bad eggs, bonuses) in later levels?
+- What each falling kind looks like on screen, and whether egg speed rises. (Answered: the level
+  targets and the five object kinds *(code)*.)

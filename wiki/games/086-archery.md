@@ -41,6 +41,26 @@ Code entry points *(code, bank 1)*:
 - In the test shot (A held for 80 frames) the arrow flew off to the left of the target and scored
   nothing. After the shot the wind changed from 4.0 to 3.2 m/s.
 
+### Rules
+
+*(code, bank 1)*
+
+- **3 rounds of 10 arrows** ([0x1604] round 0–2, [0x1605] arrows shot in the round).
+- **Wind:** a new random wind after each arrow: direction [0x1663] from rand(100), speed [0x1664]
+  from rand(15), shown as d.d m/s (`archery_new_wind` 0x0B4ED7, `archery_draw_wind` 0x0B5160).
+  The speed band (up to 5, up to 10, above) sets further values used in flight.
+- **Sway:** the view and the target centre move back and forth, turning at 0x53 and 0xC7
+  (`archery_sway_target` 0x0B50B9).
+- **Shooting:** holding A fills the power [0x1611] up to 10 (sfx 0x24); releasing shoots
+  (`archery_read_input` 0x0B5546). In flight the arrow's height and scale grow with the power and
+  are moved by the wind (`archery_update_arrow` 0x0B535A).
+- **Scoring:** the distance between the arrow and the target centre (square root of dx² + dy²)
+  gives the ring points (`archery_score_hit` 0x0B5245).
+- **Round end:** after the 10th arrow and 60 frames, rounds 1 and 2 show the round score until A
+  or 200 frames, then the next round. After round 3 the result panel shows a **rank** chosen by
+  the total: up to 599, up to 1199, up to 1999, or more (frames 2–5 of sprite set 0x4E), with
+  three rows of marks (`archery_round_end` 0x0B58BE). The rank pictures were not seen.
+
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives the D-pad to move and A to shoot, and describes pulling the bow with the key and
 letting the arrow go.
 
@@ -56,7 +76,7 @@ letting the arrow go.
 
 ## Screens and modes
 
-START! → shots → (round end not reached) *(observed)*.
+START! → shots *(observed)* → round score after rounds 1 and 2 → result panel with a rank after round 3 *(code)*. The round end was not reached in the emulator.
 
 ## Graphics
 
@@ -75,15 +95,29 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 ## Notes for ports
 
 - Logic every second frame (wait argument 2).
-- The hold time of A sets the shot power *(inferred from the gauge)*.
+- The hold time of A sets the shot power, up to 10 *(code, `archery_read_input` 0x0B5546)*.
 
 ### Code map
 
 *(code, bank 1)* `archery_main` (0x0B5BA8) is the per-frame handler; `archery_init` (0x0B4F81)
 runs on entry (music 0x17); `archery_play` (0x0B5B98) is state 0 (state 1 leaves to the menu);
-`archery_do_pending_fade` (0x0B4EA7) runs the fade request in [0x1610]. The scoring routines
-have not been named.
+`archery_do_pending_fade` (0x0B4EA7) runs the fade request in [0x1610].
+
+| Routine or RAM | Address | Role |
+|---|---|---|
+| `archery_draw_screen` | 0x0B5753 | background, wind, ROUND digit, score |
+| `archery_new_wind` / `archery_draw_wind` | 0x0B4ED7 / 0x0B5160 | random wind; WIND display |
+| `archery_sway_target` | 0x0B50B9 | view and target sway |
+| `archery_read_input` | 0x0B5546 | Left/Right archer; A power and shot |
+| `archery_update_arrow` / `archery_score_hit` | 0x0B535A / 0x0B5245 | flight; ring points by distance |
+| `archery_round_end` | 0x0B58BE | round score; final rank |
+| `archery_start_banner` | 0x0B5B18 | START! for 0x5A frames |
+| [0x1604] / [0x1605] | RAM | round 0–2 / arrows in the round |
+| [0x160B] | RAM | score |
+| [0x1611] | RAM | power |
+| [0x1663] / [0x1664] | RAM | wind direction / speed |
 
 ## Open questions
 
-- How are hits scored, how many rounds are there, and how strongly does the wind move an arrow?
+- How many points each ring gives, and how strongly the wind moves an arrow. (Answered: 3 rounds
+  of 10 arrows, scored by distance from the centre, with a rank at the end *(code)*.)

@@ -45,6 +45,24 @@ Code entry points *(code, bank 1)*:
   then "GAME OVER" at about frame 1000 and the game left to the menu at frame 1020.
 - A won fight was not seen, so the reward and the next level were not seen.
 
+### Rules
+
+*(code, bank 1)*
+
+- **The count:** the digit shown is 5 − [0x1600] / 30, with sfx 0x10 every 30 game frames
+  (`westcowboy_draw_countdown` 0x020717), so one number a second.
+- **Input is ignored until frame 0x95 of the fight** (149 game frames, after the count):
+  `westcowboy_player_input` (0x020762) returns at once before that. So **firing during the count
+  does nothing**; it is not punished, it is simply not read.
+- **Dodging:** holding Left or Right starts a dodge to that side (player action 1 or 2); releasing
+  it returns (actions 9 and 10). A shoots (actions 3–8). Keys are read only while the cowboy
+  stands or dodges (`westcowboy_player_input`, `westcowboy_player_update` 0x0218F6).
+- The player's bullet speed depends on the level [0x1602]; firing plays sfx 0x47
+  (`westcowboy_player_fire` 0x020B94).
+- **Money:** the counter is "$", two digits of [0x1603] and three fixed zeros, so the money
+  counts in thousands (`westcowboy_draw_money` 0x0209E5); REWARDS 1000 on the poster is one step
+  of it *(inferred)*.
+
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives Left/Right to move and A to shoot, and describes the aim of each level as
 defeating all the enemies.
 
@@ -53,8 +71,8 @@ defeating all the enemies.
 | Button | Action |
 |--------|--------|
 | A | draw and fire *(observed)* |
-| Left / Right | move to dodge *(from the Denver overview; in the emulator the cowboy dropped low during a Left hold but he was also being hit, so not confirmed)* |
-| B, Up, Down | not determined |
+| Left / Right (hold) | dodge to that side; release to step back *(code, `westcowboy_player_input` 0x020762; in the emulator the cowboy dropped low during a Left hold)* |
+| B, Up, Down | not read by the duel input *(code, 0x020762)* |
 | Back | the shared "paused" box *(observed)* |
 
 ## Screens and modes
@@ -97,8 +115,15 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `westcowboy_final_banner_exit` | 0x020872 | state 4: final banner → menu (not seen) |
 | [0x1601] / [0x1600] | RAM | screen state / frames in the state |
 | [0x1602] | RAM | level |
+| `westcowboy_draw_countdown` | 0x020717 | the 5…1 count, sfx 0x10 |
+| `westcowboy_player_input` | 0x020762 | after frame 0x95: dodge and fire |
+| `westcowboy_player_update` | 0x0218F6 | player actions 0–10 |
+| `westcowboy_player_fire` | 0x020B94 | the player's bullet, speed by level |
+| `westcowboy_draw_money` | 0x0209E5 | $ and the money in thousands |
+| [0x161C] / [0x161B] | RAM | player action / its frame |
+| [0x1603] | RAM | money (thousands) |
 
 ## Open questions
 
-- How many hits end a fight, and is firing before the count ends punished?
+- How many hits end a fight. (Answered: firing during the count is ignored, not punished *(code)*.)
 - How many outlaws (levels) are there, and does the reward go into the money counter?
