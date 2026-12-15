@@ -23,7 +23,11 @@
  *                   (extracted from your own ROM: keep it out of the repo)
  *     -H DIR        harvest assets: write every unique sprite character and
  *                   TEXT layer the game draws as PNG under DIR (sprites/,
- *                   layers/, metasprites/, index.csv).  Use a directory outside the repo:
+ *                   layers/, metasprites/, index.csv).  A meta-sprite is one
+ *                   ROM block of sprite records, found on screen whether the
+ *                   game DMAs it into the sprite buffer or copies it there
+ *                   with the CPU from a RAM copy (index.csv: via=ram:ADDR);
+ *                   see docs/assets.md 1.4.  Use a directory outside the repo:
  *                   these are extracted from your own ROM dump.
  *     -S FILE[@N]   savestate: write the whole machine state to FILE at the
  *                   end of the run, or once N frames have run in total

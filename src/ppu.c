@@ -289,18 +289,40 @@ static uint64_t banks_key(uint16_t mask)
 }
 
 /* ---------- meta-sprites ----------
-   Games build their sprite lists by DMA-copying blocks of 4-word sprite
-   records (char, x, y, attr0) from ROM tables into the RAM buffer that the
-   sprite DMA later sends to sprite RAM.  The x/y in those records are
-   offsets from an anchor the code adds afterwards.  Each distinct ROM block
-   is therefore a meta-sprite exactly as the game defines it; compose it
-   with the records' own offsets. */
+   A meta-sprite frame is a block of 4-word sprite records (char, x, y,
+   attr0) in the ROM's record table; the x/y in it are offsets from an
+   anchor the code adds afterwards (docs/assets.md 1.4).  The library puts
+   a frame into the RAM sprite buffer (the one the sprite DMA sends to
+   sprite RAM) in one of two ways:
 
-#define META_PENDING 512
+   - draw_sprite_pair (bank 0 0x0895A5) DMA-copies the block from ROM
+     straight into the buffer, then adds x/y: seen in harvest_note_dma as
+     a ROM-to-sprite-buffer DMA.
+   - metasprite_load (bank 0 0x089FB5) DMA-copies the block from ROM into
+     a RAM buffer of the game's own, once; sprite_put_clipped (bank 0
+     0x089903) then copies it with the CPU (memcpy16) into the sprite
+     buffer each frame, adding x/y.  The ROM-to-RAM DMA is remembered
+     (meta_ram) and at each vblank sprite RAM is searched for a run of
+     slots that holds that block moved by one common offset (meta_scan).
+
+   Either way the group is one ROM record block, so each distinct block is
+   a meta-sprite exactly as the game defines it; it is composed from the
+   ROM records with their own offsets and named after the block. */
+
+#define META_PENDING 1024
 #define META_SETTLE 30                    /* consecutive frames on screen */
-typedef struct { uint32_t src, len; int bank; uint64_t frame; uint64_t key; int run; } meta_t;
+typedef struct { uint32_t src, len; int bank; uint64_t frame; uint64_t key; int run; uint32_t via; } meta_t;
 static meta_t meta_q[META_PENDING];      /* candidate blocks being watched */
 static int meta_n;
+
+/* ROM record blocks DMA-copied into RAM outside the sprite buffers and the
+   stack (metasprite_load), by RAM address; kept until overwritten or, when
+   the table is full, dropped oldest first, those never seen on screen
+   before those that were */
+#define META_RAM 1024
+typedef struct { uint32_t dst, src, len; int bank, hit; } meta_ram_t;
+static meta_ram_t meta_ram[META_RAM];
+static int meta_ram_n;
 
 static int in_sprite_buffer(soc_t *s, uint32_t dst)
 {
@@ -311,20 +333,125 @@ static int in_sprite_buffer(soc_t *s, uint32_t dst)
 	return 0;
 }
 
-void harvest_note_dma(soc_t *s, uint32_t src, uint32_t dst, uint32_t len)
+/* a block was put into the sprite buffer this frame (via 0: by DMA from
+   ROM; otherwise the RAM copy it came from) */
+static void meta_seen(soc_t *s, uint32_t src, uint32_t len, uint32_t via)
 {
-	if (src < 0x8000 || len == 0 || (len & 3) || len > 256 || !in_sprite_buffer(s, dst)) return;
 	uint64_t key = fnv(fnv(fnv(0xcbf29ce484222325ull, src), len), (uint32_t)s->bank | 0x300);
 	if (hv_has(key)) return;                      /* already written */
 	for (int i = 0; i < meta_n; i++)
-		if (meta_q[i].key == key) {
+		if (meta_q[i].key == key && !meta_q[i].via == !via) {  /* each route its own run */
 			if (meta_q[i].frame + 1 == s->frame) meta_q[i].run++;
 			else if (meta_q[i].frame != s->frame) meta_q[i].run = 1;
 			meta_q[i].frame = s->frame;
 			return;
 		}
 	if (meta_n < META_PENDING)
-		meta_q[meta_n++] = (meta_t){ src, len, s->bank, s->frame, key, 1 };
+		meta_q[meta_n++] = (meta_t){ src, len, s->bank, s->frame, key, 1, via };
+}
+
+static void meta_ram_note(soc_t *s, uint32_t src, uint32_t dst, uint32_t len)
+{
+	int k = 0;
+	for (int i = 0; i < meta_ram_n; i++) {          /* drop what it overwrites */
+		meta_ram_t *r = &meta_ram[i];
+		if (r->dst < dst + len && dst < r->dst + r->len) continue;
+		meta_ram[k++] = *r;
+	}
+	meta_ram_n = k;
+	if (meta_ram_n == META_RAM) {
+		int v = 0;
+		while (v < meta_ram_n - 1 && meta_ram[v].hit) v++;
+		memmove(meta_ram + v, meta_ram + v + 1, sizeof meta_ram[0] * (size_t)(--meta_ram_n - v));
+	}
+	meta_ram[meta_ram_n++] = (meta_ram_t){ dst, src, len, s->bank, 0 };
+}
+
+/* The test above allows 0x400 words after both sprite-DMA sources, so it
+   also takes game RAM after the 0x100-word second half for the buffer
+   (Tennis loads records to 0x17D1, inside 0x1400 + 0x400).  The RAM route
+   uses the buffers' exact extent from the library's pointers (0x1FEA:
+   0x400 words, 0x1FEB: 0x100 words; docs/memory-map.md). */
+static int in_sprite_buffer_exact(soc_t *s, uint32_t dst, uint32_t len)
+{
+	uint32_t b0 = s->ram[0x1FEA], b1 = s->ram[0x1FEB];
+	return (dst < b0 + 0x400 && dst + len > b0) || (dst < b1 + 0x100 && dst + len > b1);
+}
+
+void harvest_note_dma(soc_t *s, uint32_t src, uint32_t dst, uint32_t len)
+{
+	if (src < 0x8000 || len == 0 || (len & 3) || len > 256) return;
+	if (in_sprite_buffer(s, dst)) meta_seen(s, src, len, 0);
+	/* not above SP either: a local of the running routine, gone when it
+	   returns */
+	if (dst + len <= 0x7000 && dst <= s->cpu.r[0] && !in_sprite_buffer_exact(s, dst, len))
+		meta_ram_note(s, src, dst, len);
+}
+
+/* ATTR0 bits a copy must keep: depth, size, flip, colour depth.  Palette
+   (11:8), blend (14) and PB (15) are left out because the library's
+   sprite_set_palette_range / sprite_set_blend_range change them in the
+   buffer after the copy. */
+#define META_A0_MASK 0x30FF
+
+/* sprite_put_clipped clamps each record's x to -0x60..0x19F and y to
+   -0x80..0x177 (bank 0 0x08995E-0x0899C4): a coordinate at a limit no
+   longer tells the offset */
+static int clamped_x(uint16_t x) { return x == 0xFFA0 || x == 0x019F; }
+static int clamped_y(uint16_t y) { return y == 0xFF80 || y == 0x0177; }
+
+/* does sprite RAM hold the n records of ROM block src, in order from slot
+   i, all moved by one (dx, dy)? */
+static int meta_match(soc_t *s, const uint16_t *sp, uint32_t src, int n)
+{
+	int any = 0, hx = 0, hy = 0;
+	uint16_t dx = 0, dy = 0;
+	for (int k = 0; k < n; k++) {
+		uint16_t num = soc_ppu_read(s, src + k * 4);
+		if (sp[k * 4] != num) return 0;
+		if (!num) continue;
+		if ((sp[k * 4 + 3] ^ soc_ppu_read(s, src + k * 4 + 3)) & META_A0_MASK) return 0;
+		any = 1;
+		uint16_t ox = (uint16_t)(sp[k * 4 + 1] - soc_ppu_read(s, src + k * 4 + 1));
+		uint16_t oy = (uint16_t)(sp[k * 4 + 2] - soc_ppu_read(s, src + k * 4 + 2));
+		if (!clamped_x(sp[k * 4 + 1])) {
+			if (hx && ox != dx) return 0;
+			dx = ox; hx = 1;
+		}
+		if (!clamped_y(sp[k * 4 + 2])) {
+			if (hy && oy != dy) return 0;
+			dy = oy; hy = 1;
+		}
+	}
+	return any;
+}
+
+/* at vblank, before meta_flush: which remembered RAM copies are on screen */
+static void meta_scan(soc_t *s)
+{
+	uint16_t ctl = IO(R_SP_CTRL);
+	if (!(ctl & 1)) return;
+	int nsp = (ctl >> 8) ? (ctl >> 8) * 4 : 256;
+	if (nsp > 256) nsp = 256;
+	for (int e = 0; e < meta_ram_n; e++) {
+		meta_ram_t *r = &meta_ram[e];
+		int n = (int)r->len / 4, ok = 1;
+		if (r->bank != s->bank || n > nsp) continue;
+		/* the game's copy must still hold the block's characters and
+		   attributes (it may have moved or recoloured it) */
+		for (int k = 0; k < n && ok; k++) {
+			const uint16_t *w = &s->ram[r->dst + k * 4];
+			if (w[0] != soc_ppu_read(s, r->src + k * 4) ||
+			    (w[0] && ((w[3] ^ soc_ppu_read(s, r->src + k * 4 + 3)) & META_A0_MASK))) ok = 0;
+		}
+		if (!ok) continue;
+		for (int i = 0; i + n <= nsp; i++)
+			if (s->spram[0][i * 4] == s->ram[r->dst] && meta_match(s, &s->spram[0][i * 4], r->src, n)) {
+				meta_seen(s, r->src, r->len, r->dst);
+				r->hit = 1;
+				break;
+			}
+	}
 }
 
 /* try to write one queued meta-sprite; returns 1 if done (written or dropped) */
@@ -373,10 +500,14 @@ static int meta_emit(soc_t *s, const meta_t *m)
 	snprintf(path, sizeof path, "%s/metasprites/b%d_%06X_n%d.png", s->harvest_dir, m->bank, m->src, n);
 	if (!png_write_rgba(path, img, W, H)) {
 		hv_files++;
-		if (s->harvest_index)
-			fprintf(s->harvest_index, "metasprite,%s,%d,%llu,src=%06X,sprites=%d,origin=%d:%d,mode=%s\n",
+		if (s->harvest_index) {
+			fprintf(s->harvest_index, "metasprite,%s,%d,%llu,src=%06X,sprites=%d,origin=%d:%d,mode=%s",
 				path, m->bank, (unsigned long long)m->frame, m->src, n, -x0, -y0,
 				(ctl & 2) ? "topleft" : "centre");
+			/* blocks found through a RAM copy name it; DMA'd ones keep the old line */
+			if (m->via) fprintf(s->harvest_index, ",via=ram:%04X", m->via);
+			fputc('\n', s->harvest_index);
+		}
 	}
 	free(img);
 	return 1;
@@ -391,6 +522,7 @@ static void meta_flush(soc_t *s)
 	for (int i = 0; i < meta_n; i++) {
 		meta_t *m = &meta_q[i];
 		if (m->frame + 2 < s->frame) continue;            /* no longer drawn */
+		if (hv_has(m->key)) continue;                     /* the other route wrote it */
 		if (m->frame + 1 >= s->frame && m->run >= META_SETTLE && hv_files < HARVEST_MAX &&
 		    meta_emit(s, m)) { hv_new(m->key); continue; }
 		meta_q[k++] = *m;
@@ -443,7 +575,7 @@ void ppu_render(soc_t *s)
 	uint32_t *fb = s->fb;
 	memset(fb, 0, sizeof(s->fb));
 	track_palette(s);
-	if (s->harvest_dir) { harvest_layers(s); meta_flush(s); }
+	if (s->harvest_dir) { harvest_layers(s); meta_scan(s); meta_flush(s); }
 
 	for (int d = 0; d < 4; d++) {
 		for (int l = 0; l < 3; l++) {

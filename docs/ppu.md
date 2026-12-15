@@ -367,6 +367,26 @@ INFERRED: with 256 sprites on the 16-bit part, SPRITE_NUMBER = n still means 4n 
   "count−1" on this part is UNKNOWN. Check against the game's writes (0x3FF vs 0x400).
   INFERRED: the destination for sprite RAM follows the 0x707E bank.
 
+### 5.6 What the meta-sprite harvest relies on
+The emulator's `-H` composes meta-sprites by finding a ROM block of sprite
+records in sprite RAM (docs/assets.md §1.4). It relies only on these facts, checked
+against [G] and [H]:
+- One sprite is CHARNUM, X, Y, ATTR0 in that order: [G] p.167 (sprite-RAM table,
+  `P_PPU_SPRITEn_CHARNUM` … `_ATTRIBUTE0` at +0 … +6 bytes) and [H] 0x7400–0x7403.
+  The game's 4-word records have the same layout. The ROM block is matched
+  against bank 0 of sprite RAM only (§5.1).
+- CHARNUM[15:0] = 0 disables the sprite ([G] p.240). Such records are not drawn
+  and their other words are not compared.
+- ATTR0 bit fields ([G] p.175): 1:0 COLOR, 3:2 FLIP, 5:4 HS, 7:6 VS, 11:8 PALETTE,
+  13:12 DEPTH, 14 BLD, 15 PB[1]. The match requires 13:12 and 7:0 to be
+  equal. PALETTE, BLD and PB[1] may differ, because games change them in
+  the buffer after copying a frame.
+- X and Y are compared as whole words. A frame moved by one (dx, dy) keeps
+  every record's difference, in both coordinate modes (§5.3). The library
+  clamps coordinates to the top-left mode's available region, (−96, −128) to
+  (415, 375) ([G] p.241–245). A record at one of those limits is left out of the
+  offset test.
+
 ---
 
 ## 6. Priority, depth and transparency
