@@ -114,7 +114,7 @@
 0C0767 sound_set_sfx_volume
 0C0767 ; (guess)
 0C3871 lcd_detect_panel
-0C3871 ; (guess) reads port D bit 4 as input and calls lcd_set_timing_c with mode 1 or 4
+0C3871 ; (guess) reads port D bit 4 as input and calls tv_set_mode_c with mode 1 or 4
 0C391C main_init
 0C391C ; (guess) start-up: handoff_read_on_boot, display/PPU init, battery_reset, exit callback;
 0C391C ; with catalog 0 checks the test-mode key pairs (0+2, 4+5, 4+0x0C, 0x1C+0x1D) as the menu does
@@ -127,9 +127,9 @@
 0C3DF1 ; main's switch default: catalog number > 0x169, or any number in range that this bank has no
 0C3DF1 ; game for (the jump table points those here too) -> catalog 0
 0C6AC6 system_service
-0C6AC6 ; per-frame service, by the flags word copied from hand-off 0x041B: bit 0 display_switch_poll
+0C6AC6 ; per-frame service, by the flags word copied from hand-off 0x041B: bit 0 av_out_poll
 0C6AC6 ; (every 4 frames), bit 1 idle_timer_poll, bit 2 volume_keys_poll
-0C6B05 display_switch_poll
+0C6B05 av_out_poll
 0C6B05 ; (guess) samples port C bit 12 and sets/clears bit 0 of 0x703C accordingly
 0C6B43 idle_timer_poll
 0C6B43 ; counts frames while no button (port C mask 0x0FE3) is pressed; after 24000 frames
@@ -171,7 +171,7 @@
 0C7E40 ; key 0x0C newly pressed (state 3): open or close the exit overlay; counts frames
 0C7EAF stub_empty_c
 0C7EAF ; empty function
-0C8A9E lcd_set_timing
+0C8A9E tv_set_mode
 0C8A9E ; (guess) 0x703C = 0, then 0x7080-0x7088 from a 9-word table row selected by arg 0
 0C8B59 reg703c_bit0_clear
 0C8B59 ; clears bit 0 of 0x703C (meaning unknown)
@@ -181,10 +181,10 @@
 0C8CC7 ; wrapper of reg703c_bit0_clear
 0C8CD3 reg703c_on
 0C8CD3 ; wrapper of reg703c_bit0_set
-0C8CDF lcd_set_timing_default
-0C8CDF ; lcd_set_timing(1, 0, 1)
-0C8CF2 lcd_set_timing_c
-0C8CF2 ; lcd_set_timing(a, b, c)
+0C8CDF tv_set_mode_default
+0C8CDF ; tv_set_mode(1, 0, 1)
+0C8CF2 tv_set_mode_c
+0C8CF2 ; tv_set_mode(a, b, c)
 0C92BE ppu_apply_enable_flags
 0C92BE ; writes P_PPU_Enable 0x707F bit by bit from a settings record (docs/ppu.md 7.4)
 0C936A ppu_init

@@ -157,7 +157,10 @@ The resource's entry in `manifest.json` lists the sets the code loads (`code_loa
   - The three resources at unaligned addresses are bank 0's menu resources at
     0x1A027D, 0x1D5AEF and 0x1DFFD8. All three are referenced by code.
 - (observed) Every bank has a resource at 0x200000.
-  - In bank 0 it is shared: `lcd_set_timing` opens it for most screens.
+  - In bank 0 it is shared by several games' screens (Boxing, Golf, Darts, Find
+    Fault and others). The manifest also lists a few routines whose constants only
+    happen to form 0x200000, such as `tv_set_mode`, which writes TV-encoder
+    registers and calls nothing.
   - In other banks it is often a game's own resource.
 
 ---

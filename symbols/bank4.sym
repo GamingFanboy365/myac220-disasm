@@ -5593,7 +5593,7 @@
 0492C4 ; command through the second argument (code)
 # --- eighth pass: shared shell code and code-shape copies in bank 4 ---
 04FFB4 stub_empty_h
-04FFB4 ; empty function (returns R1 = its frame pointer + 3, never 0), at the same place after lcd_set_timing_c as bank 0's
+04FFB4 ; empty function (returns R1 = its frame pointer + 3, never 0), at the same place after tv_set_mode_c as bank 0's
 04FFB4 ; stub_empty_h with the same code; called by buildroad_init and motorboat_init, which test the result for 0, so their
 04FFB4 ; test always passes (code). Shared shell code, not a game routine
 0805E5 palette_scale_range
@@ -7147,9 +7147,9 @@
 047B46 abs16_c
 047B46 ; (propagated from bank 1 0B1018)
 047B46 ; third copy of abs16: negates the argument slot in place, then returns it (code; 6 callers)
-04FD42 lcd_set_timing
+04FD42 tv_set_mode
 04FD42 ; (propagated from bank 0 0A489F)
-04FD42 ; lcd_set_timing(mode, a, b): writes 9 words from table 0x8143 + 9*mode to the STN LCD registers 0x7080-0x7088 ([H] P_STN_*), then 0x703C = 0xF | (a?0x20) | (b?0x10)
+04FD42 ; tv_set_mode(mode, a, b): writes 9 words from table 0x8143 + 9*mode to the TV encoder registers 0x7080-0x7088 (P_TV1_*, docs/hardware.md; formerly read as STN LCD registers), then 0x703C = 0xF | (a?0x20) | (b?0x10)
 04FDFD reg703c_bit0_clear
 04FDFD ; (propagated from bank 0 0A495A)
 04FDFD ; 0x703C &= ~1 (register not named in [H])
@@ -7162,12 +7162,12 @@
 04FF77 reg703c_on
 04FF77 ; (propagated from bank 0 0A4AD4)
 04FF77 ; wrapper of reg703c_bit0_set
-04FF83 lcd_set_timing_default
+04FF83 tv_set_mode_default
 04FF83 ; (propagated from bank 0 0A4AE0)
-04FF83 ; lcd_set_timing(1, 0, 1)
-04FF96 lcd_set_timing_c
+04FF83 ; tv_set_mode(1, 0, 1)
+04FF96 tv_set_mode_c
 04FF96 ; (propagated from bank 0 0A4AF3)
-04FF96 ; lcd_set_timing_c(mode, a, b): wrapper
+04FF96 ; tv_set_mode_c(mode, a, b): wrapper
 057F8B text_attr_char_width
 057F8B ; (propagated from bank 0 06D2B8)
 057F8B ; text_attr_char_width(attr): 8 << ((attr >> 4) & 3)
@@ -7542,7 +7542,7 @@
 08D61F ; draws both numbers with dev_draw_number (code; what the two numbers select is not pinned down)
 08E062 lcd_detect_panel
 08E062 ; (propagated from bank 1 0C3871)
-08E062 ; (guess) reads port D bit 4 as input and calls lcd_set_timing_c with mode 1 or 4
+08E062 ; (guess) reads port D bit 4 as input and calls tv_set_mode_c with mode 1 or 4
 08E10D main_init
 08E10D ; (propagated from bank 1 0C391C)
 08E10D ; (guess) start-up: handoff_read_on_boot, display/PPU init, battery_reset, exit callback;
@@ -7550,9 +7550,9 @@
 08ECD6 system_service
 08ECD6 ; (propagated from bank 0 0A3829)
 08ECD6 ; per-frame system work: volume keys, auto power-off, port C bit 12 poll (flags in 0x215D)
-08ED15 display_switch_poll
+08ED15 av_out_poll
 08ED15 ; (propagated from bank 0 0A3868)
-08ED15 ; (guess) every 4 frames copies port C bit 12 into 0x703C bit 0
+08ED15 ; every 4 frames copies port C bit 12 (AV-out plug sense, low = plugged) into 0x703C bit 0 (TV encoder on) (code; observed, docs/hardware.md)
 08ED53 idle_timer_poll
 08ED53 ; (propagated from bank 0 0A38A6)
 08ED53 ; counts idle frames in 0x215E while keys (mask 0x0FE3) are released; powers down past 0x5DBF

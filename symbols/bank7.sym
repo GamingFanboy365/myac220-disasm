@@ -2004,7 +2004,7 @@
 026E91 ; wrapper of spu_channel_idle
 03483F lcd_detect_panel
 03483F ; (propagated from bank 1 0C3871)
-03483F ; (guess) reads port D bit 4 as input and calls lcd_set_timing_c with mode 1 or 4
+03483F ; (guess) reads port D bit 4 as input and calls tv_set_mode_c with mode 1 or 4
 0348EA main_init
 0348EA ; (propagated from bank 1 0C391C)
 0348EA ; (guess) start-up: handoff_read_on_boot, display/PPU init, battery_reset, exit callback;
@@ -2035,9 +2035,9 @@
 03721B system_service
 03721B ; (propagated from bank 0 0A3829)
 03721B ; per-frame system work: volume keys, auto power-off, port C bit 12 poll (flags in 0x215D)
-03725A display_switch_poll
+03725A av_out_poll
 03725A ; (propagated from bank 0 0A3868)
-03725A ; (guess) every 4 frames copies port C bit 12 into 0x703C bit 0
+03725A ; every 4 frames copies port C bit 12 (AV-out plug sense, low = plugged) into 0x703C bit 0 (TV encoder on) (code; observed, docs/hardware.md)
 037298 idle_timer_poll
 037298 ; (propagated from bank 0 0A38A6)
 037298 ; counts idle frames in 0x215E while keys (mask 0x0FE3) are released; powers down past 0x5DBF
@@ -2099,9 +2099,9 @@
 03BF36 stub_empty_c
 03BF36 ; (propagated from bank 0 0A4540)
 03BF36 ; empty function
-03C568 lcd_set_timing
+03C568 tv_set_mode
 03C568 ; (propagated from bank 0 0A489F)
-03C568 ; lcd_set_timing(mode, a, b): writes 9 words from table 0x8143 + 9*mode to the STN LCD registers 0x7080-0x7088 ([H] P_STN_*), then 0x703C = 0xF | (a?0x20) | (b?0x10)
+03C568 ; tv_set_mode(mode, a, b): writes 9 words from table 0x8143 + 9*mode to the TV encoder registers 0x7080-0x7088 (P_TV1_*, docs/hardware.md; formerly read as STN LCD registers), then 0x703C = 0xF | (a?0x20) | (b?0x10)
 03C623 reg703c_bit0_clear
 03C623 ; (propagated from bank 0 0A495A)
 03C623 ; 0x703C &= ~1 (register not named in [H])
@@ -2114,12 +2114,12 @@
 03C79D reg703c_on
 03C79D ; (propagated from bank 0 0A4AD4)
 03C79D ; wrapper of reg703c_bit0_set
-03C7A9 lcd_set_timing_default
+03C7A9 tv_set_mode_default
 03C7A9 ; (propagated from bank 0 0A4AE0)
-03C7A9 ; lcd_set_timing(1, 0, 1)
-03C7BC lcd_set_timing_c
+03C7A9 ; tv_set_mode(1, 0, 1)
+03C7BC tv_set_mode_c
 03C7BC ; (propagated from bank 0 0A4AF3)
-03C7BC ; lcd_set_timing_c(mode, a, b): wrapper
+03C7BC ; tv_set_mode_c(mode, a, b): wrapper
 03C824 ppu_apply_enable_flags
 03C824 ; (propagated from bank 0 0A50A8)
 03C824 ; ppu_apply_enable_flags(10 flags): writes P_PPU_Enable 0x707F bit by bit (bits 0,2,3,4,5,6,7,8,9, 11:10)

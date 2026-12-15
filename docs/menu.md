@@ -172,4 +172,7 @@ They look like a developer test selector. See [the menu's unused content](../wik
   [0x215B] ([0x2161] in bank 3) and call `exit_to_catalog`; five (125, 141, 142, 352, 356) first check
   the previous catalog and, coming from game N, exit onward, otherwise stop the music and go to N.
   So the twins look like "after game N" / "go to game N" routing entries.
-- 0x7840's role. The stub keeps only its bit 0.
+- 0x7840 is the memory pin-enable register (P_Mem_Ctrl on the sibling GPL162002A): keeping only
+  bit 0 turns the chip-select 1–4 pins into GPIO, and 0x7841 bit 8 frees port D bit 15. This is
+  read from sibling documents, not checked on this chip; see
+  [hardware.md](hardware.md#memory-controller-0x78200x7841).

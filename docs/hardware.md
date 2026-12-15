@@ -404,7 +404,7 @@ P_TV1_CTRL bits ([G] p.529–530): bit 0 TVEN, bits 3:1 TVSTD (7 = user-defined)
 bits 6:5 resolution (0 QVGA 320×240, 1 HVGA 640×240, 2 D1, 3 colour bar). "When TVSTD is
 changed, TVEN must be disabled first" (Note 2).
 
-`lcd_set_timing(mode, a, b)` (0x0A489F; a TV set-up, despite the name) *(code)*:
+`tv_set_mode(mode, a, b)` (0x0A489F; named `lcd_set_timing` until the TV registers were identified) *(code)*:
 
 1. 0x703C = 0 (TV off, as Note 2 asks).
 2. Nine words from the table at 0x8143 + 9 × mode to 0x7080–0x7088.
@@ -412,8 +412,8 @@ changed, TVEN must be disabled first" (Note 2).
    non-interlaced and HVGA.
 
 Every caller passes a = 0, b = 1, so 0x703C = **0x001F**: TV on, QVGA, non-interlaced. This is
-the P_TV1_CTRL value [G] p.535 recommends for "QVGA (Non-interlaced)" *(observed: trace
-0x7080 = 0x815E … 0x7088 = 0x2100)*.
+the P_TV1_CTRL value [G] p.535 recommends for "QVGA (Non-interlaced)". The menu's `-t` trace
+shows the writes of entry 1 (0x7080 = 0x815E … 0x7088 = 0x2100) *(observed)*.
 
 Table 0x8143 (bank 0) and [G]'s recommended QVGA values (p.535–536):
 
@@ -443,7 +443,7 @@ Callers *(code)*:
 
 ### AV-out sense: port C bit 12
 
-`display_switch_poll` (0x0A3868) runs every 4 frames while 0x215D bit 0 is set. It makes port C
+`av_out_poll` (0x0A3868) runs every 4 frames while 0x215D bit 0 is set. It makes port C
 bit 12 an input and reads it. Low → 0x703C bit 0 = 1 (TV on); high → bit 0 = 0 *(code)*. The two
 empty functions it calls around the switch (0x082816, 0x08281D) do nothing, so the LCD stays
 on. `power_off` (0x0A3BA2) and `boot_relaunch` (0x0A6536) turn TVEN off first.

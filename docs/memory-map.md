@@ -8,6 +8,9 @@ Status of each entry:
 
 - *confirmed*: seen in the in-house emulator (memory watch, RAM dump or I/O trace).
 - `code 0xADDR`: read from the disassembly; the address is the routine (bank 0 unless stated).
+- *(vendor doc)*: name and meaning from a GeneralPlus document for a sibling chip, matched by
+  address and by the values the ROM writes (sources and pages in
+  [hardware.md](hardware.md#sources)). No GPL16250 document is known.
 - INFERRED: a reasoned guess; not checked.
 - UNKNOWN: the ROM uses it, but its meaning is not known.
 
@@ -48,7 +51,10 @@ Status of each entry:
 
 ## 2. I/O registers used by the ROM (0x7000–0x7FFF)
 
-Vendor names are given only where another doc in `docs/` gives them. "Trace" means the
+Vendor names are given only where another doc in `docs/` gives them. The tags [G] (GPL32900A
+guide) and [H] (GPL951 header) are those of [ppu.md](ppu.md); the system-control names
+(0x7807–0x7841) come from the GPL162002A guide and the GPL162004A/162005A code reference
+([hardware.md "Sources"](hardware.md#sources)). "Trace" means the
 register showed up in the emulator's I/O trace (menu and eight games).
 
 | Address | Name | Use in this ROM | Doc | Status |
@@ -58,31 +64,31 @@ register showed up in the emulator's I/O trace (menu and eight games).
 | 0x7020–0x7022 | P_Segment_Tx1/Tx2/Sp | Character data segments, low halves | [ppu.md §3.3](ppu.md) | *confirmed* (trace) |
 | 0x702A | P_Blending | Blend level | [ppu.md §7.1](ppu.md) | *confirmed* (trace) |
 | 0x702B–0x702D | — | Segment high halves | [ppu.md §0](ppu.md) | *confirmed* (trace) |
-| 0x703C | — | Bit 0 follows port C bit 12 (code 0x0A3829); also written by `lcd_set_timing` 0x0A489F | [hardware.md](hardware.md#port-c-buttons-active-low) | UNKNOWN |
+| 0x703C | P_TV1_CTRL ([G] /4) | TV encoder control. `tv_set_mode` (0x0A489F) writes 0, then 0x001F (TV on, user-defined standard, non-interlaced QVGA); `av_out_poll` (0x0A3868) sets bit 0 (TVEN) while port C bit 12 is low | [hardware.md](hardware.md#tv-encoder-0x703c-and-0x70800x7088) | *(vendor doc)*, *confirmed* (trace; bit 12 held low → 0x001F) |
 | 0x7042 | P_Sp_Control | Sprite control | [ppu.md §5.4](ppu.md) | *confirmed* (trace) |
 | 0x7050–0x7059, 0x705B | P_TFT_Base = 0x7050 | LCD controller set-up (code 0x04FE4B) and command/data pairs 0x705B, 0x7050 (code 0x08291F). Not reached in emulator runs | [ppu.md §8](ppu.md) | code |
 | 0x7062, 0x7063 | P_PPU_IRQ_Control/Status | PPU IRQ enable; frame handler acks 0x7063 (code 0x00800B) | [ppu.md §7.3](ppu.md) | *confirmed* (trace) |
-| 0x706C–0x706F | — | Written once by LCD set-up (code 0x04FF1F) | — | UNKNOWN |
+| 0x706C–0x706F | P_TFT_V_Show_Start, V_Show_End, H_Show_Start, H_Show_End ([H]; [G] TFT1_VS/HS_START/END) | TFT show window, 0 = off. Set by config-record tags 0x13, 0x14, 0x18, 0x19 in `lcd_panel_init` (code 0x04FF1F). Not reached in emulator runs | [hardware.md](hardware.md#tft-show-window-0x706c0x706f) | *(vendor doc)*, code |
 | 0x7070–0x7072 | P_SPDMA_* | Sprite DMA from the RAM buffers (code 0x00800B) | [ppu.md §5.5](ppu.md) | *confirmed* (trace) |
 | 0x707E | P_PPU_RAM_Bank | 1 then 0 around the two sprite DMAs (code 0x00800B) | [ppu.md §7.5](ppu.md) | *confirmed* (trace) |
 | 0x707F | P_PPU_Enable | PPU enable; bit 6 tested (code 0x0A5256) | [ppu.md §7.4](ppu.md) | *confirmed* (trace) |
-| 0x7080–0x7088 | — | Written by `lcd_set_timing` (code 0x0A489F), menu only | — | UNKNOWN |
-| 0x70B0 | — | Bit 0 cleared by `text_layer_init` (code 0x06D8EC) | — | UNKNOWN |
+| 0x7080–0x7088 | P_TV1_SATURATION … P_TV1_VIDEODAC ([G] /4) | TV encoder settings: nine words from the table at 0x8143 (NTSC entry 1 or PAL entry 4 by port D bit 4). Values match [G]'s recommended ones; the subcarrier bytes give 3.579545 / 4.433619 MHz. [H]'s STN names for 0x7080–0x7086 do not fit | [hardware.md](hardware.md#tv-encoder-0x703c-and-0x70800x7088) | *(vendor doc)*, *confirmed* (trace, menu) |
+| 0x70B0 | — | Bit 0 cleared by `text_layer_init` (code 0x06D8EC; bank 1 0x082CD0). Not in [H]; /4 gives a camera-sensor register of [G], which does not fit | [hardware.md](hardware.md#0x70b0-still-unknown) | UNKNOWN |
 | 0x70B4–0x70B7 | — | High halves of the Tx1/Tx2 N_PTR and A_PTR | [ppu.md §1.4](ppu.md) | *confirmed* (trace) |
 | 0x7100–0x71FF | — | Line offset RAM; 0x100 words written | [ppu.md §1.6](ppu.md) | *confirmed* (trace) |
 | 0x7300–0x73FF | — | Palette RAM, DMA from 0x204A or 0x1500 | [ppu.md §4](ppu.md) | *confirmed* (trace) |
 | 0x7400–0x77FF | — | Sprite RAM (two halves, 0x707E) | [ppu.md §5.1](ppu.md) | *confirmed* (trace) |
-| 0x7807 | — | 0x8418 at start-up (0x00F800) and in the sleep stub (0x0A738C) | — | UNKNOWN |
-| 0x7808 | — | 0x22 in the sleep stub | — | UNKNOWN |
-| 0x780E | — | 0xA00A in the sleep stub powers the system down | [hardware.md](hardware.md#port-b-power-and-battery-sense) | code 0x0A738C |
-| 0x780F | — | Status; start-up polls bits 2:0 (≠ 0, then = 2). Read 0x0002 in the emulator | — | UNKNOWN |
-| 0x7810 | P_BankSwitch | Data page register (section 1) | [spu.md §2.6](spu.md) | code 0x08539F |
-| 0x7817 | — | 0x20 at start-up, 0x10 in the sleep stub | — | UNKNOWN |
-| 0x7819 | — | Start-up writes 2, waits for bit 1 clear, writes 0x1D then 0x11, waits for bit 0 | — | UNKNOWN |
-| 0x7820–0x7824 | — | Start-up: 0x7820 = 0x7F8B, 0x7821–0x7824 = 0x0047. The test-mode checksum code sets 0x7820 = 0xFF8D before reading flash (0x00ED92) | — | UNKNOWN (INFERRED: bus or flash timing) |
-| 0x782D | — | Start-up sets the low nibble to 5 | — | UNKNOWN |
-| 0x7840 | — | Launch stub keeps only bit 0 | [menu.md](menu.md#launch-sequence) | UNKNOWN |
-| 0x7841 | — | 0x01FF means cold boot (code 0x0A6543); launch stub keeps the low byte | [menu.md](menu.md#launch-sequence) | code (the emulator assumes 0x01FF at power-on) |
+| 0x7807 | P_Clock_Ctrl | 0x8418 at start-up (0x00F800) and in the sleep stub (0x0A738C): fast PLL on, CLK96M, DA/AD PLL on, no 32 kHz output, divider 1 | [hardware.md](hardware.md#clock-start-up) | *(vendor doc)*, *confirmed* (trace) |
+| 0x7808 | P_LVR_Ctrl | 0x22 in the sleep stub: bit 1 turns the low-voltage reset off; bit 5 UNKNOWN | [hardware.md](hardware.md#power-down-sleep-stub) | *(vendor doc)*, code 0x0A73E4 |
+| 0x780E | P_SLEEP | 0xA00A in the sleep stub: all clocks stop; wake-up resets the system | [hardware.md](hardware.md#power-down-sleep-stub) | *(vendor doc)*, code 0x0A738C |
+| 0x780F | P_Power_State | Bits 2:0 = power state; start-up waits for ≠ 0 (not "clock change"), then for 2 (fast PLL). Read 0x0002 in the emulator | [hardware.md](hardware.md#clock-start-up) | *(vendor doc)*, *confirmed* (trace) |
+| 0x7810 | P_BankSwitch | Bank n shows physical words n × 0x200000 at CPU 0x200000–0x3FFFFF; default 1 (section 1) | [hardware.md](hardware.md#memory-controller-0x78200x7841), [spu.md §2.6](spu.md) | *(vendor doc)*, code 0x08539F |
+| 0x7817 | P_PLLN | PLL = value × 3 MHz: 0x20 = 96 MHz at start-up, 0x10 = 48 MHz in the sleep stub | [hardware.md](hardware.md#clock-start-up) | *(vendor doc)*, *confirmed* (trace) |
+| 0x7819 | P_Cache_Ctrl | Instruction cache: start-up clears it (2, waits for bit 1 = 0), writes 0x1D then 0x11 (burst, enable), waits for bit 0 | [hardware.md](hardware.md#instruction-cache-0x7819) | *(vendor doc)* (GPL951 header only), *confirmed* (trace) |
+| 0x7820–0x7824 | P_MCS0_Ctrl … P_MCS4_Ctrl | Chip-select size, device type and wait states. 0x7820 = 0x7F8B: 8 M words (one 16 MiB bank), NOR flash, 12 SYSCLK per access. 0x7821–0x7824 = 0x0047. The test-mode checksum sets 0x7820 = 0xFF8D (16 M words, 14 cycles) before reading flash (0x00ECE3) | [hardware.md](hardware.md#memory-controller-0x78200x7841) | *(vendor doc)*, *confirmed* (trace) |
+| 0x782D | P_RAW_WAR | "Write/Read Timing". Start-up sets bits 3:0 to 5; bit layout UNKNOWN | [hardware.md](hardware.md#register-summary) | *(vendor doc)* (name only), code 0x00F803 |
+| 0x7840 | P_Mem_Ctrl | Memory pin enables (MCS0–MCS4, RD, WE). Launch stub keeps only bit 0 (MCS0), freeing the chip-select pins on port D | [hardware.md](hardware.md#memory-controller-0x78200x7841), [menu.md](menu.md#launch-sequence) | *(vendor doc)*, code 0x0A76C2 |
+| 0x7841 | P_Addr_Ctrl | Address-pin enables. 0x01FF (power-on value) means cold boot (code 0x0A6543); the launch stub clears bit 8, INFERRED: the pin shared with port D bit 15 (bank bit 0) | [hardware.md](hardware.md#memory-controller-0x78200x7841), [menu.md](menu.md#launch-sequence) | *(vendor doc)* name, code (the emulator assumes 0x01FF at power-on) |
 | 0x7860–0x7863 | port A | Only in the serial-bus pin table (code 0x08E0C0); not accessed | [hardware.md](hardware.md#gpio) | code |
 | 0x7868–0x786B | port B | Battery and power sense; serial-bus lines (bits 5, 6) | [hardware.md](hardware.md#port-b-power-and-battery-sense) | *confirmed* (trace) |
 | 0x786C | — | Read and written back by `sbus_set_line` (code 0x08DFC0): the serial-bus driver keeps its line masks as 32-bit values and writes the high half (0) to the register after port B's attribute register. No other use | [hardware.md](hardware.md#serial-bus-on-port-b) | code, *observed* |
@@ -303,9 +309,12 @@ Example (*confirmed*, `-c 29`, Ice Hockey, bank 3): the catalog number 29 is in 
 
 ## Open questions
 
-- Meaning of the system registers 0x7807, 0x7808, 0x780F, 0x7817, 0x7819, 0x7820–0x7824,
-  0x782D and 0x7840, and of 0x703C, 0x706C–0x706F, 0x7080–0x7088 and 0x70B0.
-- Exactly what 0x7810 pages (section 1).
+- Meaning of 0x70B0, the bit layout of 0x782D (P_RAW_WAR), bit 5 of the 0x7808 write, and why
+  start-up writes 0x7819 twice (0x1D, then 0x11). The other system, TV and TFT registers are
+  named from sibling-chip documents in [hardware.md](hardware.md#system-control-clock-and-memory-controller);
+  none of it is checked against a GPL16250 document.
+- Whether 0x7810 behaves on the GPL16250 as on the GPL162002A (section 1). No run checked so
+  far selected a bank other than the default, so it has not been tested.
 - The serial bus uses port B bits 5 (SCL) and 6 (SDA), the same pins [hardware.md](hardware.md)
   gives as battery and power sense. How the board shares the pins is not known; see
   [hardware.md "Serial bus on port B"](hardware.md#serial-bus-on-port-b) for the protocol and the
@@ -313,4 +322,6 @@ Example (*confirmed*, `-c 29`, Ice Hockey, bank 3): the catalog number 29 is in 
 - Bank 0 0x2157–0x2164 and 0x2043: no direct references; bank 3's six extra words at
   0x2044–0x2049.
 - Meanings of the SPU tables 0x1E03–0x1E52 and 0x1F25–0x1FD6.
-- Whether RAM above 0x2FFF exists on the real chip.
+- Whether RAM above 0x2FFF exists on the real chip. The sibling GPL162004A has 28 K words of
+  SRAM at 0x0000–0x6FFF (datasheet V0.5 p.11; see [hardware.md "Sources"](hardware.md#sources)),
+  which would cover it, but that is another chip.
