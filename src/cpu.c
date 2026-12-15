@@ -18,12 +18,14 @@ static inline uint16_t rd(cpu_t *c, uint32_t a)
 {
 	a &= 0x3fffff;
 	if (c->wait) c->cycles += c->wait(c->ctx, a, 0);
+	if ((a & 0x3ff000) == 0x7000) c->fx++;
 	return c->read(c->ctx, a);
 }
 static inline void wr(cpu_t *c, uint32_t a, uint16_t v)
 {
 	a &= 0x3fffff;
 	if (c->wait) c->cycles += c->wait(c->ctx, a, 0);
+	c->fx++;
 	c->write(c->ctx, a, v);
 }
 
@@ -926,10 +928,76 @@ int cpu_step(cpu_t *c)
 	return 1;
 }
 
+/* Idle-loop skipping.
+ *
+ * Programs spend most of a frame in short loops that poll RAM until an
+ * interrupt handler changes it (the menu's frame wait at 0x0A6E71 in
+ * bank 0 runs about 60,000 times a frame).  Within one cpu_run_until
+ * call nothing outside the CPU changes: the SoC updates the interrupt
+ * lines, the SPU and the PPU only between calls.  So when an iteration
+ * of a loop wrote nothing, read no I/O register and brought the CPU
+ * back to exactly the state it started in (cycle counter aside), every
+ * further iteration up to `end` would do the same, and they can be
+ * skipped by advancing the cycle counter by whole iterations.  The
+ * last, partial iteration still runs instruction by instruction, so
+ * the result is the same as stepping every instruction.
+ *
+ * A loop is recognised at a backward jump or branch: its target is the
+ * anchor, and the CPU state is compared at successive arrivals there. */
+struct cpu_snap {
+	uint16_t r[16], fr, shadow[5], sb_ctx[3];
+	int depth, in_fiq, halted;
+	uint16_t irq_lines;
+	int fiq_line;
+	struct cpu_pipe pipe;
+};
+
+static void take_snap(const cpu_t *c, struct cpu_snap *s)
+{
+	memset(s, 0, sizeof(*s));
+	memcpy(s->r, c->r, sizeof(s->r));
+	s->fr = c->fr;
+	memcpy(s->shadow, c->shadow, sizeof(s->shadow));
+	memcpy(s->sb_ctx, c->sb_ctx, sizeof(s->sb_ctx));
+	s->depth = c->depth;
+	s->in_fiq = c->in_fiq;
+	s->halted = c->halted;
+	s->irq_lines = c->irq_lines;
+	s->fiq_line = c->fiq_line;
+	s->pipe = c->pipe;
+}
+
 void cpu_run_until(cpu_t *c, uint64_t end)
 {
-	while (c->cycles < end && !c->halted)
+	if (c->noskip || c->nodcache || c->hook) {
+		while (c->cycles < end && !c->halted)
+			cpu_step(c);
+		return;
+	}
+	uint32_t anchor = 0xffffffff, anchor_fx = 0;
+	uint64_t anchor_cycles = 0;
+	struct cpu_snap snap, now;
+	while (c->cycles < end && !c->halted) {
+		uint32_t from = cpu_pc22(c);
 		cpu_step(c);
+		uint32_t to = cpu_pc22(c);
+		if (to >= from) continue;
+		if (to == anchor && c->fx == anchor_fx) {
+			take_snap(c, &now);
+			if (!memcmp(&now, &snap, sizeof(now))) {
+				uint64_t per = c->cycles - anchor_cycles;
+				if (per && c->cycles < end) {
+					uint64_t n = (end - 1 - c->cycles) / per;
+					c->cycles += n * per;
+				}
+			} else memcpy(&snap, &now, sizeof(now));
+		} else {
+			anchor = to;
+			take_snap(c, &snap);
+		}
+		anchor_fx = c->fx;
+		anchor_cycles = c->cycles;
+	}
 }
 
 void cpu_run(cpu_t *c, uint64_t cycles)

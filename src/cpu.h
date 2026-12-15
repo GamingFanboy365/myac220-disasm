@@ -44,6 +44,12 @@ struct cpu {
 	   read watchpoints, which must see every fetch). */
 	uint32_t code_gen;
 	int nodcache;
+	/* idle-loop skipping in cpu_run_until (also a speed-up only):
+	   fx counts the accesses that could have an effect outside the
+	   CPU (every write, every read of I/O space); noskip turns the
+	   skipping off */
+	uint32_t fx;
+	int noskip;
 	/* the last CPU_HIST instruction addresses, for crash reports */
 #define CPU_HIST 64
 	uint32_t hist[CPU_HIST];

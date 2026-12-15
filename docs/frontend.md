@@ -112,10 +112,16 @@ stereo samples per frame at 48 kHz (src/spu.c). The frontend queues each frame's
 `SDL_QueueAudio` and waits while more than 3 frames of sound are queued, so the audio device's
 clock paces the machine and picture and sound cannot drift apart (about 60-70 ms of audio
 latency). Without audio, or if the device stops taking samples, a 60 Hz timer paces it. The
-machine needs about 1.6 x 10^6 CPU cycles per frame (96 MHz / 60). On the cloud container
-this was developed on, the core runs 74-88 frames per second (Swim, Crazy Moto, the menu)
-with the vendor cycle counts and its decoded-instruction cache, so about 25 % above real time;
-a host that cannot run it at full speed plays slower and the sound breaks up.
+machine needs about 1.6 x 10^6 CPU cycles per frame (96 MHz / 60). Two speed-ups in the core
+leave the results unchanged: a decoded-instruction cache, and idle-loop skipping (src/cpu.c,
+`cpu_run_until`): when a loop iteration wrote nothing, read no I/O register and left the CPU
+exactly as it found it, the rest of the scanline is skipped in whole iterations, since nothing
+outside the CPU changes within one. Most programs wait for the next frame in such a loop (the
+menu's runs about 60,000 times a frame). On the cloud container this was developed on, the
+headless core runs the menu at about 390 frames per second with skipping and 82 without
+(Ice Hockey 457 / 83, Heroic Prince 350 / 80, Tennis 237 / 73). A host that cannot run it at
+full speed plays slower and the sound breaks up. `MYAC_NOSKIP=1` (headless runner) turns the
+skipping off, to check that it changes nothing.
 
 The SPU writes its output to a stdio stream (`s->spu.wav`); the frontend points that at a
 temporary file and reads each frame's samples back, so the core is unchanged.

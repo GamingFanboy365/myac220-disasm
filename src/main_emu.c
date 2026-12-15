@@ -288,6 +288,9 @@ int main(int argc, char **argv)
 		if (*e == '-') s.rwatch_hi = strtoul(e + 1, 0, 16);
 		s.cpu.nodcache = 1;     /* the watch must see instruction fetches too */
 	}
+	/* MYAC_NOSKIP: step every instruction of idle loops (for checking
+	   that skipping them changes nothing) */
+	if (getenv("MYAC_NOSKIP")) s.cpu.noskip = 1;
 	s.dma_break = getenv("MYAC_DMA_BREAK") ? strtoul(getenv("MYAC_DMA_BREAK"), 0, 16) : 0xffffffff;
 
 	long start = (long)s.frame, end = start + frames;

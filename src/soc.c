@@ -98,6 +98,28 @@ int soc_load_rom(soc_t *s, const char *path)
 	for (uint32_t i = 0; i < s->rom_words; i++)
 		s->rom[i] = buf[2 * i] | (buf[2 * i + 1] << 8);   /* file is little-endian words */
 	free(buf);
+	/* Every bank's reset vector (flash word 0xFFF7) is 0xF800, crt0_reset
+	   (docs/memory-map.md).  A dump read with a chip programmer often has
+	   the two bytes of each word the other way round; recognise that by the
+	   vector and swap the whole image back, so either form works. */
+	if (s->rom_words > 0xFFF7 && s->rom[0xFFF7] != 0xF800) {
+		if (s->rom[0xFFF7] == 0x00F8) {
+			for (uint32_t i = 0; i < s->rom_words; i++)
+				s->rom[i] = (uint16_t)((s->rom[i] >> 8) | (s->rom[i] << 8));
+			fprintf(stderr, "%s: bytes in each word are swapped (big-endian dump); "
+				"swapped back while loading\n", path);
+		} else
+			fprintf(stderr, "%s: reset vector at word 0xFFF7 is %04X, not F800; "
+				"this does not look like a My Arcade Go Gamer Portable flash image\n",
+				path, s->rom[0xFFF7]);
+	}
+	/* a full dump is 128 MiB (8 banks of 16 MiB); a single-game image
+	   from tools/extract_games.py is one 16 MiB bank */
+	if (s->rom_words && s->rom_words != 8u * 0x800000 && s->rom_words != 0x800000)
+		fprintf(stderr, "%s: %ld bytes, neither 128 MiB (a full dump) nor 16 MiB "
+			"(a single-game image); %s\n", path, len, s->rom_words < 8u * 0x800000
+			? "games in banks past the end of the file will not run"
+			: "only the first 128 MiB are used");
 	return 0;
 }
 
