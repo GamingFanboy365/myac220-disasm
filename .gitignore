@@ -22,3 +22,7 @@ frames/
 # Python caches
 __pycache__/
 *.pyc
+
+# Frontend savestates and screenshots (made from your ROM)
+*.state
+screenshots/

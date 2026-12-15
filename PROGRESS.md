@@ -61,7 +61,7 @@ tool reports (bank 3 0x040051, and the x/y map-view scroll pair bank 1 0x084596 
 - [x] Timers: no game or the menu uses them (all timer IRQ vectors point at a lone RETI; no timer register is touched). The uneven game clocks come from the games' own code; see docs/hardware.md "Time sources and game clocks"
 - [x] IRQ sources other than vblank (IRQ4 SPU beat; IRQ0–3, 6, 7 and FIQ are unused by the ROM)
 - [x] I2C / EEPROM save data: no game saves anything. The only serial device is a configuration store at I2C address 0x7A on port B bits 5/6, read and written back once at the menu's cold start (settings: volumes, volume-key swap, LCD setup); modelled in `src/eeprom.c` (`-E FILE`). See docs/hardware.md "Serial bus on port B"
-- [ ] SDL / interactive frontend
+- [x] SDL / interactive frontend (`make sdl` -> `build/myac220sdl`, [docs/frontend.md](docs/frontend.md)): window with integer scaling and fullscreen, sound paced by the audio device, keyboard and game controller, savestate hotkeys, pause, frame advance, fast forward, screenshots; the runner's launch options. Frames and WAV byte-identical to `myac220emu` with the same input (tested headless with SDL's dummy drivers; not yet tried with a real display, speakers or controller)
 - [ ] Cycle-accurate timing
 - [x] Savestates (`-S FILE[@N]`, `-L FILE`; versioned chunked format in `soc_save_state`; resumed runs give identical PNG frames and WAV)
 
