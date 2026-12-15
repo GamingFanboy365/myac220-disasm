@@ -38,7 +38,14 @@ the menu, with no crash. Two faults were seen *(observed in the emulator, not on
 Neither looks bad enough to explain the removal on its own.
 
 Not known: why they are hidden. The menu has 220 list entries, matching the "220 in 1" on the
-box, so the lists may simply have been cut to that number.
+box, so the lists may simply have been cut to that number. Family Sport was sold in several
+revisions with 41 to 220 games, so one shared game library with a per-product list is plausible
+*(inferred)*. At least three of the five (Diamond Forest, FreeCell, Gold Miner) are listed by a fan
+wiki among Family Sport games that the developer MOMA later re-made for other consoles, so they
+were known Family Sport titles and not unfinished extras.
+Sources (fan-run wikis, unverified; checked 2026-12-15):
+[Family Sport series](https://bootleggames.fandom.com/wiki/Family_Sport_series),
+[MOMA](https://bootleggames.fandom.com/wiki/MOMA).
 
 ## Name strings with no game slot
 
@@ -85,7 +92,9 @@ taken out of this release. That is a hypothesis, not something the ROM shows.
 Two screens in the menu bank are never called: a picture of a hand holding a motion remote by
 its wrist strap ("Note: Hold the controller…", 0x0A3BDF) and a warning not to hit people while
 swinging the remote (0x0A6A1F), which leads to a "FAMILY SPORT 220 in 1 / PRESS A BUTTON" title.
-This unit has only buttons. Evidence, how to show them with `MYAC_PATCH`, and the finished but
+This unit has only buttons. Fan wikis describe Family Sport as Shenzhen Senca Technology's
+game series, first sold around 2008 on Wii-style consoles with motion remotes, so these screens are
+most likely left over from those builds *(inferred)*. Evidence, how to show them with `MYAC_PATCH`, and the finished but
 switched-off Basketball settings screen are in
 [unused-content-games.md](../unused-content-games.md#confirmed-finds).
 

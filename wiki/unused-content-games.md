@@ -85,11 +85,21 @@ hidden behind it.
 
 The unit has only buttons, yet the menu bank holds a motion-remote grip picture and a swing
 warning that leads to a "FAMILY SPORT 220 in 1" title, the name this collection already carries.
-So the same menu software was probably also used for, or built from, a motion-controlled
-"Family Sport" console *(inferred)*. A web search (2026-12-08) found no such product under that
-name; motion-controlled TV plug-and-play consoles with similar game counts do exist (e.g.
-Lexibook's "Plug N' Play Motion", whose listings mention 200+ games), but nothing links them to
-this ROM.
+Outside sources explain this. "Family Sport" is a multi-game software series by Shenzhen Senca
+Technology, which first appeared around 2008 on Wii-style TV consoles with motion remotes and later
+spread to handhelds; revisions with 41 to 220 games are known, built first for Sunplus SPG2xx and
+later for GeneralPlus GPL162xx chips. A handheld wiki names this unit's set as Senca's Family
+Sport 220-in-1. So the grip picture and swing warning are most likely left over from the TV
+(motion-remote) builds of the same software *(inferred from those sources; nothing in the ROM names
+Senca)*. Many of this ROM's game titles (Crazy Push, Cups Changing, Pirate Landing, Shudu, Find
+Fault, Monkeys, Gold Miner, Diamond Forest, FreeCell...) appear in a fan wiki's list of
+Family Sport games that the developer MOMA later re-made for newer consoles, which fits.
+
+Sources (fan-run wikis, so unverified; checked 2026-12-15):
+[Family Sport series](https://bootleggames.fandom.com/wiki/Family_Sport_series),
+[Shenzhen Senca Technology](https://bootleggames.fandom.com/wiki/Shenzhen_Senca_Technology_Co.,_Ltd),
+[MOMA](https://bootleggames.fandom.com/wiki/MOMA),
+[Handhelds Wiki: My Arcade Go Gamer Portable (Family Sport 220-in-1)](https://handhelds.wiki/My_Arcade_Go_Gamer_Portable_(Family_Sport_220-in-1)).
 
 ### Glide Object: an unused in-game main menu (bank 3)
 
@@ -401,8 +411,8 @@ The weaker list (switches that also have computed stores, 285 of them) mostly re
 
 - The single unreached routines in the table above have not been run. Making them run means
   finding their arguments and the state they expect, game by game.
-- Whether the three menu-bank screens point to a specific motion-controlled product needs outside
-  sources; nothing in this repository identifies one.
+- Which Family Sport TV console (if any single one) the motion-remote screens were made for: the
+  sources above name the series, not a model.
 - Balance Ball's hole rule: why the ball crossed the bottom-left hole without effect in both
   scripted runs.
 - Unused entries in the sound, sprite and text tables: the tool lists the constant sound numbers
