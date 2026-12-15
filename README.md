@@ -22,12 +22,12 @@ those stay out of the repository like everything else in the ROM.
 <!-- progress:start -->
 ## Progress
 
-**Overall: 96%** `[###################-]`
+**Overall: 97%** `[###################-]`
 
 | Area | Weight | Done | What is measured |
 |------|-------:|-----:|------------------|
 | Disassembly | 40% | 100% | routines found by `myac220dasm` in all 8 banks that have a name in `symbols/bankN.sym` (12641 / 12641 routines named) |
-| Emulator | 30% | 92% | checklist in [PROGRESS.md](PROGRESS.md#emulator-weight-30) (16.5 / 18 items) |
+| Emulator | 30% | 94% | checklist in [PROGRESS.md](PROGRESS.md#emulator-weight-30) (17 / 18 items) |
 | Documentation and tools | 30% | 95% | checklist in [PROGRESS.md](PROGRESS.md#documentation-and-tools-weight-30) (10.5 / 11 items) |
 
 Measured with `tools/progress.py` on 2026-12-15; run it yourself with your own ROM dump (`tools/progress.py --rom ROM`).

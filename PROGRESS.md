@@ -57,7 +57,7 @@ tool reports (bank 3 0x040051, and the x/y map-view scroll pair bank 1 0x084596 
 - [x] Low-battery and power-sense GPIO
 - [x] All 21 main-menu entries launch
 - [x] All 220 menu entries launch (`-c N` sweep: each stays in its program; 24 checked by eye)
-- [~] SPU audio (`src/spu.c`: PCM, ADPCM, envelopes, beat IRQ, WAV output; ADPCM36 and the exact compressor still to do; song-loop dropout fixed: a beat-counter write of 0 with the IRQ enabled now raises the beat IRQ)
+- [x] SPU audio (`src/spu.c`: PCM, ADPCM, envelopes, beat IRQ, WAV output; the compressor per the vendor guides (every game runs it with the same settings: peak, threshold 1/64, ratio 1/7, 3 ms attack), with its undocumented details marked ASSUMPTION in docs/spu.md. ADPCM36 is not needed: no sample header in the ROM has the ADPCM36 flag and no run selects it (all 220 entries traced); a channel started in that mode stops and is logged, because no document gives the decoder)
 - [x] Timers: no game or the menu uses them (all timer IRQ vectors point at a lone RETI; no timer register is touched). The uneven game clocks come from the games' own code; see docs/hardware.md "Time sources and game clocks"
 - [x] IRQ sources other than vblank (IRQ4 SPU beat; IRQ0–3, 6, 7 and FIQ are unused by the ROM)
 - [x] I2C / EEPROM save data: no game saves anything. The only serial device is a configuration store at I2C address 0x7A on port B bits 5/6, read and written back once at the menu's cold start (settings: volumes, volume-key swap, LCD setup); modelled in `src/eeprom.c` (`-E FILE`). See docs/hardware.md "Serial bus on port B"
