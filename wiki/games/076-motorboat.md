@@ -54,6 +54,13 @@ Code entry points *(code, bank 4)*:
 - *(code, ninth pass)* The player's speed is kept within 0..0x140 (320, the boost top speed) and
   moves toward its target by at most 2 a frame (`motorboat_player_speed_limit` 0x03D7FB). Points
   are shown as number pop-ups that rise 6 pixels a step (`motorboat_draw_popups` 0x07C40C).
+- *(code, eleventh pass)* **Computer boat.** It looks at the closest object ahead: it steers toward
+  kinds 0–2 and 6 within 0x60 and away from the other kinds within 0x80
+  (`motorboat_cpu_react_to_object` 0x03F3A2, `motorboat_cpu_steer_to_object` 0x03F459,
+  `motorboat_cpu_dodge_object` 0x03F574); that kinds 0–2 and 6 are the good objects is *inferred*.
+  Its position is kept relative to the player's from the difference of their speeds
+  (`motorboat_cpu_relative_distance` 0x03E856), and it uses another object pool while it is far
+  from the player.
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) gives Left/Right to move and A to speed up, and describes steering round obstacles and
 controlling speed as the key to winning.
@@ -106,6 +113,8 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `motorboat_move_player` | 0x03D511 | distance; finish line |
 | `motorboat_player_touch` / `motorboat_cpu_touch` | 0x03E0CB / 0x03F84C | boost, bump, spin, crash, points |
 | `motorboat_check_finish` | 0x03FDD1 | first boat over the line wins |
+| `motorboat_cpu_react_to_object` / `_steer_to_object` / `_dodge_object` | 0x03F3A2 / 0x03F459 / 0x03F574 | computer boat: toward kinds 0–2, 6; away from the others |
+| `motorboat_cpu_relative_distance` | 0x03E856 | computer boat's position relative to the player |
 | `motorboat_boost_timer` | 0x03DCF9 | boost time [0x163A]; at 0 top speed [0x162E] back to 280 |
 | `motorboat_player_speed_limit` / `motorboat_draw_popups` | 0x03D7FB / 0x07C40C | speed 0..0x140, ±2 a frame toward the target / points pop-ups |
 | `motorboat_spawn_finish_object` | 0x03DF24 | once the player's distance reaches [0x160B]: an object of kind 0x0A (the finish line *inferred*) |

@@ -73,6 +73,25 @@ set the strength and angle, with obstacles along the way.
   is par is *inferred*; the observed row 1, 2, 3, 4, 6, 7, 9, 10, 11, 12 rises steadily, so it may
   also be something else (for example a running target).
 
+*(code, bank 3, eleventh pass)*
+
+- **Course shapes.** Each hole's course is a list of pieces: convex polygons (0x13-word records
+  with a box, an edge count and 0x11-word edges carrying their normals) and circles (0x11-word
+  records: centre, box, radius), read from ROM per hole (`piggygolf_load_polygon_edges` 0x0565EB,
+  `piggygolf_read_polygon_piece` 0x056D22, `piggygolf_read_circle_piece` 0x056D4E). Positions
+  and speeds are 32-bit with 8 fraction bits.
+- **Ball physics.** Each frame the ball moves by its speed and is then pushed out of every piece
+  it overlaps, up to 10 passes (`piggygolf_move_ball_push_out` 0x056D7A). Its new speed is then
+  reflected from the contact normals (polygon faces, corners, circles), and a bounce plays sfx
+  0x18 (`piggygolf_ball_bounce` 0x057B8B, `piggygolf_move_ball` 0x059CAA). The exact bounce loss
+  and rolling friction were not decoded.
+- **Pig behind the course.** While the pig overlaps a course piece it is drawn half-transparent,
+  so it shows through the course (`piggygolf_box_hits_course` 0x058A86, `piggygolf_draw_pig`
+  0x05AED6).
+- **Scorecard.** A 0x20 × 0x0F tile block of text layer 0 (from row 7, column 4) is cleared before
+  each scorecard is drawn (`piggygolf_clear_card_area` 0x05B73C; that this blanks the background
+  behind the card is *inferred*).
+
 ## Controls
 
 | Button | Action |
@@ -120,6 +139,11 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `piggygolf_draw_phase` / `piggygolf_scorecard_input` | 0x05B80C / 0x05A507 | banner, scorecards; A next hole or leave |
 | `piggygolf_draw_hud` / `piggygolf_hole_par` | 0x05B128 / 0x05989F | Level and Hits n/m |
 | `piggygolf_fade_states` | 0x05BA8F | fades; leave to catalog + 100 |
+| `piggygolf_move_ball` / `piggygolf_move_ball_push_out` / `piggygolf_ball_bounce` | 0x059CAA / 0x056D7A / 0x057B8B | ball step, push-out (10 passes), reflection and sfx 0x18 |
+| `piggygolf_read_polygon_piece` / `piggygolf_read_circle_piece` | 0x056D22 / 0x056D4E | course pieces from ROM |
+| `piggygolf_box_hits_course` | 0x058A86 | pig against the course (drawn half-transparent) |
+| `piggygolf_clear_card_area` | 0x05B73C | clears the text-layer block under the scorecard |
+| [0x216F] | RAM | course area: buffers, the piece list and far addresses of the hole's shape tables |
 | [0x1603] / [0x164E] | RAM | hole 0–9 / phase |
 | 0x1644 / 0x2170 | RAM | hits per hole / the per-hole second number |
 | 0x160A / 0x1627 | RAM | ball record / pig record (+9 state, +0x0C power, +0x0E aim) |

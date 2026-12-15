@@ -63,6 +63,17 @@ Code entry points *(code, bank 4)*:
   0x69, with sfx 4 (`superbrick_bonus_clock` 0x08614A). What that banner leads to was not
   followed.
 - B restarted the level (BONUS back to 0300).
+- *(Eleventh pass.)* **Special cells** (`superbrick_update_special_cell` 0x0683A1; the cells seen
+  in RAM dumps and patch-out images of levels 1, 4, 5, 9 and 12 *(observed)*, what each does from
+  the code; the roles are *inferred* from it):
+  - a **blue box** (levels 5 and 9);
+  - on level 4 a **magnet** at the top and a **pressure switch** at the bottom: a gem on the switch
+    turns the magnet on, and it lifts the gems in its column 3 px a frame (sfx 0x2C);
+  - on level 5 a **cannon** (row 4, column 1) whose beam removes the gems in its row that a blue
+    box does not shield; the beam's length is set by the blue box's column
+    (`superbrick_set_beam_range` 0x0689F7);
+  - on level 5 **crumbling blocks** that give way under a gem after 8 steps (one every 4 ticks),
+    and the gem falls.
 
 ## Controls
 
@@ -112,6 +123,8 @@ mission routines named in the ninth pass:
 | `superbrick_draw_gem` | 0x067CBE | gem drawing; a vanished gem scores and lowers the mission count |
 | `superbrick_gem_fall` | 0x068152 | gems fall into empty cells (sfx 0x2D) |
 | `superbrick_bonus_clock` | 0x08614A | BONUS countdown; banner 0x69 at 0 |
+| `superbrick_update_special_cell` / `superbrick_set_beam_range` | 0x0683A1 / 0x0689F7 | blue box, magnet and switch, cannon, crumbling block / the cannon beam's length |
+| [0x162A] | RAM | 1 while a gem is on the level-4 switch (magnet on) |
 | [0x161B]/[0x161C] / [0x1628] | RAM | pointer x/y / a gem picked |
 | [0x1611] / [0x1616] / [0x1606] / [0x18F3] | RAM | SCORE / BONUS / level / gems still wanted |
 

@@ -45,6 +45,10 @@ Code entry points *(code, bank 4)*:
 - Each landing scores 1. After a landing the clouds and baskets scroll down (5 pixels a step, up
   to 0xC8 pixels) and a new egg comes (`jumpingeggs_scroll_world` 0x07EC62,
   `jumpingeggs_update_egg` 0x07E857). Out of eggs: sfx 4, message 0x6B and the ranking.
+- *(Eleventh pass.)* **Banner flow** (`jumpingeggs_draw_banner` 0x07ED8F): a banner opens, holds
+  16 ticks and closes, then acts on its number [0x1608]: 0x66 starts play, 0x68 shows the ranking,
+  0x69 leads to 0x6A and 0x6A back to none, 0x6B to 0x68 (so out of eggs leads to the ranking),
+  and 0x6C to 0x66. What banners 0x69, 0x6A and 0x6C show was not seen.
 
 ## Controls
 
@@ -87,6 +91,7 @@ tray routines have not been named.
 | Routine or RAM | Address | Role |
 |---|---|---|
 | `jumpingeggs_update_egg` / `jumpingeggs_scroll_world` | 0x07E857 / 0x07EC62 | landing +1, out of eggs → ranking / scroll after a landing |
+| `jumpingeggs_draw_banner` | 0x07ED8F | banners: 0x66 play, 0x68 ranking, 0x6B → 0x68, 0x6C → 0x66, 0x69 → 0x6A → none |
 
 ## Open questions
 

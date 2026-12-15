@@ -47,6 +47,10 @@ Code entry points *(code, bank 4)*: case 215 of the program's main switch, at 0x
 - Three equal cakes in a row or column vanish and score (`cakeparty_match_at` 0x06251C,
   `cakeparty_mark_matched` 0x0624B3). Up / Down move the mouse between six rows and A throws
   (`cakeparty_player_input` 0x062401); the next cake is rand(6) (`cakeparty_next_cake` 0x062234).
+- *(Eleventh pass.)* A score gain of exactly 40, 50, 60, 70, 80 or 90 points in one frame adds a
+  bonus of 40, 100, 180, 280, 400 or 550; a gain of more than 0x1D in a frame plays sfx 0
+  (`cakeparty_draw_score` 0x061EC6) *(code; that this is a bonus for clearing 4–9 cakes at once,
+  at 10 points a cake, is inferred)*.
 
 ## Controls
 
@@ -93,9 +97,11 @@ level and result banners and then goes on (state 0, next level) or ends the game
 |---|---|---|
 | `cakeparty_match_at` / `cakeparty_mark_matched` | 0x06251C / 0x0624B3 | three in a row or column / score |
 | `cakeparty_player_input` / `cakeparty_next_cake` | 0x062401 / 0x062234 | six rows, A throws / next cake rand(6) |
+| `cakeparty_draw_score` | 0x061EC6 | SCORE; bonus for a gain of 40–90 in one frame |
 
 ## Open questions
 
-- Points per clear (the clearing rule is three equal cakes in a row or column *(code)*). When the time bar
+- Points per cake (10 is *inferred* from the bonus steps; the clearing rule is three equal cakes in
+  a row or column *(code)*). When the time bar
   runs out the game raises the template's time-up message (`cakeparty_update_timer` 0x063210)
   *(code)*; as in Gold Miner, that probably ends the game *(inferred)*.

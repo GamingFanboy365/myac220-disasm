@@ -44,6 +44,11 @@ Code entry points *(code, bank 4)*:
   and Right alternating: in all four runs the clock and the swimmers' places matched at frame
   1 500 (clock 40.0 s).
 - The finish and any results screen were not reached (2 400 frames).
+- *(Eleventh pass; code, each observed by patching the routine out.)* The crowd animates by
+  redrawing its text window every 0x14 frames (`swim_animate_crowd` 0x06CFA6; patched out, the
+  crowd rows stop changing); the "2008" sponsor boards are sprites placed every 0x80 px
+  (`swim_draw_ad_boards` 0x06D25F); the five yellow lane ropes are sprites too
+  (`swim_draw_lane_ropes` 0x06D31E).
 
 **Clock speed**: the clock showed about 40 s at frame 1 500, 1 100 frames (18.3 s at 60 frames per
 second) after GO, i.e. it runs about 2.1 times faster than real time. In the settings-start run it
@@ -191,6 +196,7 @@ None found yet. Checked: the three events are selectable.
 | [0x1608] | RAM | number of lengths 2/4/8; also the clock step selector |
 | [0x1607] | RAM | 1 while the player is in mid-pool (x 0x11B–0x525) |
 | [0x1611] | RAM | player's speed 16–31 (8 out of breath) |
+| `swim_animate_crowd` / `swim_draw_ad_boards` / `swim_draw_lane_ropes` | 0x06CFA6 / 0x06D25F / 0x06D31E | crowd every 0x14 frames / "2008" boards every 0x80 px / five lane ropes |
 | [0x160B] / [0x160C] / [0x160D] | RAM | out-of-breath request / breath request / frames with the gauge empty |
 | 0x1746 / 0x1769 / 0x178C / 0x17AF | RAM | swimmer records of 0x23 words (player first): +0 pose, +9 x, +0x1B length, +0x1C place |
 

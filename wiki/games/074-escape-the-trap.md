@@ -45,6 +45,16 @@ Code entry points *(code, bank 4)*:
   written from 0x033FB6 and 0x03405D inside `escapethetrap_move_bear`) and back down; with no
   input it stayed at 0xDD. The monkey picks each piece's shape with rand(0x64) by probability
   bands (`escapethetrap_new_piece` 0x030192) *(code)*.
+- *(Eleventh pass, code.)* **Bomb.** Piece kind 0x31 is a bomb: when it lands it disappears and
+  explodes (a 5-frame blast, `escapethetrap_draw_blast` 0x030134, sfx 0x61), clears the eight
+  grid cells around it and crushes the bear if he is in one (action 4, sfx 0x52)
+  (`escapethetrap_bomb_blast` 0x032D96). Damaged pieces are reshaped, or removed when no cell is
+  left (`escapethetrap_reshape_piece` 0x03302D), and settled pieces above that can now move fall
+  again (`escapethetrap_drop_loose_pieces` 0x032C45).
+- *(Eleventh pass, code.)* A falling piece over the bear hits him (action 3, sfx 0x52) and, if it
+  comes down to his head, crushes him (action 4) (`escapethetrap_check_bear_hit` 0x03425A). The
+  bear cannot walk into a falling piece right beside him (`escapethetrap_check_side_blocks`
+  0x034562).
 - With no input the bear was hit and "GAME OVER!" showed at about frame 500; the game then went back
   to the main menu by itself (frame 700). In the generic run the same happened at about frame 900; the
   A presses that followed then started Tennis from the main menu.
@@ -101,6 +111,9 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | 0x1606 | RAM | block grid, 12 columns |
 | `escapethetrap_move_bear` / `escapethetrap_draw_bear` | 0x033BD1 / 0x030000 | walk and climb on the grid / draw; escaped at y 0x5D |
 | `escapethetrap_new_piece` | 0x030192 | next piece shape by rand(0x64) bands |
+| `escapethetrap_bomb_blast` / `escapethetrap_draw_blast` | 0x032D96 / 0x030134 | bomb (piece kind 0x31): clears the 8 cells around it / the blast |
+| `escapethetrap_reshape_piece` / `escapethetrap_drop_loose_pieces` | 0x03302D / 0x032C45 | damaged pieces / loose pieces fall again |
+| `escapethetrap_check_bear_hit` / `escapethetrap_check_side_blocks` | 0x03425A / 0x034562 | falling piece hits or crushes the bear / blocks his walk |
 
 ## Open questions
 

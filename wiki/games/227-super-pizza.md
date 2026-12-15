@@ -48,6 +48,17 @@ Code entry points *(code, bank 4)*:
   (`superpizza_hand_input` 0x083CAC, `superpizza_place_topping` 0x083E41). Once all are placed the
   result is counted up (`superpizza_count_result` 0x0841A3).
 
+*(code, bank 4, eleventh pass)*
+
+- **Trays.** The topping panel is seven trays plus one fixed sprite (0x84); each tray shows its
+  count, and a tray with none left is drawn as the "?" sprite (0x83) (`superpizza_draw_trays`
+  0x083B29; patched out, the panel at the bottom right goes *(observed)*). So the "?" slots are
+  empty trays; on level 1 only the shrimp and cheese trays have toppings, which fits the panel
+  seen.
+- **Rating.** The result counts the similarity up as a 0–100 rating, drawn with a sign that is
+  probably a percent sign *(inferred)*; 60 or more clears the level (banner 0x65, or 0x66 after
+  level 8), less gives banner 0x68 (`superpizza_draw_rating` 0x084057).
+
 ## Controls
 
 | Button | Action |
@@ -90,7 +101,10 @@ topping and scoring routines have not been named.
 | Routine or RAM | Address | Role |
 |---|---|---|
 | `superpizza_hand_input` / `superpizza_place_topping` / `superpizza_count_result` | 0x083CAC / 0x083E41 / 0x0841A3 | hand / A places a held topping / result count |
+| `superpizza_draw_trays` / `superpizza_draw_rating` | 0x083B29 / 0x084057 | seven trays, "?" when empty / the 0–100 rating, 60 to clear |
+| [0x1619] / [0x160D] | RAM | selected tray / rating 0–100 |
 
 ## Open questions
 
-- How a topping is picked up; how "similarity" is scored; what the "?" slots hide.
+- How a topping is picked up and how the similarity is scored. (Answered: the "?" slots are
+  empty trays, and a rating of 60 or more clears the level *(code)*.)

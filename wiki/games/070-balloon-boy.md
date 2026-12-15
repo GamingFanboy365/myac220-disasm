@@ -53,6 +53,11 @@ Code entry points *(code, bank 4)*:
 - *(code, bank 4, ninth pass)* **Balloonist enemies** hang from a balloon. The boy touching the
   balloon pops it (sfx 0x40) for **+20 points**, and the enemy falls into the water; touching the
   enemy itself knocks the boy (`balloonboy_enemy_balloonist` 0x04C358).
+- *(code, bank 4, eleventh pass)* A new boy floats down slowly (y speed 2, animation frames 0–6)
+  until he lands (`balloonboy_boy_enter` 0x04AB61), which matches the new boy seen floating down.
+  Balloonists drift in one of 16 directions, a step of 6 every other frame, and bounce back from
+  the screen edges (x 0x13–0x12C, y 0x27–0xC8) with a new random direction
+  (`balloonboy_balloonist_drift` 0x04C75C).
 
 the [Denver GMP-270C games overview](https://cdn-reichelt.de/documents/datenblatt/E910/DENVER_GMP-270_GAMES.pdf) (a PDF on cdn-reichelt.de for another handheld that carries the same game titles) describes picking up all the coins in a scene to go on, avoiding obstacles, and
 treading on the little monsters' balloons to burst them.
@@ -111,6 +116,7 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `balloonboy_handle_input` | 0x04A4D0 | Left/Right steer, A lifts |
 | `balloonboy_update_boy` / `balloonboy_boy_lost` | 0x04AB0A / 0x04AEC1 | the boy's actions 0–6 / fell in the water |
 | `balloonboy_add_score` | 0x04CFB1 | points, pop-up, extra life every 400 |
+| `balloonboy_boy_enter` / `balloonboy_balloonist_drift` | 0x04AB61 / 0x04C75C | a new boy floats down / balloonists drift and bounce off the edges |
 | `balloonboy_enemy_balloonist` | 0x04C358 | balloon enemy: popping its balloon +20, the enemy falls; touching it knocks the boy |
 | `balloonboy_build_level` | 0x04AFF1 | platforms, coins and enemies per level |
 | [0x1603] | RAM | SCORE |

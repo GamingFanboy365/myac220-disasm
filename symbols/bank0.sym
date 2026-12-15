@@ -7384,8 +7384,9 @@
 03334E ; pitcher 8 while 32-bit [0x1D26] > 25 * [0x183D], go straight to the receiver; so do throws shorter than
 03334E ; 25 * [0x183D] * 64; else the player nearest the middle of the throw (baseball_nearest_fielder_to_point) takes
 03334E ; it unless that is the thrower or the receiver. Called by baseball_start_throw for every throw (code; "relay" is
-03334E ; inferred: with the field scale [0x183D] = 0x13 seen at frame ~2480 the limit is beyond any throw on the field,
-03334E ; and nothing in bank 0 writes [0x1D26], so the relay may never happen; name unsure)
+03334E ; inferred from the code alone). Observed: the relay does happen. In a 9000-frame run of catalog 11 (A every 25
+03334E ; frames) the relay branch 0x0335F2 ran at frame 6652 and a throw from player 6 meant for 3 went to player 2
+03334E ; ([0x187C] = 2, written at 0x033670 at frame 6667), with [0x1D26] = 0x156 at that point (observed)
 033EA6 baseball_runner_near_holder
 033EA6 ; (holder, runner, distance 32-bit): 1 when the runner is within distance * [0x183D] * 64 of the holder in fine x
 033EA6 ; (+4) or in fine z (+8), else 0. Its only caller, baseball_holder_runner_target_base, passes just two words, so

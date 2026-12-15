@@ -64,7 +64,15 @@ Code entry points *(code, bank 4)*:
   a frame, and while the kart is moving B also plays the skid sfx 0x79 (`racing_queue_brake_sfx`
   0x05C61F; [0x18F1] is the player's kart speed, the value the speedometer shows); Left/Right steer
   (−16..16) only above speed 7, and holding Left or Right in a bend costs 1 speed a frame
-  (0x05B4C4). Bends push the kart sideways by its speed (0x05B5CD). The top speed is 0x118
+  (0x05B4C4).
+- **Acceleration** *(eleventh pass)*: with A held the speed rises by 1 a frame up to 0x7F, then
+  only on 2 of 3 frames up to 0xC3, 3 of 4 up to 0xE3, 5 of 6 up to 0xFF and every frame above,
+  up to the top speed; while steering it rises only on 2 of 3 frames at any speed
+  (`racing_player_accelerate` 0x05AF68, the frame flags [0x1643] / [0x1644] / [0x1645]) *(code;
+  observed with `MYAC_WATCH=18F1`, A held from frame 450: 0x80 at frame 577, 0x90 at 601, 0xC4 at
+  679, 0xD0 at 695, 0xE4 at 722, 0xF0 at 736, 0x100 at 755, 0x110 at 771 and the top 0x118 at
+  779)*. (A naming-pass note gave +9 a frame; the code adds 1 to record word +8, and the watch
+  agrees.) Bends push the kart sideways by its speed (0x05B5CD). The top speed is 0x118
   (0x140 with the turbo; `racing_set_top_speed` 0x05ABE0).
 - **Off the road and crashes:** beyond x ±253 the kart is off the road and loses 3–4 speed a frame
   with sfx 0x7D (`racing_offroad_slowdown` 0x05B441). Beyond ±303, or on hitting a scenery object,
@@ -148,7 +156,9 @@ Repro: `MYAC_SPU_TRACE=1 myac220emu ROM -c 25 -f 2400 -i C:200:450:2400` and cou
 
 ## Unused content
 
-None found yet. Not examined beyond the first lap.
+Three per-player values that nothing uses, and a grade that is always 4 *(code, eleventh pass)*:
+see [Games: unused content](../unused-content-games.md#racing-three-stats-and-a-grade-nobody-reads-bank-4).
+Otherwise not examined beyond the first lap.
 
 ## Notes for ports
 
@@ -195,6 +205,8 @@ None found yet. Not examined beyond the first lap.
 | [0x1767] / [0x1902] | RAM | laps / lap − 1 |
 | [0x1768] / [0x1905] | RAM | coins on the course / coins taken |
 | [0x1641] | RAM | frame counter |
+| `racing_player_accelerate` | 0x05AF68 | A: speed + 1 a frame, thinned above 0x7F, 0xC3 and 0xE3 |
+| `racing_stat_add` / `racing_player_grade` | 0x05ABF1 / 0x0874EF | unused stats 0x1770–0x1772 (0–9) / grade [0x1777] forced to 4 (unused content) |
 
 ## Open questions
 

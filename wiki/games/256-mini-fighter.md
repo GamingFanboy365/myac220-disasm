@@ -91,6 +91,33 @@ Code entry points *(code, bank 3)*:
 - **Hit flash:** a hit can flash the stage palette for 0x18 frames (`minifighter_start_flash`
   0x054BF2; the large hit sparks seen in play *(inferred)*).
 
+*(code, bank 3, eleventh pass)*
+
+- **Move numbers** (fighter record +0x12, from `minifighter_command_to_move` 0x052858): 0 stand,
+  5 crouch, 6 / 0x0C walk, 0x12 jump (0x1A / 0x1B by facing), 0x18 / 0x0F the A / B attack
+  standing, 3 / 0x19 crouching, 9 / 0x0A in the air, 0x1F–0x22 the four special moves, 0x24 the
+  power move, 0x16 guard, 0x13 knocked into the air, 0x14 / 0x15 landed / getting up.
+- **Specials blocked:** while the counter at record +0x06 runs, a special move becomes a plain A or
+  B attack (0x18 / 0x0F) (`minifighter_is_special_move` 0x051AFD, used by
+  `minifighter_player_moves` 0x052B14).
+- **Power move** 0x24 uses one stock (record +0x02) and can start only from stand, crouch, walk or
+  a ground attack (moves 0, 3, 5, 6, 0x0C, 0x0F, 0x18, 0x19; `minifighter_can_start_power_move`
+  0x052819).
+- **Guarding.** A guarded hit does a quarter of the damage, at least 1. The guard counts only while
+  the defender faces the attacker and is in a move that can guard (0, 1, 2, 5, 6, 8, 0x0B, 0x0C,
+  0x16: standing, walking, crouching, guarding and the like); in any other move the guard flag
+  (+0x07) is cleared (`minifighter_apply_hit` 0x053CFB, `minifighter_move_can_guard` 0x053AF7).
+- **Turning:** a fighter turns to face the other only while standing, crouching or walking
+  (`minifighter_move_can_turn` 0x0535AD).
+- **Move-0x25 projectiles** (effect states 0x0B–0x0E) are not used up when they hit a fighter, and
+  when two projectiles meet the other kinds burst while these fly on
+  (`minifighter_is_power_effect` 0x0541B2).
+- **Computer opponent** (`minifighter_cpu_control` 0x0522A5): it guards against an attack move
+  (`minifighter_is_attack_move` 0x052254) within 0x40 px with a 50% chance, and always against a
+  special. Against a projectile it throws its own when more than 0x95 px away (not character 3),
+  jumps when more than 0x63 px away, and guards otherwise. With power above 49 it uses the power
+  move with a 31% / 61% / 100% chance for 1 / 2 / 3 stocks, checked every 0x78 frames.
+
 ## Controls
 
 | Button | Action |
@@ -169,8 +196,12 @@ None found yet. Checked: all five fighters can be reached on the select screen.
 | `minifighter_init_fighter` | 0x054B5E | health 124, start positions |
 | `minifighter_set_round_timer` | 0x054C41 | 90 seconds |
 | `minifighter_draw_combo_count` | 0x055B8F | "n hits" |
+| `minifighter_command_to_move` | 0x052858 | command number → move number |
+| `minifighter_is_special_move` / `minifighter_can_start_power_move` | 0x051AFD / 0x052819 | specials 0x1F–0x22 / where the power move may start |
+| `minifighter_move_can_guard` / `minifighter_move_can_turn` | 0x053AF7 / 0x0535AD | guard and turn rules |
+| `minifighter_is_attack_move` / `minifighter_is_power_effect` | 0x052254 / 0x0541B2 | moves the CPU guards against / move-0x25 projectiles |
 | [0x1600] | RAM | state 0–5 (5 = fight) |
-| 0x1656 / 0x16DF | RAM | player / opponent fighter records (0x89 words: +0 health, +1 power, +3 character, +0x12 move) |
+| 0x1656 / 0x16DF | RAM | player / opponent fighter records (0x89 words: +0 health, +1 power, +2 power stocks, +3 character, +0x06 special lock-out counter, +0x07 guard flag, +0x12 move) |
 | [0x1618] / [0x161A] | RAM | the two fighters' characters |
 | [0x161B] / [0x161C] / [0x161E] | RAM | player's round wins / opponent's round wins / stage (at most 5) |
 | [0x161D] / [0x1617] | RAM | round number / matches won |
@@ -178,8 +209,9 @@ None found yet. Checked: all five fighters can be reached on the select screen.
 
 ## Open questions
 
-- Full move list and button mapping (moves come from key sequences read by
-  `minifighter_read_command` 0x0504DD, not decoded yet *(code)*).
+- Which key sequence gives which command (moves come from key sequences read by
+  `minifighter_read_command` 0x0504DD; the move numbers themselves are listed under Rules
+  *(code)*).
 - Is there an ending picture after the last match? (Answered from code: best of three rounds,
   the next opponent after each won match, at most five stages; see Rules.)
 - Exact spelling of the names (read from small sprite text).

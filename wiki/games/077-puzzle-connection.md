@@ -57,6 +57,9 @@ Code entry points *(code, bank 4)*:
 
 - *(Tenth pass, code.)* Cell kinds 7–14 send a link one way, one direction per kind, with odd rows
   staggered (0x04E596–0x04ECBB, `puzzleconnection_trace_right` … `puzzleconnection_trace_down_right`).
+- *(Eleventh pass, code.)* **Stage clear.** When a moved piece lands on a kind-5 cell and every
+  kind-5 cell is satisfied, the clear animation starts (state 7) (`puzzleconnection_check_clear`
+  0x04EF34). That kind 5 marks the target cells is *inferred*.
 
 ## Controls
 
@@ -114,6 +117,7 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | [0x1862] / [0x1863] | RAM | ENERGY maximum / left (5) |
 | [0x1855]/[0x1856] / [0x185B] | RAM | glove x/y / a piece is being moved |
 | `puzzleconnection_trace_right` … `puzzleconnection_trace_down_right` | 0x04E596 … 0x04ECBB | link tracing by cell kind 7–14 |
+| `puzzleconnection_check_clear` | 0x04EF34 | moved piece on a kind-5 cell and all kind-5 cells satisfied → state 7 (clear) |
 
 ## Open questions
 

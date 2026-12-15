@@ -54,6 +54,19 @@ falling stones, with some objects to help.
 - *(Tenth pass, code.)* There are ten block columns; a new block comes every 20 frames into a
   random column, or the lowest one (`jumpingball_spawn_blocks` 0x085EDB); when the stacks rise,
   the bottom row is removed and the view scrolls (`jumpingball_drop_bottom_row` 0x08640C).
+- **The goal** *(eleventh pass)*: once the dropped-row count [0x1665] passes 0x28 − [0x17AC]
+  (33 rows with the limit 7), a red ball on a floating island appears at the top of the gorge and
+  scrolls down with the view (`jumpingball_draw_goal_island` 0x0851C4) *(code; observed with
+  [0x1665] = 0x22 and the island's y [0x176F] poked into view: a grassy rock island with a red ball
+  on it)*. This fits the Denver text's girlfriend left by the devil *(inferred)*.
+- **The ending.** When all ten columns are at the limit [0x17AC] and [0x1665] ≥ 0x32 − [0x17AC]
+  (43 rows), `jumpingball_check_reached_top` (0x085219) starts state 4,
+  `jumpingball_state_ending` (0x086D74): the ball moves level with the island, climbs to it, then
+  the game fades to the RANKING (state 3) *(code; observed with the ten heights 0x1758–0x1761
+  poked to 7 and [0x1665] to 0x2B from frame 200: state 4 at frame 205, set at 0x08523C, and state
+  3 at frame 442, set at 0x086E1B inside the ending routine; the RANKING board followed)*. An
+  earlier version of this article called state 4 a crushed ball; the crush is only the
+  [0x1632] = 1 branch of `jumpingball_ball_crushed` (0x085676), which goes to state 3 directly.
 
 ## Controls
 
@@ -108,12 +121,16 @@ reached.
 | `jumpingball_update_items` | 0x085241 | spawn, draw and collect the bonus items |
 | `jumpingball_collect_items` | 0x0852F5 | sfx 0x22, value × 10 to the score |
 | `jumpingball_draw_start_banner` / `jumpingball_end_start_banner` | 0x084FC5 / 0x085006 | START! banner, then state 2 |
-| `jumpingball_ball_crushed` | 0x085676 | crushed animation, fade-out, state 3 |
+| `jumpingball_ball_crushed` | 0x085676 | with [0x1632] = 1: crushed animation, fade-out, state 3; otherwise draws the ball |
 | `jumpingball_draw_height_marker` | 0x08517E | the pole: height climbed |
-| `jumpingball_state_crushed` | 0x086D74 | state 4: crushed ball, then ranking |
+| `jumpingball_state_ending` | 0x086D74 | state 4: the ball climbs to the goal island, then ranking |
+| `jumpingball_check_reached_top` | 0x085219 | all ten columns at the limit and 43 rows dropped → state 4 |
+| `jumpingball_draw_goal_island` | 0x0851C4 | the red ball on the floating island (after 33 dropped rows) |
 | `jumpingball_state_ranking` / `jumpingball_insert_rank` | 0x0864C0 / 0x0865E3 | state 3: GAME OVER / RANKING |
 | `jumpingball_ranking_input` | 0x0868D0 | A restart, B leave |
-| [0x162B] / [0x162A] | RAM | state 0–4 / frames in the state |
+| [0x162B] / [0x162A] | RAM | state 0–4 (4 = ending) / frames in the state |
+| 0x1758 + c / [0x17AC] / [0x1665] | RAM | column c's stack height / the height limit (7) / rows dropped so far |
+| [0x176E] / [0x176F] | RAM | goal island x / y |
 | [0x162C] / [0x162D] / [0x162E] | RAM | ball x / y / x speed (−10…10) |
 | [0x1635] / [0x17A8] | RAM | height step (20 m each) / score |
 | 0x1794 / 0x1799 / 0x179E | RAM | ranking heights / scores / player-row flags (5 rows) |
@@ -121,6 +138,7 @@ reached.
 
 ## Open questions
 
-- None from play are left: no name entry, the ranking is RAM-only, and the pole shows the height
+- What the ending looks like in real play (it was forced by poking; the climb up the island was
+  not watched frame by frame). None from play are left otherwise: no name entry, the ranking is RAM-only, and the pole shows the height
   climbed (`jumpingball_draw_height_marker` 0x08517E) *(code)*. The items are bonus points
   (`jumpingball_collect_items` 0x0852F5) *(code)*; their values and pictures were not checked.

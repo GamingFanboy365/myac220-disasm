@@ -34,7 +34,8 @@ Code entry points *(code, bank 3)*:
 
 - HUD at the bottom: **STAGE 1**, a coin icon with **0/2**, and **SCORE 0000**.
 - The view follows the ball through olive-green brick corridors with wall torches, a wooden
-  arrow signpost at the start, and a tall yellow block (a door or goal, *inferred*).
+  arrow signpost at the start, and a tall yellow block. The block is a **pole**, not the exit
+  *(eleventh pass; see Rules)*.
 - Each coin shows "+10" and adds 10 points; the counter goes to 1/2.
 - The ball can be destroyed: it shattered at about frame 2100 and burst in a red splash at frame
   2400. It then restarts at the signpost with **0/2** and **SCORE 0000** again, so the stage
@@ -58,8 +59,17 @@ object must be collected before the stage can be passed.
 - **Coins.** A coin within 0x14 px of the ball in x and y (`madball_touch_coins` 0x0B652C) plays sfx 0x40 and adds its points (table 0xBD07; +10 observed)
   to SCORE and to the stage's own tally [0x1609] (`madball_take_coins` 0x0B65A9).
 - **Exit.** When all the coins are taken and the ball is within 0x0C px of the exit cell, the stage
-  is cleared (`madball_check_fall_and_exit` 0x08890F). The tall yellow block is probably that exit
-  *(inferred; not reached in play)*.
+  is cleared (`madball_check_fall_and_exit` 0x08890F). The exit is marked by a round wooden sign
+  with an X on a post, sprite 0x78 frame 1 (`madball_draw_signs` 0x092067) *(observed: with the
+  exit cell [0x167F] / [0x1680] poked from (0x3F, 0x30) to (0x19, 0x30), the sign appeared beside
+  the start)*. An earlier version of this article took the tall yellow block for the exit; it is
+  not (next item).
+- **The pole** *(eleventh pass)*. The tall yellow block of stage 1 is a pole, sprite 0x75 frame 1,
+  the only one in the game (one entry in the per-stage counts at 0xC11D, on stage 1), drawn by
+  `madball_draw_poles` (0x092D1E) *(observed: with 0x092D1E patched to return, the block goes;
+  frame 199 with Right held)*. Its cell is (0x2D, 0x31) ([0x1DB1] / [0x1DB2]), not the exit
+  cell (0x3F, 0x30) *(observed with `MYAC_WATCH`)*. A ball that lands on its round top slides off
+  sideways and falls (`madball_slide_off_pole` 0x088C6D) *(code)*.
 - **Bursting.** The ball bursts (state 9) when it falls below the map's bottom row (sfx 0x41,
   0x08890F) or comes within reach of one of the 15 hazard records (sfx 0x3F,
   `madball_check_hazards` 0x0B5CDF). The hazards are sprite set 0x98 in two kinds that keep to
@@ -68,8 +78,11 @@ object must be collected before the stage can be passed.
   animation the stage restarts and SCORE loses the points won in that stage
   (`madball_retry_stage` 0x0A5A83), which is why SCORE went back to 0000 on stage 1.
 - **Ground.** On the ground the ball's x speed moves one step towards 0 each frame; ball states
-  5 and 6 push it left or right by 1 per frame (sloped or moving ground, *inferred*)
-  (`madball_ball_drag` 0x086E31).
+  5 and 6 push it left or right by 1 per frame (`madball_ball_drag` 0x086E31).
+- **Slopes** *(eleventh pass)*. States 5 and 6 are rolling over slopes: state 5 on kind-2 blocks,
+  state 6 on kind-3 blocks; the ball follows a rising profile across the block and goes back to
+  state 0 off it (`madball_roll_on_slopes` 0x0A7502) *(code; that the two kinds slope opposite
+  ways is inferred from the profile and the ±1 push)*.
 - **Updrafts.** Stages 2 and 4 have updrafts, drawn semi-transparent (sprite set 0xAF): a falling
   ball near one goes to state 3 and is carried up at up to 6 px per frame
   (`madball_check_updrafts` 0x0B644A, `madball_updraft_lift` 0x0B64D4; "updraft" is *inferred*
@@ -81,16 +94,25 @@ object must be collected before the stage can be passed.
 
 - *(Tenth pass.)* **Ball state 7**: on stage 3, a ball within 0x27 pixels of a special object
   ([0x1856]) is pulled to it and then moves in four directions (`madball_enter_mode7` 0x0A3293)
-  *(code; not seen on screen)*.
+  *(code; not seen on screen)*. Near the object, sloped walls set the ball's x speed so that it
+  stays clear of them (`madball_mode7_wall_push` 0x0A3447) *(code; not certain)*.
 - **Stage 5** has a yellow moving platform the ball can ride and be crushed by
   (`madball_update_platforms` 0x098B53, `madball_ride_platform` 0x0991B5,
   `madball_platform_crush` 0x099580) and a big round boulder that the ball pushes, which takes
   half the ball's speed (`madball_push_boulder` 0x0974BA) *(code; both observed by patching their
-  drawing out)*. **Stage 3** has two random movers that stop the ball on contact
+  drawing out)*. *(Eleventh pass, code.)* An object at cell (0x23, 0x25), drawn with sprite 0x67
+  frame 2 plus sprite 0x75 frame 2 while it is pressed (`madball_draw_stage5_switch` 0x092FB2),
+  is set ([0x1869] = 1) while the boulder rests on it or the ball stands on it within 0x30 px;
+  that starts platform 0 ([0x183F] = 1) (`madball_check_stage5_switch` 0x088A2D). That it is a
+  switch is *inferred*; it was not seen on screen. The boulder rolls off the end of a ledge with
+  its speed rising one unit a frame to at most 8 (`madball_boulder_off_ledge` 0x098661; ledge
+  ends found by `madball_ball_at_ledge_end` 0x0990FA). Platform 0 pushes the ball sideways (and
+  the boulder with it, when they touch) as it moves up or down onto them; the other platforms
+  push the ball up or down (`madball_push_out_of_platforms` 0x099982,
+  `madball_platform_push_ball` 0x099B50). **Stage 3** has two random movers that stop the ball on contact
   (`madball_update_stage3_movers` 0x0A9A21, `madball_stage3_movers_vs_ball` 0x0AA340) *(code)*.
 - The exit cell is marked with sprite set 0x78 frame 1; frame 0 is the arrow sign at the start
-  (`madball_draw_signs` 0x092067) *(code; the arrow observed)*. Whether that mark is the tall
-  yellow block was not checked.
+  (`madball_draw_signs` 0x092067) *(code; the arrow and the X sign observed)*.
 
 ## Controls
 
@@ -143,12 +165,18 @@ runs on entry (music 0x11); `madball_draw_sprite_pair` (0x091850) is its drawing
 | `madball_check_fall_and_exit` / `madball_check_hazards` | 0x08890F / 0x0B5CDF | burst below the map or on a hazard; exit |
 | `madball_take_coins` / `madball_touch_coins` | 0x0B65A9 / 0x0B652C | coins and points / coin within 0x14 px |
 | `madball_ball_drag` | 0x086E31 | ground slowdown; states 5/6 push |
+| `madball_roll_on_slopes` | 0x0A7502 | states 5 / 6: rolling over kind-2 / kind-3 slope blocks |
+| `madball_draw_poles` / `madball_slide_off_pole` | 0x092D1E / 0x088C6D | the stage 1 pole (sprite 0x75 frame 1) / sliding off its top |
+| `madball_check_stage5_switch` / `madball_draw_stage5_switch` | 0x088A2D / 0x092FB2 | stage 5 switch (inferred) that starts platform 0 |
+| `madball_boulder_off_ledge` / `madball_push_out_of_platforms` / `madball_platform_push_ball` | 0x098661 / 0x099982 / 0x099B50 | stage 5 boulder and platform pushes |
+| `madball_mode7_wall_push` | 0x0A3447 | stage 3 state 7: keeps the ball off sloped walls |
 | `madball_spawn_hazard` / `madball_draw_hazards` | 0x0B5D98 / 0x092C9C | the 15 hazards, sprite 0x98 |
 | `madball_check_updrafts` / `madball_updraft_lift` / `madball_draw_updrafts` | 0x0B644A / 0x0B64D4 / 0x09291D | updrafts on stages 2 and 4 |
 | `madball_draw_torches` | 0x0927E4 | wall torches (decoration) |
 | `madball_draw_ball` / `madball_draw_burst` / `madball_draw_hud` | 0x0918B0 / 0x092DEE / 0x092E77 | drawing |
 | [0x1605] / [0x1606] / [0x1609] | RAM | SCORE / stage / points won in this stage |
-| [0x1607] | RAM | ball state (0 ground, 1 falling, 2 rising, 3 carried up, 5/6 pushed, 9 bursting) |
+| [0x1607] | RAM | ball state (0 ground, 1 falling, 2 rising, 3 carried up, 5/6 on a slope, 7 pulled, 9 bursting) |
+| [0x167D] / [0x167E], [0x167F] / [0x1680] | RAM | start cell (0x15, 0x30 on stage 1) / exit cell (0x3F, 0x30) |
 | [0x186D] / [0x17FB] | RAM | coins taken / coins needed |
 | `madball_enter_mode7` | 0x0A3293 | ball state 7: pulled to a special object on stage 3 |
 | `madball_update_platforms` / `madball_ride_platform` / `madball_platform_crush` / `madball_push_boulder` | 0x098B53 / 0x0991B5 / 0x099580 / 0x0974BA | stage 5 platform and boulder |
@@ -158,6 +186,6 @@ runs on entry (music 0x11); `madball_draw_sprite_pair` (0x091850) is its drawing
 ## Open questions
 
 - (Answered: the 15 hazards are sprite set 0x98 *(code)*; which picture that is was not looked at.)
-- Whether the yellow block is the exit (the exit is a map cell reached once all coins are taken,
-  marked with sprite set 0x78 frame 1 *(code)*). (Answered: ball state 7 is the stage-3 pull to a
-  special object *(code)*.)
+- What the stage 5 switch looks like (not seen on screen). (Answered: the yellow block is a pole,
+  not the exit; the exit is the X sign, sprite 0x78 frame 1 *(observed)*; ball state 7 is the
+  stage-3 pull to a special object *(code)*.)

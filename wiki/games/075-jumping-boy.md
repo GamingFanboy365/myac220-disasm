@@ -64,6 +64,18 @@ for by jumping.
   (`jumpingboy_draw_spring` 0x00E89D), a green bar on legs on levels 3 and 6
   (`jumpingboy_draw_bench` 0x00EA31) and sinking leaf platforms on levels 3–5
   (`jumpingboy_update_leaves` 0x00EBD8).
+- *(Eleventh pass.)* Level 1 has a **crocodile** swimming between world x 0x1ED and 0x261; the boy
+  can ride on its back (`jumpingboy_update_crocodile` 0x00E7CC) *(code; observed: patched out,
+  the crocodile in the water goes)*.
+- Levels 1 and 2 have **yellow flowers on green coil springs** that squash while the boy bounces
+  on one (`jumpingboy_update_spring_flowers` 0x00EA91) *(code; observed: patched out, the spring
+  flowers go)*.
+- **Leaping fish** (13 records, none on levels 2 and 5) leap out of the water on a 0x21B-tick
+  cycle with sfx 0x12. A fish touching the boy when he is not powered up knocks him off (action
+  10, sfx 0x27) (`jumpingboy_update_fish` 0x00F31A, hit box `jumpingboy_fish_box` 0x08727B)
+  *(code; observed: patched out, the fish goes)*.
+- On levels 2 and 5 the boy **grabs a ladder** when he jumps into it (`jumpingboy_catch_ladder`
+  0x065C0C) *(code)*.
 
 ## Controls
 
@@ -120,6 +132,7 @@ Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/
 | [0x1641] / [0x1642] | RAM | TIME seconds / frame count |
 | [0x1643] / [0x1644] | RAM | coins taken / coins needed |
 | [0x1640] / [0x163F] | RAM | score / lives |
+| `jumpingboy_update_crocodile` / `jumpingboy_update_spring_flowers` / `jumpingboy_update_fish` / `jumpingboy_catch_ladder` | 0x00E7CC / 0x00EA91 / 0x00F31A / 0x065C0C | crocodile (level 1), spring flowers (levels 1–2), leaping fish, ladder grab (levels 2 and 5) |
 | `jumpingboy_draw_ladders` / `jumpingboy_update_log` / `jumpingboy_draw_spring` / `jumpingboy_draw_bench` / `jumpingboy_update_leaves` | 0x00E51D / 0x00E60A / 0x00E89D / 0x00EA31 / 0x00EBD8 | level objects: ladders, log, spring pipes, bar on legs, sinking leaves |
 
 ## Open questions

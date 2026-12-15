@@ -45,7 +45,8 @@ Code entry points *(code, bank 4)*:
 - *(code, bank 4)* The clock is **minutes : seconds : frames** (60 frames a second) and counts
   down one frame per frame (`motocross_update_clock` 0x08327B), so it runs at real time; a
   **fuel can adds 5 seconds** (`motocross_fuel_can` 0x083869), which may account for the slower
-  rate measured above *(inferred)*. At 0:00:00 before the goal the game shows time over and
+  rate measured above *(inferred)*. The fuel can starts at x 0x320, y 0x46
+  (`motocross_init_fuel_can` 0x06FF83, eleventh pass). At 0:00:00 before the goal the game shows time over and
   returns to the menu; reaching the finish flag clears the course. There are **3 courses**, then
   an all-clear sign.
 - *(code, bank 4, ninth pass)* **Course 1 is short.** When the course [0x1603] is 1 the clock
@@ -105,7 +106,7 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | `motocross_scroll` | 0x087D9F | scrolling by the speed |
 | `motocross_update_clock` | 0x08327B | clock − 1 frame per frame; 0 before the goal → time over |
 | `motocross_reset_race` / `motocross_check_obstacle` | 0x087F4F / 0x088335 | clock and length per course (0:50 / 1:30) / ramp jump or crash |
-| `motocross_fuel_can` | 0x083869 | +5 seconds |
+| `motocross_fuel_can` / `motocross_init_fuel_can` | 0x083869 / 0x06FF83 | +5 seconds / start position x 0x320, y 0x46 |
 | `motocross_check_finish` / `motocross_draw_progress` | 0x083947 / 0x0833C0 | finish flag; progress bar |
 | `motocross_state_time_over` / `_course_clear` / `_all_clear` | 0x0830BA / 0x083165 / 0x0831E8 | states 3, 4, 5 |
 | [0x1603] | RAM | course 1–3 (1 at the start, *observed*) |

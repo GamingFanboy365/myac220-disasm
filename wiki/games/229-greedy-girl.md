@@ -50,6 +50,9 @@ because nothing was eaten.
 - *(Tenth pass, code.)* The bushes are obstacles, not food: each of eight records becomes kind
   0x0C when rand(0x64) > 0x31, placed by the level (`greedygirl_place_obstacles` 0x071568)
   *(code; a bush observed)*.
+- *(Eleventh pass, code.)* The tail segments follow the girl cell by cell, each taking the
+  direction of the one ahead (`greedygirl_tail_follow` 0x0721B4). After a crash the round
+  restarts after a pause set by [0x16D6] (`greedygirl_wait_restart` 0x08B34A).
 
 ## Controls
 
@@ -107,6 +110,7 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | [0x16D4] / [0x16D5] / [0x16D0] | RAM | head row / column / direction |
 | [0x16E3] | RAM | tail length |
 | `greedygirl_place_obstacles` | 0x071568 | bush obstacles (kind 0x0C) per level |
+| `greedygirl_tail_follow` / `greedygirl_wait_restart` | 0x0721B4 / 0x08B34A | tail segments copy the one ahead / pause before the round restarts |
 
 ## Open questions
 

@@ -117,6 +117,30 @@ default settings), a two-team score box, and a column of four batting icons at t
   land (`baseball_draw_landing_marker` 0x0765F9) *(code; the brackets and the star are visible in
   the emulator frames)*.
 
+### Fielding *(code, bank 0, eleventh pass)*
+
+- **Running speeds by side.** Computer fielders, computer runners, the player's fielders and the
+  player's runners each use their own speed table, and the difficulty [0x1858] speeds up the
+  player's fielders (value 1 adds a quarter, 2 more) (`baseball_run_speed_class` 0x030841, used by
+  `baseball_player_run_to`) *(code; which side is which seen in RAM dumps: record +0x2B = 1 marks
+  the computer's side)*.
+- **Covering a base.** Second base is covered by player 2, or by player 7 when player 2 is the one
+  playing the ball; first and third base by the pitcher 8, or by the baseman when the pitcher is
+  playing the ball (`baseball_cover_fielder_for_base` 0x063C0E). That player 2 is the second
+  baseman and 7 the shortstop is *inferred*.
+- **After a throw** a fielder goes back to his post, or backs up the base beyond its cover point
+  when someone else covers it (`baseball_fielder_after_throw` 0x036324,
+  `baseball_fielder_back_up_base` 0x035F86; "back up" *inferred* from the callers).
+- **Relay throws.** Every throw goes through `baseball_pick_relay_receiver` (0x03334E): short
+  throws, and throws from fielders 4–6 to 2 or 7, go straight to the receiver; a longer throw goes
+  to the player nearest its middle (`baseball_nearest_fielder_to_point` 0x0330C1) unless that is
+  the thrower or the receiver *(code)*. The eleventh naming pass took this for code that never
+  triggers at the field scale seen ([0x183D] = 0x13), but it does: in a 9 000-frame `-c 11` run
+  with A every 25 frames, a break on the relay branch (0x0335F2) stopped at frame 6 652, where a
+  throw from player 6 meant for player 3 was given to player 2 instead, and the ball was thrown to
+  him ([0x187C] = 2, written at 0x033670 in `baseball_throw_ball`, frame 6 667) *(observed with
+  `MYAC_BREAK_PC`, `MYAC_RAMDUMP` and `MYAC_WATCH=187C`)*. So it is live, not unused content.
+
 ## Controls
 
 | Button | Action |
@@ -210,6 +234,10 @@ side has few named routines yet.
 | `baseball_runner_reached_base` | 0x0368FA | runs, per-inning table, next batter |
 | `baseball_draw_pitch_banner` / `baseball_draw_field_banner` | 0x0751E9 / 0x0752DD | call banners (sprite 0x84B) |
 | `baseball_draw_runner_dots` / `baseball_draw_strike_zone` / `baseball_draw_landing_marker` | 0x075560 / 0x075737 / 0x0765F9 | HUD runners, strike-zone brackets, landing star |
+| `baseball_run_speed_class` | 0x030841 | which of four running-speed tables a player uses |
+| `baseball_cover_fielder_for_base` / `baseball_fielder_after_throw` / `baseball_fielder_back_up_base` | 0x063C0E / 0x036324 / 0x035F86 | base cover; after a throw: back to the post or back up a base |
+| `baseball_pick_relay_receiver` / `baseball_nearest_fielder_to_point` | 0x03334E / 0x0330C1 | relay: a long throw goes to the player nearest its middle (observed once) |
+| [0x183D] / [0x187C] / [0x1858] | RAM | field scale (0x13 seen) / player the ball is thrown to / difficulty |
 | `baseball_enter_game_won` / `baseball_enter_game_lost` | 0x07550A / 0x075535 | states 0x14 / 0x15 |
 | [0x1830] / [0x1832] | RAM | game state / camera view (0 batter, 1 pitcher, 2 whole field) |
 | [0x184C] / [0x184D] / [0x184E] | RAM | runs of the two sides / inning |

@@ -34,7 +34,9 @@ Code entry points *(code, bank 4)*:
 
 - "LEVEL 1". HUD at the bottom: on the left two counters with icons, **03** and **04**, and a
   short blue bar; on the right **SCORE** with a five-digit value.
-- The jet fires upwards. Enemies come in waves and fire red shots.
+- The jet fires upwards. Enemies come in waves and fire red shots. *(code, eleventh pass)* Each of
+  the four stages has its own enemy wave script, chosen by `crazyfighter_set_wave_table`
+  (0x07E289) and read by `crazyfighter_stage_script` (0x07DFDC).
 - The score rose in steps of 3 and 5 (3, 6, 9, 14, 17, 22 … 91 by frame 2600).
 - Pressing B set off large explosions all over the screen at frames 1700–1900, and the first
   counter fell from 03 to 02 to 01: B is a smart bomb and that counter is the bomb stock.
@@ -185,6 +187,7 @@ Nothing confirmed. The dead-code/table scan ([tools/find_unused.py](../../tools/
 | `crazyfighter_player_pickup` | 0x079DAD | item effects |
 | `crazyfighter_update_shots` | 0x08189E | the jet's shots, up to 12 |
 | `crazyfighter_stage_script` | 0x07DFDC | wave records, then the boss phase |
+| `crazyfighter_set_wave_table` | 0x07E289 | each of the 4 stages has its own wave script (ROM 0x195CBE / 0x196228 / 0x196BA6 / 0x1973C4) |
 | `crazyfighter_update_enemy` | 0x038B7F | per kind (table 0xBD1E); removed after 4 000 frames |
 | `crazyfighter_boss0`…`3` / `_boss0_setup`…`3` | 0x055821–0x0558A1 / 0x0540D0–0x0541B3 | the four bosses; health 240/320/400/480, score 200/320/440/560 |
 | `crazyfighter_boss_bombed` / `crazyfighter_boss_check_defeated` | 0x0347C3 / 0x0535CC | bomb −16; beaten boss clears enemies and shots |

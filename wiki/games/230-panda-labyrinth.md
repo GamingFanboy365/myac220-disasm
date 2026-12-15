@@ -61,6 +61,9 @@ Code entry points *(code, bank 4)*:
   `pandalabyrinth_update_tiles` 0x02415D). Plates link to up to three barriers or spike groups
   (link table 0x17B2), so pressing a plate opens a way *(inferred)*. On LEVEL 05 the button
   toggles and moves the two grey tiles (`pandalabyrinth_level5_button` 0x0248B2) *(code)*.
+- *(Eleventh pass, code.)* The maze drawer uses another frame (8, 6 or 7 for cell types 0, 1, 2)
+  for a cell whose left and lower neighbours are both empty (type 0) or both filled (types 1 and 2)
+  (`pandalabyrinth_cell_corner_variant` 0x020BF3); that this frame is a corner piece is *inferred*.
 
 ## Controls
 
@@ -114,6 +117,7 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | [0x1601] / [0x1600] / [0x1602] | RAM | state / frames in the state / level |
 | [0x1604] | RAM | elapsed time in seconds (max 59:59) |
 | `pandalabyrinth_build_maze` / `pandalabyrinth_draw_maze` | 0x02060F / 0x020A3A | cell map and object groups / one cube per cell |
+| `pandalabyrinth_cell_corner_variant` | 0x020BF3 | picks the other cube frame by the left and lower neighbours |
 | `pandalabyrinth_try_move` / `pandalabyrinth_push_crate` | 0x020DD3 / 0x022374 | a step; push a crate one cell (sfx 0x3A) |
 | `pandalabyrinth_update_panda` / `pandalabyrinth_panda_still` | 0x0215FF / 0x02163B | panda states 0–4; the exit cell (type 5) clears the level |
 | `pandalabyrinth_update_crates` / `pandalabyrinth_crate_follow` | 0x022195 / 0x022235 | crates; a pushed crate slides with the panda |

@@ -42,6 +42,9 @@ Code entry points *(code, bank 4)*:
   left a ledge of two X-marked crates holds a small red-capped figure; a green plant-like
   creature and a red flower creature stand at the left edge.
 - A slice of cake lay on the ground; when the girl walked over it SCORE became **0200**.
+  *(code, eleventh pass)* The 200 points show as a floating three-digit number above the girl and
+  are added to SCORE when it ends (`buildroad_start_points_popup` 0x027902; the caller passes 200
+  after clearing a board cell).
 - Blocks (ice-blue, dark-blue with a disc, gold) fall slowly from the top one at a time. Holding
   Right moved a falling block to the right, and it landed on top of the staircase; the next block
   fell where it was steered.
@@ -51,6 +54,10 @@ Code entry points *(code, bank 4)*:
 - *(Tenth pass, code.)* There are eight levels, each with its own starting board
   (`buildroad_load_board` 0x024ABE); the score is capped at 9 999 (`buildroad_draw_score`
   0x0604B6).
+- *(Eleventh pass, code.)* When a cell of the falling piece is in the row just above the girl, she
+  switches to action 0x0D (frames 0x11–0x13), with her previous action kept in [0x1AAA]
+  (`buildroad_check_piece_over_girl` 0x027DF6, `buildroad_piece_over_girl` 0x027A90). What that
+  pose looks like was not observed.
 
 ## Controls
 
@@ -109,6 +116,8 @@ None found by the dead-code/table scan ([tools/find_unused.py](../../tools/find_
 | [0x160E] | RAM | overlay kind 0–5 |
 | [0x1AC3] / [0x1AAB] | RAM | falling piece / the girl's action |
 | `buildroad_load_board` / `buildroad_draw_score` | 0x024ABE / 0x0604B6 | eight starting boards / score up to 9 999 |
+| `buildroad_start_points_popup` | 0x027902 | floating points number; added to the score at its end |
+| `buildroad_check_piece_over_girl` / `buildroad_piece_over_girl` | 0x027DF6 / 0x027A90 | girl action 0x0D while the piece is just above her |
 
 ## Open questions
 

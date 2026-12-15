@@ -293,6 +293,21 @@ unidentified key that Golf's swing input (`golf_swing_input` 0x05DAC1) and Darts
 (`darts_count_key0a_states` 0x072E30) also count; no known button sets it. A code-only finding:
 nothing on screen shows it. Found in the tenth naming pass. See [Tennis](games/010-tennis.md).
 
+### Racing: three stats and a grade nobody reads (bank 4)
+
+`racing_stat_add` (0x05ABF1) adds a delta to one of three words at 0x1770–0x1772 and keeps it
+within 0–9; the player set-up (`racing_player_state_clear`, at 0x0894BE) starts all three at 5,
+and untraced code at 0x08746A adds 1 to a random one below 9. Nothing else reads them *(code)*.
+`racing_player_grade` (0x0874EF) is called each frame by `racing_update_player`; it stores 4 in
+[0x1777] and jumps to its own epilogue (0x0874F9), skipping code (0x0874FB–0x087524) that would
+grade [0x176D] (0–100) into 0–3; nothing reads [0x1777] either *(code)*. In a 3 000-frame `-c 25`
+run with A held from frame 450, the only reads of 0x1770–0x1772 were at frame 1, by
+`racing_stat_add` itself (0x05AC05), and there were no reads of 0x1777 *(observed with
+`MYAC_RWATCH`)*. The other bank-4 uses of the number 0x1770 (0x08658D, 0x086699) are the constant
+6 000 in the results' time arithmetic, not this address *(code)*. Perhaps kart stats and a driving
+grade that were dropped; what they measured is unknown *(inferred)*. A code-only finding: nothing
+on screen shows it. Found in the eleventh naming pass. See [Racing](games/025-racing.md).
+
 ### Re-found known items
 
 The scan found these again without being told about them, which suggests it works: Monkeys' A+B

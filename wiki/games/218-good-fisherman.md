@@ -50,8 +50,12 @@ Code entry points *(code, bank 4)*: case 218 of the program's main switch, at 0x
 - *(code, ninth pass)* **Time and levels.** The clock beeps (sfx 1) at 30, 60 … 240 ticks left; at
   0 it plays sfx 3 and shows the time-up banner (`goodfisherman_clock` 0x070769). A level is clear
   when no fish are left, with sfx 2 and the level-clear banner, a different banner after level 8
-  (`goodfisherman_fisher_anim` 0x0707C3); there are 8 levels ([0x1608] 1–8). What follows the
-  time-up banner was not followed.
+  (`goodfisherman_fisher_anim` 0x0707C3); there are 8 levels ([0x1608] 1–8).
+- *(code, eleventh pass)* **Banners** (`goodfisherman_banner_sprite` 0x071000): each unfolds over
+  12 frames (one every 3 ticks) and then bobs up and down; after 0x28 ticks it acts on its number
+  [0x160C]: 0x64 starts play, 0x65 goes to the next level (with a fade), and 0x67, time up, plays
+  sfx 4 and is followed by banner 0x68. Banners 0x66 and 0x68 set [0x1602] = 1; where that leads
+  was not followed.
 - The stopwatch dial filled in about 1 400 frames and then started again from empty, with no
   message (in the scripted run). In the run with no input a "!" appeared in the stopwatch near
   frame 3 000. What the end of the time does was not determined.
@@ -99,6 +103,7 @@ state 0 of [0x1602]; `goodfisherman_handle_fade_request` (0x070000) runs fades f
 | `goodfisherman_hook` | 0x070974 | A lowers the hook (to y 0xE1), released it comes up (to 0x26) |
 | `goodfisherman_move_boat` | 0x07088A | Left/Right move the boat |
 | `goodfisherman_clock` | 0x070769 | time countdown, beeps, time-up banner 0x67 |
+| `goodfisherman_banner_sprite` | 0x071000 | banners unfold and bob; 0x64 play, 0x65 next level, 0x67 → 0x68 |
 | `goodfisherman_fisher_anim` | 0x0707C3 | fisher's pose; level clear when no fish is left |
 | `goodfisherman_add_money` / `goodfisherman_fish_state` | 0x070AB6 / 0x070B43 | fish value to money / swim, hooked, caught, gone |
 | [0x1603] / [0x1608] / [0x1620] / [0x1766] | RAM | time left / level 1–8 / money / fish still to catch |
@@ -106,6 +111,7 @@ state 0 of [0x1602]; `goodfisherman_handle_fade_request` (0x070000) runs fades f
 
 ## Open questions
 
-- What each fish is worth (one was 30), and what follows the time-up banner. (Answered: hold A to
+- What each fish is worth (one was 30), and where banner 0x68, which follows time up, leads.
+  (Answered: hold A to
   lower the hook; a level ends when no fish are left, so 04 is the count still to catch *(code,
   observed)*.)

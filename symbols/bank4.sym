@@ -6964,9 +6964,9 @@
 05ABF1 ; and nothing else reads them; untraced code at 0x08746A adds 1 to a random one below 9 (code; unused stats,
 05ABF1 ; inferred; name unsure)
 05AF68 racing_player_accelerate
-05AF68 ; A held: speed += 8 + 1 below the top speed [0x1778]: every frame below 0x80, on frames with [0x1643] (2 of 3)
+05AF68 ; A held: speed (record word +8) += 1 below the top speed [0x1778]: every frame below 0x80, on frames with [0x1643] (2 of 3)
 05AF68 ; up to 0xC3, [0x1644] (3 of 4) up to 0xE3, [0x1645] (5 of 6) up to 0xFF, every frame above; while steering
-05AF68 ; (+5 not 0) only on [0x1643] frames (code)
+05AF68 ; (+5 not 0) only on [0x1643] frames (code; +1 a frame observed on [0x18F1] with A held, top speed 0x118 at frame 779)
 082337 racing_view_tile_index_b
 082337 ; (period, cell, pos): pos mod period made non-negative, / cell; used by racing_tilemap_scroll (code)
 082382 racing_view_tile_index
