@@ -522,9 +522,10 @@ conclusion not checked directly.
 
 Every game clock checked counts game-loop passes. The loop is paced by `wait_frames(n)` (bank 0
 0x0A6E50, bank 3 0x0AFF98, bank 4 0x03FFB8): it returns once n frames have passed since its last
-return, or one frame later if the loop overran *(code)*. In the emulator these games use 1.5–12 %
-of each frame outside the wait loop, so none of them overruns *(observed, cycle count of the
-emulator's own timing model)*.
+return, or one frame later if the loop overran *(code)*. In the emulator these games use 1–7 %
+of each frame outside the wait loop with the vendor cycle counts, and at most about 60 % even if
+every instruction fetch paid the full flash wait, so none of them overruns *(observed, see
+[Timing](#timing))*.
 
 | Game | Loop | Clock code | Ticks per displayed second | At 60 Hz vblank |
 |------|------|------------|----------------------------|-----------------|
@@ -539,6 +540,129 @@ emulator's own timing model)*.
   HUD) comes from the game code, not from the emulator *(inferred)*.
 - Swim adds a fixed 32–37 ms per pass, with a different step per event, which looks like a scaled
   race clock rather than real time *(inferred)*. It would run in real time only if each pass took
-  two frames on hardware; in the emulator a pass takes about 12 % of a frame, so that would need a
-  CPU about 8× slower than the emulator's model (2 + instruction length cycles at 96 MHz). That is
-  not ruled out, because the emulator's instruction timing is not cycle-accurate *(open)*.
+  two frames on hardware. With the vendor cycle counts a pass takes 6.6 % of a frame (at most 8 %),
+  and 52 % (at most 61 %) even with no instruction cache at all ([Timing](#timing)), so a pass
+  fits in one frame either way and the fast clock comes from the game code *(inferred from the
+  documented timing; not measured on hardware)*.
+
+## Timing
+
+How fast the CPU runs and how the frame is laid out, as far as GeneralPlus documents give it.
+The emulator follows this (`src/cpu.c` "Cycle counts", `src/soc.c` timing constants and
+`bus_wait`). Markers as in the section above; *(vendor)* sources:
+
+| Tag | Document | Public copy |
+|---|---|---|
+| [G] | *unSP Programmer's Guide* V1.0, 26 Nov 2007 | <https://github.com/GMMan/punitapichan-notes/blob/master/docs/arch/unSP%20Programmer's%20Guide.pdf> |
+| [P2] | *GPL162002A/162003A Programming Guide* V1.0, 20 Dec 2006: a same-family 16-bit part whose system registers sit at the addresses this ROM writes | <https://github.com/GMMan/punitapichan-notes/blob/master/docs/other_guides/7164807.pdf> (also <https://manualzz.com/doc/7164807/gpl162002a-162003a-programming-guide>) |
+| [P4] | *GPL162004A* datasheet, the sibling part with a μ'nSP 2.0 | <https://github.com/ctxis/Furby/blob/master/datasheets/GPL162004A.pdf> |
+| [P32] | *GPL32900A Programming Guide* V0.1, 21 Dec 2010 (PPU chapters; the [G] of docs/ppu.md) | <https://github.com/GMMan/punitapichan-notes/blob/master/docs/other_guides/GPL32900AV01_pro.pdf> |
+| [H] | `GPL951_Body.h` register header | <https://github.com/GMMan/punitapichan-notes/blob/master/docs/GPL951_Body.h> |
+
+The public copies of [G], [P2], [P32] and [H] are byte-identical to the local copies the project
+used (checked 2026-12-15).
+
+### CPU clock: 96 MHz
+
+- The start-up code at 0x00F80E–0x00F813 (every bank) writes P_PLLN 0x7817 = 0x0020 and
+  P_Clock_Ctrl 0x7807 = 0x8418 *(code)*.
+- [P2] p.15–18: the fast PLL gives PLLN × 3 MHz, and 0x20 is listed as 96 MHz. 0x8418 sets FAST
+  (bit 15, PLL on), C32KOFF (bit 10), DAPLLEN (bit 4) and CLK96M (bit 3, "current clock is 96 MHz";
+  the guide says it must be set when the system clock is 96 MHz), with CLKDIV = 0 (SYSCLK = clock
+  source) *(vendor)*. [P2] p.11 gives 96 MHz as the CPU's maximum.
+- So the CPU runs at 96 MHz, 1,600,000 cycles per 1/60 s frame. The emulator's `CPU_HZ` was
+  already 96 MHz; only how cycles are counted changed.
+
+### Instruction cycles
+
+- Per-instruction counts for ISA 2.0 come from [G] Table 6.3 (p.170–173), plus 2 cycles whenever
+  an instruction writes PC (note p), wait states ([G] Appendix D, p.189–191) and pipeline stalls
+  ([G] §6.3, p.174–178). The full table, the stall rules and the ASSUMPTIONs are in
+  [unsp-isa.md §12](unsp-isa.md#12-cycle-counts-isa-20).
+- Interrupt entry: 4 cycles, 5 when FR is pushed ([G] p.56–59). No interrupt is taken directly
+  after an `[A16]` instruction or a `RETI` ([G] p.180).
+
+### Memory wait states
+
+- The start-up code writes P_MCS0_Ctrl 0x7820 = 0x7F8B and P_MCS1–4_Ctrl 0x7821–0x7824 = 0x0047
+  *(code)*. In [P2] p.29–31, 0x7F8B is CS0SIZE 0x7F (128 pages of 64K words), CS0MD = 10 (NOR
+  flash), WARWAT = 0 and CS0WAIT = 11, and an access takes (CS0WAIT + 1) = 12 SYSCLK cycles. The
+  reset value is 0x003F (CS0WAIT 15) *(vendor)*.
+- The emulator charges a flash access (CPU address 0x8000 and up) CS0WAIT = 11 cycles on top of
+  the instruction's base count, which already holds one cycle for the access (ASSUMPTION: the
+  guide gives the total, not how it splits). It reads CS0WAIT from 0x7820, so the boot code runs
+  with 15 until it lowers it. Internal RAM 0x0000–0x6FFF and the registers 0x7000–0x7FFF add no
+  wait (ASSUMPTION: no document gives their timing; they are on-chip).
+- WARWAT (write-after-read wait) is 0 in every value the ROM writes, so it is not modelled.
+
+### Instruction cache
+
+- The start-up code writes P_Cache_Ctrl 0x7819 = 0x0002, waits for bit 1 to clear, then writes
+  0x001D and 0x0011 and waits for bit 0 *(code)*. In [H] bit 0 enables the cache, bit 1 clears it,
+  bits 2–3 select a size and bit 4 enables burst fills. [P4] gives the sibling part a 4 KB
+  (2K × 16) I-cache *(vendor)*. No document found gives the line length, the mapping or the cost
+  of a miss.
+- The emulator: with 0x7819 bit 0 set every instruction fetch is free (ASSUMPTION: every fetch
+  hits); with it clear a fetch from flash pays the flash wait. Real misses fall between these two
+  cases, so the measurements below give both as bounds.
+
+### Frame and line timing
+
+- [P32] §13.1: QVGA 320×240 runs at 60 fps on NTSC (50 on PAL); §13.7: the NTSC line counter
+  runs 0–262, i.e. 263 lines per frame *(vendor)*. The ROM never writes the TFT timing registers
+  0x7050–0x706F *(observed: `-t`, menu and games)*, so the emulator keeps the NTSC QVGA layout:
+  263 lines of 96,000,000 / (60 × 263) ≈ 6,083.7 cycles, visible lines 0–239, vblank (and the
+  IRQ5 vblank flag) from line 240. ASSUMPTION: the panel is driven with this timing; a TFT could
+  have its own, and the exact NTSC rate (59.94 Hz) is not in the documents, so a frame is taken as
+  exactly 1/60 s.
+- The CPU runs to an absolute cycle target at the end of each line, so a frame is exactly
+  1,600,000 cycles on average and an instruction that runs past a line's end is paid back on the
+  next line (before 2026-12-15 each line restarted its budget and the overrun was lost, which
+  made frames about 0.03 % longer).
+
+### Measured CPU load
+
+Method *(observed)*: a scratch harness built from `src/` runs each program (menu, or `-c N` as
+the menu would launch it, with A pressed for 4 frames every 90 and Right held at times), and
+counts as idle every cycle spent in a short loop that repeats exactly and writes no memory (the
+`wait_frames` poll). Load = the rest, per frame, frames 300–899. "Before" is the 2 + length model,
+"after" the vendor model with an ideal cache, "no cache" the same with every fetch from flash
+paying 11 wait cycles.
+
+| Program | Before: mean / max | After: mean / max | No cache: mean / max | Frames > 99 % (before / after / no cache) |
+|---|---|---|---|---|
+| Menu (title) | 0.6 / 2.2 % | 0.4 / 1.6 % | 2.6 / 10 % | 0 / 0 / 0 |
+| 20 Fencing | 5.5 / 29 % | 3.3 / 14 % | 23 / 100 % | 0 / 0 / 43 |
+| 23 Run | 4.3 / 7.5 % | 2.6 / 4.5 % | 20 / 34 % | 0 / 0 / 0 |
+| 24 Swim | 11.2 / 13.2 % | 6.6 / 7.9 % | 52 / 61 % | 0 / 0 / 0 |
+| 25 Racing | 8.8 / 11.5 % | 5.5 / 8.5 % | 41 / 65 % | 0 / 0 / 0 |
+| 28 Basketball | 1.5 / 4.1 % | 0.9 / 2.7 % | 7.0 / 16 % | 0 / 0 / 0 |
+| 29 Ice Hockey | 3.0 / 4.1 % | 1.8 / 2.4 % | 14 / 19 % | 0 / 0 / 0 |
+| 35 Gobang | 6.6 / 100 % | 6.1 / 100 % | 20 / 100 % | 22 / 17 / 97 |
+| 61 West Cowboy | 1.2 / 4.0 % | 0.7 / 2.5 % | 5.5 / 17 % | 0 / 0 / 0 |
+| 73 Castle Smasher | 5.5 / 8.5 % | 3.3 / 5.1 % | 26 / 38 % | 0 / 0 / 0 |
+| 90 Shape Switcher | 9.8 / 12 % | 6.1 / 9.7 % | 46 / 89 % | 0 / 0 / 0 |
+| 96 On Fire | 3.1 / 63 % | 1.9 / 35 % | 14 / 100 % | 0 / 0 / 3 |
+| 215 Cake Party | 11.5 / 81 % | 6.7 / 47 % | 53 / 100 % | 0 / 0 / 26 |
+| 243 Pool Party | 3.2 / 5.7 % | 1.9 / 3.4 % | 15 / 27 % | 0 / 0 / 0 |
+| 252 Crazy Moto | 10.3 / 14 % | 6.5 / 9.3 % | 49 / 78 % | 0 / 0 / 0 |
+| 256 Mini Fighter | 4.5 / 10 % | 2.7 / 8.1 % | 21 / 49 % | 0 / 0 / 0 |
+| 292 City Battle | 2.6 / 7.9 % | 1.6 / 4.9 % | 12 / 28 % | 0 / 0 / 0 |
+| 424 Button Jumper | 5.1 / 9.5 % | 3.1 / 6.7 % | 24 / 44 % | 0 / 0 / 0 |
+| 442 Color Stone Loops | 1.9 / 9.3 % | 1.1 / 7.3 % | 8.2 / 44 % | 0 / 0 / 0 |
+| 461 What Goes Together | 2.2 / 100 % | 1.3 / 73 % | 10 / 100 % | 2 / 0 / 10 |
+| 474 Find the Most Heavy | 2.7 / 100 % | 1.6 / 73 % | 12 / 100 % | 3 / 0 / 13 |
+
+- Busy code averages about 2.0 cycles per instruction with the vendor counts (3.3 before; the
+  vendor's own "average CPI 2" for ISA 2.0, [G] p.181) and about 15 with no cache. The emulator now
+  runs about 575,000 instructions per frame instead of 400,000.
+- **No game's per-frame work stops fitting in a frame** with the vendor counts: the highest
+  per-frame peak of the 20 is 73 % (a one-frame screen change in 461 and 474, which overran one to
+  three frames before). Gobang's computer move is the exception in every model: its board rating
+  (`gobang_evaluate_board` 0x058334) runs 1–1.5 frames for each move, 17 overrun frames in 600
+  here (22 before), as short bursts right after a press; the wiki's "no visible thinking delay"
+  still holds. With no cache the move would take about six frames, and Fencing, Cake Party and On
+  Fire would drop frames.
+- So the uneven game clocks in [Game clocks](#game-clocks) do not come from CPU load in any of
+  these timing models: the documented timing leaves every game loop well inside its frame.
+

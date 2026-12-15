@@ -9,11 +9,48 @@
 #include <string.h>
 #include "soc.h"
 
+/* Timing (docs/hardware.md "Timing").
+ *
+ * CPU_HZ: the start-up code (0x00F80E-0x00F813, every bank) writes
+ * P_PLLN 0x7817 = 0x20 and P_Clock_Ctrl 0x7807 = 0x8418.  In the
+ * same-family GPL162002A/162003A Programming Guide V1.0 (p.15-18) PLLN
+ * 0x20 is the 96 MHz setting (PLL = PLLN x 3 MHz), 0x8418 sets FAST
+ * (bit 15), CLK96M "current clock is 96 MHz" (bit 3) and CLKDIV = 0
+ * (SYSCLK = clock source), and the CPU runs from SYSCLK.
+ *
+ * FPS, LINES, VBLANK_LINE: GPL32900A Programming Guide V0.1 §13.1
+ * (QVGA 320x240 at 60 fps in NTSC) and §13.7 (NTSC line counter 0-262,
+ * i.e. 263 lines); 240 visible lines, so vblank starts at line 240.
+ * ASSUMPTION: the handheld runs the PPU in this NTSC QVGA timing (the
+ * ROM never writes the TFT timing registers 0x7050-0x706F), and a
+ * frame is exactly 1/60 s (the guide gives no finer rate).
+ *
+ * The CPU runs to an absolute cycle target at the end of each line,
+ * so a frame is exactly CPU_HZ / FPS cycles on average and no
+ * instruction's overrun is lost. */
 #define CPU_HZ          96000000u
 #define FPS             60
 #define LINES           263
 #define VBLANK_LINE     240
-#define CYCLES_PER_LINE (CPU_HZ / FPS / LINES)
+#define CYCLES_PER_FRAME ((uint64_t)CPU_HZ / FPS)
+/* cycle count at the end of line 'line' of frame 'frame' */
+#define LINE_END(frame, line) \
+	((uint64_t)(frame) * CYCLES_PER_FRAME + ((uint64_t)(line) + 1) * CPU_HZ / (FPS * LINES))
+
+/* Memory wait states.  The start-up code writes P_MCS0_Ctrl 0x7820 =
+ * 0x7F8B: in the GPL162002A guide (p.29-31) that is 128 pages of NOR
+ * flash (CS0MD = 10) with CS0WAIT = 11, and an access takes
+ * (CS0WAIT + 1) SYSCLK cycles; the reset value is 0x003F (CS0WAIT 15).
+ * ASSUMPTION: one of those cycles is the access the base cycle count
+ * already includes, so a flash access adds CS0WAIT cycles (the DM/PM
+ * term of the unSP guide's Appendix D); internal RAM and the registers
+ * below 0x8000 add none.  Instruction fetches go through the I-cache
+ * that the start-up code turns on (P_Cache_Ctrl 0x7819 bit 0, per the
+ * GPL951_Body.h header; the sibling GPL162004A's datasheet gives 4 KB).
+ * ASSUMPTION: every cached fetch hits, since no document gives the
+ * cache's line length, mapping or miss cost; with the cache off a fetch
+ * from flash pays the flash wait. */
+#define R_MCS0_CTRL     0x7820
 
 /* register addresses */
 enum {
@@ -267,12 +304,21 @@ void soc_write(void *ctx, uint32_t a, uint16_t v)
 		fprintf(s->log, "write to ROM %06X = %04X pc=%06X\n", a, v, s->cpu.last_pc);
 }
 
+static unsigned bus_wait(void *ctx, uint32_t a, int fetch)
+{
+	soc_t *s = ctx;
+	if (a < 0x8000) return 0;
+	if (fetch && (IO(R_CACHE) & 1)) return 0;
+	return IO(R_MCS0_CTRL) & 15;
+}
+
 void soc_init(soc_t *s)
 {
 	memset(s, 0, sizeof(*s));
 	s->cpu.ctx = s;
 	s->cpu.read = soc_read;
 	s->cpu.write = soc_write;
+	s->cpu.wait = bus_wait;
 	for (int i = 0; i < 4; i++) s->port_in[i] = 0xffff;
 }
 
@@ -334,6 +380,10 @@ void soc_reset(soc_t *s)
 {
 	memset(s->ram, 0, sizeof(s->ram));
 	memset(s->io, 0, sizeof(s->io));
+	/* chip-select control registers: reset value per the GPL162002A
+	   guide p.30 ff. (slowest wait states until the start-up code sets
+	   them) */
+	for (int i = 0; i < 5; i++) IO(R_MCS0_CTRL + i) = 0x003F;
 	memset(s->spram, 0, sizeof(s->spram));
 	/* ASSUMPTION: 0x7841 reads 0x01FF after power-on.  Every bank's start-up
 	   code treats 0x1FF as "cold boot" (e.g. 0x0A6559 in bank 0, 0x0CABD9
@@ -354,7 +404,7 @@ void soc_run_frame(soc_t *s)
 			IO(R_PPU_IRQ_ST) |= 1;      /* vblank */
 			update_irqs(s);
 		}
-		cpu_run(&s->cpu, CYCLES_PER_LINE);
+		cpu_run_until(&s->cpu, LINE_END(s->frame, s->line));
 		spu_run(s, FPS * LINES);
 		if (s->spu.irq_changed) { s->spu.irq_changed = 0; update_irqs(s); }
 		if (s->cpu.halted) break;
@@ -371,6 +421,7 @@ void soc_run_frame(soc_t *s)
  *   u32 rom_words, u32 rom_hash   the flash image the state belongs to
  *   chunks: 4-char tag, u32 length in bytes, payload
  *     CPU   registers, flags, shadow bank, interrupt nesting, cycles
+ *     CPUP  CPU pipeline state for the stall rules (src/cpu.h cpu_pipe)
  *     MEM   RAM 0x0000-0x6FFF
  *     IO    register file 0x7000-0x7FFF and the two sprite-RAM halves
  *     SOC   bank, line, frame, port latches and inputs, sprite-DMA
@@ -383,7 +434,10 @@ void soc_run_frame(soc_t *s)
  * without a version change; a changed chunk layout bumps the version.
  * The ROM itself is not stored.
  */
-#define STATE_VERSION 3
+/* 3: either the SPU compressor state or (on another branch) the vendor
+ *    cycle counts and the CPUP chunk;
+ * 4: both (the two version-3 layouts were merged) */
+#define STATE_VERSION 4
 
 typedef struct { uint8_t *p; size_t n, cap; int err; } sbuf_t;
 
@@ -468,6 +522,12 @@ int soc_save_state(soc_t *s, const char *path)
 	put32(&b, k->last_pc);
 	put32(&b, k->unknown_ops);
 	put16s(&b, k->sb_ctx, 3);
+	chunk_end(&b, c);
+
+	c = chunk_begin(&b, "CPUP");
+	put16s(&b, k->pipe.wr, 2);
+	put8(&b, k->pipe.memw); put8(&b, k->pipe.brnt); put8(&b, k->pipe.flagw);
+	put8(&b, k->pipe.mac); put8(&b, k->pipe.bank); put8(&b, k->pipe.nointr);
 	chunk_end(&b, c);
 
 	c = chunk_begin(&b, "MEM ");
@@ -560,6 +620,10 @@ static int load_chunk(soc_t *s, const char *tag, rbuf_t *r)
 		k->last_pc = get32(r);
 		k->unknown_ops = get32(r);
 		get16s(r, k->sb_ctx, 3);
+	} else if (!memcmp(tag, "CPUP", 4)) {
+		get16s(r, k->pipe.wr, 2);
+		k->pipe.memw = get8(r); k->pipe.brnt = get8(r); k->pipe.flagw = get8(r);
+		k->pipe.mac = get8(r); k->pipe.bank = get8(r); k->pipe.nointr = get8(r);
 	} else if (!memcmp(tag, "MEM ", 4)) {
 		get16s(r, s->ram, 0x7000);
 	} else if (!memcmp(tag, "IO  ", 4)) {
