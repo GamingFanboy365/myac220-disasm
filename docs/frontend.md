@@ -120,7 +120,9 @@ outside the CPU changes within one. Most programs wait for the next frame in suc
 menu's runs about 60,000 times a frame). On the cloud container this was developed on, the
 headless core runs the menu at about 390 frames per second with skipping and 82 without
 (Ice Hockey 457 / 83, Heroic Prince 350 / 80, Tennis 237 / 73). A host that cannot run it at
-full speed plays slower and the sound breaks up. `MYAC_NOSKIP=1` (headless runner) turns the
+full speed plays slower and the sound breaks up: before idle-loop skipping, a Linux Mint 20
+desktop ran the menu at 38 fps with choppy music; with it, the same machine holds 60 fps
+and the music plays correctly (reported by the user). `MYAC_NOSKIP=1` (headless runner) turns the
 skipping off, to check that it changes nothing.
 
 The SPU writes its output to a stdio stream (`s->spu.wav`); the frontend points that at a
