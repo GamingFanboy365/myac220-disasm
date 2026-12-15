@@ -112,8 +112,10 @@ stereo samples per frame at 48 kHz (src/spu.c). The frontend queues each frame's
 `SDL_QueueAudio` and waits while more than 3 frames of sound are queued, so the audio device's
 clock paces the machine and picture and sound cannot drift apart (about 60-70 ms of audio
 latency). Without audio, or if the device stops taking samples, a 60 Hz timer paces it. The
-machine needs about 1.6 x 10^6 CPU cycles per frame; a host that cannot run it at full speed
-plays slower and the sound breaks up.
+machine needs about 1.6 x 10^6 CPU cycles per frame (96 MHz / 60). On the cloud container
+this was developed on, the core runs 74-88 frames per second (Swim, Crazy Moto, the menu)
+with the vendor cycle counts and its decoded-instruction cache, so about 25 % above real time;
+a host that cannot run it at full speed plays slower and the sound breaks up.
 
 The SPU writes its output to a stdio stream (`s->spu.wav`); the frontend points that at a
 temporary file and reads each frame's samples back, so the core is unchanged.

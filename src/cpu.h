@@ -37,6 +37,17 @@ struct cpu {
 	   PM and DM terms of the unSP Programmer's Guide, Appendix D);
 	   fetch = 1 for an instruction word, 0 for a data access */
 	unsigned (*wait)(void *ctx, uint32_t addr, int fetch);
+	/* decoded-instruction cache for code at 0x8000 and above (flash):
+	   a speed-up only, with no effect on results.  The bus owner calls
+	   cpu_code_changed() whenever what those addresses show can change
+	   (bank switch, ROM load, state load); nodcache turns it off (for
+	   read watchpoints, which must see every fetch). */
+	uint32_t code_gen;
+	int nodcache;
+	/* the last CPU_HIST instruction addresses, for crash reports */
+#define CPU_HIST 64
+	uint32_t hist[CPU_HIST];
+	unsigned hist_pos;
 
 	/* pipeline state behind the stall rules (unSP Programmer's Guide
 	   V1.0 §6.3); part of the machine state, saved with it */
@@ -66,6 +77,7 @@ void cpu_run(cpu_t *c, uint64_t cycles);
 void cpu_run_until(cpu_t *c, uint64_t end);
 /* execute exactly one instruction (or interrupt entry) */
 int cpu_step(cpu_t *c);
+void cpu_code_changed(cpu_t *c);
 
 static inline uint32_t cpu_pc22(const cpu_t *c)
 {

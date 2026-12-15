@@ -78,7 +78,6 @@
 #include "soc.h"
 #include "png.h"
 
-#define HIST 64
 #define MAX_PRESS 8192
 
 typedef struct {
@@ -87,8 +86,6 @@ typedef struct {
 	long f0, f1;
 } press_t;
 
-static uint32_t hist[HIST];
-static unsigned hist_pos;	/* unsigned: wraps cleanly after 2^32 instructions */
 static FILE *xtrace;
 
 #define MAX_POKE 64
@@ -139,7 +136,6 @@ static long break_skip;
 static int hook(cpu_t *c, uint32_t pc, void *ctx)
 {
 	(void)c;
-	hist[hist_pos++ % HIST] = pc;
 	if (pc == break_pc && break_skip-- <= 0) return 1;
 	if (xtrace) {
 		soc_t *s = ctx;
@@ -171,8 +167,8 @@ static void dump_state(soc_t *s)
 	for (int i = 1; i <= 48 && c->r[0] + i < 0x7000; i++)
 		fprintf(stderr, "%s%04X", (i - 1) % 16 ? " " : "\n  ", s->ram[c->r[0] + i]);
 	fprintf(stderr, "\nrecent PCs:\n");
-	for (int i = 0; i < HIST; i++) {
-		uint32_t pc = hist[(hist_pos + i) % HIST];
+	for (int i = 0; i < CPU_HIST; i++) {
+		uint32_t pc = c->hist[(c->hist_pos + i) % CPU_HIST];
 		uint16_t w[3] = { soc_read(s, pc), soc_read(s, pc + 1), soc_read(s, pc + 2) };
 		unsp_insn d;
 		char buf[128];
@@ -256,7 +252,6 @@ int main(int argc, char **argv)
 		s.harvest_index = fopen(p, "w");
 		if (s.harvest_index) fprintf(s.harvest_index, "kind,file,bank,frame,params...\n");
 	}
-	s.cpu.hook = hook;
 	if (getenv("MYAC_SPU_TRACE")) s.trace_spu = atoi(getenv("MYAC_SPU_TRACE"));
 	if (wavpath && spu_open_wav(&s, wavpath)) { fprintf(stderr, "cannot write %s\n", wavpath); return 1; }
 	soc_reset(&s);
@@ -283,12 +278,15 @@ int main(int argc, char **argv)
 	if (getenv("MYAC_WATCH")) s.watch = strtoul(getenv("MYAC_WATCH"), 0, 16);
 	else s.watch = 0xffffffff;
 	if (getenv("MYAC_BREAK_PC")) break_pc = strtoul(getenv("MYAC_BREAK_PC"), 0, 16);
+	/* the per-instruction hook costs time: install it only when used */
+	if (break_pc != 0xffffffff || xtrace) s.cpu.hook = hook;
 	if (getenv("MYAC_BREAK_SKIP")) break_skip = strtol(getenv("MYAC_BREAK_SKIP"), 0, 0);
 	s.rwatch_lo = 1; s.rwatch_hi = 0;
 	if (getenv("MYAC_RWATCH")) {
 		char *e;
 		s.rwatch_lo = s.rwatch_hi = strtoul(getenv("MYAC_RWATCH"), &e, 16);
 		if (*e == '-') s.rwatch_hi = strtoul(e + 1, 0, 16);
+		s.cpu.nodcache = 1;     /* the watch must see instruction fetches too */
 	}
 	s.dma_break = getenv("MYAC_DMA_BREAK") ? strtoul(getenv("MYAC_DMA_BREAK"), 0, 16) : 0xffffffff;
 

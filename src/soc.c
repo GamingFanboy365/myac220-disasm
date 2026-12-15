@@ -91,6 +91,9 @@ int soc_load_rom(soc_t *s, const char *path)
 	if (!buf || fread(buf, 1, len, f) != (size_t)len) { fclose(f); free(buf); return -1; }
 	fclose(f);
 	s->rom_words = len / 2;
+	/* see rom_word(): a power-of-two flash repeats, others end */
+	s->rom_mask = (s->rom_words && !(s->rom_words & (s->rom_words - 1))) ? s->rom_words - 1 : 0xffffffffu;
+	cpu_code_changed(&s->cpu);
 	s->rom = malloc(s->rom_words * 2);
 	for (uint32_t i = 0; i < s->rom_words; i++)
 		s->rom[i] = buf[2 * i] | (buf[2 * i + 1] << 8);   /* file is little-endian words */
@@ -106,7 +109,7 @@ static inline uint16_t rom_word(soc_t *s, uint32_t a)
 	   for the top address lines, so it repeats through the whole space and
 	   port D's bank bits are ignored.  Other sizes (a truncated dump) read
 	   0xFFFF past the end. */
-	if (s->rom_words && !(s->rom_words & (s->rom_words - 1))) i &= s->rom_words - 1;
+	i &= s->rom_mask;
 	return i < s->rom_words ? s->rom[i] : 0xffff;
 }
 
@@ -156,6 +159,7 @@ static void set_bank_from_portd(soc_t *s, uint16_t v)
 	if ((b != s->bank || s->cpu.last_pc < 0x7000) && s->log)
 		fprintf(s->log, "bank %d -> %d (portd=%04X pc=%06X game=%04X frame=%llu)\n", s->bank, b, v,
 			s->cpu.last_pc, s->ram[0x0602], (unsigned long long)s->frame);
+	if (b != s->bank) cpu_code_changed(&s->cpu);
 	s->bank = b;
 }
 
@@ -333,6 +337,7 @@ void soc_preset_bank(soc_t *s, int b)
 	s->port_out[3] = (s->port_out[3] & 0x7FF1) | v;
 	IO(R_IOD_DATA) = s->port_out[3];
 	s->bank = b;
+	cpu_code_changed(&s->cpu);
 }
 
 /* Set up the hand-off the menu's launcher leaves for a game bank:
@@ -632,6 +637,7 @@ static int load_chunk(soc_t *s, const char *tag, rbuf_t *r)
 		get16s(r, s->spram[1], 0x400);
 	} else if (!memcmp(tag, "SOC ", 4)) {
 		s->bank = (int)get32(r);
+		cpu_code_changed(&s->cpu);
 		s->line = (int)get32(r);
 		s->frame = get64(r);
 		get16s(r, s->port_in, 4);

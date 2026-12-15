@@ -82,6 +82,7 @@ typedef struct soc {
 
 	uint16_t *rom;          /* whole flash, host order           */
 	uint32_t rom_words;
+	uint32_t rom_mask;       /* rom_words - 1 for a power-of-two size, else all ones */
 	int bank;
 
 	uint16_t ram[0x7000];

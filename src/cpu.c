@@ -683,11 +683,35 @@ static int take_interrupt(cpu_t *c)
 	return 1;
 }
 
+/* Decoded-instruction cache, direct-mapped on the 22-bit PC.  An entry
+   is valid only for the code generation it was decoded in; generations
+   are unique across all CPUs of the process, so one table serves them
+   all.  Flash cannot be written, so a generation stays valid until the
+   owner reports a change (cpu_code_changed). */
+#define DC_BITS 15
+static struct dc_ent { uint32_t pc, gen; unsp_insn d; tinfo_t ti; } dcache[1 << DC_BITS];
+static uint32_t dc_next_gen;
+
+void cpu_code_changed(cpu_t *c)
+{
+	c->code_gen = ++dc_next_gen;
+}
+
+static void fetch_decode(cpu_t *c, uint32_t pc, unsp_insn *d)
+{
+	uint16_t w[3];
+	w[0] = c->read(c->ctx, pc);
+	w[1] = c->read(c->ctx, (pc + 1) & 0x3fffff);
+	/* a third word exists only after the ISA 2.0 prefix */
+	w[2] = w[0] == 0xff80 ? c->read(c->ctx, (pc + 2) & 0x3fffff) : 0;
+	unsp_decode(pc, w, d);
+}
+
 int cpu_step(cpu_t *c)
 {
 	uint32_t pc = cpu_pc22(c);
-	uint16_t w[3];
-	unsp_insn d;
+	const unsp_insn *dp;
+	unsp_insn dl;
 
 	int taken = 0, fr_popped = 0, bank_changed = 0;
 	tinfo_t ti;
@@ -697,21 +721,35 @@ int cpu_step(cpu_t *c)
 
 	if (c->hook && c->hook(c, pc, c->ctx)) { c->halted = 2; return 0; }
 
-	w[0] = c->read(c->ctx, pc);
-	w[1] = c->read(c->ctx, (pc + 1) & 0x3fffff);
-	/* a third word exists only after the ISA 2.0 prefix */
-	w[2] = w[0] == 0xff80 ? c->read(c->ctx, (pc + 2) & 0x3fffff) : 0;
-	unsp_decode(pc, w, &d);
+	const tinfo_t *cti = NULL;
+	if (pc >= 0x8000 && !c->nodcache) {
+		struct dc_ent *e = &dcache[pc & ((1 << DC_BITS) - 1)];
+		if (!c->code_gen) cpu_code_changed(c);
+		if (e->pc != pc || e->gen != c->code_gen) {
+			fetch_decode(c, pc, &e->d);
+			classify(c, &e->d, &e->ti);
+			e->pc = pc;
+			e->gen = c->code_gen;
+		}
+		dp = &e->d;
+		/* classify() depends only on the instruction, except for MULS
+		   (FR's FIR_MOV bit) */
+		if (dp->kind != K_MULS) cti = &e->ti;
+	} else {
+		fetch_decode(c, pc, &dl);
+		dp = &dl;
+	}
+	c->hist[c->hist_pos++ % CPU_HIST] = pc;
 	c->last_pc = pc;
 	/* fetch wait cycles: PM per instruction word [GD] */
 	if (c->wait)
-		for (int i = 0; i < d.len; i++)
+		for (int i = 0; i < dp->len; i++)
 			c->cycles += c->wait(c->ctx, (pc + i) & 0x3fffff, 1);
-	classify(c, &d, &ti);
-	c->cycles += stall_cycles(c, &d, &ti);
-	set_pc22(c, pc + d.len);
+	if (cti) ti = *cti; else classify(c, dp, &ti);
+	c->cycles += stall_cycles(c, dp, &ti);
+	set_pc22(c, pc + dp->len);
 
-	switch (d.kind) {
+	switch (dp->kind) {
 	case K_INVALID:
 		c->unknown_ops++;
 		c->halted = 1;
@@ -719,13 +757,13 @@ int cpu_step(cpu_t *c)
 		return 0;
 	case K_ALU:
 	case K_EXT:
-		exec_data(c, &d);
+		exec_data(c, dp);
 		break;
 	case K_BRANCH: {
 		int take = 0;
 		uint16_t s = SR;
 		int C = !!(s & SR_C), Z = !!(s & SR_Z), S = !!(s & SR_S), N = !!(s & SR_N);
-		switch (d.op) {
+		switch (dp->op) {
 		case 0: take = !C; break;
 		case 1: take = C; break;
 		case 2: take = !S; break;
@@ -742,20 +780,20 @@ int cpu_step(cpu_t *c)
 		case 13: take = (N != S); break;
 		case 14: take = 1; break;
 		}
-		if (take) set_pc22(c, d.target);
+		if (take) set_pc22(c, dp->target);
 		taken = take;
 		break;
 	}
 	case K_PUSH: {
-		int sp = d.rB;
-		int hi = d.rA, lo = d.rA - d.count + 1;
+		int sp = dp->rB;
+		int hi = dp->rA, lo = dp->rA - dp->count + 1;
 		/* out-of-range registers (never encoded by the ROM) push 0 */
 		for (int r = hi; r >= lo; r--) push(c, sp, (r >= 0 && r < 16) ? c->r[r] : 0);
 		break;
 	}
 	case K_POP: {
-		int sp = d.rB;
-		if (!d.ext && d.rA == R_BP && d.count == 3) {
+		int sp = dp->rB;
+		if (!dp->ext && dp->rA == R_BP && dp->count == 3) {
 			/* RETI */
 			SR = pop(c, sp);
 			PC = pop(c, sp);
@@ -773,7 +811,7 @@ int cpu_step(cpu_t *c)
 			}
 			break;
 		}
-		int lo = d.rA + 1, hi = d.rA + d.count;
+		int lo = dp->rA + 1, hi = dp->rA + dp->count;
 		/* an ext POP whose field is R15 would run past r[15]: the
 		   words are still popped, but dropped (docs/unsp-isa.md D9) */
 		uint16_t last = 0;
@@ -785,18 +823,18 @@ int cpu_step(cpu_t *c)
 		break;
 	}
 	case K_MUL:
-		do_mul(c, c->r[d.rA], c->r[d.rB], d.sub);
+		do_mul(c, c->r[dp->rA], c->r[dp->rB], dp->sub);
 		break;
 	case K_MULS:
-		do_muls(c, &d);
+		do_muls(c, dp);
 		break;
 	case K_CALL:
 		push(c, R_SP, PC);
 		push(c, R_SP, SR);
-		set_pc22(c, d.target);
+		set_pc22(c, dp->target);
 		break;
 	case K_GOTO:
-		set_pc22(c, d.target);
+		set_pc22(c, dp->target);
 		break;
 	case K_GOTO_MR:
 		set_pc22(c, ((uint32_t)c->r[R_R4] << 16) | c->r[R_R3]);
@@ -807,35 +845,35 @@ int cpu_step(cpu_t *c)
 		set_pc22(c, ((uint32_t)c->r[R_R4] << 16) | c->r[R_R3]);
 		break;
 	case K_DS_IMM:
-		set_ds(c, d.imm);
+		set_ds(c, dp->imm);
 		break;
 	case K_DS_ACC:
-		if (d.sub) set_ds(c, c->r[d.rB]);
-		else c->r[d.rB] = SR >> SR_DS_SHIFT;
+		if (dp->sub) set_ds(c, c->r[dp->rB]);
+		else c->r[dp->rB] = SR >> SR_DS_SHIFT;
 		break;
 	case K_FR_ACC:
-		if (d.sub) {
-			uint16_t v = c->r[d.rB];
+		if (dp->sub) {
+			uint16_t v = c->r[dp->rB];
 			bank_changed = !(v & FR_BNK) != !(c->fr & FR_BNK);
 			set_bank(c, (v & FR_BNK) ? 1 : 0);
 			c->fr = v;
-		} else c->r[d.rB] = c->fr;
+		} else c->r[dp->rB] = c->fr;
 		break;
 	case K_FLAGSET:
-		switch (d.sub) {
+		switch (dp->sub) {
 		case FS_INT:
 			c->fr &= ~(FR_FIQ | FR_IRQ);
-			if (d.arg & 1) c->fr |= FR_IRQ;
-			if (d.arg & 2) c->fr |= FR_FIQ;
+			if (dp->arg & 1) c->fr |= FR_IRQ;
+			if (dp->arg & 2) c->fr |= FR_FIQ;
 			break;
-		case FS_FIRMOV:   c->fr = d.arg ? (c->fr & ~FR_FIR) : (c->fr | FR_FIR); break;
-		case FS_FRACTION: c->fr = d.arg ? (c->fr | FR_FRA) : (c->fr & ~FR_FRA); break;
-		case FS_IRQ:      c->fr = d.arg ? (c->fr | FR_IRQ) : (c->fr & ~FR_IRQ); break;
-		case FS_FIQ:      c->fr = d.arg ? (c->fr | FR_FIQ) : (c->fr & ~FR_FIQ); break;
-		case FS_IRQNEST:  c->fr = d.arg ? (c->fr | FR_INE) : (c->fr & ~FR_INE); break;
+		case FS_FIRMOV:   c->fr = dp->arg ? (c->fr & ~FR_FIR) : (c->fr | FR_FIR); break;
+		case FS_FRACTION: c->fr = dp->arg ? (c->fr | FR_FRA) : (c->fr & ~FR_FRA); break;
+		case FS_IRQ:      c->fr = dp->arg ? (c->fr | FR_IRQ) : (c->fr & ~FR_IRQ); break;
+		case FS_FIQ:      c->fr = dp->arg ? (c->fr | FR_FIQ) : (c->fr & ~FR_FIQ); break;
+		case FS_IRQNEST:  c->fr = dp->arg ? (c->fr | FR_INE) : (c->fr & ~FR_INE); break;
 		case FS_SECBANK:
-			bank_changed = !d.arg != !(c->fr & FR_BNK);
-			set_bank(c, d.arg);
+			bank_changed = !dp->arg != !(c->fr & FR_BNK);
+			set_bank(c, dp->arg);
 			break;
 		}
 		break;
@@ -860,31 +898,31 @@ int cpu_step(cpu_t *c)
 	case K_NOP:
 		break;
 	case K_BITOP_RR:
-		c->r[d.rA] = bitop(c, c->r[d.rA], d.sub, c->r[d.rB]);
+		c->r[dp->rA] = bitop(c, c->r[dp->rA], dp->sub, c->r[dp->rB]);
 		break;
 	case K_BITOP_RI:
-		c->r[d.rA] = bitop(c, c->r[d.rA], d.sub, d.imm);
+		c->r[dp->rA] = bitop(c, c->r[dp->rA], dp->sub, dp->imm);
 		break;
 	case K_BITOP_MR:
 	case K_BITOP_MI: {
-		uint32_t ea = (d.ds ? ds_page(c) : 0) | c->r[d.rA];
-		int bit = (d.kind == K_BITOP_MR) ? c->r[d.rB] : d.imm;
-		uint16_t v = bitop(c, rd(c, ea), d.sub, bit);
-		if (d.sub != BIT_TSTB) wr(c, ea, v);
+		uint32_t ea = (dp->ds ? ds_page(c) : 0) | c->r[dp->rA];
+		int bit = (dp->kind == K_BITOP_MR) ? c->r[dp->rB] : dp->imm;
+		uint16_t v = bitop(c, rd(c, ea), dp->sub, bit);
+		if (dp->sub != BIT_TSTB) wr(c, ea, v);
 		break;
 	}
 	case K_BITOP_AI: {
-		uint32_t ea = (d.ds ? ds_page(c) : 0) | d.imm;
-		uint16_t v = bitop(c, rd(c, ea), d.sub, d.arg);
-		if (d.sub != BIT_TSTB) wr(c, ea, v);
+		uint32_t ea = (dp->ds ? ds_page(c) : 0) | dp->imm;
+		uint16_t v = bitop(c, rd(c, ea), dp->sub, dp->arg);
+		if (dp->sub != BIT_TSTB) wr(c, ea, v);
 		break;
 	}
 	case K_SHIFT16:
-		do_shift16(c, &d);
+		do_shift16(c, dp);
 		break;
 	}
-	c->cycles += base_cycles(c, &d, taken, fr_popped);
-	pipe_after(c, &d, &ti, taken, bank_changed);
+	c->cycles += base_cycles(c, dp, taken, fr_popped);
+	pipe_after(c, dp, &ti, taken, bank_changed);
 	return 1;
 }
 
