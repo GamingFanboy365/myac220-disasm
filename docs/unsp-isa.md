@@ -27,6 +27,7 @@ Every statement carries one of these markers:
 |---|---|---|
 | **S** | GeneralPlus, *u'nSP Instruction Set Summary*, V1.1, 10 Nov 2009, 11 pages. Printed page number = PDF page number. | Ships with GeneralPlus' **unSP IDE**. The IDE ("unSP IDE - V4.1.1") is listed under *Tools* on GeneralPlus product pages, e.g. <https://www.generalplus.com/GPCE2064B-GBCM8-phLVotUcLN4524SVpnSNproduct_detail>. The download links on that page are script links ("#"), so no direct URL for the PDF could be checked in this session. This project used a local copy, the same one `docs/spu.md` cites as [U]. |
 | **G** | GeneralPlus, *unSP Programmer's Guide*, V1.0, 26 Nov 2007, 191 pages. Printed page = PDF page. Ch. 2 is ISA 1.1, ch. 4 is ISA 1.2, ch. 6 is ISA 2.0 ("same as 1.2 plus the new instructions", G p.143). | Same source as S. |
+| | Public copies of S and G (checked 2026-12-15: byte-identical to the local copies, SHA-256 `88fdfe3e…` for S and `d915574…` for G) | <https://github.com/GMMan/punitapichan-notes/blob/master/docs/arch/unSP%20Instruction%20Set%20Summary.pdf>, <https://github.com/GMMan/punitapichan-notes/blob/master/docs/arch/unSP%20Programmer's%20Guide.pdf> |
 | **P** | GeneralPlus product page for the GPL16258VB, <https://www.generalplus.com/GPL16258VB-006aw-1LVcMHMLN368SVpnSNproduct_detail>. The search-result snippet says it embeds the "μ'nSP 2.0" with a 4 KB I-cache. The page body came back empty when fetched, so this is unverified. | Search result only |
 
 Many tables in G are images. I read the ones used here from rendered pages: the barrel-shift
@@ -498,11 +499,13 @@ Word 1 is `0xFF80`. Word 2 has the layout below, and word 3 holds imm16/A16 wher
 - For an IRQ with IRQ nesting on, the CPU pushes PC, SR and FR. For every other case it pushes only PC and SR.
 - With nesting on, PRI becomes the IRQ's number.
 - With nesting off, while an IRQ routine runs only RESET, BREAK and FIQ can interrupt it (G p.54).
-- Entry takes 4–5 cycles, and the response time is at most 50 cycles (the longest instruction, MULS) (G p.57, p.59).
+- Entry takes 4 cycles from accepting the request to fetching the handler's first instruction, 5 when FR is pushed as well (nested IRQ), and the response time is at most 50 cycles (the longest instruction, MULS) (G p.56–59, timing diagrams 1.42–1.45).
+- ISA 2.0 checks for interrupts at the decode stage of every instruction except Direct16 reads/writes (`[A16]`) and `RETI`, "for semaphore implementation" and so that at least one instruction runs after leaving a handler (G p.180).
 
 What the code does on entry (code: cpu.c take_interrupt):
 
-- It pushes FR only for an IRQ with INE = 1, then PC, then SR, and charges 10 cycles.
+- It pushes FR only for an IRQ with INE = 1, then PC, then SR, and charges 4 cycles (5 with FR) plus the wait cycles of the stack writes and the vector read (§12).
+- It takes no interrupt directly after an `[A16]` instruction or a `RETI` (cpu_t.pipe.nointr). ASSUMPTION about which side of the instruction is meant: "not checked at the decode of X" is read as "no interrupt between X and the next instruction", the only reading under which the two stated purposes (an `[A16]` read-modify-write pair is not split; one instruction runs after RETI) both hold.
 - To model the "servicing" state it **clears FR.IRQ** on IRQ entry, and **FIQ and IRQ** on FIQ entry. It restores them at RETI from the hidden per-level record. This is an assumption: the 2.0 text does not say that the enable bits change (§13, D6).
 
 **Exit:** `RETI` (§6). The ROM never turns IRQ nesting on, so FR is never pushed by hardware
@@ -518,32 +521,77 @@ What the code does on entry (code: cpu.c take_interrupt):
 
 ## 12. Cycle counts (ISA 2.0)
 
-The vendor counts (G p.170–173, Table 6.3, and the formulas on G p.189–191) assume no wait
-states. "+2 if PC is written" applies to every instruction (G p.173, note p). Add stalls (§10).
+The vendor counts (G p.170–173, Table 6.3) assume no wait states. Writing PC costs 2 more
+cycles to refill the pipeline (G p.173, note p). Wait states come on top (Appendix D, G
+p.189–191: each instruction word fetched adds PM, each data access adds DM), and so do stalls
+(G p.174–178). The code follows all three (code: cpu.c base_cycles, stall_cycles, rd/wr,
+cpu_step); the machine supplies PM and DM (code: soc.c bus_wait, see docs/hardware.md "Timing").
 
-| Group | Cycles |
-|---|---|
-| ALU `imm6`, `Rs`, `Rs SFT n`, `[A6]` | 1 |
-| ALU `[BP+imm6]` | 2 read, 1 store |
-| ALU `imm16`, `[A16]` | 2 |
-| ALU `{D:}[Rs@]` | 2, or 3 with `++Rs` |
-| Ext (0xFF80) forms | base + 1 (register 2, IM6/A6 2, IMM16/A16 3, indirect 3/4, BP 3 read / 2 store) |
-| Jcc | 1 not taken, 4 taken |
-| CALL A22, GOTO A22 | 3 |
-| GOTO MR | 2 |
-| CALL MR, BREAK | 4 |
-| RETF | 6 |
-| RETI | 6, or 7 when FR is restored |
-| PUSH / POP | N + 1 / N + 2; POP that loads PC N + 4 |
-| MUL, DIVS, DIVQ, EXP, NOP, DS/FR access, mode switches, register bit ops | 1 |
-| 16-bit shifter | 1; the `MR \|=` forms 2 |
-| BITOP `[A16]` | 2 |
-| MULS | N + 2 … 3N |
+| Group | Cycles | ROM uses (§14) |
+|---|---|---|
+| ALU `imm6`, `Rs`, `Rs SFT n`, `[A6]` | 1 | 835,534 |
+| ALU `[BP+imm6]` | 2 read, 1 store (note j) | 169,400 |
+| ALU `imm16`, `[A16]` | 2 | 530,906 |
+| ALU `{D:}[Rs@]` | 2, or 3 for a read with `++Rs` (note n) | 519,804 |
+| ALU writing PC | the above + 2 (note p): `PC = imm16` 4, `PC = Rs` 3 | 71,936 |
+| Ext (0xFF80) forms | base + 1 (register 2, IM6/A6 2, IMM16/A16 3, indirect 3/4, BP 3 read / 2 store) | 0 |
+| Jcc | 1 not taken, 4 taken (note l); JMP is always taken | 144,930 |
+| CALL A22, GOTO A22 | 3 | 67,703 |
+| GOTO MR | 2 | 0 |
+| CALL MR, BREAK | 4 | 0 |
+| RETF | 6 (a POP of SR, PC: N + 4) | 12,581 |
+| RETI | 6, or 7 when FR is restored (note i) | 40 |
+| PUSH / POP | N + 1 / N + 2; a POP that loads PC N + 4 (note m); ext +1 | 34,477 |
+| MUL | 1 (note e) | 25,892 |
+| DIVS, DIVQ, EXP, NOP, DS = IM6, DS/FR access, mode switches, register and `[Rd]` bit ops | 1 | ~370 |
+| 16-bit shifter | 1; the `MR \|=` forms 2 (note h) | 100 |
+| BITOP `[A16]` | 2 | 0 |
+| MULS | no bus conflict: N + 2 (FIR_MOV off) / 2N + 1 (on); conflict: 2N + 2 / 3N (note f) | 0 |
+| Interrupt entry | 4, or 5 when FR is pushed (G p.56–59) | — |
 
-**What the code charges** (code: cpu.c cpu_step, take_interrupt): 2 + (instruction length in
-words) per instruction, +2 for a taken branch, +10 per interrupt entry. That is 3 cycles for a
-1-word instruction against the vendor's 1. It is a flat approximation, not the vendor table (§13,
-D7).
+Appendix D's 2.0 formulas agree with Table 6.3 for every row except RETF and RETI, where it gives
+2 + PM + 2·DM (G p.189). The code uses the table (6), which also matches the POP rule of note m
+(N + 4 with PC). For CALL A22 and GOTO A22 the table's 3 is taken as the whole cost: note p's
+"+2 for writing PC" is applied to data operations only, since the control-flow rows list their
+own totals (Jcc's 4 already includes the refill) (ASSUMPTION).
+
+**Wait states** (code: cpu.c rd/wr and the fetch in cpu_step; soc.c bus_wait): every data access
+adds the bus's wait cycles (DM), and every instruction word fetched adds them too (PM). Only the
+words the instruction really has are charged (the decoder's look-ahead is free).
+
+**Stalls** (G §6.3, code: cpu.c stall_cycles). The code keeps a small pipeline record
+(cpu_t.pipe, saved in savestates as chunk `CPUP`) and adds:
+
+| # | Vendor rule (G p.174–178) | Code |
+|---|---|---|
+| 1 | data read right after a data write | +1 |
+| 2 | data read right after a branch | +1, only when the branch was not taken (ASSUMPTION) |
+| 3 | `GOTO MR`/`CALL MR` right after R3/R4 were written; MULS whose Rs was written up to two instructions before | +1 |
+| 4 | a register used as a data address right after it was written | +1 |
+| 5 | R3/R4 read as an operand after MUL/MULS (the example stalls the 2nd instruction after) | +1 once, for the 1st or 2nd instruction after (ASSUMPTION: the 1st stalls too) |
+| 6 | R1–R4 read in the two instructions after a bank change | +1 once |
+| 7 | 16-bit shifter input/count written just before; ROL/ROR right after a flag change | +1 |
+| 8 | `[++Rs]`, POP, `[BP+IM6]` whose register was written just before | +1 (same as rule 4) |
+| 9 | MULS with FIR_MOV | inside the MULS count (note f) |
+| 10–12 | data bus / instruction bus not ready, bus fight | the wait states above |
+
+ASSUMPTIONS in the stall model: rules 1, 2, 4 and 8 all hold the data-address stage, so one
+instruction pays at most one cycle for them together; "written" means an execute-stage result (ALU
+destination, loaded register, MUL result, popped register), not a pointer update done by the
+address unit (`Rs++`, the SP of PUSH/POP/CALL); stalls of different kinds add up. The vendor gives
+one example per rule and no table, so these are the narrowest readings of the examples.
+
+Where the old counts came from: before 2026-12-15 the code charged 2 + (instruction length) per
+instruction, +2 for a taken branch and +10 per interrupt entry. These numbers were in the first
+version of the interpreter (commit 996936b) with no source given; they are not in G or S. That was
+3 cycles for a 1-word instruction against the vendor's 1 (§13, D7).
+
+**Effect on the ROM** (obs, menu and 20 catalog games, 600 frames each, see docs/hardware.md
+"Timing"): the idle loop of `wait_frames` runs at 2.8 cycles per instruction (flash-free `[A16]`
+reads, a taken branch and a `PC = imm16` per pass); the busy code of a game frame averages 1.9–2.3
+(3.3–3.4 before), close to the vendor's "average CPI 2" for ISA 2.0 (G p.181). The emulator now
+executes about 575,000 instructions per frame instead of 400,000. No game's frame work stops
+fitting in a frame.
 
 ---
 
@@ -581,11 +629,11 @@ D7).
 - ROM: none of the 67,412 `CALL`s is followed directly by a conditional branch, and every `POP SR` is followed by an instruction that sets flags (obs).
 - **Verdict:** unresolved, no ROM impact.
 
-**D5. Interrupt sampling.**
+**D5. Interrupt sampling (fixed 2026-12-15).**
 - Vendor (2.0): not at `[A16]` read/write instructions and not at RETI (G p.180).
-- Code: checks before every instruction (code: cpu.c cpu_step/take_interrupt).
+- Code before the fix: checked before every instruction.
+- Code now: no interrupt directly after an `[A16]` instruction or a RETI (code: cpu.c pipe_after, cpu_step; the reading of "at" is an ASSUMPTION, §11).
 - ROM: uses `[A16]` read-modify-write on IRQ status registers, e.g. `R1 = [0x7063]; [0x7063] = R1` at 0x0080C0, and the RETI-into-handler trick in §11 (obs).
-- **Verdict:** follow the vendor. Only timing differs today, but a handler could be entered one instruction earlier than on hardware.
 
 **D6. Interrupt enable bits during a handler.**
 - Vendor: with nesting off, an IRQ routine is masked against other IRQs by an internal servicing state that RETI clears (G p.54, p.131). The 2.0 text does not say FR.IRQ or FR.FIQ change. (The ISA 1.3 text does say IRQ_ENABLE is cleared, G p.51–52.)
@@ -593,11 +641,10 @@ D7).
 - Differences show up only if a handler reads FR or executes `IRQ ON`. In a 300-frame run of catalog game 34 (367 interrupt entries), no handler executed `IRQ ON` and no interrupt nested (obs).
 - **Verdict:** an unconfirmed ASSUMPTION; no ROM effect seen.
 
-**D7. Cycle counts.** The code charges 2 + length per instruction; the vendor table is in §12.
-For most single-word instructions that is 3 cycles against the vendor's 1 or 2, so the
-emulator executes fewer instructions per frame than hardware would (inferred). Whether the frame
-budget in `src/soc.c` was tuned to compensate is unknown.
-**Verdict:** vendor.
+**D7. Cycle counts (fixed 2026-12-15).** The code charged 2 + length per instruction. It now
+charges the vendor table, wait states and stalls (§12). The frame budget in `src/soc.c` was not
+tuned to the old counts: it is CPU_HZ / 60 from the PLL setting the ROM writes (docs/hardware.md
+"Timing").
 
 **D8. MULS details.**
 - Vendor: S is set on overflow, and FIR_MOV moves data (G p.114).

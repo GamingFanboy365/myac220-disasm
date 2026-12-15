@@ -12,8 +12,20 @@
 #define SR   (c->r[R_SR])
 #define PC   (c->r[R_PC])
 
-static inline uint16_t rd(cpu_t *c, uint32_t a) { return c->read(c->ctx, a & 0x3fffff); }
-static inline void wr(cpu_t *c, uint32_t a, uint16_t v) { c->write(c->ctx, a & 0x3fffff, v); }
+/* Every data access pays the bus's wait cycles (the DM term of the
+   unSP Programmer's Guide V1.0, Appendix D, p.189-191). */
+static inline uint16_t rd(cpu_t *c, uint32_t a)
+{
+	a &= 0x3fffff;
+	if (c->wait) c->cycles += c->wait(c->ctx, a, 0);
+	return c->read(c->ctx, a);
+}
+static inline void wr(cpu_t *c, uint32_t a, uint16_t v)
+{
+	a &= 0x3fffff;
+	if (c->wait) c->cycles += c->wait(c->ctx, a, 0);
+	c->write(c->ctx, a, v);
+}
 
 static inline uint32_t ds_page(cpu_t *c) { return (uint32_t)(SR >> SR_DS_SHIFT) << 16; }
 static inline void set_ds(cpu_t *c, unsigned v) { SR = (SR & 0x03ff) | ((v & 0x3f) << SR_DS_SHIFT); }
@@ -64,8 +76,9 @@ void cpu_reset(cpu_t *c)
 	c->halted = 0;
 	c->irq_lines = 0;
 	c->fiq_line = 0;
+	memset(&c->pipe, 0, sizeof(c->pipe));
 	SR = 0;
-	PC = rd(c, 0xfff7);    /* reset vector, CS = 0 */
+	PC = c->read(c->ctx, 0xfff7);    /* reset vector, CS = 0 */
 }
 
 /* ---------------------------------------------------------------- */
@@ -383,10 +396,239 @@ static void set_bank(cpu_t *c, int on)
 }
 
 /* ---------------------------------------------------------------- */
+/* Cycle counts.
+ *
+ * Sources (GeneralPlus documents; see docs/unsp-isa.md §12 for the
+ * full table and where each was found):
+ *   [G6.3]  unSP Programmer's Guide V1.0 (26 Nov 2007), Table 6.3,
+ *           "Instruction Set Summary" for ISA 2.0, p.170-173, with its
+ *           notes (e)-(p).  These are the cycles with no wait states.
+ *   [GD]    same guide, Appendix D "unSP 2.0 Cycle Formula", p.189-191:
+ *           each instruction word fetched adds PM wait cycles and each
+ *           data access adds DM wait cycles (cpu_t.wait, rd/wr below).
+ *   [G6.4]  same guide, §6.3 "Stall Condition", p.174-178.
+ *   [G1.8]  same guide, §1.8.4 "Interrupts of unSP-2.0" and the timing
+ *           diagrams on p.56-59.
+ *   [GB]    same guide, Appendix B, p.180 (interrupt sampling).
+ * Anything the documents leave open is marked ASSUMPTION.
+ *
+ * Total for one instruction = base (below) + stalls (below) + waits
+ * (added by rd/wr and by the fetch in cpu_step as they happen).
+ */
+
+#define RBIT(r) ((uint16_t)(1u << ((r) & 15)))
+#define R34     (RBIT(R_R3) | RBIT(R_R4))
+
+/* What the stall rules need to know about one instruction. */
+typedef struct {
+	uint16_t src;    /* registers read as data operands                */
+	uint16_t addr;   /* registers used to form a data address          */
+	uint16_t dst;    /* registers written in the execute stage         */
+	uint8_t rmem;    /* reads data memory                              */
+	uint8_t wmem;    /* writes data memory                             */
+	uint8_t flags;   /* may change N/Z/S/C                             */
+	uint8_t nointr;  /* no interrupt may follow it [GB]                */
+} tinfo_t;
+
+static inline int is_reti(const unsp_insn *d)
+{
+	return d->kind == K_POP && !d->ext && d->rA == R_BP && d->count == 3;
+}
+
+/* ASSUMPTION in 'dst': pointer updates done by the address unit
+   (Rs++/Rs--, SP of PUSH, POP, CALL) are not counted; the guide's stall
+   examples only show ALU and load results (§6.3 items 3, 4, 8). */
+static void classify(const cpu_t *c, const unsp_insn *d, tinfo_t *t)
+{
+	memset(t, 0, sizeof(*t));
+	switch (d->kind) {
+	case K_ALU: case K_EXT: {
+		int op = d->op, noa = (op == OP_LD || op == OP_NEG);
+		int mem = d->mode == M_BP6 || d->mode == M_IND || d->mode == M_DIR6 || d->mode == M_A16_R;
+		switch (d->mode) {
+		case M_IMM16: case M_A16_R: t->src = noa ? 0 : RBIT(d->rB); break;
+		case M_A16_W: t->src = RBIT(d->rA) | ((op == OP_ST || op == OP_LD) ? 0 : RBIT(d->rB)); break;
+		default:
+			t->src = noa ? 0 : RBIT(d->rA);
+			if (d->mode == M_REG || d->mode == M_SFT) t->src |= RBIT(d->rB);
+			break;
+		}
+		if (d->mode == M_IND) t->addr = RBIT(d->rB);
+		else if (d->mode == M_BP6) t->addr = RBIT(R_BP);
+		t->rmem = mem && op != OP_ST;
+		if (d->mode == M_A16_W) t->wmem = op != OP_CMP && op != OP_TEST;
+		else t->wmem = mem && op == OP_ST;
+		if (d->mode != M_A16_W && op != OP_ST && op != OP_CMP && op != OP_TEST)
+			t->dst = RBIT(d->rA);
+		t->flags = op != OP_ST;
+		t->nointr = d->mode == M_A16_R || d->mode == M_A16_W;
+		break;
+	}
+	case K_PUSH:
+		for (int r = d->rA - d->count + 1; r <= d->rA; r++) if (r >= 0 && r < 16) t->src |= RBIT(r);
+		t->addr = RBIT(d->rB);
+		t->wmem = 1;
+		break;
+	case K_POP: {
+		int n = is_reti(d) ? 2 : d->count;
+		for (int r = d->rA + 1; r <= d->rA + n; r++) if (r < 16) t->dst |= RBIT(r);
+		t->addr = RBIT(d->rB);
+		t->rmem = t->flags = 1;
+		t->nointr = (uint8_t)is_reti(d);
+		break;
+	}
+	case K_MUL:
+		t->src = RBIT(d->rA) | RBIT(d->rB);
+		t->dst = R34;
+		break;
+	case K_MULS:
+		t->addr = RBIT(d->rA) | RBIT(d->rB);
+		t->dst = R34;
+		t->rmem = 1;
+		t->wmem = !(c->fr & FR_FIR) && d->count > 1;   /* FIR_MOV on */
+		break;
+	case K_SHIFT16:
+		t->src = RBIT(d->rA) | RBIT(d->rB);
+		if (d->sub == LSFT_ASROR || d->sub == LSFT_LSLOR || d->sub == LSFT_LSROR) t->dst = R34;
+		else t->dst = RBIT(d->rA);
+		t->flags = 1;
+		break;
+	case K_DIVS: case K_DIVQ: t->src = RBIT(R_R2) | R34; t->dst = R34; break;
+	case K_EXP:  t->src = RBIT(R_R4); t->dst = RBIT(R_R2); break;
+	case K_DS_ACC: case K_FR_ACC:
+		if (d->sub) t->src = RBIT(d->rB); else t->dst = RBIT(d->rB);
+		break;
+	case K_BITOP_RR: case K_BITOP_RI:
+		t->src = RBIT(d->rA) | (d->kind == K_BITOP_RR ? RBIT(d->rB) : 0);
+		if (d->sub != BIT_TSTB) t->dst = RBIT(d->rA);
+		t->flags = 1;
+		break;
+	case K_BITOP_MR: case K_BITOP_MI: case K_BITOP_AI:
+		if (d->kind == K_BITOP_MR) t->src = RBIT(d->rB);
+		if (d->kind != K_BITOP_AI) t->addr = RBIT(d->rA);
+		t->rmem = t->flags = 1;
+		t->wmem = d->sub != BIT_TSTB;
+		break;
+	case K_GOTO_MR: t->src = R34; break;
+	case K_CALL_MR: t->src = R34; t->wmem = 1; break;
+	case K_CALL: case K_BREAK: t->wmem = 1; break;
+	default: break;
+	}
+}
+
+/* Stall cycles [G6.4], from the state the previous instructions left.
+   ASSUMPTION: the four data-address stalls (items 1, 2, 4, 8) hold the
+   same pipeline stage, so together they cost one cycle, not one each;
+   the other kinds add up. */
+static unsigned stall_cycles(cpu_t *c, const unsp_insn *d, const tinfo_t *t)
+{
+	struct cpu_pipe *p = &c->pipe;
+	unsigned n = 0;
+
+	/* 1: data read right after a data write.  2: data read right after
+	   a branch; ASSUMPTION: only when the branch was not taken (a taken
+	   branch drops that instruction and already costs 4 cycles).
+	   4 and 8: address register written by the previous instruction
+	   (8 covers [++Rs], POP and [BP+IM6], 4 the other register-addressed
+	   accesses). */
+	if ((t->rmem && (p->memw || p->brnt)) || (t->addr & p->wr[0])) n++;
+	/* 3: instruction address from a register written just before
+	   (GOTO MR / CALL MR); MULS sends Rs to the instruction bus, and the
+	   guide's example stalls on a write two instructions back */
+	if ((d->kind == K_GOTO_MR || d->kind == K_CALL_MR) && (p->wr[0] & R34)) n++;
+	if (d->kind == K_MULS && ((p->wr[0] | p->wr[1]) & RBIT(d->rB))) n++;
+	/* 5: MR (R3, R4) read as an operand soon after MUL/MULS.  The
+	   guide's example stalls the second instruction after the MUL.
+	   ASSUMPTION: the first one stalls as well, and only once. */
+	if (p->mac && (t->src & R34)) { n++; p->mac = 0; }
+	/* 6: R1-R4 read in the two instructions after a bank change */
+	if (p->bank && (t->src & (RBIT(R_R1) | RBIT(R_R2) | R34))) { n++; p->bank = 0; }
+	/* 7: 16-bit shifter input or count written just before, or a
+	   ROL/ROR (needs C) right after a flag change */
+	if (d->kind == K_SHIFT16 &&
+	    ((t->src & p->wr[0]) ||
+	     ((d->sub == LSFT_ROL || d->sub == LSFT_ROR) && p->flagw)))
+		n++;
+	return n;
+}
+
+/* Base cycles with no wait states [G6.3], notes in parentheses.
+   'taken': a taken branch; 'fr_popped': a RETI that restored FR. */
+static unsigned base_cycles(const cpu_t *c, const unsp_insn *d, int taken, int fr_popped)
+{
+	unsigned n;
+	switch (d->kind) {
+	case K_ALU: case K_EXT:
+		switch (d->mode) {
+		case M_BP6:   n = d->op == OP_ST ? 1 : 2; break;   /* (j) */
+		case M_IND:   n = (d->ind == IND_PREINC && d->op != OP_ST) ? 3 : 2; break; /* (n) */
+		case M_IMM16: case M_A16_R: case M_A16_W: n = 2; break;
+		default:      n = 1; break;                       /* IM6, Rs, Rs SFT, A6 */
+		}
+		if (d->ext) n++;                                  /* Ext rows, (j), (n) */
+		/* (p): writing PC flushes the pipeline, 2 more cycles */
+		if (d->rA == R_PC && d->mode != M_A16_W && d->op != OP_ST &&
+		    d->op != OP_CMP && d->op != OP_TEST)
+			n += 2;
+		return n;
+	case K_BRANCH:  return taken ? 4 : 1;                 /* (l) */
+	case K_PUSH:    return d->count + 1 + d->ext;         /* (m) */
+	case K_POP:
+		if (is_reti(d)) return fr_popped ? 7 : 6;         /* (i) */
+		/* (m): N+2, N+4 when PC is popped (so RETF = 6) */
+		n = d->count + 2 + d->ext;
+		if (d->rA + 1 <= R_PC && d->rA + d->count >= R_PC) n += 2;
+		return n;
+	case K_MUL:     return 1;                             /* (e) */
+	case K_MULS: {                                        /* (f) */
+		unsigned N = d->count;
+		int fir = !(c->fr & FR_FIR);
+		/* ASSUMPTION: the operands conflict when both pointers are in
+		   the same memory (both below 0x8000, or both in flash); the
+		   guide's no-conflict example has one in data and one in
+		   program memory */
+		int conflict = (c->r[d->rA] < 0x8000) == (c->r[d->rB] < 0x8000);
+		if (!conflict) return fir ? 2 * N + 1 : N + 2;
+		return fir ? 3 * N : 2 * N + 2;
+	}
+	case K_CALL:    return 3;
+	case K_GOTO:    return 3;
+	case K_GOTO_MR: return 2;
+	case K_CALL_MR: return 4;
+	case K_BREAK:   return 4;
+	case K_SHIFT16:                                       /* (h) */
+		return (d->sub == LSFT_ASROR || d->sub == LSFT_LSLOR || d->sub == LSFT_LSROR) ? 2 : 1;
+	case K_BITOP_AI: return 2;
+	/* DS=IM6, DS/FR access, mode switches, DIVS, DIVQ, EXP, NOP and the
+	   register and [Rd] bit operations: 1 cycle */
+	default:        return 1;
+	}
+}
+
+/* After an instruction: remember what the stall rules need. */
+static void pipe_after(cpu_t *c, const unsp_insn *d, const tinfo_t *t, int taken, int bank_changed)
+{
+	struct cpu_pipe *p = &c->pipe;
+	p->wr[1] = p->wr[0];
+	p->wr[0] = t->dst;
+	p->memw = t->wmem;
+	p->brnt = (uint8_t)(d->kind == K_BRANCH && !taken);
+	p->flagw = t->flags;
+	if (d->kind == K_MUL || d->kind == K_MULS) p->mac = 2;
+	else if (p->mac) p->mac--;
+	if (bank_changed) p->bank = 2;
+	else if (p->bank) p->bank--;
+	/* [GB]: no interrupt is taken right after a Direct16 read or write
+	   (for semaphores) or after RETI (at least one instruction of the
+	   interrupted program runs) */
+	p->nointr = t->nointr;
+}
+
+/* ---------------------------------------------------------------- */
 
 static int take_interrupt(cpu_t *c)
 {
-	int vec = -1, irqn = -1;
+	int vec = -1, irqn = -1, save_fr;
 
 	if (c->fiq_line && (c->fr & FR_FIQ) && !c->in_fiq) {
 		vec = 0xfff6;
@@ -411,7 +653,7 @@ static int take_interrupt(cpu_t *c)
 	   Guide V1.0 p.70, p.150): park the interrupted context's SB. */
 	c->sb_ctx[sb_context(c)] = (uint16_t)get_sb(c);
 	{
-		int save_fr = (vec != 0xfff6) && (c->fr & FR_INE);
+		save_fr = (vec != 0xfff6) && (c->fr & FR_INE);
 		uint16_t info = (uint16_t)((save_fr ? 1 : 0) | (vec == 0xfff6 ? 2 : 0) |
 		                           ((c->fr & (FR_FIQ | FR_IRQ)) << 8));
 		if (save_fr) push(c, R_SP, c->fr);
@@ -430,7 +672,14 @@ static int take_interrupt(cpu_t *c)
 	set_sb(c, c->sb_ctx[sb_context(c)]);
 	SR &= ~SR_CS_MASK;
 	PC = rd(c, vec);
-	c->cycles += 10;
+	/* [G1.8] p.56-59: 4 cycles from accepting the request to fetching
+	   the handler's first instruction, 5 when FR is pushed too (IRQ
+	   with nesting on).  The stack writes and the vector read add their
+	   wait cycles in wr/rd. */
+	c->cycles += save_fr ? 5 : 4;
+	c->pipe.wr[1] = c->pipe.wr[0] = 0;
+	c->pipe.memw = 1;
+	c->pipe.brnt = c->pipe.flagw = 0;
 	return 1;
 }
 
@@ -440,18 +689,27 @@ int cpu_step(cpu_t *c)
 	uint16_t w[3];
 	unsp_insn d;
 
+	int taken = 0, fr_popped = 0, bank_changed = 0;
+	tinfo_t ti;
+
 	if (c->halted) return 0;
-	if (take_interrupt(c)) return 1;
+	if (!c->pipe.nointr && take_interrupt(c)) return 1;
 
 	if (c->hook && c->hook(c, pc, c->ctx)) { c->halted = 2; return 0; }
 
-	w[0] = rd(c, pc);
-	w[1] = rd(c, pc + 1);
-	w[2] = rd(c, pc + 2);
+	w[0] = c->read(c->ctx, pc);
+	w[1] = c->read(c->ctx, (pc + 1) & 0x3fffff);
+	/* a third word exists only after the ISA 2.0 prefix */
+	w[2] = w[0] == 0xff80 ? c->read(c->ctx, (pc + 2) & 0x3fffff) : 0;
 	unsp_decode(pc, w, &d);
 	c->last_pc = pc;
+	/* fetch wait cycles: PM per instruction word [GD] */
+	if (c->wait)
+		for (int i = 0; i < d.len; i++)
+			c->cycles += c->wait(c->ctx, (pc + i) & 0x3fffff, 1);
+	classify(c, &d, &ti);
+	c->cycles += stall_cycles(c, &d, &ti);
 	set_pc22(c, pc + d.len);
-	c->cycles += 2 + d.len;
 
 	switch (d.kind) {
 	case K_INVALID:
@@ -484,7 +742,8 @@ int cpu_step(cpu_t *c)
 		case 13: take = (N != S); break;
 		case 14: take = 1; break;
 		}
-		if (take) { set_pc22(c, d.target); c->cycles += 2; }
+		if (take) set_pc22(c, d.target);
+		taken = take;
 		break;
 	}
 	case K_PUSH: {
@@ -504,6 +763,7 @@ int cpu_step(cpu_t *c)
 				c->sb_ctx[sb_context(c)] = (uint16_t)get_sb(c);
 				uint16_t info = c->depth <= 32 ? c->frame_info[c->depth - 1] : 1;
 				c->depth--;
+				fr_popped = info & 1;
 				if (info & 1) c->fr = pop(c, sp);
 				else c->fr = (c->fr & ~(FR_FIQ | FR_IRQ)) | ((info >> 8) & (FR_FIQ | FR_IRQ));
 				if (info & 2) c->in_fiq = 0;
@@ -556,6 +816,7 @@ int cpu_step(cpu_t *c)
 	case K_FR_ACC:
 		if (d.sub) {
 			uint16_t v = c->r[d.rB];
+			bank_changed = !(v & FR_BNK) != !(c->fr & FR_BNK);
 			set_bank(c, (v & FR_BNK) ? 1 : 0);
 			c->fr = v;
 		} else c->r[d.rB] = c->fr;
@@ -572,7 +833,10 @@ int cpu_step(cpu_t *c)
 		case FS_IRQ:      c->fr = d.arg ? (c->fr | FR_IRQ) : (c->fr & ~FR_IRQ); break;
 		case FS_FIQ:      c->fr = d.arg ? (c->fr | FR_FIQ) : (c->fr & ~FR_FIQ); break;
 		case FS_IRQNEST:  c->fr = d.arg ? (c->fr | FR_INE) : (c->fr & ~FR_INE); break;
-		case FS_SECBANK:  set_bank(c, d.arg); break;
+		case FS_SECBANK:
+			bank_changed = !d.arg != !(c->fr & FR_BNK);
+			set_bank(c, d.arg);
+			break;
 		}
 		break;
 	case K_BREAK:
@@ -619,12 +883,18 @@ int cpu_step(cpu_t *c)
 		do_shift16(c, &d);
 		break;
 	}
+	c->cycles += base_cycles(c, &d, taken, fr_popped);
+	pipe_after(c, &d, &ti, taken, bank_changed);
 	return 1;
+}
+
+void cpu_run_until(cpu_t *c, uint64_t end)
+{
+	while (c->cycles < end && !c->halted)
+		cpu_step(c);
 }
 
 void cpu_run(cpu_t *c, uint64_t cycles)
 {
-	uint64_t end = c->cycles + cycles;
-	while (c->cycles < end && !c->halted)
-		cpu_step(c);
+	cpu_run_until(c, c->cycles + cycles);
 }

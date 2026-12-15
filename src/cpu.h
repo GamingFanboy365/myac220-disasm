@@ -22,7 +22,8 @@ struct cpu {
 	   live SB is the one in fr; the entry for the running context is
 	   only brought up to date when the context changes. */
 	uint16_t sb_ctx[3];
-	uint64_t cycles;
+	uint64_t cycles;     /* CPU clock cycles since power-on (see cpu.c,
+	                        "Cycle counts")                            */
 	int halted;          /* stopped on an invalid opcode / break       */
 
 	uint16_t irq_lines;  /* bit n = IRQn requested (level)             */
@@ -32,6 +33,23 @@ struct cpu {
 	void *ctx;
 	uint16_t (*read)(void *ctx, uint32_t addr);
 	void (*write)(void *ctx, uint32_t addr, uint16_t data);
+	/* optional: wait cycles the bus adds to one access of addr (the
+	   PM and DM terms of the unSP Programmer's Guide, Appendix D);
+	   fetch = 1 for an instruction word, 0 for a data access */
+	unsigned (*wait)(void *ctx, uint32_t addr, int fetch);
+
+	/* pipeline state behind the stall rules (unSP Programmer's Guide
+	   V1.0 §6.3); part of the machine state, saved with it */
+	struct cpu_pipe {
+		uint16_t wr[2];  /* registers the last / second-last instruction
+		                    wrote in its execute stage (bit n = Rn)    */
+		uint8_t memw;    /* last instruction wrote data memory         */
+		uint8_t brnt;    /* last instruction was a branch not taken    */
+		uint8_t flagw;   /* last instruction changed the flags         */
+		uint8_t mac;     /* MUL/MULS result window, instructions left  */
+		uint8_t bank;    /* register-bank change window, instr. left   */
+		uint8_t nointr;  /* no interrupt before the next instruction   */
+	} pipe;
 
 	/* optional hook called before each instruction; return nonzero
 	   to stop execution */
@@ -44,6 +62,8 @@ struct cpu {
 void cpu_reset(cpu_t *c);
 /* run until at least 'cycles' more have elapsed or the CPU halts */
 void cpu_run(cpu_t *c, uint64_t cycles);
+/* run until the cycle counter reaches 'end' or the CPU halts */
+void cpu_run_until(cpu_t *c, uint64_t end);
 /* execute exactly one instruction (or interrupt entry) */
 int cpu_step(cpu_t *c);
 
