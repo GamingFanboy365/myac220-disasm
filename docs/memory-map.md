@@ -34,10 +34,15 @@ Status of each entry:
   way, past 0x3FFFFF; see `do_dma` and `soc_ppu_read` in `src/soc.c`).
 - **0x7810 page register** (P_BankSwitch). For a segment ≥ 0x20 the code writes
   0x7810 = seg >> 5, sets DS = 0x20 | (seg & 0x1F), and restores 0x7810 afterwards; the old
-  value is kept in RAM 0x1FE2 (code 0x08539F, 0x085235). INFERRED: it pages the CPU's
-  0x200000–0x3FFFFF data window. The emulator ignores it. See [spu.md §2.6](spu.md).
-- **Start-up** (code 0x00F800): sets SP, programs the system registers 0x782D, 0x7817, 0x7807,
-  0x7819 and 0x7820–0x7824 (section 2), then copies the init-data table at 0x8000 to RAM and
+  value is kept in RAM 0x1FE2 (code 0x08539F, 0x085235). *(vendor doc)* On the sibling
+  GPL162002A, bank n maps physical words n × 0x200000 … +0x1FFFFF onto CPU 0x200000–0x3FFFFF,
+  default 1 (identity), which is exactly what this code assumes
+  ([hardware.md](hardware.md#memory-controller-0x78200x7841)). The emulator ignores it. In the
+  runs checked the code never selected another bank. See [spu.md §2.6](spu.md).
+- **Start-up** (code 0x00F800): sets SP, sets the memory timing (0x782D), starts the PLL at
+  96 MHz (0x7817, 0x7807, polls 0x780F), sets the flash chip select (0x7820–0x7824) and turns on
+  the instruction cache (0x7819); see section 2 and
+  [hardware.md](hardware.md#clock-start-up). Then it copies the init-data table at 0x8000 to RAM and
   calls `main`. Bank 0 has one entry: 0x143 words to 0x2044–0x2186. Bank 1 copies 0x158 words
   and bank 3 0x142 words, both to 0x2044.
 
