@@ -52,7 +52,12 @@ typedef struct spu {
 	uint32_t ofrac;
 	int64_t accl, accr;
 	int nacc;
-	float comp_env;
+	/* compressor (spu.c compress_frame) */
+	double comp_env;        /* detector: peak level or mean square    */
+	double comp_gain;       /* gain applied to the mix (1 = none)     */
+	int comp_sign;          /* sign of the last L/R output, for ZC    */
+	uint32_t comp_key;      /* not saved: 0x7B8E/0x7B9A of the cache  */
+	double comp_katt, comp_krel;
 	FILE *wav;
 	uint32_t wav_frames;
 } spu_t;

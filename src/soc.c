@@ -383,7 +383,7 @@ void soc_run_frame(soc_t *s)
  * without a version change; a changed chunk layout bumps the version.
  * The ROM itself is not stored.
  */
-#define STATE_VERSION 2
+#define STATE_VERSION 3
 
 typedef struct { uint8_t *p; size_t n, cap; int err; } sbuf_t;
 
@@ -437,8 +437,8 @@ static uint32_t rom_hash(const soc_t *s)
 	return h;
 }
 
-static uint32_t f2u(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
-static float u2f(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
+static uint64_t d2u(double d) { uint64_t u; memcpy(&u, &d, 8); return u; }
+static double u2d(uint64_t u) { double d; memcpy(&d, &u, 8); return d; }
 
 int soc_save_state(soc_t *s, const char *path)
 {
@@ -501,7 +501,9 @@ int soc_save_state(soc_t *s, const char *path)
 	put64(&b, (uint64_t)p->accl);
 	put64(&b, (uint64_t)p->accr);
 	put32(&b, (uint32_t)p->nacc);
-	put32(&b, f2u(p->comp_env));
+	put64(&b, d2u(p->comp_env));
+	put64(&b, d2u(p->comp_gain));
+	put32(&b, (uint32_t)p->comp_sign);
 	for (int i = 0; i < 32; i++) {
 		spu_ch_t *h = &p->ch[i];
 		put32(&b, (uint32_t)h->playing);
@@ -583,7 +585,9 @@ static int load_chunk(soc_t *s, const char *tag, rbuf_t *r)
 		p->accl = (int64_t)get64(r);
 		p->accr = (int64_t)get64(r);
 		p->nacc = (int)get32(r);
-		p->comp_env = u2f(get32(r));
+		p->comp_env = u2d(get64(r));
+		p->comp_gain = u2d(get64(r));
+		p->comp_sign = (int)get32(r);
 		for (int i = 0; i < 32; i++) {
 			spu_ch_t *h = &p->ch[i];
 			h->playing = (int)get32(r);

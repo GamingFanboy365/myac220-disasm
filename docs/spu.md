@@ -21,14 +21,24 @@ by a MAME developer, and a VTech wiki SPU page.
 |-----|----------|----------------|
 | **[G]** | GeneralPlus, *GPL32900A Programming Guide*, Preliminary V0.1, Dec. 21 2010 (file `GPL32900AV01_pro.pdf`; the same document `docs/ppu.md` cites as [G]). Printed page N = PDF page N. No public URL could be re-verified in this session (`generalplus.com/rmf/GPL32900AV01_pro.pdf` returns 404). | **Ch. 29 "SPU Introduction", p.538–611**: the 32-channel SPU of the same generation. Register list (p.542–548), attribute/phase SRAM (p.549–550, 585–609), control flags, beat counter, envelope, compressor, pitch bend, LFO/DVB/DAM, tone modes including ADPCM36, programming tips and flow (p.610–611). The text itself uses the 16-bit addresses 0x7B81, 0x7B84, 0x7B85, 0x7B8E, 0x7B9A and 0x7C03/0x7C05 (p.540, 551, 556), so the chapter was written with the 16-bit register file in mind. **Main source.** |
 | **[H]** | GeneralPlus `GPL951_Body.h`, "header file … for GPL951XXUA and GPL951XXUB Series", V0.4 (the local copy `docs/ppu.md` cites as [H]). Public copy of the assembler version of the same vendor header, V1.4: <https://github.com/GMMan/unsp-monitor/blob/master/GPL951_body.inc> (lines 1466–1516: SPU, line 49: `P_SPU_Base = 0x7B80`, line 543: beat IRQ flag). | 16-bit names and addresses for the **16-channel** SPU of the GPL951: `P_SPU_Ctr*` at 0x7B80–0x7B9F, `P_SPU_Ch*` at 0x7C00 (+0x80) and 0x7E00 (+0x280). Also `P_BankSwitch` = 0x7810, `P_Audio_Ctrl_Base` = 0x78F0, beat IRQ = IRQ4 (`C_BEAT_IRQ4`). |
-| **[S]** | Sunplus, *SPG290 Programming Guide* v0.5 (title page 2005/10/1; page footers say v0.2, Aug 25 2005), ch. 12 "Sound Process Unit – SPU", p.112–148. <https://ds0.me/ds/spg290.pdf> | Older 24-channel version of the same SPU with 32-bit byte addresses (registers 0xD000, attribute SRAM 0xC000, phase SRAM 0xC800). Same fields as [G], plus the 8-bit-PCM byte-order example (p.137) and the frame-rate derivation 54 MHz / (32 ch × 6 T) = 281.25 kHz (p.145). Used to confirm [G] and to fill gaps. Its text still uses the old SPG2xx port names (30x0H…, 3101H, 3405H). |
+| **[S]** | Sunplus, *SPG290 Programming Guide* v0.5 (title page 2005/10/1; page footers say v0.2, Aug 25 2005), ch. 12 "Sound Process Unit – SPU", p.112–148. <https://ds0.me/ds/spg290.pdf> | Older 24-channel version of the same SPU with 32-bit byte addresses (registers 0xD000, attribute SRAM 0xC000, phase SRAM 0xC800). Same fields as [G], plus the 8-bit-PCM byte-order example (p.137) and the frame-rate derivation 54 MHz / (32 ch × 6 T) = 281.25 kHz (p.145). Its compressor text (p.125 VolSel table, p.126–129 compressor) is a fuller copy of [G] p.573–577 and has the consistent version of the VolSel/threshold table (§2.8). Used to confirm [G] and to fill gaps. Its text still uses the old SPG2xx port names (30x0H…, 3101H, 3405H). |
 | **[P]** | GeneralPlus product page for GPL95100UB/UB1. <https://www.generalplus.com/GPL95100UBUB1-QAzCG-phLVkBJ3LN4721SVpnSNproduct_detail> | "16-channel sound process unit (SPU)", "16 hardware PCM/ADPCM channels", two 16-bit DACs. Confirms [H] describes a 16-channel part, so the 32-channel layout comes from [G]. |
 | **[U]** | Sunplus/GeneralPlus *unSP Programmer's Guide* V1.0, Nov. 26 2007 (local copy used for the CPU work), PDF p.173, note (i) under the instruction-cycle table. | "RETI: IRQ interrupts with IRQNEST ON must restore FR from stack". Matters for the beat IRQ (see §6.3). |
+| **[D]** | GeneralPlus datasheets that list ADPCM36 as an SPU format: GPL95100UA ("Each channel of SPU supports PCM8/ PCM16/ ADPCM36", page 12 of the alldatasheet copy, <https://www.alldatasheet.com/html-pdf/1146009/GENERALPLUS/GPL95100UA/10265/12/GPL95100UA.html>) and GP326813A ("Each channel of SPU can support PCM8/ PCM16/ ADPCM36 and a dynamic volume compressor is also embedded to enlarge the overall volume", <https://www.alldatasheet.com/html-pdf/1146274/GENERALPLUS/GP326813A/9398/11/GP326813A.html>). Seen as search-result text only; the pages refused direct fetching (HTTP 403). | That ADPCM36 is a real SPU format of this family. Neither gives its layout. |
 | **[I]** | Interactive Multimedia Association, IMA/DVI ADPCM recommended practice (scanned): <https://www.cs.columbia.edu/~hgs/audio/dvi/IMA_ADPCM.pdf>. Step and index tables as given at <https://wiki.multimedia.cx/index.php/IMA_ADPCM> (a codec wiki, not emulator-derived). | The 4-bit ADPCM algorithm. **Not a GeneralPlus document.** It is used only because the ROM's data matches it (§2.7, OBSERVED). |
 
 No vendor document found:
 - The SPU's own **ADPCM** and **ADPCM36** decode algorithms. [G] and [S] name them but do not
   define them. §2.7 gives what the ROM shows.
+  - Searched (Dec. 2026): GeneralPlus/Sunplus ADPCM36, SACM, SPU application notes, the GPL951,
+    GPL95100, GP326813A, GPL162006A and GPL32900A documents. Only datasheet feature lists [D] and the
+    register/tone-mode pages of [G]/[S] mention ADPCM36. The local *GPL162002A/162003A Programming
+    Guide* (V1.0, Dec. 2006) has no SPU at all (its ch. 10 is a DAC). A GPLB3x programming guide copy
+    (<https://dmitry.gr/images/pixter-GPLB3x_ProgrammingGuide.pdf>) is a 10-page image-only excerpt
+    without an SPU chapter.
+  - Not read, by rule: emulator sources and third-party decoders that the searches showed
+    implementing ADPCM36 (a GitHub GeneralPlus emulator crediting "ADPCM36 predictor research", and
+    a game reverse-engineering repository describing a GeneralPlus "DRM" ADPCM36 container).
 - A **GPL16250 datasheet or programming guide**. A fan wiki says GPL162xx datasheets were removed
   from GeneralPlus' site. A search snippet lists a GPF32001A ("u'nSP 2.0 … 32 channels SPU"), but
   that product page returned an empty body, so it is unverified and not used.
@@ -71,8 +81,8 @@ No vendor document found:
 | 7B8A | CtrEnvRampDown | write 1: start the fast ramp-down of EDD to 0 (uses RampDownClk and RampDownOffset) ([G] p.571). |
 | 7B8B | CtrChStopSts | read 1 = stopped; **write 1 = clear the stop status** ([G] p.554). |
 | 7B8C | CtrChZeroCrossEn | 1 = EDD changes only at tone-colour zero crossings ([S] p.124). |
-| 7B8D | CtrFlag | 15 Saturate (W1C), 13 ENDAM (global amplitude-modulation enable), 11 CompEn, 10 NoHigh (1 = high-quality interpolation off), 9 NoInt (1 = interpolation off), 7:6 VolSel (single-channel share: 00 = 1/32, 01 = 1/8, 10 = 1/2, 11 = 1), 5 FOF (overflow flag, W1C), 3 Init (write 1 = initialise the channel accumulators) ([G] p.551–552). |
-| 7B8E | CtrDummy (= compressor) | 15 Peak (1 = peak, 0 = RMS), 14:8 Threshold (01–7F; compression starts at level Threshold/0x80), 7:6 AttScale (×1/×4/×16/×64), 5:4 RelScale (same), 3 DisZC, 2:0 Ratio (0 = 1/2 … 6 = 1/8, 7 = limiter) ([G] p.576). |
+| 7B8D | CtrFlag | 15 Saturate (W1C; set when the output clips, [G] p.551, [S] p.126), 13 ENDAM (global amplitude-modulation enable), 11 CompEn, 10 NoHigh (1 = high-quality interpolation off), 9 NoInt (1 = interpolation off), 7:6 VolSel (single-channel share: 00 = 1/32, 01 = 1/8, 10 = 1/2, 11 = 1), 5 FOF (overflow flag, W1C), 3 Init (write 1 = initialise the channel accumulators) ([G] p.551–552). |
+| 7B8E | CtrDummy (= compressor) | 15 Peak (1 = peak, 0 = RMS), 14:8 Threshold (01–7F; compression starts at level Threshold/0x80), 7:6 AttScale (×1/×4/×16/×64), 5:4 RelScale (same), 3 DisZC, 2:0 Ratio (0 = 1/2 … 6 = 1/8, 7 = limiter) ([G] p.576; [S] p.126–129). See §2.8. |
 | 7B8F | CtrChSts | read 1 = channel busy (playing) ([G] p.554). |
 | 7B90 / 7B91 | CtrWaveInL/R | software-channel samples mixed into the output ([G] p.557). |
 | 7B92 / 7B93 | CtrWaveOutL/R | final 16-bit mixer output, readable ([G] p.557–558). |
@@ -82,7 +92,7 @@ No vendor document found:
 | 7B97 | CtrChEnvIrqSts | envelope IRQ status, W1C. Set when IrqEn = 1 and EAoffset = IrqFireAddress ([G] p.567). |
 | 7B98 | CtrChPitchBendEn | enables pitch bend toward TargetPhase ([G] p.562). |
 | 7B99 | – | none in [G]. [S] p.118 has Phase_Soft here (software-channel phase). UNKNOWN. |
-| 7B9A | CtrAttRelTime | 15:8 AttackTime, 7:0 ReleaseTime for the compressor. Real time = value × scale × ≈1.5 ms ([G] p.574, 577). |
+| 7B9A | CtrAttRelTime | 15:8 AttackTime, 7:0 ReleaseTime for the compressor. Real time = value × scale × ≈1.5 ms ([G] p.574, 577; [S] p.127–128: "14-bits wide"). See §2.8. |
 | 7B9B–7B9E | – | none in [G]. [S] has a digital EQ here. UNKNOWN. |
 | 7B9F | CtrWaveBankAddr | BankAddr[8:0], "wave table's bank address" ([G] p.546). See §2.6. |
 
@@ -189,6 +199,8 @@ Plain ADPCM ([G] p.587):
     - Pan < 64: PanL = 0x7F·Vol, PanR = 2·Pan·Vol.
     - Pan ≥ 64: PanL = 2·(127−Pan)·Vol, PanR = 0x7F·Vol.
   - Sum all channels plus WaveIn, scale by VolSel, run the compressor, then multiply by MainVol.
+  - VolSel gives a single channel 1/32, 1/8, 1/2 or 1 of full scale (×1, ×4, ×16, ×32) ([G] p.552;
+    [S] p.125, which adds 1/16 … 2 and 1/8 … 4 for its 16- and 8-channel modes).
   - With VolSel = 00 the sum of 32 full-scale channels cannot overflow ([G] p.555).
 - **Interpolation**: with NoInt = 0, samples are smoothed when Phase < 0x10000. NoHigh = 0 adds
   "phase-jitter" compensation ([G] p.551–552). The exact filters are UNKNOWN. INFERRED: linear
@@ -246,8 +258,76 @@ Plain ADPCM ([G] p.587):
   - INFERRED: the hardware works this way (initial predictor taken from WDD, index reset at channel
     start).
 - **ADPCM36** (ADPCM36 = 1): a frame format with a "Final" flag per frame ([G] p.588–589). The frame
-  layout and decoding are **UNKNOWN**. Seen in driver code only (flag bit 7 of a sample header,
-  084B68 and 08447A); not seen in any traced run.
+  layout and decoding are **UNKNOWN** (no document, §1). What is documented: ChAdpcmSel bit 15 and
+  PointNum (points in the first frame), WDD0 must be 0x8000 ([G] p.591–593, [S] p.142), ToneMode 10
+  loops ADPCM36 frames, ToneMode 11 needs a 0xFFFF after the attack's final frame and loops PCM
+  ([G] p.588–589).
+  - **This ROM never plays ADPCM36** (OBSERVED):
+    - The only code that sets ChAdpcmSel ≠ 0 is `R2 = 0xBE00; [BP+13] = R2` in the driver's sample
+      set-up, taken only when sample-header word 16 has both 0x40 (ADPCM) and 0x80 (ADPCM36): bank 0
+      0x084482 (sfx), 0x084B70 (note), 0x084E2C (drum), and one sfx copy per other bank (bank 1
+      0x0A9BEE, 2 0x03F00F, 3 0x09E086, 4 0x076583, 5 0x076AD8, 6 0x023FEB, 7 0x020304). No other
+      code writes 0xBE00, and nothing else in the listings addresses ChAdpcmSel directly.
+    - A scan of the whole 128 MiB image for the "SPF2ALP\0" sample-header magic finds 2165 headers
+      (the 1352 sfx + 581 instrument + 232 drum samples of docs/assets.md). Flags: 0x05 ×936,
+      0x14 ×82, 0x15 ×429, 0x44 ×499, 0x45 ×219; **none has 0x80**.
+    - A run of the menu and all 220 catalog entries (`MYAC_SPU_TRACE=2`, 1500 frames each, start
+      pressed at frames 200 and 400 and button 0x100 held from 600 to 900) logged 81 937 channel
+      starts. Every one had ChAdpcmSel = 0x0000, and no non-zero write to any ChAdpcmSel was logged.
+      (Two puzzle games, catalog 437 and 440, started no channel in that time.) The same runs
+      wrote 0x7B8D = 0x08C8, 0x7B8E = 0x823D and 0x7B9A = 0x02FF in every game and no other value.
+  - So the format cannot be derived from this ROM's data either. `src/spu.c` does not guess: a
+    channel started with ADPCM and ADPCM36 set stops at once (as if it held only an end code) and
+    logs a line, instead of decoding the frames as plain ADPCM. `tools/dump_assets.py` likewise
+    lists such a sample without a WAV.
+
+### 2.8 Compressor (0x7B8D bit 11, 0x7B8E, 0x7B9A)
+
+What the documents fix ([G] p.573–577; [S] p.125–129, the fuller text):
+- **Place in the chain.** The compressor "detects the output level *before* the main volume's
+  multiplier, and it will control the main volume dynamically". Block diagram: channel accumulator
+  → wave data of all channels → main-volume multiplier; the compressor takes the user's volume and
+  hands a "new volume" to the multiplier ([G] p.573, [S] p.127).
+- **Level scale.** "Suppose the maximum value of wave data of all channels is 1"; compression starts
+  when the peak or RMS of that data exceeds Threshold/0x80. Threshold 0x01–0x7F, 0x00 "not allowed"
+  ([G] p.573, 576; [S] p.127).
+- **What "1" is.** [S] p.129 gives the recommended settings per VolSel: ×4: compress 0x10 (1/8),
+  limit 0x20 (1/4); ×16: 0x04 (1/32) / 0x08 (1/16); ×32: 0x02 (1/64) / 0x04 (1/32), with ratio 1/2
+  (compress) or 1/∞ (limit). In every row the limit threshold is 1/gain and the compress threshold
+  1/(2·gain), i.e. exactly (half) the level at which that VolSel gain saturates the output. So the
+  detector level is the channel sum **before VolSel**, with 1 = 32 full-scale channels (each channel
+  at most 1/32). INFERRED, but the only reading under which the table works.
+  - [G] p.575 has the same table with the VolSel labels 01 = ×2, 10 = ×4, 11 = ×16 and an extra
+    ×2 row (0x20 / 0x40). That contradicts [G]'s own register table (p.552: 1/32, 1/8, 1/2, 1 =
+    ×1, ×4, ×16, ×32), which [S] p.125 agrees with. The emulator uses the register table.
+- **Peak / RMS** (bit 15): detect the peak or the RMS value of the output wave data ([S] p.126–127).
+- **Ratio** (bits 2:0): above the threshold the output level rises by 1/2, 1/3 … 1/8 of the input
+  level, 7 = 1/∞ (limiter) ([G] p.575 graph, p.577 table; [S] p.128–129).
+- **Attack / release** (0x7B9A 15:8 / 7:0, scales 0x7B8E 7:6 / 5:4 = ×1, ×4, ×16, ×64): "how fast
+  the compressor responds" to a level above (attack) or below (release) the threshold. Real time 1
+  ≈ 1.5 ms, 100 ≈ 150 ms; 14 bits wide ([G] p.574–577, [S] p.127–128).
+- **DisZC** (bit 3): 0 = a volume change waits for a zero crossing (recommended), 1 = immediate,
+  "glitch sound might happen" ([G] p.576, [S] p.128).
+- **Saturate** (0x7B8D bit 15): set when the output is clipped, cleared by writing 1 ([G] p.551,
+  [S] p.126).
+
+Not documented (ASSUMPTIONS in `src/spu.c`, `compress_frame`):
+- Detector ballistics: a one-pole follower at the 281.25 kHz frame rate whose time constant is the
+  "real" attack or release time (value × scale × 1.5 ms); attack while the input is above the
+  follower, release otherwise; time 0 = no smoothing.
+- RMS: the same follower on the square, then the square root.
+- Stereo: the detector takes the larger of |L| and |R|; one gain for both sides. With DisZC = 0 the
+  gain is updated when either side changes sign or is 0.
+- The gain is a real number; [G]'s "new volume" may be a 7-bit value like MainVol.
+- Threshold 0 turns compression off.
+
+This ROM (every bank, `spu_init`; OBSERVED code at bank 0 0x085270–0x085276 and the same three
+constants in banks 1–7, e.g. bank 6 0x024DD7): 0x7B8D = 0x08C8 (CompEn, VolSel ×32), 0x7B8E =
+0x823D (peak, threshold 2 = 1/64, AttScale ×1, RelScale ×64, DisZC, ratio 1/7), 0x7B9A = 0x02FF
+(attack 2 × 1 × 1.5 ms = 3 ms, release 255 × 64 × 1.5 ms ≈ 24.5 s). That is [S]'s "compress"
+recommendation for ×32 (threshold 0x02) with a steeper ratio. With ×32 one full-scale channel
+saturates; the compressor starts at half of that and lets about four full-scale channels through
+before clipping (out = 1/64 + (in − 1/64)/7 reaches 1/32 at in = 1/8).
 
 ---
 
@@ -352,16 +432,16 @@ Other observations on the channel-start sequences (OBSERVED):
 
 ## 5. Unknowns and open questions
 
-1. **ADPCM36** frame layout and decoder: no source. This ROM's driver supports it; check whether any
-   game in banks 1–7 uses it (log ChAdpcmSel writes ≠ 0).
+1. **ADPCM36** frame layout and decoder: no vendor source found (§1). Not needed for this ROM: no
+   sample uses it and no game starts an ADPCM36 channel (§2.7).
 2. **Original ADPCM**: algorithm matched to IMA by data (§2.7), not documented. Still to confirm:
    - step-index start value when a loop re-enters ADPCM (only ADPCM36 loops can);
    - behaviour at a clamped predictor.
 3. **BankAddr / +E / +F combination**, and whether any game writes 7B9F ≠ 0 (launch each game with
    `-g` and log 7B9F).
-4. **Exact gain arithmetic**: bit widths of WDD × EDD × Pan × VolSel × MainVol, the compressor
-   detector and its time constants, the Saturate and FOF behaviour. Only the qualitative description
-   is documented.
+4. **Exact gain arithmetic**: bit widths of WDD × EDD × Pan × VolSel × MainVol, and the FOF
+   behaviour. The compressor's documented parts are implemented (§2.8); its detector ballistics,
+   RMS window, stereo detection and gain resolution are not documented (ASSUMPTIONS in §2.8).
 5. **Interpolation** filter (NoInt / NoHigh). Linear is a guess.
 6. **Envelope automatic-mode details**:
    - table pointer advance (whether the hardware keeps an internal offset or updates Eaddr);
@@ -450,13 +530,37 @@ The plan in §6 is implemented. What runs, and what is still a guess:
 | Ramp-down (note-off) | done, with the [G] p.598 step periods: 13·4^(n+2) frames, 110 and 111 both 13·8192·4 |
 | Pitch bend | done, untested (the ROM never enables it) |
 | Pan, volume, VolSel, MainVol | done, as in §2.5 |
-| Compressor | ASSUMED model: peak/RMS detector, one-pole attack/release, the ratio and threshold from 0x7B8E. With the ROM's settings (threshold 2/128, ratio 1/7, release ≈ 24 s) the output is quiet, peaking near −22 dBFS on the menu |
+| Compressor | done per §2.8: detector on the channel sum before VolSel (1 = 32 full-scale channels), peak or RMS, threshold, ratio and limiter, attack/release times, zero-cross wait, run at the 281.25 kHz frame rate; Saturate flag set on clipping. Detector ballistics, RMS window, stereo detector and gain resolution are ASSUMPTIONS. Verification below |
 | Interpolation | linear between WDD0 and WDD (ASSUMPTION) |
 | Output | box-filter decimation from 281.25 kHz to 48 kHz stereo. `myac220emu ROM -a out.wav` writes it |
-| ADPCM36, DVB/DAM (LFO), envelope IRQ, FIQ, post-wave | not done (unused by the runs checked so far) |
+| ADPCM36 | not decodable (no document); such a channel stops at once and is logged. Unused by this ROM (§2.7) |
+| DVB/DAM (LFO), envelope IRQ, FIQ, post-wave | not done (unused by the runs checked so far) |
 | 0x7810 P_BankSwitch | not done (§2.6) |
 
-`MYAC_SPU_TRACE=1` logs channel starts and stops with their wave, loop and envelope addresses;
+**Compressor verification** (observed; WAVs written to a scratch directory, never to the repo):
+- Synthetic test (WaveIn only, VolSel ×1, threshold 2 = 1/64, input level 1/32): peak ratio 1/2
+  settles at gain 0.750 (static curve 0.75), limiter at 0.500 (0.5), RMS on a sine at 0.858 (static
+  0.854 for the true RMS); with DisZC = 0 and a DC input the gain holds until a zero crossing.
+- Every game enables the compressor with the same three values (§2.8), so **every game's audio
+  changed**. 20 s runs (`-f 1200`, start pressed), peak / RMS in dBFS, before → after:
+  menu −22.5 / −40.7 → −9.0 / −27.3; Tennis (10) −3.0 / −40.4 → −1.0 / −25.6; catalog 64 (bank 1)
+  −16.0 / −34.8 → −4.7 / −19.8; 233 (bank 2) −11.2 / −27.0 → −0.0 / −16.4; City Battle 292
+  −14.7 / −32.9 → −0.1 / −18.4; Ice Hockey 29 −2.0 / −40.1 → −0.9 / −26.1; Racing 25 −11.4 / −27.1 →
+  0.0 / −16.9 (10 clipped samples); 424 (bank 5) −22.7 / −40.1 → −9.7 / −27.1; Crazy Moto 252
+  −9.5 / −25.9 → 0.0 / −16.0 (42 clipped samples, 0.002 %); 451 (bank 7) −7.4 / −38.4 → −1.9 / −23.7.
+  The silent 100 ms blocks are the same before and after in every run (e.g. 2/200, menu 10/200,
+  Tennis 95/200). The old model compared the threshold with the output after VolSel ×32, i.e. it
+  compressed everything above 1/64 of full scale; the new one starts at 1/2 of full scale (§2.8),
+  hence +10 to +15 dB. During Crazy Moto's music the gain settles at 0.43–0.56.
+- Without the compressor (MYAC_PATCH of the 0x08C8 constant to 0x00C8 in bank 0 and bank 6) the
+  new build's WAVs are byte-identical to the old build's: the change is confined to the compressor.
+  Crazy Moto then clips 10895 samples in 15 s, which is what the compressor is there to prevent.
+- Savestates: `-S st@600` in a 1200-frame run and `-L st -f 600` give a WAV identical to the last
+  10 s of the full run (menu and Crazy Moto). State version 3 (compressor state is now double
+  precision, plus the applied gain and the zero-cross signs).
+
+`MYAC_SPU_TRACE=1` logs channel starts and stops with their wave, loop and envelope addresses and
+ChAdpcmSel;
 `MYAC_SPU_TRACE=2` also logs every SPU register write.
 
 The WAV file is extracted from your own dump. Keep it out of the repository (`.gitignore`

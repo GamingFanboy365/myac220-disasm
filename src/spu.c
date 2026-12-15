@@ -141,10 +141,22 @@ static void ch_start(soc_t *s, int c)
 	h->pb_phase = ((uint32_t)(PHASE(c, 0) & 7) << 16) | PHASE(c, 4);
 	if (s->log && s->trace_spu)
 		fprintf(s->log, "spu start ch%d wave=%06X loop=%06X mode=%04X pan=%04X env=%06X "
-			"env0=%04X env1=%04X edd=%04X phase=%05X automode=%d frame=%llu\n",
+			"env0=%04X env1=%04X edd=%04X phase=%05X automode=%d sel=%04X frame=%llu\n",
 			c, h->pos, loop_addr(s, c), ATTR(c, 1), ATTR(c, 3), env_addr(s, c),
 			ATTR(c, 4), ATTR(c, 6), ATTR(c, 5), h->pb_phase,
-			!bit_of(s, R_ENVMODE, c), (unsigned long long)s->frame);
+			!bit_of(s, R_ENVMODE, c), ATTR(c, 0xD),
+			(unsigned long long)s->frame);
+	/* ADPCM36 (ChAdpcmSel bit 15 with the ADPCM bit, [G] p.588-593):
+	   no document defines its frame format or decoder (docs/spu.md
+	   2.7), and no sample in this ROM uses it (docs/spu.md 7).  Rather
+	   than decode the frames as plain ADPCM, which would play noise,
+	   the channel ends at once as if it held only an end code.
+	   ASSUMPTION; never reached with this ROM. */
+	if ((ATTR(c, 1) & 0x8000) && (ATTR(c, 0xD) & 0x8000)) {
+		if (s->log)
+			fprintf(s->log, "spu: ch%d ADPCM36 is not emulated; channel stopped\n", c);
+		ch_stop(s, c);
+	}
 }
 
 /* §4 rule: a channel starts on the write that makes (ChEn & ~StopSts)
@@ -277,7 +289,7 @@ static int16_t fetch(soc_t *s, int c, int *ended)
 			int b = h->sub ? (w >> 8) : (w & 0xFF);
 			if (b == 0xFF) end = 1;
 			else {
-				smp = (b - 0x80) << 8;
+				smp = (b - 0x80) * 256;     /* not << 8: b < 0x80 is negative */
 				if (++h->sub == 2) { h->sub = 0; h->pos++; }
 			}
 		}
@@ -387,7 +399,8 @@ static int ch_step(soc_t *s, int c, uint64_t f)
 	return 1;
 }
 
-/* mix one 281.25 kHz frame; returns the stereo sample in *l, *r */
+/* mix one 281.25 kHz frame; returns the channel accumulator (sum of all
+   channels and WaveIn, before VolSel) in *l, *r */
 static void mix_frame(soc_t *s, uint64_t f, int32_t *l, int32_t *r)
 {
 	spu_t *p = &s->spu;
@@ -414,36 +427,85 @@ static void mix_frame(soc_t *s, uint64_t f, int32_t *l, int32_t *r)
 	}
 	sl += (int16_t)IO(R_WAVEINL);
 	sr += (int16_t)IO(R_WAVEINR);
-	/* VolSel: share of the mix per channel (00 = 1/32 ... 11 = 1) */
-	{
-		static const int shift[4] = { 5, 3, 1, 0 };
-		int sh = shift[(IO(R_FLAG) >> 6) & 3];
-		*l = sl >> sh;
-		*r = sr >> sh;
-	}
+	*l = sl;
+	*r = sr;
 }
 
-/* Compressor (§2.1, 0x7B8E / 0x7B9A).  The documents give only the
-   parameters; the detector and curve below are ASSUMPTIONS. */
-static void compress(soc_t *s, float *l, float *r)
+/* ---------------------------------------------------------------- */
+/* Compressor ([G] p.573-577, [S] p.125-129, docs/spu.md 2.8)       */
+
+/* Detector time constants for the current 0x7B8E / 0x7B9A values:
+   "real" time = AttackTime (ReleaseTime) x scale x about 1.5 ms ([G]
+   p.574-575, [S] p.127-128).  ASSUMPTION: that time is the time
+   constant of a one-pole follower run at the frame rate; time 0 means no
+   smoothing. */
+static void comp_coefs(spu_t *p, uint16_t cr, uint16_t at)
 {
+	static const int scale[4] = { 1, 4, 16, 64 };
+	uint32_t key = 0x80000000u | (uint32_t)cr << 16 | at;   /* never 0 */
+	double ta, tr;
+	if (p->comp_key == key) return;
+	p->comp_key = key;
+	ta = (at >> 8) * scale[(cr >> 6) & 3] * 0.0015;
+	tr = (at & 0xFF) * scale[(cr >> 4) & 3] * 0.0015;
+	p->comp_katt = ta > 0 ? 1.0 - exp(-1.0 / (ta * SPU_HZ)) : 1.0;
+	p->comp_krel = tr > 0 ? 1.0 - exp(-1.0 / (tr * SPU_HZ)) : 1.0;
+}
+
+/* One frame.  al, ar: the channel accumulator (before VolSel, 16-bit
+   units per channel); *l, *r: the same after VolSel, scaled in place by
+   the compressor's gain.  What [G] fixes:
+   - the detector sees the wave data of all channels before the main
+     volume multiplier, and the compressor sets the volume that goes into
+     that multiplier (p.573, block diagram);
+   - level scale: "the maximum value of wave data at all channels is 1",
+     and compression starts above Threshold/0x80 (p.573).  INFERRED from
+     [S] p.129, whose recommended limit threshold is 1/gain for each
+     VolSel gain (x4: 0x20, x16: 0x08, x32: 0x04): 1 is 32 full-scale
+     channels, before VolSel;
+   - Peak or RMS detection (0x7B8E bit 15, p.576, [S] p.126-127);
+   - above the threshold the output level rises by Ratio (1/2 ... 1/8,
+     7 = limiter) of the input level (p.575 graph, p.577);
+   - attack and release times (p.574-575, see comp_coefs);
+   - DisZC = 0: a volume change waits for a zero crossing (p.576).
+   The rest is ASSUMPTION: the stereo detector takes the larger of L and
+   R; RMS is the root of the mean square averaged with the same attack /
+   release follower; the gain is not quantised to 7 bits like MainVol;
+   Threshold 0 ("not allowed") disables compression. */
+static void compress_frame(soc_t *s, int32_t al, int32_t ar, int32_t *l, int32_t *r)
+{
+	static const double ratio[8] = { 1. / 2, 1. / 3, 1. / 4, 1. / 5, 1. / 6, 1. / 7, 1. / 8, 0 };
 	spu_t *p = &s->spu;
-	uint16_t cr = IO(R_COMP), at = IO(R_ATTREL);
-	static const float scale[4] = { 1, 4, 16, 64 };
-	static const float ratio[8] = { 1.f/2, 1.f/3, 1.f/4, 1.f/5, 1.f/6, 1.f/7, 1.f/8, 0 };
-	float thr = ((cr >> 8) & 0x7F) / 128.f;
-	float lev = fabsf(*l) > fabsf(*r) ? fabsf(*l) : fabsf(*r);
-	float t_att = ((at >> 8) + 1) * scale[(cr >> 6) & 3] * 0.0015f;
-	float t_rel = ((at & 0xFF) + 1) * scale[(cr >> 4) & 3] * 0.0015f;
-	float k, g;
-	if (!(cr & 0x8000)) lev = lev * lev;    /* RMS: track power */
-	k = 1.f - expf(-1.f / ((lev > p->comp_env ? t_att : t_rel) * OUT_HZ));
-	p->comp_env += (lev - p->comp_env) * k;
-	lev = (cr & 0x8000) ? p->comp_env : sqrtf(p->comp_env);
-	g = 1.f;
-	if (thr > 0 && lev > thr) g = (thr + (lev - thr) * ratio[cr & 7]) / lev;
-	*l *= g;
-	*r *= g;
+	uint16_t cr = IO(R_COMP);
+	int peak = (cr >> 15) & 1;
+	double thr = ((cr >> 8) & 0x7F) / 128.0;
+	double x, lev, g = 1.0;
+	int sl, sr;
+
+	comp_coefs(p, cr, IO(R_ATTREL));
+	al = al < 0 ? -al : al;
+	ar = ar < 0 ? -ar : ar;
+	x = (al > ar ? al : ar) / (32.0 * 32768.0);
+	if (!peak) x *= x;
+	p->comp_env += (x - p->comp_env) * (x > p->comp_env ? p->comp_katt : p->comp_krel);
+	lev = peak ? p->comp_env : sqrt(p->comp_env);
+	if (thr > 0 && lev > thr)
+		g = (thr + (lev - thr) * ratio[cr & 7]) / lev;
+
+	/* DisZC = 0: take the new gain only when the left or the right
+	   output changes sign or touches 0 (comp_sign holds the last signs
+	   as sign + 1 in bits 1:0 (L) and 3:2 (R)) */
+	sl = (*l > 0) - (*l < 0);
+	sr = (*r > 0) - (*r < 0);
+	if ((cr & 0x0008) || sl * ((p->comp_sign & 3) - 1) <= 0 ||
+	    sr * (((p->comp_sign >> 2) & 3) - 1) <= 0)
+		p->comp_gain = g;
+	p->comp_sign = (sl + 1) | (sr + 1) << 2;
+
+	if (p->comp_gain != 1.0) {
+		*l = (int32_t)(*l * p->comp_gain);
+		*r = (int32_t)(*r * p->comp_gain);
+	}
 }
 
 static void wav_put16(FILE *f, uint16_t v) { fputc(v & 0xFF, f); fputc(v >> 8, f); }
@@ -511,7 +573,15 @@ void spu_run(soc_t *s, uint32_t slices_per_sec)
 			p->beat_div--;
 		}
 		mix_frame(s, f, &l, &r);
-		p->accl += l; p->accr += r; p->nacc++;
+		{
+			/* VolSel: share of the mix per channel (00 = 1/32 ...
+			   11 = 1, [G] p.552) */
+			static const int shift[4] = { 5, 3, 1, 0 };
+			int sh = shift[(IO(R_FLAG) >> 6) & 3];
+			int32_t vl = l >> sh, vr = r >> sh;
+			if (IO(R_FLAG) & 0x0800) compress_frame(s, l, r, &vl, &vr);
+			p->accl += vl; p->accr += vr; p->nacc++;
+		}
 		p->ofrac += OUT_HZ;
 		if (p->ofrac >= SPU_HZ) {
 			float fl, fr;
@@ -521,9 +591,11 @@ void spu_run(soc_t *s, uint32_t slices_per_sec)
 			fl = (float)p->accl / p->nacc / 32768.f;
 			fr = (float)p->accr / p->nacc / 32768.f;
 			p->accl = p->accr = 0; p->nacc = 0;
-			if (IO(R_FLAG) & 0x0800) compress(s, &fl, &fr);
 			ol = (int32_t)(fl * mv / 128.f * 32767.f);
 			or_ = (int32_t)(fr * mv / 128.f * 32767.f);
+			/* Saturate flag ([G] p.551): set when the output clips */
+			if (ol > 32767 || ol < -32768 || or_ > 32767 || or_ < -32768)
+				IO(R_FLAG) |= 0x8000;
 			ol = ol > 32767 ? 32767 : ol < -32768 ? -32768 : ol;
 			or_ = or_ > 32767 ? 32767 : or_ < -32768 ? -32768 : or_;
 			IO(R_WAVEOUTL) = (uint16_t)ol;
@@ -550,4 +622,5 @@ void spu_reset(soc_t *s)
 	s->spu.wav = w;
 	s->spu.wav_frames = wf;
 	s->spu.stop = 0xFFFFFFFFu;
+	s->spu.comp_gain = 1.0;
 }
