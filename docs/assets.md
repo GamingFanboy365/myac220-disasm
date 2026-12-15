@@ -121,6 +121,56 @@ Table order:
   distinct block, named `b<bank>_<record address>_n<count>.png` like the
   emulator's `-H metasprites/`. The CSV lists every frame index that uses it.
 
+#### How games put a frame on screen, and how `-H` groups sprites
+
+The shared library has two routes from a ROM record block to the RAM sprite
+buffer ([0x1FEA], 0x400 words, which the vblank sprite DMA sends to sprite RAM;
+docs/memory-map.md). Both copy one frame, a whole record block, to consecutive
+slots and add the object's position to every record's x and y.
+
+| Route | Routines (bank 0 addresses) | Copies |
+|---|---|---|
+| DMA | `draw_sprite_pair(set, frame, x, y, slot)` 0x0895A5; also `draw_sprite_pair_wrap` 0x089768 (banks 0, 1, 3, 4) and `draw_sprite_pair_flipped` (banks 3, 5, 7) | `dma_copy` from the ROM block straight into the buffer at `slot`, then adds x/y (the flipped variant also mirrors the offsets and toggles the flip bits) |
+| RAM copy | `metasprite_load(set, frame, &hdr, buf)` 0x089FB5, then `sprite_put_clipped(&hdr, x, y, slot)` 0x089903 (banks 0–6) | `metasprite_load` DMAs the ROM block once into a RAM buffer of the game's own and sets hdr = {buf, count}; every frame `sprite_put_clipped` copies the records with the CPU (`memcpy16` 0x0A7981) into the buffer at `slot`, adding x/y and clamping x to −0x60…0x19F and y to −0x80…0x177 |
+
+Addresses in the other banks: `metasprite_load` / `sprite_put_clipped` are at
+0x0B4A6A / 0x0B43B8 (bank 1), 0x06B7AF / 0x06B0FD (2), 0x0A6CAD / 0x0A65FB (3),
+0x07D072 / 0x07C9C0 (4), 0x081A72 / 0x0813C0 (5) and 0x025AC2 / 0x025410 (6);
+bank 7 has only the DMA route. Call sites in all banks (from the disassembly):
+`draw_sprite_pair` 9452, `draw_sprite_pair_wrap` 44, `draw_sprite_pair_flipped` 10,
+`sprite_put_clipped` 367, `metasprite_load` 164.
+
+**(observed)** In a survey of 69 games (1000 frames each, with key presses), every
+sprite-RAM character word written by the CPU was a copy of a RAM word that a DMA
+had brought from ROM. No game in the survey computed a sprite record itself: the
+"CPU-built" sprite lists of this ROM are the RAM-copy route.
+
+The emulator's `-H` (src/ppu.c) therefore groups sprites by the record block
+they come from, whichever the route:
+
+- **DMA route**: a DMA from ROM whose destination lies in the sprite buffers is a
+  block (unchanged from the first version).
+- **RAM-copy route**: every DMA from ROM of 4n words (n ≤ 64) into RAM outside the
+  sprite buffers and below SP is remembered by its RAM address, until a later
+  DMA overwrites it. At each vblank, sprite RAM is searched for n consecutive
+  slots that hold that block's records in order: the same character numbers,
+  the same ATTR0 bits 13:12 and 7:0 (palette, blend and bit 15 may differ:
+  `sprite_set_palette_range` and `sprite_set_blend_range` change them in the
+  buffer), and one common (dx, dy) for every record. A coordinate at one of
+  `sprite_put_clipped`'s limits (x = −0x60 or 0x19F, y = −0x80 or 0x177) is left
+  out of that test, since clamping lost the offset. These limits are the
+  top-left mode's available region, (−96, −128) to (415, 375) (docs/ppu.md §5.3).
+  The game's RAM copy must still hold the block's characters and attributes.
+- A block that was on screen on 30 consecutive frames (each route counts its own
+  frames) is composed from the ROM records, as in §1.4, once the palette banks
+  it uses are stable. Both routes write it under the same name,
+  `b<bank>_<record address>_n<count>.png`, and only once. For the RAM-copy route,
+  index.csv adds `via=ram:<RAM address of the game's copy>`. Lines for the DMA
+  route are as before.
+
+Not grouped: an object shown for fewer than 30 consecutive frames, and records a
+game edits in its RAM copy or in the buffer beyond position, palette and blend.
+
 ### 1.5 Palettes (code: `load_palette_set` 0x0950A6, `palette_load` 0x094FAD)
 
 - A palette set is {count, then count pairs (destination, source)}.
@@ -381,7 +431,45 @@ through the alias 0x1xxxx. The tool reports each library once.
   - 5 layers are pixel-identical to a static map.
 - **Not in the static dump.** 247 harvested sprites lie inside a resource's
   sprite-character segment, but no sprite record uses them. Catalogs 20, 252 and 256
-  draw them with CPU-built sprites.
+  draw them with CPU-built sprites. (The 2026-12-15 survey below saw catalogs 20 and
+  256 put every sprite with the DMA route of §1.4, and 252 use both routes.)
+
+**Meta-sprite routes (2026-12-15, scratch instrumentation, nothing kept).**
+
+- **Setup.** Catalog runs of 1000 frames: A pressed four times, then the four directions in turn.
+  The counts start at frame 300.
+- **Who writes the sprites.** A build that tags every RAM word with where its value came
+  from was run on 69 games.
+  - 1,687,930 character words reached the sprite buffer by DMA from ROM.
+  - 368,672 were written by the CPU, in 22 of the 69 games. Every one was written by
+    `memcpy16` (bank 0 0x0A7981, bank 1 0x00F7F3, bank 3 0x00FFE1, bank 6 0x03B347). Every
+    one copied a RAM word that a DMA had brought from ROM.
+  - The caller of `memcpy16` was checked by breakpoint in catalogs 10, 15, 67 and 252.
+    It was `sprite_put_clipped` each time (bank 0 0x089940, bank 1 0x0B43F5, bank 6 0x02544D).
+- **Coverage of the grouping rule.** A second build was run on 95 games: every third
+  catalog number plus 22 chosen ones. In each frame it counted the enabled sprites in
+  sprite RAM, 3,036,243 in all:
+  - 2,849,239 (93.8 %) came from a ROM-to-buffer DMA;
+  - 186,979 (6.2 %) were in a RAM-copy match, in 17 games;
+  - 25 were in neither, all in catalog 15, on single frames.
+- **Output.** In those 95 runs, `-H` wrote 333 meta-sprites by the DMA route and 172 by
+  the RAM-copy route.
+- **DMA route unchanged.** With and without the RAM-copy route, the menu run gave
+  identical `-H` output, index.csv included. On 15 games, every meta-sprite of the
+  DMA route kept its name and pixels.
+- **Looked at.** The RAM-copy groups of 13 games were checked by eye. All are whole
+  objects, not fragments or screens:
+  - Tennis (10): the net and its posts;
+  - 100 Floor (15): platforms and their shadows;
+  - Sea Fight (67): ships and islands;
+  - Highway Racing (68): cars, a truck, the speedometer, fuel cans and lamp posts;
+  - Jumping Mary (44): blocks;
+  - Pair Match (43): card pictures;
+  - Bumper Balls (66): balls and the side picture;
+  - Motorboat (76): life rings;
+  - Transmover (79): key, ladder and box;
+  - Move Box (14), Color Stone (26): tiles;
+  - GT Racing (42), Crazy Moto (252): HUD digits and labels.
 
 **Sound vs `src/spu.c`.**
 
@@ -406,9 +494,11 @@ through the alias 0x1xxxx. The tool reports each library once.
 
 ## 6. Not covered
 
-- **Sprites and layers built by game code.** Sprites set by CPU writes rather than records,
-  and layers written cell by cell, can only be seen with `-H`. The tool dumps their
-  characters only when a record or a map uses them.
+- **Sprites and layers built by game code.** Layers written cell by cell can only be
+  seen with `-H`. The sprites that games write with the CPU are copies of
+  frame-table records (`metasprite_load` + `sprite_put_clipped`, §1.4), so their frames
+  are in the dump. The tool dumps any other character only when a record or a map
+  uses it.
 - **Run-time palette choice.** Palette fades, palette-RAM writes by code, and the set a
   game picks from a variable are not modelled. The chosen palette is a best guess (§1.5).
   The pixel values in the PNGs are exact.
