@@ -34,7 +34,7 @@ The same two pins also carry a bit-banged I2C bus: bit 5 is SCL and bit 6 is SDA
 | 9   | 0x200 | A |
 | 10  | 0x400 | B |
 | 11  | 0x800 | Back (opens the in-game pause/exit dialog) |
-| 12  | 0x1000 | unknown key; polled into 0x703C bit 0 when 0x215D bit 0 is set (read from the code) |
+| 12  | 0x1000 | not a button: AV-out plug sense. Low turns the TV encoder on (0x703C bit 0). See [TV output](#tv-output-and-lcd-timing) *(code, observed; the plug is inferred)* |
 
 Key state is kept per key at RAM 0x201D + index in the menu (0x2022 + index in the game
 banks; see [memory-map.md](memory-map.md)) (0 idle, 1 released, 2 held, 3 newly
@@ -57,6 +57,16 @@ Port D bits 15, 1 and 2 drive the flash's top address lines and select one of th
 bank bit 1 = port D bit 1, bank bit 2 = port D bit 2. The menu's launcher (see
 [menu.md](menu.md)) builds exactly this from a program ID (`bank = id >> 4`) and also makes
 bit 3 an output. Confirmed by launching games in all seven game banks from the menu.
+
+These pins are probably memory-bus pins turned into GPIO *(inferred)*. Before it drives them,
+the launch stub clears the chip-select 1–4 enables in 0x7840 and the top address-pin enable in
+0x7841. On the sibling GPL162004A, chip selects 1–3 share port D bits 1–3 and address pin XA23
+shares port D bit 15 ([D162] p.5). See
+[Memory controller](#memory-controller-0x78200x7841).
+
+Port D bit 4 is read once by `hw_config_init` (0x0A13FD). It picks the TV standard: 0 → NTSC
+table entry 1, 1 → PAL table entry 4 (see [TV output](#tv-output-and-lcd-timing)) *(code)*. It is
+probably a board strap *(inferred)*.
 
 ## Battery indicator (menu)
 
@@ -217,6 +227,271 @@ its direction bit is set, at the level last written to the data or buffer regist
 is released (high). The bus level is the AND of the CPU and the device. A read of 0x7868 with SDA
 as an input returns the device's level between START and STOP, and the power-sense level outside
 transfers.
+
+## System control, clock and memory controller
+
+Markers: *(vendor doc)* = stated in a GeneralPlus document below; *(code)* = read from the
+disassembly (bank 0 CPU addresses unless stated); *(observed)* = seen in `myac220emu` with the
+user's own dump (`-t` I/O trace, `MYAC_BREAK_PC`); *(inferred)* = a conclusion not checked
+directly.
+
+### Sources
+
+No GPL16250 document was found (searches for a GPL16250 datasheet or programming guide found
+none). The register names below come from sibling chips. A name is used only when the sibling
+has the register at the same address **and** the values the ROM writes decode sensibly with the
+sibling's bit layout.
+
+| Tag | Document | Used for |
+|-----|----------|----------|
+| [P162] | GeneralPlus, *GPL162002A/162003A Programming Guide* V1.0, Dec. 20, 2006. <https://archive.org/details/gpac800> (file `7164807.pdf`; same MD5, b8f7fa47…, as the copy read here). Printed page N = PDF page N. | Ch. 3 "System Control" p.13–23, ch. 4 "Memory" p.24–41 |
+| [R162] | GeneralPlus, *GPL162004A-507A/GPL162005A-707A Code Reference Manual* V1.0, Dec. 31, 2008. <https://archive.org/download/gpac800/GPL162004A-507A_162005A-707AV10_code_reference-20147131205102.pdf> | Boot-header fields p.12–13, NOR boot p.20–21, clock fields p.23 |
+| [D162] | GeneralPlus, *GPL162004A Advanced 16-Bit SoC with μ'nSP 2.0* datasheet, Preliminary V0.5, Jun. 27, 2008. <https://github.com/ctxis/Furby/blob/master/datasheets/GPL162004A.pdf> | Features p.4, pin list p.5, PLL and cache p.11 |
+| [H] | GeneralPlus `GPL951_body.inc` V1.4 (the header docs/spu.md cites). <https://github.com/GMMan/unsp-monitor/blob/master/GPL951_body.inc> | Names at 0x7807–0x7819, 0x7050–0x706F, 0x7080 |
+| [G] | GeneralPlus *GPL32900A Programming Guide* V0.1, Dec. 21, 2010 (as in docs/ppu.md; no public URL re-verified) | TV encoder ch. 28 p.527–536, TFT show window p.463–464 |
+| [M] | My Arcade Go Gamer Portable user manual, <https://www.manualslib.com/manual/1355806/My-Arcade-Go-Gamer-Portable.html> | "AV OUT" port (2.5 mm to AV cable, not included); p.5 "Setting Up The Unit With A Television" |
+
+### Register summary
+
+| Address | Vendor name | ROM use | Meaning | Status |
+|---------|-------------|---------|---------|--------|
+| 0x7807 | P_Clock_Ctrl [P162 p.13, p.15–16], [H] l.212 | 0x8418 at start-up and in the sleep stub | System clock control (decoded below) | *(vendor doc)*, *(code)* 0x00F813 |
+| 0x7808 | P_LVR_Ctrl [P162 p.18], [H] l.226 | 0x22 in the sleep stub only | Bit 1 = LVROFF: low-voltage reset off ([H] `C_LVR_OFF` 0x0002). Bit 5 is reserved in [P162]; its use here is UNKNOWN | *(vendor doc)*, *(code)* 0x0A73E4 |
+| 0x780E | P_SLEEP [P162 p.20] | 0xA00A in the sleep stub | "Write 0xA00A to enter standby mode (stop all clock source)"; waking up resets the system. A wrong value sets the MPE flag and resets ([P162 p.14]) | *(vendor doc)*, *(code)* 0x0A73E8 |
+| 0x780F | P_State / P_Power_State [P162 p.20–21], [H] l.274 | Start-up polls bits 2:0 | Current power state: 0 clock change, 1 slow, **2 fast PLL**, 3 32768 Hz, 4–7 wait/halt/sleep. Default 1 | *(vendor doc)*, *(code)* 0x00F80A; *(observed)* emulator returns 2 |
+| 0x7810 | P_BankSwitch_Ctrl [P162 p.38–39], [H] l.275 `P_BankSwitch` | seg >> 5 for far reads | Bits 5:0 = bank. Bank n shows physical words n × 0x200000 … +0x1FFFFF at CPU 0x200000–0x3FFFFF; default 1 | *(vendor doc)*, *(code)* 0x08529E |
+| 0x7817 | P_PLLN [P162 p.18]; [H] l.276 `P_PLL_Sel` | 0x20 at start-up, 0x10 in the sleep stub | Fast-PLL output = PLLN × 3 MHz: 0x20 = **96 MHz**, 0x10 = 48 MHz (the default) | *(vendor doc)*, *(code)* 0x00F80F |
+| 0x7819 | P_Cache_Ctrl [H] l.282–292 | 2, wait bit 1 = 0, 0x1D, 0x11, wait bit 0 = 1 | Instruction-cache control (below) | *(vendor doc)* name and bits from [H] only, *(code)* 0x00F82F |
+| 0x7820 | P_MCS0_Ctrl [P162 p.29–30] | 0x7F8B; 0xFF8D in the test-mode checksum | Chip select 0 (the flash): size, device type, wait states | *(vendor doc)*, *(code)* 0x00F81C, 0x00ECE3 |
+| 0x7821–0x7824 | P_MCS1_Ctrl … P_MCS4_Ctrl [P162 p.29–33] | 0x0047 each | Chip selects 1–4 | *(vendor doc)*, *(code)* 0x00F820 |
+| 0x782D | P_RAW_WAR, "Write/Read Timing" [R162 p.13] | Start-up sets bits 3:0 to 5 and keeps the rest | Memory write/read timing. [R162] gives the name and address only; the bit layout is UNKNOWN | *(vendor doc)* name, *(code)* 0x00F803 |
+| 0x7840 | P_Mem_Ctrl [P162 p.37] | Launch stub keeps bit 0 only | Memory pin enables: bit 0–4 MCS0–MCS4, bit 6 RD, bit 7 WE. 0 = the pin is GPIO. Default 0x00CF | *(vendor doc)*, *(code)* 0x0A76C2 |
+| 0x7841 | P_Addr_Ctrl [P162 p.37–38] | 0x01FF = cold boot; launch stub clears bit 8 | Address-pin enables, 0 = the pin is GPIO (below) | *(vendor doc)* for the name and the 7-bit sibling layout; 9 bits here *(code)* |
+
+Address matches and mismatches with the siblings:
+
+- 0x7807, 0x7808, 0x780E, 0x780F, 0x7810, 0x7817 and 0x7820–0x7824 are at the same addresses in
+  [P162] and, where present, in [H] and [R162 p.12–13, p.23].
+- 0x7817: [H] gives a 5-bit field (`C_PLL_Sel_Mask` 0x001F), which cannot hold 0x20. [P162]
+  gives 7 bits and [R162 p.23] says "PLL clock, valid bit0~bit5". The ROM's 0x20 only fits the
+  wider layout. [D162 p.11]: the fast PLL runs "15MHz ~ 96MHz (3MHz per step)", the same
+  PLLN × 3 MHz rule.
+- 0x7819: only [H] defines it. [P162] has no register there (its 0x7818 is P_PLLWaitCLK).
+- 0x782D and the SDRAM registers 0x782F, 0x783A–0x783E exist in [R162] but not in [P162].
+- CS0 starts at CPU 0x030000 in [P162 p.28]. In [R162 p.20–21] NOR flash on MCS0 starts at
+  0x20000, as on this chip ([memory-map.md §1](memory-map.md#1-cpu-address-map)).
+
+### Clock start-up
+
+`crt0_reset` (0x00F800, the same code in all eight banks *(code)*) does exactly the steps
+[P162 p.18] gives for changing the PLL: set PLLN, set FAST, poll the state register.
+
+1. 0x782D bits 3:0 = 5 (P_RAW_WAR; meaning UNKNOWN).
+2. Wait until 0x780F bits 2:0 ≠ 0 ("clock change state").
+3. 0x7817 = 0x20 → fast PLL 96 MHz.
+4. 0x7807 = 0x8418. With the [P162 p.15–16] layout:
+
+   | Bit | Name | Value | Meaning |
+   |-----|------|-------|---------|
+   | 15 | FAST | 1 | fast PLL on ([H] `C_PLL_Fast_En` 0x8000) |
+   | 14 | C32K | 0 | CPU on the PLL, not 32768 Hz |
+   | 10 | C32KOFF | 1 | no 32768 Hz output on IOB0 |
+   | 4 | DAPLLEN | 1 | DA/AD PLL on ("before turning on the DA or AD") |
+   | 3 | CLK96M | 1 | "current clock is 96MHz" ([H] `C_CLK96M_En` 0x0008) |
+   | 2:0 | CLKDIV | 0 | SYSCLK = clock source / 1 |
+
+5. Wait until 0x780F bits 2:0 = 2 (fast state).
+6. Chip-select set-up (next section), then the cache.
+
+So the system clock is **96 MHz** *(vendor doc + code)*. CLK96M agrees with PLLN. This matches
+the emulator's `CPU_HZ` (src/soc.c). [D162 p.4] gives "up to 96MHz" for the μ'nSP 2.0 core.
+
+### Memory controller (0x7820–0x7841)
+
+P_MCSn_Ctrl layout [P162 p.30]: bits 15:8 SIZE (pages of 64 K words, minus 1), 7:6 device
+(0/1 ROM/SRAM, 2 NOR flash, 3 NAND), 5:4 WARWAT (SRAM write-after-read wait), 3:0 WAIT. An
+access takes (WAIT + 1) SYSCLK cycles.
+
+| Value | Where | SIZE | Device | WAIT | Access at 96 MHz |
+|-------|-------|------|--------|------|------------------|
+| 0x7F8B | CS0, start-up | 0x7F → 128 pages = 8 M words = **16 MiB, one flash bank** | NOR flash | 11 → 12 cycles | 125 ns *(inferred from the formula)* |
+| 0xFF8D | CS0, test-mode checksum (0x00ECE3) | 0xFF → 256 pages = 16 M words | NOR flash | 13 → 14 cycles | 146 ns |
+| 0x0047 | CS1–CS4 | 0 → 1 page | ROM/SRAM | 7 → 8 cycles | 83 ns |
+
+The CS0 size matches the 16 MiB bank that port D selects. Nothing is known to sit on CS1–CS4;
+the launch stub turns their pins into port D GPIO *(inferred)*.
+
+**0x7810 (P_BankSwitch_Ctrl)** [P162 p.38–39]: the CPU can address 4 M words. Bank n maps
+physical words n × 0x200000 … n × 0x200000 + 0x1FFFFF onto CPU 0x200000–0x3FFFFF; each bank is
+2 M words; the default is 1. The ROM's far reads write `seg >> 5` (a 2 M-word unit) and use
+DS = 0x20 | (seg & 0x1F) *(code 0x08529E, 0x084219)*, which is exactly this. Bank 1 is the
+identity mapping. In the menu, Big Shot Checker (bank 1), Ice Hockey (bank 3) and Swim (bank 4)
+the code never selected a bank other than its default: `MYAC_BREAK_PC` on the bank writes
+(bank 0 0x0852A5, 0x084220, 0x084447 and the first four in each game bank) never hit
+*(observed)*.
+
+**0x7840 (P_Mem_Ctrl)** [P162 p.37]: bit 0–4 enable the MCS0–MCS4 pins, bit 6 RD, bit 7 WE;
+0 makes the pin a GPIO. In [P162], MCS0–MCS4 share IOD0–IOD4, and RD/WE share IOB4/IOB3. The
+launch stub (0x0A76C2, RAM 0x0500) and the test-mode checksum (0x00ECFC) keep bit 0 only. That
+frees port D bits 1–4, and the stub then drives port D bits 1–3 *(code)*. Clearing RD would
+stop flash reads on a [P162]-style chip. On the GPL162004A the read and write strobes BKOEB and
+BKWEB have no GPIO function ([D162 p.5]), so bits 6–7 probably do nothing here *(inferred)*.
+
+**0x7841 (P_Addr_Ctrl)** [P162 p.37–38]: on the GPL162002A, bits 6:0 enable the address pins
+MA17–MA23 (shared with IOD5–IOD11), default 0x007F. The table title says "A17~A25". On this
+chip the register reads 0x01FF after power-on: every bank's start-up treats 0x01FF as a cold
+boot (bank 0 0x0A6559) *(code)*, so it has 9 bits. On the GPL162004A, nine address pins XA15–XA23
+share IOD7–IOD15 ([D162 p.5]). If bit n enables the pin shared with IOD(7 + n), bit 8 is XA23
+on port D bit 15 *(inferred)*. The launch stub clears bit 8 and then drives port D bit 15 as
+bank bit 0. So the three bank-select lines are a freed address pin (IOD15) and two freed chip
+selects (IOD1, IOD2) *(inferred; fits [D162] p.5, not checked on hardware)*.
+
+The cold-boot test works because a reset restores 0x01FF, while the launcher only jumps through
+the reset vector and leaves 0x00FF behind *(inferred)*.
+
+### Instruction cache (0x7819)
+
+[H] l.282–292 (`P_Cache_Ctrl`): bit 0 enable, bit 1 clear (reads 1 while clearing), bits 3:2
+size (0 = 8 words, 1 = 1 KB, 2 = 2 KB, 3 = 4 KB), bit 4 burst enable. The GPL162004A has a
+"4K bytes I-cache" ([D162 p.4, p.11]); [P162] has none.
+
+Start-up *(code 0x00F82F–0x00F843)*: write 2 (clear), wait until bit 1 reads 0, write 0x1D
+(burst, 4 KB, enable), write 0x11 (burst, size 0, enable), wait until bit 0 reads 1. Why the
+size field goes from 3 to 0 is UNKNOWN. The emulator returns `(value & ~2) | 1` (src/soc.c).
+
+### Power-down (sleep stub)
+
+`power_off` (0x0A3AFB) runs the stub copied from 0x0A738C to RAM 0x0400 *(code)*:
+
+1. Port D bits 1–3, 14 and 15 driven low; port D bit 4 made an input with data bit 1
+   (0x0A738C–0x0A73AD).
+2. Port C bit 12 made an input, data bit 0; port B bits 5–8 made inputs, data 0.
+3. Wait for 0x780F ≠ 0, then 0x7817 = 0x10 (48 MHz) and 0x7807 = 0x8418 again; wait for the
+   fast state.
+4. 0x7808 = 0x22: low-voltage reset off (bit 1).
+5. 0x780E = 0xA00A: sleep. All clocks stop and a wake-up resets the system ([P162 p.20]).
+
+[P162 p.18] says PLLN may be changed only while FAST is 0. The stub changes it with FAST set.
+Whether the GPL16250 accepts this is UNKNOWN.
+
+## TV output and LCD timing
+
+Markers and sources as in the previous section.
+
+### TV encoder: 0x703C and 0x7080–0x7088
+
+[G] ch. 28 has a TV encoder with P_TV1_CTRL at byte offset 0xF0 and nine registers at
+0x200–0x220. The /4 rule of [ppu.md §0](ppu.md) turns these into **0x703C** and
+**0x7080–0x7088**: nine registers for the nine words the ROM writes. [H] instead puts its STN LCD
+registers at 0x7080–0x7086 (`P_STN_SEG` … `P_STN_GTG_COM`, l.170–177). The STN names do not fit:
+there are seven of them, not nine, and the values the ROM writes are [G]'s recommended TV
+values (table below). So these are TV registers *(vendor doc [G] + code)*.
+
+| Address | [G] name (p.528) | Field in user-defined mode (TVSTD = 7), high byte / low byte |
+|---------|------------------|------------------------------------------|
+| 0x703C | P_TV1_CTRL | control (below) |
+| 0x7080 | P_TV1_SATURATION | ACC / saturation |
+| 0x7081 | P_TV1_HUE | UV_RATIO / hue |
+| 0x7082 | P_TV1_BRIGHTNESS | BLK_LVL / brightness |
+| 0x7083 | P_TV1_SHARPNESS | BGP_SOFF / BGP_EOFF |
+| 0x7084 | P_TV1_Y_GAIN | AGC / Y gain |
+| 0x7085 | P_TV1_Y_DELAY | SC_FREQ0 / H625 |
+| 0x7086 | P_TV1_V_POSITION | SC_FREQ1 / VPOS, PAL, SC_RST, PED, Y delay |
+| 0x7087 | P_TV1_H_POSITION | SC_FREQ2 / HPOS |
+| 0x7088 | P_TV1_VIDEODAC | SC_FREQ3 / CCIR output control |
+
+P_TV1_CTRL bits ([G] p.529–530): bit 0 TVEN, bits 3:1 TVSTD (7 = user-defined), bit 4 NonIntl,
+bits 6:5 resolution (0 QVGA 320×240, 1 HVGA 640×240, 2 D1, 3 colour bar). "When TVSTD is
+changed, TVEN must be disabled first" (Note 2).
+
+`lcd_set_timing(mode, a, b)` (0x0A489F; a TV set-up, despite the name) *(code)*:
+
+1. 0x703C = 0 (TV off, as Note 2 asks).
+2. Nine words from the table at 0x8143 + 9 × mode to 0x7080–0x7088.
+3. 0x703C = 0x0F | (a ? 0x20 : 0) | (b ? 0x10 : 0): TVEN, user-defined standard, optional
+   non-interlaced and HVGA.
+
+Every caller passes a = 0, b = 1, so 0x703C = **0x001F**: TV on, QVGA, non-interlaced. This is
+the P_TV1_CTRL value [G] p.535 recommends for "QVGA (Non-interlaced)" *(observed: trace
+0x7080 = 0x815E … 0x7088 = 0x2100)*.
+
+Table 0x8143 (bank 0) and [G]'s recommended QVGA values (p.535–536):
+
+| Entry | 0x7080 | 0x7081 | 0x7082 | 0x7083 | 0x7084 | 0x7085 | 0x7086 | 0x7087 | 0x7088 | SC_FREQ3..0 |
+|-------|--------|--------|--------|--------|--------|--------|--------|--------|--------|-------------|
+| 0 | 815E | 5A00 | 8200 | 0000 | 6D4E | 1F10 | 7C00 | F007 | 2100 | 0x21F07C1F |
+| 1 (NTSC) | 815E | 5A00 | 7600 | 0000 | 6D4E | 1F00 | 7C00 | F007 | 2100 | 0x21F07C1F |
+| 2 | 8161 | 5A00 | 8200 | 0000 | 6D4E | CB10 | 8A00 | 0907 | 2A00 | 0x2A098ACB |
+| 3 | 815E | 5A00 | 8200 | 0000 | 6D4E | 27F0 | A500 | F007 | 2100 | 0x21F0A527 |
+| 4 (PAL) | 8161 | 5A00 | 7600 | 0000 | 6D4E | CBE0 | 8A18 | 0907 | 2A00 | 0x2A098ACB |
+| [G] NTSC-J | 815E | 5A00 | 7600 | 0000 | 6D4E | B800 | 1E00 | F003 | 2100 | |
+| [G] PAL-BDGHI | 8161 | 5A00 | 7600 | 0000 | 6D5F | CBE0 | 8A00 | 0905 | 2A00 | |
+
+(Entries 5 and 6 follow at 0x8170 and 0x8179; no caller uses them.) [G] names the SC_FREQ
+bytes but does not define them. Read as a 32-bit phase step of a 27 MHz clock ([G] p.527: "27MHz
+clock input only"), 0x21F07C1F × 27 MHz / 2³² = 3.579545 MHz, the NTSC colour subcarrier, and
+0x2A098ACB gives 4.433619 MHz, the PAL subcarrier *(inferred)*. Entry 3 gives 3.579611 MHz.
+
+Callers *(code)*:
+
+- `system_init` (0x0A530F, through 0x0A4AE0): entry 1 *(observed: frame 1 of a menu run)*.
+- `hw_config_init` (menu cold start): entry 1 if port D bit 4 = 0, entry 4 if it is 1
+  (0x0A1409, 0x0A1414). The emulator reads port D bit 4 as 1, so it takes the PAL entry
+  (0x0A1414 hit in frame 1) *(observed)*. Which level a real unit has is not known.
+- The game banks contain the same routines, but in the `-t` traces of Big Shot Checker
+  (`-c 64`) and Ice Hockey (`-c 29`) only 0x703C was accessed *(observed)*.
+
+### AV-out sense: port C bit 12
+
+`display_switch_poll` (0x0A3868) runs every 4 frames while 0x215D bit 0 is set. It makes port C
+bit 12 an input and reads it. Low → 0x703C bit 0 = 1 (TV on); high → bit 0 = 0 *(code)*. The two
+empty functions it calls around the switch (0x082816, 0x08281D) do nothing, so the LCD stays
+on. `power_off` (0x0A3BA2) and `boot_relaunch` (0x0A6536) turn TVEN off first.
+
+*(observed)* With `-i C:0x1000:100:300` (bit 12 held low from frame 100) the menu sets
+0x703C from 0x001E to 0x001F in frame 103 (`MYAC_BREAK_PC=0x0A4970`). Without it the bit is
+never set. Bank 1 and bank 3 games also read and clear 0x703C (bank 1 0x0C8B5E, bank 3
+0x0B557A).
+
+The unit has an "AV OUT" jack for a 2.5 mm to AV cable ([M]). So port C bit 12 is most likely
+the jack's plug-detect switch, low when a cable is in *(inferred)*.
+
+### TFT show window: 0x706C–0x706F
+
+[H] l.159–162 name 0x706C–0x706F `P_TFT_V_Show_Start`, `P_TFT_V_Show_End`,
+`P_TFT_H_Show_Start` and `P_TFT_H_Show_End`. [G] has TFT1_VS_START, VS_END, HS_START and
+HS_END at byte offsets 0x1B0–0x1BC, which the /4 rule also puts at 0x706C–0x706F. [G] p.463–464:
+"Show Window Register for Vertical/Horizontal Show Start/End Address", default 0 = disabled
+*(vendor doc)*.
+
+`lcd_panel_init` (0x04FE4B) walks the configuration record from the serial device
+([Serial bus on port B](#serial-bus-on-port-b)) and switches on each tag through the table at
+0xF2BB *(code)*:
+
+| Tag | Action | [H] name |
+|-----|--------|----------|
+| 0x00, 0x01 | LCD command (`lcd_write_cmd2`, `lcd_write_cmd3`) | |
+| 0x03 | delay (`delay_100`) | |
+| 0x07 | value kept in a local | |
+| 0x10, 0x11, 0x12 | 0x7051, 0x7052, 0x7053 | V_Width, VSync_Setup, V_Start |
+| 0x13, 0x14 | 0x706C, 0x706D | V_Show_Start, V_Show_End |
+| 0x15, 0x16, 0x17 | 0x7055, 0x7056, 0x7057 | H_Width, HSync_Setup, H_Start |
+| 0x18, 0x19 | 0x706E, 0x706F | H_Show_Start, H_Show_End |
+| 0x1A, 0x1B, 0x1C | 0x7054, 0x7058, 0x7059 | V_End, H_End, RGB_Ctrl |
+| 0x20, 0x21 | 0x705B, 0x7050 | MemMode_WCmd, TFT_Ctrl |
+| 0x43 | end | |
+| others up to 0x42 | skipped | |
+
+The code groups 0x706C/0x706D with the vertical registers and 0x706E/0x706F with the
+horizontal ones, which fits the [H] names. No emulator run reaches these writes: they need a
+record with these tags, and none is known.
+
+### 0x70B0: still unknown
+
+`text_layer_init` clears bit 0 (bank 0 0x06D8EC, bank 1 0x082CD0) *(code, observed: reads
+0x0000)*. [H] has no register there. The /4 rule gives [G]'s P_CSI1_TG2_CTRL1 (a camera-sensor
+register), which does not fit a TEXT-layer routine; the nearby 16-bit registers 0x70B4–0x70B9
+do not follow /4 either. UNKNOWN.
 
 ## Time sources and game clocks
 
