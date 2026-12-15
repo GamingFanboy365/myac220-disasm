@@ -64,6 +64,12 @@ int soc_load_rom(soc_t *s, const char *path)
 static inline uint16_t rom_word(soc_t *s, uint32_t a)
 {
 	uint32_t i = (uint32_t)s->bank * BANK_WORDS + (a & (BANK_WORDS - 1));
+	/* A flash smaller than 128 MiB whose size is a power of two (such as
+	   a 16 MiB single-game image from tools/extract_games.py) has no pins
+	   for the top address lines, so it repeats through the whole space and
+	   port D's bank bits are ignored.  Other sizes (a truncated dump) read
+	   0xFFFF past the end. */
+	if (s->rom_words && !(s->rom_words & (s->rom_words - 1))) i &= s->rom_words - 1;
 	return i < s->rom_words ? s->rom[i] : 0xffff;
 }
 

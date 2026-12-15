@@ -116,6 +116,24 @@ selects the bank, writes 0x0602, the hand-off block and 0x707F bits 5–6, and c
 cold-boot flag. `-b BANK -g ID` sets only the bank and program ID; with `-c`, `-g` forces a
 program for an empty slot.
 
+`tools/extract_games.py` does the same inside the flash image instead: it cuts the game's
+16 MiB bank out of your dump and rewrites that bank's `boot_read_program_id` (step 5; 57 words,
+the same code in every bank apart from the address of the program-ID variable, which the tool
+checks before patching). The new routine (54 words):
+
+- On a cold boot, or when the hand-off in RAM is not this game's (a catalog other than N or
+  its settings slot 100 + N, or a program other than theirs), it writes the hand-off the menu
+  would. It calls the bank's own `handoff_signature(1)` for "CHIP", then writes 0x0412 = the
+  start catalog, 0x041C = 0x3F and 0x0602 = the start program.
+- It then copies 0x0602 into the program-ID variable, clears 0x7841's high byte and sets bits
+  5–6 of 0x707F, as `-c` does.
+
+Because a hand-off the game wrote itself is kept, a settings screen still reboots into its game
+(step 3). A game that quits to the menu leaves program 0, so the image restarts the game. In
+the emulator every bank gives the same frames and sound as `-c` on the full ROM (*observed*,
+one game per bank; see PROGRESS.md). The settings screens of the 7 games whose code is outside
+bank 0 belong to the menu bank, so their images start at the game.
+
 ## Test mode (hidden)
 
 Screen 2 is a factory test mode titled "TEST MODE" with five items: Memory Test, Button Test,

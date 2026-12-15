@@ -79,17 +79,24 @@ tool reports (bank 3 0x040051, and the x/y map-view scroll pair bank 1 0x084596 
 - [x] BYOR asset dumper (extracts from your own dump, writes nothing to the repo): `myac220emu -H DIR` harvests what the game draws; `tools/dump_assets.py` extracts statically every graphics resource (tilemaps, tile sheets, meta-sprite frames, sprite characters, palette sets) and sound library (sfx, instrument and drum samples as WAV, songs indexed) per bank, with a manifest by catalog number; formats in [docs/assets.md](docs/assets.md). Checked against `-H` (all harvested sprites and meta-sprites decode to the same pixel indices) and against `src/spu.c` (every sample bit-exact). Still open: sprites and layers the game code builds itself, run-time palette choice, rendering songs to audio
 - [~] Meta-sprite compiler: `-H` composes the sprite-record blocks the game DMAs from ROM (menu verified); games that build sprites with CPU writes still to do
 
-<!-- disasm-cache: date=2026-12-14 bank0=1999/1999 bank1=2646/2646 bank2=1680/1680 bank3=1746/1746 bank4=2100/2100 bank5=1228/1228 bank6=573/573 bank7=669/669 -->
+<!-- disasm-cache: date=2026-12-15 bank0=1999/1999 bank1=2646/2646 bank2=1680/1680 bank3=1746/1746 bank4=2100/2100 bank5=1228/1228 bank6=573/573 bank7=669/669 -->
 
 ## Planned once the disassembly is complete (not counted in the total)
 
-- [ ] `tools/extract_games.py`: split the user's own dump into one standalone package per game
-  (BYOR: it reads the ROM you supply and writes outside the repo; nothing is committed). For each
-  catalog entry it would take the game's program bank, the shared shell code every bank carries
-  (SPU driver, hand-off, exit overlay), the game's graphics and sound ranges, and a small boot stub
-  that does the menu's hand-off (CHIP block, catalog number, 0x707F bits) so the game starts
-  without the menu. Needs, per game: the full routine and data ranges it reaches, its RAM use, and
-  its settings-screen hand-over where it has one.
+- [x] `tools/extract_games.py`: one standalone, bootable 16 MiB flash image per game (225: the
+  220 menu titles and the 5 hidden games), cut from the user's own dump and written outside the
+  repo (BYOR). Each image is the game's bank with `boot_read_program_id` (57 words, the same code
+  in all 8 banks) rewritten so a cold boot writes the menu's hand-off itself (CHIP block, start
+  catalog, volume, program ID, 0x7841 and 0x707F bits) and a warm boot keeps the game's own
+  hand-off. Checked in the emulator: one game from every bank (Tennis, FreeCell, Diamond Forest,
+  Pirate Landing, Ice Hockey, Gold Miner, Heroic Prince, Crazy Moto, Memory Test) gives the same
+  PNG frames and WAV over 1,500 frames as `-c` on the full ROM; Tennis Settings still reboots into
+  Tennis; quitting from the exit dialog restarts the game (Ice Hockey, Tennis). Limits: the
+  settings screens of 7 games (Ice Hockey, Curling, Run, Fencing, Swim, Trampoline, Fishing) are
+  in the menu bank, so those images start at the game with its default settings, like `-c N`;
+  bank 0 images still hold the menu, which a settings screen's Back key can reach. Not tried on
+  real hardware. The emulator now repeats a power-of-two ROM smaller than 128 MiB through the
+  whole flash space, as a chip without the top address lines would.
 - [ ] Port-oriented output from the same script (assets in plain formats plus per-game notes), as
   the starting point for ports such as GBA. Known gaps to plan for: the GBA screen is 240×160
   against this unit's 320×240, the GBA has 256 KB of external work RAM and 96 KB of VRAM, and its

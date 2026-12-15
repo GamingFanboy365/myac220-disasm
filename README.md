@@ -30,7 +30,7 @@ those stay out of the repository like everything else in the ROM.
 | Emulator | 30% | 86% | checklist in [PROGRESS.md](PROGRESS.md#emulator-weight-30) (15.5 / 18 items) |
 | Documentation and tools | 30% | 95% | checklist in [PROGRESS.md](PROGRESS.md#documentation-and-tools-weight-30) (10.5 / 11 items) |
 
-Measured with `tools/progress.py` on 2026-12-14; run it yourself with your own ROM dump (`tools/progress.py --rom ROM`).
+Measured with `tools/progress.py` on 2026-12-15; run it yourself with your own ROM dump (`tools/progress.py --rom ROM`).
 <!-- progress:end -->
 
 ## Usage
@@ -47,6 +47,8 @@ build/myac220emu ROM -c 34 -S st.bin@450 -f 900  # save at frame 450 of a longer
 build/myac220emu ROM -E config.bin -f 600        # attach the port-B serial config device (docs/hardware.md)
 tools/dump_assets.py --rom ROM --out ~/myac220-out/assets  # static dump: PNG, WAV, CSV, manifest (docs/assets.md)
 tools/find_unused.py --rom ROM --out ~/myac220-out/unused.txt  # candidates for unused content (wiki/unused-content-games.md)
+tools/extract_games.py ROM ~/myac220-out/games -c 29   # one bootable 16 MiB image per game (all 225 without -c)
+build/myac220emu ~/myac220-out/games/029-ice-hockey.bin -f 900 -o frames/  # runs with no menu, no -c
 build/myac220dasm ROM -b 0 -o bank0.asm         # disassemble a bank
 ```
 
