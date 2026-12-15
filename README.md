@@ -49,6 +49,7 @@ tools/dump_assets.py --rom ROM --out ~/myac220-out/assets  # static dump: PNG, W
 tools/find_unused.py --rom ROM --out ~/myac220-out/unused.txt  # candidates for unused content (wiki/unused-content-games.md)
 tools/extract_games.py ROM ~/myac220-out/games -c 29   # one bootable 16 MiB image per game (all 225 without -c)
 build/myac220emu ~/myac220-out/games/029-ice-hockey.bin -f 900 -o frames/  # runs with no menu, no -c
+tools/port_kit.py ROM ~/myac220-out/kit -c 29 --image --harvest 3000  # porting kit: code, RAM/IO, assets, notes
 build/myac220dasm ROM -b 0 -o bank0.asm         # disassemble a bank
 ```
 

@@ -58,11 +58,20 @@ takes its far address and copies its pointers to RAM:
 
 Table order:
 
-- (observed) In all 223 resources the tables are laid out as tilemap
+- (observed) In all 238 resources the tables are laid out as tilemap
   characters and maps first, then: tilemap table < sprite characters < frame
   table < records < colours < palette sets.
 - The tool's header test (`GfxResource.check`) relies on this order. It also
   checks that the first palette set is valid.
+- (observed) 15 resources have no tilemaps: their tilemap offset is 0 and their
+  sprite characters start right after the header (offset 0x40). They are
+  Ice Hockey's (0x4A5000, bank 3), Water Rescue's (0x5FD380, bank 3), Wonderful
+  Pompon's (0x6C9C00, bank 2), four bank-1 games' (Polar Slot Machine 0x57CD00,
+  Brain Challenge 0x58DA80, Crossing 0x5B9740, Archery 0x605EC0), the unused
+  swing-warning screen's (0x3B3380, bank 0) and the developer number list's
+  font in banks 1–7. The tool accepts a zero tilemap offset only at an address
+  the code loads as a constant, where `ppu_init` is called with it; the blind
+  scan of aligned headers still requires all six offsets.
 
 ### 1.2 Tilemap table: 7-word entries (code: `tilemap_open_resource` 0x06E6CB)
 
@@ -311,15 +320,15 @@ In the table below:
 
 | Bank | Resources | Maps | Tile sheets | Frames | Sprite chars | Palette sets | Libraries | SFX | Inst. samples | Drum samples | Songs |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 27 | 97 | 44 | 9064 | 15163 | 339 | 1 | 227 | 58 | 34 | 14 |
-| 1 | 37 | 111 | 54 | 8012 | 12800 | 480 | 1 | 145 | 96 | 43 | 37 |
-| 2 | 32 | 104 | 45 | 8666 | 14245 | 305 | 1 | 108 | 77 | 29 | 32 |
-| 3 | 27 | 92 | 37 | 6326 | 11374 | 309 | 2 | 185 | 79 | 34 | 27 |
-| 4 | 32 | 99 | 48 | 8236 | 15647 | 316 | 1 | 154 | 74 | 29 | 25 |
-| 5 | 25 | 102 | 29 | 6051 | 9654 | 228 | 1 | 126 | 70 | 35 | 19 |
-| 6 | 18 | 49 | 21 | 2694 | 6010 | 363 | 1 | 232 | 45 | 15 | 7 |
-| 7 | 25 | 79 | 54 | 3403 | 6211 | 426 | 1 | 175 | 82 | 13 | 20 |
-| all | 223 | 733 | 332 | 52452 | 91104 | 2766 | 9 | 1352 | 581 | 232 | 181 |
+| 0 | 28 | 97 | 44 | 9071 | 15193 | 341 | 1 | 227 | 58 | 34 | 14 |
+| 1 | 42 | 111 | 54 | 8572 | 13874 | 530 | 1 | 145 | 96 | 43 | 37 |
+| 2 | 34 | 104 | 45 | 8865 | 14613 | 332 | 1 | 108 | 77 | 29 | 32 |
+| 3 | 30 | 92 | 37 | 6917 | 12514 | 340 | 2 | 185 | 79 | 34 | 27 |
+| 4 | 33 | 99 | 48 | 8262 | 15663 | 317 | 1 | 154 | 74 | 29 | 25 |
+| 5 | 26 | 102 | 29 | 6077 | 9670 | 229 | 1 | 126 | 70 | 35 | 19 |
+| 6 | 19 | 49 | 21 | 2720 | 6026 | 364 | 1 | 232 | 45 | 15 | 7 |
+| 7 | 26 | 79 | 54 | 3429 | 6227 | 427 | 1 | 175 | 82 | 13 | 20 |
+| all | 238 | 733 | 332 | 53913 | 93780 | 2880 | 9 | 1352 | 581 | 232 | 181 |
 
 Sound library addresses:
 

@@ -97,9 +97,17 @@ tool reports (bank 3 0x040051, and the x/y map-view scroll pair bank 1 0x084596 
   bank 0 images still hold the menu, which a settings screen's Back key can reach. Not tried on
   real hardware. The emulator now repeats a power-of-two ROM smaller than 128 MiB through the
   whole flash space, as a chip without the top address lines would.
-- [ ] Port-oriented output from the same script (assets in plain formats plus per-game notes), as
-  the starting point for ports such as GBA. Known gaps to plan for: the GBA screen is 240×160
-  against this unit's 320×240, the GBA has 256 KB of external work RAM and 96 KB of VRAM, and its
-  cartridge window is 32 MiB, while each game bank here is 16 MiB and the 32-channel SPU would have
-  to be mixed in software. The u'nSP code would need rewriting or static recompilation for the
-  GBA's ARM CPU.
+- [x] `tools/port_kit.py`: a porting kit per game, the starting point for ports such as GBA
+  (BYOR, written outside the repo). Per game: the trimmed annotated listing (`code/game.asm`, the
+  routines named with the game's prefix or reached only from its handlers; `code/shared.asm`, the
+  library and shell routines it calls), `routines.csv` with sizes and callers, the direct RAM
+  operands of its own routines and the I/O registers it touches (named from docs/memory-map.md),
+  an index into one shared per-bank asset dump (sounds and songs tied to the game one by one,
+  graphics by resource), its wiki article, and generated notes (identity, controls, the symbol
+  files' notes on it, what a port must replace). `--image` adds the bootable image and
+  `--harvest N` marks the frames and sprites an emulator run draws. Building it found 15 graphics
+  resources without tilemaps that `dump_assets.py` had missed (Ice Hockey's own sprites among
+  them); the dumper now finds them (238 resources, docs/assets.md). Known gaps for a GBA port:
+  240×160 screen against 320×240, 256 KB of external work RAM and 96 KB of VRAM, a 32 MiB
+  cartridge window, the 32-channel SPU to be mixed in software, and the u'nSP code to be rewritten
+  or translated ahead of time for the ARM CPU.

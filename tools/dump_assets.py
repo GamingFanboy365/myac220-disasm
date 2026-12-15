@@ -536,7 +536,9 @@ class GfxResource:
         o = self.off
         self.t = {n: a + o[i] for i, n in enumerate(self.NAMES)}
         self.maps = []
-        for i in range((o[3] - o[0]) // 7):
+        # a zero tilemap offset means the resource has no tilemaps (Ice Hockey's
+        # 0x4A5000 in bank 3, which its code loads as a constant)
+        for i in range((o[3] - o[0]) // 7 if o[0] else 0):
             e = bank.words(self.t["maps"] + 7 * i, 7)
             ch, mp = e[0] | e[1] << 16, e[2] | e[3] << 16
             if ch == 0 and mp == 0:
@@ -562,19 +564,24 @@ class GfxResource:
             off += 1 + 2 * c
 
     @staticmethod
-    def check(bank, a):
+    def check(bank, a, no_maps_ok=False):
         """Strict header test: offsets inside the bank, tables in the order the
         ROM's resource builder writes them (maps < sprite chars < frames <
-        records < colours < palette sets) and a valid first palette set."""
+        records < colours < palette sets) and a valid first palette set.
+        With no_maps_ok (for addresses the code loads as constants) the
+        tilemap offset may be 0: a resource without tilemaps, whose sprite
+        characters then start right after the 12-word header (0x40)."""
         if a < 0x8000 or a >= TOP:
             return False
         h = bank.words(a, 12)
         o = [h[2 * i] | h[2 * i + 1] << 16 for i in range(6)]
-        if any(x == 0 or x >= BANK_WORDS or a + x >= TOP for x in o):
+        no_maps = no_maps_ok and o[0] == 0 and o[3] == 0x40
+        if any((x == 0 and not (no_maps and i == 0)) or x >= BANK_WORDS or a + x >= TOP
+               for i, x in enumerate(o)):
             return False
         if not (o[0] < o[3] < o[1] < o[2] < o[5] < o[4]):
             return False
-        if (o[2] - o[1]) & 1 or o[3] - o[0] < 7:
+        if (o[2] - o[1]) & 1 or (o[3] - o[0] < 7 and not no_maps):
             return False
         c = bank.rd(a + o[4])
         if not 1 <= c <= 16:
@@ -584,6 +591,8 @@ class GfxResource:
             d, s = bank.rd(a + o[4] + 1 + 2 * k), bank.rd(a + o[4] + 2 + 2 * k)
             if d & 15 or d >= 256 or s + 16 > ncol:
                 return False
+        if no_maps:
+            return True
         e = bank.words(a + o[0], 7)
         if (e[0] | e[1] << 16) >= o[0] or (e[2] | e[3] << 16) >= o[0]:
             return False
@@ -1041,7 +1050,8 @@ class Dumper:
         # resources: code constants, then scans
         gfx, snd = collections.OrderedDict(), collections.OrderedDict()
         for e, site, v in code.const_pairs():
-            for kind, store, chk in (("gfx", gfx, GfxResource.check), ("snd", snd, SoundLib.check)):
+            for kind, store, chk in (("gfx", gfx, lambda b, x: GfxResource.check(b, x, True)),
+                                     ("snd", snd, SoundLib.check)):
                 if v in store or chk(bank, v):
                     store.setdefault(v, []).append((site, e))
         seen = {bank.fw(x) for x in gfx}
