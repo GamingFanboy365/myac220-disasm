@@ -111,7 +111,7 @@ static uint32_t env_addr(soc_t *s, int c)
 /* ---------------------------------------------------------------- */
 /* channel start / stop                                              */
 
-static void ch_stop(soc_t *s, int c)
+static void ch_stop(soc_t *s, int c, const char *why)
 {
 	spu_t *p = &s->spu;
 	uint32_t m = 1u << c;
@@ -122,7 +122,7 @@ static void ch_stop(soc_t *s, int c)
 	   never clears it before reusing a channel. */
 	set32(s, R_RAMPDOWN, get32(s, R_RAMPDOWN) & ~m);
 	if (s->log && s->trace_spu)
-		fprintf(s->log, "spu stop ch%d frame=%llu\n", c, (unsigned long long)s->frame);
+		fprintf(s->log, "spu stop ch%d (%s) frame=%llu\n", c, why, (unsigned long long)s->frame);
 }
 
 static void ch_start(soc_t *s, int c)
@@ -155,7 +155,7 @@ static void ch_start(soc_t *s, int c)
 	if ((ATTR(c, 1) & 0x8000) && (ATTR(c, 0xD) & 0x8000)) {
 		if (s->log)
 			fprintf(s->log, "spu: ch%d ADPCM36 is not emulated; channel stopped\n", c);
-		ch_stop(s, c);
+		ch_stop(s, c, "adpcm36");
 	}
 }
 
@@ -171,8 +171,13 @@ static void update_run(soc_t *s, uint32_t before)
 		if (up & m) ch_start(s, c);
 		else if (!(now & m) && p->ch[c].playing) {
 			/* ChEn cleared: stops at the next zero crossing ([G] p.610);
-			   ASSUMPTION: immediately is close enough. */
-			p->ch[c].playing = 0;
+			   ASSUMPTION: immediately is close enough.  Like any other
+			   stop, this ends a pending ramp-down request: the bank-0
+			   driver's voice steal (0x0850D8-0x0850EF) sets the channel's
+			   RampDown bit, clears its ChEn bit and later restarts it
+			   without clearing RampDown, so a request left set would
+			   end the new note at once (docs/spu.md §4). */
+			ch_stop(s, c, "ChEn cleared");
 		}
 	}
 }
@@ -338,7 +343,7 @@ static void env_tick(soc_t *s, int c)
 	if (e0 & 0x80) { edd -= inc; if (edd < target) edd = target; }
 	else           { edd += inc; if (edd > target) edd = target; }
 	ATTR(c, 5) = (uint16_t)((cnt << 8) | edd);
-	if (edd == 0 && (e0 & 0x80)) { ch_stop(s, c); return; }
+	if (edd == 0 && (e0 & 0x80)) { ch_stop(s, c, "envelope reached 0"); return; }
 	if (edd == target && inc) env_load_next(s, c);
 }
 
@@ -374,7 +379,7 @@ static int ch_step(soc_t *s, int c, uint64_t f)
 		if (tone != 0) {
 			int ended;
 			int16_t v = fetch(s, c, &ended);
-			if (ended) { ch_stop(s, c); return 0; }
+			if (ended) { ch_stop(s, c, "end code"); return 0; }
 			ATTR(c, 9) = ATTR(c, 0xB);
 			ATTR(c, 0xB) = (uint16_t)(v + 0x8000);
 		}
@@ -385,7 +390,7 @@ static int ch_step(soc_t *s, int c, uint64_t f)
 		if (f % rampdown_frames[PHASE(c, 3) & 7] == 0) {
 			int edd = ATTR(c, 5) & 0x7F;
 			edd -= ATTR(c, 0xA) >> 9;
-			if (edd <= 0) { ATTR(c, 5) &= ~0x7F; ch_stop(s, c); return 0; }
+			if (edd <= 0) { ATTR(c, 5) &= ~0x7F; ch_stop(s, c, "ramp-down done"); return 0; }
 			ATTR(c, 5) = (ATTR(c, 5) & ~0x7F) | edd;
 		}
 	} else if (!bit_of(s, R_ENVMODE, c)) {   /* 0 = automatic ([G] p.565) */
