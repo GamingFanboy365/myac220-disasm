@@ -426,7 +426,8 @@ Other observations on the channel-start sequences (OBSERVED):
      and restarts it for the next note. Until 2026-12-16 the emulator cleared RampDown only on the
      other stops, so a stolen channel's new note began in ramp-down with EDD = 0 and stopped at
      once. That dropped up to 40 % of music notes: 248 of 636 on the menu, 271 of 691 in Diamond
-     Forest, over 1,800 frames.
+     Forest, over 1,800 frames. After the fix the user confirmed on a Linux Mint 20 desktop that the
+     music sounds complete.
    - INFERRED: EDD = 0 at the start of an automatic envelope must not stop the channel. The MIDI path
      starts with EDD = 0 and an attack step.
 5. **Beat**: BIS set → IRQ4 (vector 0xFFFC → 0x80C6 → sub_084653). The handler:
